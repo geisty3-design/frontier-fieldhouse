@@ -15,7 +15,7 @@ rules_version = '2';
 //   - updatedAt: string (required, mutable, 10..40 chars) - ISO-8601 last update timestamp
 //
 // Collection: unitContacts
-// Document ID: {contactId} (3..120 chars)
+// Document ID: {contactId} (must be UID-prefixed as {request.auth.uid}_{entryId}, size uid.size()+4 .. 200 chars)
 // Fields:
 //   - ownerId: string (required, immutable, 1..128 chars, must equal request.auth.uid) - Unit Commissioner UID
 //   - unitId: string (required, mutable, 1..40 chars, enum of 6 assigned units) - Assigned Frontier District unit ID
@@ -43,11 +43,11 @@ rules_version = '2';
 //   - delete: Authenticated owner (workspaceId == request.auth.uid && existing ownerId == request.auth.uid)
 //
 // Collection: unitContacts/{contactId}
-//   - get: Authenticated owner (resource == null || resource.data.ownerId == request.auth.uid)
+//   - get: Authenticated owner within their own {request.auth.uid}_* keyspace (isUidPrefixedId(contactId) && (resource == null || resource.data.ownerId == request.auth.uid))
 //   - list: Authenticated owner (resource.data.ownerId == request.auth.uid, aligned with where('ownerId', '==', user.uid))
-//   - create: Authenticated owner (request.resource.data.ownerId == request.auth.uid) with contactId length bounds and full 13-field schema validation
-//   - update: Authenticated owner (resource.data.ownerId == request.auth.uid) with immutable ownerId & createdAt and full 13-field schema validation
-//   - delete: Authenticated owner (resource.data.ownerId == request.auth.uid)
+//   - create: Authenticated owner within {request.auth.uid}_* keyspace (isUidPrefixedId(contactId) && request.resource.data.ownerId == request.auth.uid) with full 13-field schema validation
+//   - update: Authenticated owner within {request.auth.uid}_* keyspace (isUidPrefixedId(contactId) && resource.data.ownerId == request.auth.uid) with immutable ownerId & createdAt and full 13-field schema validation
+//   - delete: Authenticated owner within {request.auth.uid}_* keyspace (isUidPrefixedId(contactId) && resource.data.ownerId == request.auth.uid)
 //
 // ===============================================================
 
@@ -70,6 +70,14 @@ service cloud.firestore {
       return isAuthenticated()
         && resource != null
         && resource.data.ownerId == request.auth.uid;
+    }
+
+    function isUidPrefixedId(docId) {
+      return isAuthenticated()
+        && docId is string
+        && docId.size() >= request.auth.uid.size() + 4
+        && docId.size() <= 200
+        && docId[0:request.auth.uid.size() + 1] == request.auth.uid + '_';
     }
 
     function hasRequiredFields(data, fields) {
@@ -186,25 +194,25 @@ service cloud.firestore {
     }
 
     match /unitContacts/{contactId} {
-      allow get: if isAuthenticated()
+      allow get: if isUidPrefixedId(contactId)
         && (resource == null || resource.data.ownerId == request.auth.uid);
 
       allow list: if isAuthenticated()
         && resource.data.ownerId == request.auth.uid;
 
-      allow create: if isAuthenticated()
-        && isValidString(contactId, 3, 120)
+      allow create: if isUidPrefixedId(contactId)
         && isValidUnitContact(request.resource.data)
         && request.resource.data.ownerId == request.auth.uid;
 
-      allow update: if isDocOwner()
-        && isValidString(contactId, 3, 120)
+      allow update: if isUidPrefixedId(contactId)
+        && isDocOwner()
         && isValidUnitContact(request.resource.data)
         && request.resource.data.ownerId == resource.data.ownerId
         && request.resource.data.createdAt == resource.data.createdAt
         && areImmutableFieldsUnchanged(['ownerId', 'createdAt']);
 
-      allow delete: if isDocOwner();
+      allow delete: if isUidPrefixedId(contactId)
+        && isDocOwner();
     }
 
     // Default-deny catch-all for all other paths
