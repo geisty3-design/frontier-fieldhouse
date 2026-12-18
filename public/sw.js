@@ -1,4 +1,4 @@
-const CACHE_NAME = 'frontier-fieldhouse-v1';
+const CACHE_NAME = 'frontier-fieldhouse-pwa-v1.1.0';
 const APP_SHELL = [
   './',
   './index.html',
@@ -10,8 +10,12 @@ const APP_SHELL = [
 ];
 
 self.addEventListener('install', (event) => {
+  self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)).then(() => self.skipWaiting())
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => cache.addAll(APP_SHELL))
+      .catch(() => {})
   );
 });
 
@@ -24,27 +28,38 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
   if (
+    url.pathname.startsWith('/api/') ||
     url.pathname.startsWith('/__/auth') ||
     url.pathname.endsWith('.apk') ||
     url.hostname.includes('googleapis.com') ||
     url.hostname.includes('firebaseapp.com') ||
-    url.hostname.includes('gstatic.com')
+    url.hostname.includes('gstatic.com') ||
+    url.hostname.includes('api.github.com')
   ) {
     return;
   }
 
+  // Network-first for HTML navigation so new deployments are picked up immediately
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put('./index.html', copy));
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put('./index.html', copy));
+          }
           return res;
         })
         .catch(() => caches.match('./index.html') || caches.match('./'))
@@ -52,17 +67,23 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Stale-while-revalidate for zero-tap silent background updates + instant offline launch
   event.respondWith(
-    caches.match(req).then((cached) => {
+    caches.open(CACHE_NAME).then(async (cache) => {
+      const cached = await cache.match(req);
       const networkFetch = fetch(req)
         .then((res) => {
-          if (res && res.status === 200 && (url.origin === self.location.origin || url.hostname.includes('fonts.'))) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(req, copy));
+          if (
+            res &&
+            res.status === 200 &&
+            (url.origin === self.location.origin || url.hostname.includes('fonts.'))
+          ) {
+            cache.put(req, res.clone());
           }
           return res;
         })
         .catch(() => cached);
+
       return cached || networkFetch;
     })
   );

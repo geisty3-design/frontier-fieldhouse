@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -22,7 +23,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -30,17 +33,20 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.chadgeist.frontierfieldhouse.BuildConfig
 import com.chadgeist.frontierfieldhouse.MainActivity
 import com.chadgeist.frontierfieldhouse.data.FieldhouseSeedAndCodec
 import com.chadgeist.frontierfieldhouse.model.*
+import com.chadgeist.frontierfieldhouse.network.AppUpdater
+import com.chadgeist.frontierfieldhouse.network.ReleaseUpdateInfo
 import com.chadgeist.frontierfieldhouse.ui.theme.*
+import com.chadgeist.frontierfieldhouse.util.AutopilotUpdateScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
 import java.time.Instant
 import java.time.LocalDate
 
@@ -63,6 +69,7 @@ fun FrontierFieldhouseScreen(
     onClearExternalToast: () -> Unit
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val troopListState = rememberLazyListState()
@@ -71,12 +78,98 @@ fun FrontierFieldhouseScreen(
     var showContactLogger by remember { mutableStateOf(false) }
     var contactLoggerTarget by remember { mutableStateOf("pack-358") }
     var showSettingsDialog by remember { mutableStateOf(false) }
+    var showOtaUpdateDialog by remember { mutableStateOf(false) }
+
+    // OTA Auto-Update State (matching Geist Command Center & Diamond Scorekeeper)
+    var autoCheckUpdates by remember { mutableStateOf(AppUpdater.isAutoCheckEnabled(context)) }
+    var autoDownloadInstall by remember { mutableStateOf(AppUpdater.isAutoDownloadEnabled(context)) }
+    var githubRepo by remember { mutableStateOf(AppUpdater.getSavedRepo(context)) }
+    var latestRelease by remember { mutableStateOf<ReleaseUpdateInfo?>(null) }
+    var otaChecking by remember { mutableStateOf(false) }
+    var otaDownloading by remember { mutableStateOf(false) }
+    var otaDownloadProgress by remember { mutableIntStateOf(0) }
+    var otaStatusMessage by remember { mutableStateOf("") }
+    var lastAutoCheckEpochMs by remember { mutableLongStateOf(0L) }
+    var autoPromptedTag by remember { mutableStateOf<String?>(null) }
 
     fun toast(msg: String) {
         scope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
             snackbarHostState.showSnackbar(msg, duration = SnackbarDuration.Short)
         }
+    }
+
+    fun triggerApkDownloadAndInstall(downloadUrl: String, tagName: String) {
+        if (otaDownloading || downloadUrl.isBlank()) return
+        otaDownloading = true
+        otaDownloadProgress = 0
+        otaStatusMessage = "Downloading $tagName APK..."
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                AppUpdater.downloadApkToCache(context, downloadUrl) { pct ->
+                    scope.launch(Dispatchers.Main) {
+                        otaDownloadProgress = pct
+                    }
+                }
+            }
+            otaDownloading = false
+            result.onSuccess { apkFile ->
+                otaStatusMessage = "Ready to install $tagName — opening Android Package Installer..."
+                AppUpdater.promptInstallApk(context, apkFile)
+            }.onFailure { err ->
+                otaStatusMessage = "Download error: ${err.message}"
+                toast("OTA download failed: ${err.message}")
+            }
+        }
+    }
+
+    fun runOtaCheck(repoOverride: String = githubRepo, silentIfUpToDate: Boolean = true) {
+        if (otaChecking || otaDownloading) return
+        otaChecking = true
+        if (!silentIfUpToDate) {
+            otaStatusMessage = "Checking GitHub Releases ($repoOverride)..."
+        }
+        scope.launch {
+            val res = withContext(Dispatchers.IO) {
+                AppUpdater.checkLatestRelease(repoOverride, BuildConfig.VERSION_NAME)
+            }
+            otaChecking = false
+            lastAutoCheckEpochMs = System.currentTimeMillis()
+            res.onSuccess { info ->
+                latestRelease = info
+                if (info.isNewer) {
+                    otaStatusMessage = "New release ${info.tagName} available! (Installed: v${BuildConfig.VERSION_NAME})"
+                    if (autoDownloadInstall && info.apkDownloadUrl.isNotBlank() && autoPromptedTag != info.tagName) {
+                        autoPromptedTag = info.tagName
+                        triggerApkDownloadAndInstall(info.apkDownloadUrl, info.tagName)
+                    }
+                } else {
+                    otaStatusMessage = "Up to date on v${BuildConfig.VERSION_NAME} (latest GitHub tag: ${info.tagName})."
+                    if (!silentIfUpToDate) {
+                        toast("Frontier Fieldhouse v${BuildConfig.VERSION_NAME} is up to date!")
+                    }
+                }
+            }.onFailure { err ->
+                if (!silentIfUpToDate) {
+                    otaStatusMessage = err.message ?: "Offline or unable to reach GitHub Releases."
+                    toast(otaStatusMessage)
+                }
+            }
+        }
+    }
+
+    // Automatic check on app launch & every ON_RESUME (throttled to 60s between resume checks)
+    DisposableEffect(lifecycleOwner, autoCheckUpdates, githubRepo) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && autoCheckUpdates) {
+                val now = System.currentTimeMillis()
+                if (now - lastAutoCheckEpochMs >= 60_000L) {
+                    runOtaCheck(repoOverride = githubRepo, silentIfUpToDate = true)
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     LaunchedEffect(externalToast) {
@@ -98,7 +191,6 @@ fun FrontierFieldhouseScreen(
             MainActivity.ACTION_RULE_CHECKER -> {
                 activeTab = FieldhouseTab.TROOP_377
                 onConsumeShortcutAction()
-                // Scroll straight to the Outing Seatbelt & Ratio Calculator card
                 troopListState.animateScrollToItem(3)
             }
         }
@@ -111,6 +203,7 @@ fun FrontierFieldhouseScreen(
             HeaderMilestonesBar(
                 milestones = state.milestones,
                 frontierOnly = state.frontierOnlyFilter,
+                latestRelease = latestRelease,
                 onToggleFrontierOnly = {
                     onUpdateState(state.copy(frontierOnlyFilter = !state.frontierOnlyFilter))
                 },
@@ -118,6 +211,7 @@ fun FrontierFieldhouseScreen(
                     contactLoggerTarget = "pack-358"
                     showContactLogger = true
                 },
+                onOpenOtaUpdater = { showOtaUpdateDialog = true },
                 onOpenSettings = { showSettingsDialog = true }
             )
         },
@@ -215,13 +309,53 @@ fun FrontierFieldhouseScreen(
     if (showSettingsDialog) {
         SettingsBackupDialog(
             onDismiss = { showSettingsDialog = false },
+            onOpenOtaDialog = {
+                showSettingsDialog = false
+                showOtaUpdateDialog = true
+            },
             onExportBackup = onExportBackup,
             onImportBackup = onImportBackup,
             onResetDemoData = {
                 onResetDemoData()
                 showSettingsDialog = false
+            }
+        )
+    }
+
+    if (showOtaUpdateDialog) {
+        OtaAutoUpdateDialog(
+            autoCheckUpdates = autoCheckUpdates,
+            autoDownloadInstall = autoDownloadInstall,
+            githubRepo = githubRepo,
+            latestRelease = latestRelease,
+            checking = otaChecking,
+            downloading = otaDownloading,
+            downloadProgress = otaDownloadProgress,
+            statusMessage = otaStatusMessage,
+            onToggleAutoCheck = { enabled ->
+                autoCheckUpdates = enabled
+                AppUpdater.setAutoCheckEnabled(context, enabled)
+                AutopilotUpdateScheduler.syncSchedule(context, enabled)
             },
-            onToast = ::toast
+            onToggleAutoDownload = { enabled ->
+                autoDownloadInstall = enabled
+                AppUpdater.setAutoDownloadEnabled(context, enabled)
+            },
+            onSaveRepo = { newRepo ->
+                val cleaned = newRepo.trim().ifBlank { AppUpdater.DEFAULT_REPO }
+                githubRepo = cleaned
+                AppUpdater.setSavedRepo(context, cleaned)
+            },
+            onCheckNow = { repoInput ->
+                val cleaned = repoInput.trim().ifBlank { AppUpdater.DEFAULT_REPO }
+                githubRepo = cleaned
+                AppUpdater.setSavedRepo(context, cleaned)
+                runOtaCheck(repoOverride = cleaned, silentIfUpToDate = false)
+            },
+            onDownloadAndInstall = { url, tag ->
+                triggerApkDownloadAndInstall(url, tag)
+            },
+            onDismiss = { showOtaUpdateDialog = false }
         )
     }
 }
@@ -230,8 +364,10 @@ fun FrontierFieldhouseScreen(
 private fun HeaderMilestonesBar(
     milestones: List<DistrictMilestone>,
     frontierOnly: Boolean,
+    latestRelease: ReleaseUpdateInfo?,
     onToggleFrontierOnly: () -> Unit,
     onOpenQuickLog: () -> Unit,
+    onOpenOtaUpdater: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
     var expanded by remember { mutableStateOf(true) }
@@ -266,7 +402,7 @@ private fun HeaderMilestonesBar(
                         fontWeight = FontWeight.ExtraBold
                     )
                     Text(
-                        text = "Chad D. Geist • BSA #14690091 • Frontier District",
+                        text = "Chad D. Geist • BSA #14690091 • v${BuildConfig.VERSION_NAME}",
                         color = MutedSageText,
                         fontSize = 11.sp,
                         maxLines = 1,
@@ -274,7 +410,10 @@ private fun HeaderMilestonesBar(
                     )
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Button(
                         onClick = onOpenQuickLog,
                         colors = ButtonDefaults.buttonColors(
@@ -289,11 +428,62 @@ private fun HeaderMilestonesBar(
                         Text("Log", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
                     }
 
+                    IconButton(onClick = onOpenOtaUpdater) {
+                        Icon(
+                            Icons.Default.SystemUpdate,
+                            contentDescription = "OTA Auto-Update & Sync",
+                            tint = if (latestRelease?.isNewer == true) AmberBright else SageAccent
+                        )
+                    }
+
                     IconButton(onClick = onOpenSettings) {
                         Icon(
                             Icons.Default.Settings,
                             contentDescription = "Settings & JSON Backup",
                             tint = IvoryText
+                        )
+                    }
+                }
+            }
+
+            // Floating Capsule Update Banner matching Geist Command Center & Diamond Scorekeeper
+            if (latestRelease != null && latestRelease.isNewer) {
+                Spacer(Modifier.height(6.dp))
+                Surface(
+                    shape = CircleShape,
+                    color = AmberGold,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(CircleShape)
+                        .clickable { onOpenOtaUpdater() }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.SystemUpdate,
+                                contentDescription = null,
+                                tint = PineBackground,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = "Update ${latestRelease.tagName} Ready!",
+                                color = PineBackground,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                        Text(
+                            text = "Install →",
+                            color = PineBackground,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.ExtraBold
                         )
                     }
                 }
@@ -1970,16 +2160,13 @@ private fun ContactLoggerDialog(
 @Composable
 private fun SettingsBackupDialog(
     onDismiss: () -> Unit,
+    onOpenOtaDialog: () -> Unit,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
-    onResetDemoData: () -> Unit,
-    onToast: (String) -> Unit
+    onResetDemoData: () -> Unit
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     var confirmReset by remember { mutableStateOf(false) }
-    var checkingUpdate by remember { mutableStateOf(false) }
-    var latestReleaseTag by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1990,7 +2177,7 @@ private fun SettingsBackupDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "Chad D. Geist (BSA ID: 14690091)\nFrontier District • Hawk Mountain Council\nVersion v${BuildConfig.VERSION_NAME}",
+                    "Chad D. Geist (BSA ID: 14690091)\nFrontier District • Hawk Mountain Council\nVersion v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
                     color = SageAccent,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold
@@ -2000,6 +2187,16 @@ private fun SettingsBackupDialog(
                     color = MutedSageText,
                     fontSize = 11.sp
                 )
+
+                Button(
+                    onClick = onOpenOtaDialog,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF234235), contentColor = IvoryText)
+                ) {
+                    Icon(Icons.Default.SystemUpdate, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("OTA Auto-Update & Sync Settings", fontWeight = FontWeight.ExtraBold)
+                }
 
                 Button(
                     onClick = onExportBackup,
@@ -2016,57 +2213,21 @@ private fun SettingsBackupDialog(
                     Text("Import JSON Backup", color = IvoryText, fontWeight = FontWeight.Bold)
                 }
 
-                // GitHub Releases OTA Update Checker (matching Chad's Pixel app suite)
+                // Cross-launch Geist Command Center (matching Diamond Scorekeeper)
                 OutlinedButton(
                     onClick = {
-                        checkingUpdate = true
-                        scope.launch {
-                            val tag = withContext(Dispatchers.IO) {
-                                try {
-                                    val url = URL("https://api.github.com/repos/geisty3-design/frontier-fieldhouse/releases/latest")
-                                    val conn = (url.openConnection() as HttpURLConnection).apply {
-                                        connectTimeout = 5000
-                                        readTimeout = 5000
-                                        setRequestProperty("Accept", "application/vnd.github+json")
-                                    }
-                                    if (conn.responseCode == 200) {
-                                        val body = conn.inputStream.bufferedReader().use { it.readText() }
-                                        JSONObject(body).optString("tag_name")
-                                    } else null
-                                } catch (_: Exception) {
-                                    null
-                                }
-                            }
-                            checkingUpdate = false
-                            latestReleaseTag = tag
-                            if (tag != null) {
-                                onToast("Latest GitHub Release: $tag (Installed: v${BuildConfig.VERSION_NAME})")
-                            } else {
-                                onToast("Offline or no newer GitHub release found.")
-                            }
+                        val launchIntent = context.packageManager.getLaunchIntentForPackage("com.geist.commandcenter")
+                        if (launchIntent != null) {
+                            context.startActivity(launchIntent)
+                        } else {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse("https://geisty3-design.github.io/geist-command-center/"))
+                            )
                         }
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        if (checkingUpdate) "Checking GitHub Releases..." else "Check GitHub Releases OTA Update",
-                        color = SageAccent,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
-                if (latestReleaseTag != null) {
-                    TextButton(
-                        onClick = {
-                            val intent = Intent(
-                                Intent.ACTION_VIEW,
-                                Uri.parse("https://github.com/geisty3-design/frontier-fieldhouse/releases/latest")
-                            )
-                            context.startActivity(intent)
-                        }
-                    ) {
-                        Text("Open GitHub Release ($latestReleaseTag) in Browser", color = AmberBright, fontSize = 12.sp)
-                    }
+                    Text("Open Geist Command Center", color = SageAccent, fontWeight = FontWeight.Bold)
                 }
 
                 if (!confirmReset) {
@@ -2087,6 +2248,200 @@ private fun SettingsBackupDialog(
         confirmButton = {
             TextButton(onClick = onDismiss) {
                 Text("Close", color = AmberBright, fontWeight = FontWeight.Bold)
+            }
+        }
+    )
+}
+
+@Composable
+private fun OtaAutoUpdateDialog(
+    autoCheckUpdates: Boolean,
+    autoDownloadInstall: Boolean,
+    githubRepo: String,
+    latestRelease: ReleaseUpdateInfo?,
+    checking: Boolean,
+    downloading: Boolean,
+    downloadProgress: Int,
+    statusMessage: String,
+    onToggleAutoCheck: (Boolean) -> Unit,
+    onToggleAutoDownload: (Boolean) -> Unit,
+    onSaveRepo: (String) -> Unit,
+    onCheckNow: (String) -> Unit,
+    onDownloadAndInstall: (String, String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var repoInput by remember(githubRepo) {
+        mutableStateOf(githubRepo.ifBlank { AppUpdater.DEFAULT_REPO })
+    }
+
+    AlertDialog(
+        onDismissRequest = {
+            onSaveRepo(repoInput)
+            onDismiss()
+        },
+        shape = RoundedCornerShape(24.dp),
+        containerColor = PineSurface,
+        title = {
+            Text("OTA Auto-Update & Sync", color = IvoryText, fontWeight = FontWeight.ExtraBold)
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = Color(0xFF234235)
+                ) {
+                    Text(
+                        text = "Installed: v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE})",
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                        fontSize = 11.sp,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        color = IvoryText
+                    )
+                }
+
+                Text(
+                    text = "Checks GitHub Releases automatically on launch, resume & 12-hour Wi-Fi Autopilot and installs signed Pixel updates in-place while preserving all unit logs, outreach tallies & Troop 377 plans.",
+                    color = MutedSageText,
+                    fontSize = 11.sp
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Auto-check on launch, resume & Wi-Fi",
+                        color = IvoryText,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(
+                        checked = autoCheckUpdates,
+                        onCheckedChange = onToggleAutoCheck
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Auto-download & prompt install when found",
+                        color = IvoryText,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Switch(
+                        checked = autoDownloadInstall,
+                        onCheckedChange = onToggleAutoDownload
+                    )
+                }
+
+                OutlinedTextField(
+                    value = repoInput,
+                    onValueChange = { repoInput = it },
+                    label = { Text("GitHub Repo (owner/repo)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                if (statusMessage.isNotBlank()) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = PineBackground,
+                        border = BorderStroke(1.dp, PineBorder)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = statusMessage,
+                                color = IvoryText,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            if (latestRelease != null && latestRelease.releaseNotes.isNotBlank()) {
+                                Text(
+                                    text = latestRelease.releaseNotes,
+                                    color = MutedSageText,
+                                    fontSize = 11.sp
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (downloading) {
+                    LinearProgressIndicator(
+                        progress = { downloadProgress / 100f },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp),
+                        color = AmberGold,
+                        trackColor = PineBackground,
+                        strokeCap = StrokeCap.Round
+                    )
+                    Text(
+                        text = "$downloadProgress% downloaded",
+                        color = AmberBright,
+                        fontSize = 11.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+
+                if (latestRelease != null && latestRelease.isNewer && latestRelease.apkDownloadUrl.isNotBlank()) {
+                    Button(
+                        onClick = {
+                            onDownloadAndInstall(latestRelease.apkDownloadUrl, latestRelease.tagName)
+                        },
+                        enabled = !downloading,
+                        shape = CircleShape,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = AmberGold,
+                            contentColor = PineBackground
+                        )
+                    ) {
+                        Text(
+                            text = "Download & Install ${latestRelease.tagName}",
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onCheckNow(repoInput) },
+                enabled = !checking && !downloading,
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(containerColor = AmberGold, contentColor = PineBackground)
+            ) {
+                Text(
+                    if (checking) "Checking..." else "Check Updates",
+                    fontWeight = FontWeight.ExtraBold
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = {
+                    onSaveRepo(repoInput)
+                    onDismiss()
+                }
+            ) {
+                Text("Done", color = MutedSageText)
             }
         }
     )

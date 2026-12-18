@@ -4,6 +4,7 @@ import com.chadgeist.frontierfieldhouse.data.FieldhouseSeedAndCodec
 import com.chadgeist.frontierfieldhouse.model.FieldhouseDomainLogic
 import com.chadgeist.frontierfieldhouse.model.OutingCalculatorState
 import com.chadgeist.frontierfieldhouse.model.OutingVehicle
+import com.chadgeist.frontierfieldhouse.network.AppUpdater
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -48,14 +49,20 @@ class FieldhouseLogicTest {
                 OutingVehicle("v2", "Van 2", 5, false)
             )
         )
-        // Overnight with female youth and 0 female 21+ leaders -> fails
         val overnightReport = FieldhouseDomainLogic.evaluateOutingCompliance(baseCalc)
         assertFalse(overnightReport.femaleLeaderSatisfied)
         assertFalse(overnightReport.allCompliant)
 
-        // Daytime-only with female youth and 0 female 21+ leaders -> Early 2027 GTSS passes!
         val daytimeReport = FieldhouseDomainLogic.evaluateOutingCompliance(baseCalc.copy(isOvernight = false))
         assertTrue(daytimeReport.femaleLeaderSatisfied)
         assertTrue(daytimeReport.allCompliant)
+    }
+
+    @Test
+    fun otaSemanticVersionComparisonDetectsNewerReleases() {
+        assertTrue(AppUpdater.isRemoteVersionNewer("1.2.0", "1.1.0"))
+        assertTrue(AppUpdater.isRemoteVersionNewer("v2.0.0", "1.9.9"))
+        assertFalse(AppUpdater.isRemoteVersionNewer("1.1.0", "1.1.0"))
+        assertFalse(AppUpdater.isRemoteVersionNewer("1.0.0", "1.1.0"))
     }
 }

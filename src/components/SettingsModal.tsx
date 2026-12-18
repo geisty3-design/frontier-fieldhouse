@@ -1,10 +1,11 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Cloud,
   Download,
   ExternalLink,
   LogIn,
   LogOut,
+  RefreshCw,
   RotateCcw,
   ShieldCheck,
   Smartphone,
@@ -13,6 +14,9 @@ import {
 } from 'lucide-react';
 import { USER_PROFILE } from '../seedData';
 import { FieldhouseState } from '../types';
+
+const APP_VERSION = '1.1.0';
+const DEFAULT_GITHUB_REPO = 'geisty3-design/frontier-fieldhouse';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -45,11 +49,63 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [checkingPwaUpdate, setCheckingPwaUpdate] = useState(false);
+  const [latestGithubTag, setLatestGithubTag] = useState<string | null>(null);
+  const [latestApkUrl, setLatestApkUrl] = useState<string>(
+    `https://github.com/${DEFAULT_GITHUB_REPO}/releases/latest`
+  );
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    fetch(`https://api.github.com/repos/${DEFAULT_GITHUB_REPO}/releases/latest`, {
+      headers: { Accept: 'application/vnd.github+json' },
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        if (data.tag_name) setLatestGithubTag(String(data.tag_name));
+        if (Array.isArray(data.assets)) {
+          const apkAsset = data.assets.find((a: { name?: string }) =>
+            String(a?.name || '').toLowerCase().endsWith('.apk')
+          );
+          if (apkAsset?.browser_download_url) {
+            setLatestApkUrl(String(apkAsset.browser_download_url));
+          }
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
   const isInIframe = typeof window !== 'undefined' && window.self !== window.top;
   const standaloneUrl = typeof window !== 'undefined' ? window.location.href : '/';
+
+  const handleCheckPwaUpdateNow = async () => {
+    setCheckingPwaUpdate(true);
+    try {
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg) {
+          await reg.update();
+          if (reg.waiting) {
+            reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+            onToast('Applying new Frontier Fieldhouse update...');
+            return;
+          }
+        }
+      }
+      onToast(`Frontier Fieldhouse v${APP_VERSION} is up to date`);
+    } catch {
+      onToast('Offline — cached build remains active.');
+    } finally {
+      setCheckingPwaUpdate(false);
+    }
+  };
 
   const handleExportJson = () => {
     const datePart = new Date().toISOString().slice(0, 10);
@@ -101,7 +157,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         <div className="flex items-start justify-between border-b border-[#2a473a] pb-3">
           <div>
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#f59e0b]">
-              Profile, Backup &amp; Device Install
+              Profile, Auto-Update &amp; Backup • v{APP_VERSION}
             </span>
             <h2 id="settings-modal-title" className="text-lg font-extrabold text-[#f3f6f1]">
               Frontier Fieldhouse Settings
@@ -139,6 +195,58 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
             <span>{USER_PROFILE.guardrailNote}</span>
           </p>
+        </div>
+
+        {/* Zero-Tap Auto-Update & Pixel OTA Sync */}
+        <div className="fieldhouse-subcard rounded-xl p-3.5 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <RefreshCw className={`h-4 w-4 text-[#f59e0b] ${checkingPwaUpdate ? 'animate-spin' : ''}`} />
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#f3f6f1]">
+                Zero-Tap Auto-Update &amp; Pixel OTA
+              </h3>
+            </div>
+            <span className="rounded-md border border-emerald-500/35 bg-emerald-950/75 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
+              Auto-Sync ON
+            </span>
+          </div>
+          <p className="text-xs text-[#b7c7bd]">
+            PWA checks for updates automatically every 30 minutes &amp; on app resume. The Native
+            Pixel APK checks GitHub Releases automatically on launch, resume &amp; 12-hour Wi-Fi
+            Autopilot and installs signed updates in-place while preserving all local field records.
+          </p>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <button
+              type="button"
+              onClick={handleCheckPwaUpdateNow}
+              disabled={checkingPwaUpdate}
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#84a98c]/45 bg-[#234235] px-3 py-2 text-xs font-bold text-[#e6f4ea] hover:bg-[#2c5242]"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${checkingPwaUpdate ? 'animate-spin' : ''}`} />
+              {checkingPwaUpdate ? 'Checking...' : `Check Web Update (v${APP_VERSION})`}
+            </button>
+            <a
+              href={latestApkUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#d97706] px-3 py-2 text-xs font-extrabold text-[#0f1f18] hover:bg-[#f59e0b]"
+            >
+              <Download className="h-3.5 w-3.5" />
+              {latestGithubTag
+                ? `Pixel APK (${latestGithubTag})`
+                : 'Download Native Pixel APK'}
+            </a>
+          </div>
+          {canInstallPwa && (
+            <button
+              type="button"
+              onClick={onTriggerInstallPwa}
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#2a473a] bg-[#0f1f18] px-3 py-2 text-xs font-bold text-[#dce6df]"
+            >
+              <Smartphone className="h-4 w-4 text-[#f59e0b]" />
+              Install PWA to Home Screen
+            </button>
+          )}
         </div>
 
         {/* Optional Google Sign-In Cloud Sync */}
@@ -227,41 +335,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               onChange={handleFileChange}
               className="hidden"
             />
-          </div>
-        </div>
-
-        {/* Android Install & Native APK */}
-        <div className="fieldhouse-subcard rounded-xl p-3.5 space-y-2">
-          <div className="flex items-center gap-2">
-            <Smartphone className="h-4 w-4 text-[#84a98c]" />
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#f3f6f1]">
-              Android Home Screen &amp; Native Pixel APK
-            </h3>
-          </div>
-          <p className="text-xs text-[#b7c7bd]">
-            Long-press the app icon on Android for quick-jump shortcuts to{' '}
-            <strong>Log Unit Contact</strong> and <strong>Outing Rule Checker</strong>.
-          </p>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            {canInstallPwa && (
-              <button
-                type="button"
-                onClick={onTriggerInstallPwa}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#d97706] px-3 py-2 text-xs font-extrabold text-[#0f1f18]"
-              >
-                <Smartphone className="h-4 w-4" />
-                Install PWA to Home Screen
-              </button>
-            )}
-            <a
-              href="https://github.com/geisty3-design/frontier-fieldhouse/releases/latest"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#84a98c]/45 bg-[#234235] px-3 py-2 text-xs font-bold text-[#e6f4ea]"
-            >
-              <Download className="h-3.5 w-3.5 text-[#f59e0b]" />
-              Download Native Android APK (GitHub)
-            </a>
           </div>
         </div>
 

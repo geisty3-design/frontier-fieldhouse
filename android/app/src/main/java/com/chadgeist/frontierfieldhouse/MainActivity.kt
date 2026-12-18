@@ -12,8 +12,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.chadgeist.frontierfieldhouse.data.FieldhouseRepository
 import com.chadgeist.frontierfieldhouse.data.FieldhouseSeedAndCodec
+import com.chadgeist.frontierfieldhouse.network.AppUpdater
 import com.chadgeist.frontierfieldhouse.ui.FrontierFieldhouseScreen
 import com.chadgeist.frontierfieldhouse.ui.theme.FrontierFieldhouseTheme
+import com.chadgeist.frontierfieldhouse.util.AutopilotUpdateScheduler
 import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
@@ -30,6 +32,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val repository = FieldhouseRepository(applicationContext)
         launchShortcutAction = extractShortcutAction(intent)
+
+        // Schedule 12-hour Wi-Fi background OTA update checks automatically
+        AutopilotUpdateScheduler.syncSchedule(
+            applicationContext,
+            AppUpdater.isAutoCheckEnabled(applicationContext)
+        )
 
         setContent {
             var appState by mutableStateOf(repository.loadState())
