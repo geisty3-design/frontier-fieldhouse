@@ -2,22 +2,31 @@ package com.chadgeist.frontierfieldhouse
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.chadgeist.frontierfieldhouse.data.FieldhouseRepository
 import com.chadgeist.frontierfieldhouse.data.FieldhouseSeedAndCodec
 import com.chadgeist.frontierfieldhouse.network.AppUpdater
+import com.chadgeist.frontierfieldhouse.network.CloudSyncAccount
+import com.chadgeist.frontierfieldhouse.network.CloudSyncManager
 import com.chadgeist.frontierfieldhouse.ui.FrontierFieldhouseScreen
 import com.chadgeist.frontierfieldhouse.ui.theme.FrontierFieldhouseTheme
 import com.chadgeist.frontierfieldhouse.util.AutopilotUpdateScheduler
+import com.chadgeist.frontierfieldhouse.util.FieldhouseReminderScheduler
 import com.chadgeist.frontierfieldhouse.widget.FieldhouseWidgetProvider
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
@@ -29,6 +38,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private var launchShortcutAction by mutableStateOf<String?>(null)
+    private var incomingAuthUri by mutableStateOf<Uri?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -36,18 +46,64 @@ class MainActivity : ComponentActivity() {
         val repository = FieldhouseRepository(applicationContext)
         val uiPrefs = getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE)
         launchShortcutAction = extractShortcutAction(intent)
+        if (intent?.action == Intent.ACTION_VIEW && intent?.data?.scheme == "frontierfieldhouse") {
+            incomingAuthUri = intent.data
+        }
 
         AutopilotUpdateScheduler.syncSchedule(
             applicationContext,
             AppUpdater.isAutoCheckEnabled(applicationContext)
         )
+        FieldhouseReminderScheduler.syncSchedule(
+            applicationContext,
+            FieldhouseReminderScheduler.isRemindersEnabled(applicationContext)
+        )
         FieldhouseWidgetProvider.refreshAllWidgets(applicationContext)
 
         setContent {
+            val scope = rememberCoroutineScope()
             var appState by mutableStateOf(repository.loadState())
             var statusBanner by mutableStateOf<String?>(null)
             var themeMode by mutableStateOf(uiPrefs.getString("theme_mode", "pine") ?: "pine")
             var dynamicColor by mutableStateOf(uiPrefs.getBoolean("dynamic_color", false))
+            var cloudAccount by mutableStateOf<CloudSyncAccount?>(
+                CloudSyncManager.getConnectedAccount(applicationContext)
+            )
+            var cloudSyncBusy by mutableStateOf(false)
+            var pendingPushJob by mutableStateOf<Job?>(null)
+
+            fun runCloudSync(forcePushLocal: Boolean = false, announceResult: Boolean = false) {
+                if (CloudSyncManager.getConnectedAccount(applicationContext) == null) return
+                scope.launch {
+                    cloudSyncBusy = true
+                    val outcome = CloudSyncManager.syncWorkspace(
+                        context = applicationContext,
+                        localState = appState,
+                        forcePushLocal = forcePushLocal
+                    )
+                    cloudSyncBusy = false
+                    cloudAccount = CloudSyncManager.getConnectedAccount(applicationContext)
+                    if (outcome.pulledFromCloud && outcome.updatedState != null) {
+                        appState = repository.saveRemoteState(outcome.updatedState)
+                        FieldhouseWidgetProvider.refreshAllWidgets(applicationContext)
+                        statusBanner = outcome.message
+                    } else if (announceResult) {
+                        statusBanner = outcome.message
+                    }
+                }
+            }
+
+            // Handle incoming frontierfieldhouse://auth deep link from Google Sign-In bridge
+            LaunchedEffect(incomingAuthUri) {
+                val uri = incomingAuthUri ?: return@LaunchedEffect
+                incomingAuthUri = null
+                val linked = CloudSyncManager.handleAuthDeepLink(applicationContext, uri)
+                if (linked != null) {
+                    cloudAccount = linked
+                    statusBanner = "Linked Google Cloud Sync (${linked.email.ifBlank { linked.uid.take(8) }})"
+                    runCloudSync(forcePushLocal = false, announceResult = true)
+                }
+            }
 
             val exportLauncher = rememberLauncherForActivityResult(
                 contract = ActivityResultContracts.CreateDocument("application/json")
@@ -74,6 +130,7 @@ class MainActivity : ComponentActivity() {
                             val restored = FieldhouseSeedAndCodec.decodeFromJson(raw)
                             appState = repository.saveState(restored)
                             FieldhouseWidgetProvider.refreshAllWidgets(applicationContext)
+                            runCloudSync(forcePushLocal = true, announceResult = false)
                             statusBanner = "Restored Frontier Fieldhouse JSON backup"
                         }
                     } catch (_: Exception) {
@@ -90,6 +147,22 @@ class MainActivity : ComponentActivity() {
                     state = appState,
                     themeMode = themeMode,
                     dynamicColor = dynamicColor,
+                    cloudAccount = cloudAccount,
+                    cloudSyncBusy = cloudSyncBusy,
+                    onConnectCloudSync = {
+                        CloudSyncManager.startSignInInBrowser(applicationContext)
+                    },
+                    onSyncCloudNow = {
+                        runCloudSync(forcePushLocal = false, announceResult = true)
+                    },
+                    onDisconnectCloudSync = {
+                        CloudSyncManager.signOut(applicationContext)
+                        cloudAccount = null
+                        statusBanner = "Disconnected Cloud Sync — local device data preserved"
+                    },
+                    onResumeCloudPull = {
+                        runCloudSync(forcePushLocal = false, announceResult = false)
+                    },
                     onCycleThemeMode = {
                         val order = listOf("pine", "campfire", "daylight")
                         val next = order[(order.indexOf(themeMode) + 1) % order.size]
@@ -111,8 +184,21 @@ class MainActivity : ComponentActivity() {
                     shortcutAction = launchShortcutAction,
                     onConsumeShortcutAction = { launchShortcutAction = null },
                     onUpdateState = { updated ->
-                        appState = repository.saveState(updated)
+                        val saved = repository.saveState(updated)
+                        appState = saved
                         FieldhouseWidgetProvider.refreshAllWidgets(applicationContext)
+                        if (cloudAccount != null) {
+                            pendingPushJob?.cancel()
+                            pendingPushJob = scope.launch {
+                                delay(1200L)
+                                CloudSyncManager.syncWorkspace(
+                                    context = applicationContext,
+                                    localState = saved,
+                                    forcePushLocal = true
+                                )
+                                cloudAccount = CloudSyncManager.getConnectedAccount(applicationContext)
+                            }
+                        }
                     },
                     onExportBackup = {
                         exportLauncher.launch("frontier-fieldhouse-backup-${LocalDate.now()}.json")
@@ -136,6 +222,9 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         launchShortcutAction = extractShortcutAction(intent)
+        if (intent.action == Intent.ACTION_VIEW && intent.data?.scheme == "frontierfieldhouse") {
+            incomingAuthUri = intent.data
+        }
     }
 
     private fun extractShortcutAction(intent: Intent?): String? {

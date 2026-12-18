@@ -3,17 +3,22 @@ import {
   CalendarClock,
   ClipboardCopy,
   FastForward,
+  FileText,
   Filter,
   Flag,
   Megaphone,
   Minus,
+  Navigation,
   Plus,
+  QrCode,
   Share2,
   Tent,
   Users,
 } from 'lucide-react';
 import { ActivityStage, DistrictActivityCard, RoundtableCadenceState } from '../types';
 import { triggerHaptic } from './HeaderMilestones';
+import { QrSheetPayload } from './QrAndReportModal';
+import { buildGoogleMapsSearchUrl } from '../utils/coachingAndSchedule';
 
 interface FrontierRoundtableTabProps {
   frontierOnly: boolean;
@@ -23,6 +28,8 @@ interface FrontierRoundtableTabProps {
   onUpdateRoundtable: (updated: RoundtableCadenceState) => void;
   onUpdateActivity: (updated: DistrictActivityCard) => void;
   onAddActivity: (card: DistrictActivityCard) => void;
+  onOpenQrSheet: (payload: QrSheetPayload) => void;
+  onOpenMonthlyReport: () => void;
   onToast: (msg: string) => void;
 }
 
@@ -54,6 +61,8 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
   onUpdateRoundtable,
   onUpdateActivity,
   onAddActivity,
+  onOpenQrSheet,
+  onOpenMonthlyReport,
   onToast,
 }) => {
   const [stageFilter, setStageFilter] = useState<'All' | ActivityStage>('All');
@@ -203,24 +212,38 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
             </p>
           </div>
 
-          <button
-            id="rt-frontier-only-toggle"
-            type="button"
-            onClick={() => {
-              triggerHaptic(8);
-              onToggleFrontierOnly();
-            }}
-            className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-extrabold transition ${
-              frontierOnly
-                ? 'bg-[#f3be58] text-[#0b1b14] shadow-sm'
-                : 'bg-white/14 text-white'
-            }`}
-          >
-            <Filter className="h-3.5 w-3.5" />
-            {frontierOnly
-              ? `Frontier Only (${hiddenCouncilCount} Council hidden)`
-              : 'Showing Council-Wide'}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(8);
+                onOpenMonthlyReport();
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full bg-white/14 px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-white/22"
+            >
+              <FileText className="h-3.5 w-3.5" />
+              Monthly District Report
+            </button>
+
+            <button
+              id="rt-frontier-only-toggle"
+              type="button"
+              onClick={() => {
+                triggerHaptic(8);
+                onToggleFrontierOnly();
+              }}
+              className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-xs font-extrabold transition ${
+                frontierOnly
+                  ? 'bg-[#f3be58] text-[#0b1b14] shadow-sm'
+                  : 'bg-white/14 text-white'
+              }`}
+            >
+              <Filter className="h-3.5 w-3.5" />
+              {frontierOnly
+                ? `Frontier Only (${hiddenCouncilCount} Council hidden)`
+                : 'Showing Council-Wide'}
+            </button>
+          </div>
         </div>
       </section>
 
@@ -247,6 +270,15 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <a
+              href={buildGoogleMapsSearchUrl(roundtable.location)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="fh-btn-tonal inline-flex h-10 items-center gap-1.5 px-3.5 text-xs"
+            >
+              <Navigation className="h-3.5 w-3.5" style={{ color: 'var(--fh-secondary)' }} />
+              Maps
+            </a>
             <input
               type="date"
               aria-label="Next 2nd Wednesday Roundtable Date"
@@ -661,7 +693,41 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
                   <h4 className="text-lg font-extrabold tracking-tight">{card.title}</h4>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic(8);
+                      const fullText = [
+                        `FRONTIER DISTRICT STATION CARD — ${card.title.toUpperCase()}`,
+                        `${card.dateLabel} | Stage: ${card.stage} | Patrols: ${card.patrolCount}`,
+                        `Leads: ${card.volunteerLeads}`,
+                        `Gear Bins: ${card.gearBins}`,
+                        `Facility / Safety: ${card.facilityNotes}`,
+                        ``,
+                        `Checklist (${doneTasks}/${card.checklist.length}):`,
+                        ...card.checklist.map((c) => `${c.completed ? '[x]' : '[ ]'} ${c.label}`),
+                      ].join('\n');
+                      const qrText = [
+                        `${card.title} (${card.dateLabel})`,
+                        `Patrols: ${card.patrolCount} | Leads: ${card.volunteerLeads}`,
+                        `Gear: ${card.gearBins}`,
+                        ...card.checklist.slice(0, 6).map((c) => `${c.completed ? '[x]' : '[ ]'} ${c.label}`),
+                      ].join('\n');
+                      onOpenQrSheet({
+                        mode: 'qr',
+                        title: card.title,
+                        subtitle: `${card.dateLabel} • ${card.patrolCount} Patrols • ${readinessPct}% Ready`,
+                        qrText,
+                        fullText,
+                      });
+                    }}
+                    className="fh-btn-tonal inline-flex h-9 items-center gap-1.5 px-3.5 text-xs"
+                    title="Show offline scannable QR code & 1-page printable station sheet"
+                  >
+                    <QrCode className="h-3.5 w-3.5" style={{ color: 'var(--fh-primary)' }} />
+                    QR / Print
+                  </button>
                   <button
                     type="button"
                     onClick={() => handleCopyActivityBrief(card)}

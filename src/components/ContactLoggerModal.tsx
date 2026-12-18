@@ -12,9 +12,16 @@ import {
 import { ContactFormat, FrontierUnit, UnitContactEntry } from '../types';
 import { buildIcsAndDownload, triggerHaptic } from './HeaderMilestones';
 
+export interface ContactLoggerPrefill {
+  strengths?: string;
+  goals?: string;
+  followUp?: string;
+}
+
 interface ContactLoggerModalProps {
   isOpen: boolean;
   initialUnitTarget: string;
+  initialPrefill?: ContactLoggerPrefill | null;
   units: FrontierUnit[];
   onClose: () => void;
   onSaveContacts: (entries: UnitContactEntry[]) => void;
@@ -80,6 +87,7 @@ export function formatContactForCommissionerTools(entry: {
 export const ContactLoggerModal: React.FC<ContactLoggerModalProps> = ({
   isOpen,
   initialUnitTarget,
+  initialPrefill,
   units,
   onClose,
   onSaveContacts,
@@ -105,8 +113,13 @@ export const ContactLoggerModal: React.FC<ContactLoggerModalProps> = ({
       setContactDate(new Date().toISOString().slice(0, 10));
       setCopiedPreview(false);
       setListeningField(null);
+      if (initialPrefill) {
+        if (initialPrefill.strengths !== undefined) setStrengthsObserved(initialPrefill.strengths);
+        if (initialPrefill.goals !== undefined) setCollaborativeGoals(initialPrefill.goals);
+        if (initialPrefill.followUp !== undefined) setFollowUpAction(initialPrefill.followUp);
+      }
     }
-  }, [isOpen, initialUnitTarget]);
+  }, [isOpen, initialUnitTarget, initialPrefill]);
 
   const targetUnits = useMemo(() => {
     if (target === 'paired-358') return units.filter((u) => u.pairedGroup === '358');

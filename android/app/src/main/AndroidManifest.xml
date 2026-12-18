@@ -3,6 +3,7 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Package visibility for cross-launching Geist Command Center & Pixel Voice Recognition -->
     <queries>
@@ -31,10 +32,32 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Deep-link callback for 1-Tap Google Sign-In & Firestore Live Cloud Sync -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="frontierfieldhouse"
+                    android:host="auth" />
+            </intent-filter>
+
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- Android 18 Pull-Down Quick Settings Tile: "Log Unit Visit" -->
+        <service
+            android:name=".service.FieldhouseQuickTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_qs_fieldhouse"
+            android:label="Log Unit Visit"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <!-- Native Android 18 Pixel Home-Screen Portfolio & Quick-Log Widget -->
         <receiver

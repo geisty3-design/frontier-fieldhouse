@@ -1,5 +1,6 @@
 package com.chadgeist.frontierfieldhouse.ui
 
+import android.Manifest
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -19,6 +20,7 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -37,6 +39,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -55,10 +59,14 @@ import com.chadgeist.frontierfieldhouse.MainActivity
 import com.chadgeist.frontierfieldhouse.data.FieldhouseSeedAndCodec
 import com.chadgeist.frontierfieldhouse.model.*
 import com.chadgeist.frontierfieldhouse.network.AppUpdater
+import com.chadgeist.frontierfieldhouse.network.CloudSyncAccount
 import com.chadgeist.frontierfieldhouse.network.ReleaseUpdateInfo
 import com.chadgeist.frontierfieldhouse.ui.components.*
 import com.chadgeist.frontierfieldhouse.ui.theme.*
 import com.chadgeist.frontierfieldhouse.util.AutopilotUpdateScheduler
+import com.chadgeist.frontierfieldhouse.util.FieldhouseCoachingAndReport
+import com.chadgeist.frontierfieldhouse.util.FieldhouseReminderScheduler
+import com.chadgeist.frontierfieldhouse.util.QrCodeGenerator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -67,6 +75,20 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters
+
+data class AndroidQrSheetPayload(
+    val isReport: Boolean,
+    val title: String,
+    val subtitle: String,
+    val qrText: String,
+    val fullText: String
+)
+
+data class ContactPrefillKt(
+    val strengths: String,
+    val goals: String,
+    val followUp: String
+)
 
 private fun copyToClipboard(context: Context, label: String, text: String) {
     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -164,6 +186,12 @@ fun FrontierFieldhouseScreen(
     state: FieldhouseState,
     themeMode: String,
     dynamicColor: Boolean,
+    cloudAccount: CloudSyncAccount?,
+    cloudSyncBusy: Boolean,
+    onConnectCloudSync: () -> Unit,
+    onSyncCloudNow: () -> Unit,
+    onDisconnectCloudSync: () -> Unit,
+    onResumeCloudPull: () -> Unit,
     onCycleThemeMode: () -> Unit,
     onToggleDynamicColor: () -> Unit,
     shortcutAction: String?,
@@ -185,6 +213,8 @@ fun FrontierFieldhouseScreen(
     var activeTab by remember { mutableStateOf(FieldhouseTab.UNITS) }
     var showContactLogger by remember { mutableStateOf(false) }
     var contactLoggerTarget by remember { mutableStateOf("pack-358") }
+    var contactLoggerPrefill by remember { mutableStateOf<ContactPrefillKt?>(null) }
+    var qrSheetPayload by remember { mutableStateOf<AndroidQrSheetPayload?>(null) }
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showOtaUpdateDialog by remember { mutableStateOf(false) }
 
@@ -205,6 +235,18 @@ fun FrontierFieldhouseScreen(
             snackbarHostState.currentSnackbarData?.dismiss()
             snackbarHostState.showSnackbar(msg, duration = SnackbarDuration.Short)
         }
+    }
+
+    fun openMonthlyDistrictReport() {
+        val today = LocalDate.now().toString()
+        val full = FieldhouseCoachingAndReport.buildMonthlyFrontierReport(state)
+        qrSheetPayload = AndroidQrSheetPayload(
+            isReport = true,
+            title = "Frontier Monthly District Report ($today)",
+            subtitle = "6-Unit Portfolio • Award of Excellence • Outreach • Roundtable",
+            qrText = "Frontier Fieldhouse Report ($today)\nhttps://frontier-fieldhouse.cloud.run",
+            fullText = full
+        )
     }
 
     fun triggerApkDownloadAndInstall(downloadUrl: String, tagName: String) {
@@ -266,12 +308,17 @@ fun FrontierFieldhouseScreen(
         }
     }
 
-    DisposableEffect(lifecycleOwner, autoCheckUpdates, githubRepo) {
+    DisposableEffect(lifecycleOwner, autoCheckUpdates, githubRepo, cloudAccount) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME && autoCheckUpdates) {
-                val now = System.currentTimeMillis()
-                if (now - lastAutoCheckEpochMs >= 60_000L) {
-                    runOtaCheck(repoOverride = githubRepo, silentIfUpToDate = true)
+            if (event == Lifecycle.Event.ON_RESUME) {
+                if (cloudAccount != null) {
+                    onResumeCloudPull()
+                }
+                if (autoCheckUpdates) {
+                    val now = System.currentTimeMillis()
+                    if (now - lastAutoCheckEpochMs >= 60_000L) {
+                        runOtaCheck(repoOverride = githubRepo, silentIfUpToDate = true)
+                    }
                 }
             }
         }
@@ -291,13 +338,14 @@ fun FrontierFieldhouseScreen(
             MainActivity.ACTION_LOG_CONTACT -> {
                 activeTab = FieldhouseTab.UNITS
                 contactLoggerTarget = "pack-358"
+                contactLoggerPrefill = null
                 showContactLogger = true
                 onConsumeShortcutAction()
             }
             MainActivity.ACTION_RULE_CHECKER -> {
                 activeTab = FieldhouseTab.TROOP_377
                 onConsumeShortcutAction()
-                troopListState.animateScrollToItem(3)
+                troopListState.animateScrollToItem(4)
             }
         }
     }
@@ -310,19 +358,23 @@ fun FrontierFieldhouseScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             SpatialTopHeader(
                 milestones = state.milestones,
+                units = state.units,
                 frontierOnly = state.frontierOnlyFilter,
                 themeMode = themeMode,
                 dynamicColor = dynamicColor,
+                cloudAccount = cloudAccount,
                 latestRelease = latestRelease,
                 onCycleThemeMode = onCycleThemeMode,
                 onToggleDynamicColor = onToggleDynamicColor,
                 onToggleFrontierOnly = {
                     onUpdateState(state.copy(frontierOnlyFilter = !state.frontierOnlyFilter))
                 },
-                onOpenQuickLog = {
-                    contactLoggerTarget = "pack-358"
+                onOpenQuickLog = { target ->
+                    contactLoggerTarget = target
+                    contactLoggerPrefill = null
                     showContactLogger = true
                 },
+                onOpenMonthlyReport = ::openMonthlyDistrictReport,
                 onOpenOtaUpdater = { showOtaUpdateDialog = true },
                 onOpenSettings = { showSettingsDialog = true }
             )
@@ -337,16 +389,20 @@ fun FrontierFieldhouseScreen(
                         state = state,
                         isCampfire = themeMode == "campfire",
                         onUpdateState = onUpdateState,
-                        onOpenContactLogger = { target ->
+                        onOpenContactLogger = { target, prefill ->
                             contactLoggerTarget = target
+                            contactLoggerPrefill = prefill
                             showContactLogger = true
                         },
+                        onOpenMonthlyReport = ::openMonthlyDistrictReport,
                         onToast = ::toast
                     )
                     FieldhouseTab.ROUNDTABLE -> RoundtableHubContent(
                         state = state,
                         isCampfire = themeMode == "campfire",
                         onUpdateState = onUpdateState,
+                        onOpenQrSheet = { qrSheetPayload = it },
+                        onOpenMonthlyReport = ::openMonthlyDistrictReport,
                         onToast = ::toast
                     )
                     FieldhouseTab.TROOP_377 -> Troop377Content(
@@ -354,6 +410,7 @@ fun FrontierFieldhouseScreen(
                         isCampfire = themeMode == "campfire",
                         listState = troopListState,
                         onUpdateState = onUpdateState,
+                        onOpenQrSheet = { qrSheetPayload = it },
                         onToast = ::toast
                     )
                     FieldhouseTab.POLICY_2027 -> Policy2027Content(
@@ -460,11 +517,16 @@ fun FrontierFieldhouseScreen(
     if (showContactLogger) {
         ContactLoggerDialog(
             initialTarget = contactLoggerTarget,
+            prefill = contactLoggerPrefill,
             units = state.units,
-            onDismiss = { showContactLogger = false },
+            onDismiss = {
+                showContactLogger = false
+                contactLoggerPrefill = null
+            },
             onSaveEntries = { newEntries ->
                 onUpdateState(state.copy(contacts = newEntries + state.contacts))
                 showContactLogger = false
+                contactLoggerPrefill = null
                 toast(
                     if (newEntries.size > 1) {
                         "Logged paired contact across ${newEntries.joinToString(" & ") { it.unitName }}"
@@ -477,9 +539,27 @@ fun FrontierFieldhouseScreen(
         )
     }
 
+    if (qrSheetPayload != null) {
+        QrAndReportDialog(
+            payload = qrSheetPayload!!,
+            onDismiss = { qrSheetPayload = null },
+            onToast = ::toast
+        )
+    }
+
     if (showSettingsDialog) {
         SettingsBackupDialog(
+            state = state,
             themeMode = themeMode,
+            cloudAccount = cloudAccount,
+            cloudSyncBusy = cloudSyncBusy,
+            onConnectCloudSync = onConnectCloudSync,
+            onSyncCloudNow = onSyncCloudNow,
+            onDisconnectCloudSync = onDisconnectCloudSync,
+            onOpenMonthlyReport = {
+                showSettingsDialog = false
+                openMonthlyDistrictReport()
+            },
             onCycleThemeMode = onCycleThemeMode,
             onDismiss = { showSettingsDialog = false },
             onOpenOtaDialog = {
@@ -491,7 +571,8 @@ fun FrontierFieldhouseScreen(
             onResetDemoData = {
                 onResetDemoData()
                 showSettingsDialog = false
-            }
+            },
+            onToast = ::toast
         )
     }
 
@@ -536,20 +617,28 @@ fun FrontierFieldhouseScreen(
 @Composable
 private fun SpatialTopHeader(
     milestones: List<DistrictMilestone>,
+    units: List<FrontierUnit>,
     frontierOnly: Boolean,
     themeMode: String,
     dynamicColor: Boolean,
+    cloudAccount: CloudSyncAccount?,
     latestRelease: ReleaseUpdateInfo?,
     onCycleThemeMode: () -> Unit,
     onToggleDynamicColor: () -> Unit,
     onToggleFrontierOnly: () -> Unit,
-    onOpenQuickLog: () -> Unit,
+    onOpenQuickLog: (String) -> Unit,
+    onOpenMonthlyReport: () -> Unit,
     onOpenOtaUpdater: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
     val context = LocalContext.current
     val tap = rememberHapticTap()
     var expanded by remember { mutableStateOf(false) }
+
+    val todayIsoDow = LocalDate.now().dayOfWeek.value
+    val tonightUnits = remember(units, todayIsoDow) {
+        units.filter { FieldhouseCoachingAndReport.inferIsoDayOfWeek(it.meetingNight) == todayIsoDow }
+    }
 
     val filtered = remember(milestones, frontierOnly) {
         val base = milestones.filter { !frontierOnly || it.isFrontier }
@@ -570,7 +659,7 @@ private fun SpatialTopHeader(
             .fillMaxWidth()
             .statusBarsPadding()
             .padding(horizontal = 18.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -579,30 +668,42 @@ private fun SpatialTopHeader(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(11.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.weight(1f)
             ) {
                 Surface(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.size(42.dp)
+                    modifier = Modifier.size(40.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             Icons.Rounded.Explore,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(21.dp)
                         )
                     }
                 }
                 Column {
-                    Text(
-                        text = "Frontier",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "Frontier",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
+                        if (cloudAccount != null) {
+                            StatusCapsule(
+                                text = "SYNCED",
+                                containerColor = Color(0xFF14532D),
+                                contentColor = Color(0xFF86EFAC)
+                            )
+                        }
+                    }
                     Text(
                         text = "Fieldhouse · v${BuildConfig.VERSION_NAME}",
                         style = MaterialTheme.typography.labelSmall,
@@ -613,14 +714,20 @@ private fun SpatialTopHeader(
 
             // Android 18 Spatial Circular Action Pills
             Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 SmallActionPill(
                     text = "+ Log",
-                    onClick = onOpenQuickLog,
+                    onClick = { onOpenQuickLog("pack-358") },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary
+                )
+
+                HeaderCircleButton(
+                    icon = Icons.Rounded.Description,
+                    contentDescription = "Monthly Frontier District Report",
+                    onClick = onOpenMonthlyReport
                 )
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -640,17 +747,61 @@ private fun SpatialTopHeader(
                 )
 
                 HeaderCircleButton(
-                    icon = Icons.Rounded.SystemUpdate,
-                    contentDescription = "OTA Auto-Update & Sync",
-                    active = latestRelease?.isNewer == true,
-                    onClick = onOpenOtaUpdater
-                )
-
-                HeaderCircleButton(
                     icon = Icons.Rounded.Settings,
-                    contentDescription = "Settings & JSON Backup",
+                    contentDescription = "Settings, Cloud Sync & Backup",
+                    active = latestRelease?.isNewer == true,
                     onClick = onOpenSettings
                 )
+            }
+        }
+
+        // Automatic "Who Meets Tonight?" Live Radar Capsule
+        if (tonightUnits.isNotEmpty()) {
+            Surface(
+                shape = CircleShape,
+                color = Color(0xFF14532D),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "🌲 Tonight: ${tonightUnits.joinToString(" & ") { it.name }}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color(0xFFD4F7E3),
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        SmallActionPill(
+                            text = "Maps",
+                            icon = Icons.Rounded.NearMe,
+                            onClick = {
+                                val first = tonightUnits.first()
+                                FieldhouseCoachingAndReport.openGoogleMapsNavigation(
+                                    context,
+                                    first.meetingAddress.ifBlank { first.meetingLocation }
+                                )
+                            }
+                        )
+                        SmallActionPill(
+                            text = "+ Log",
+                            containerColor = Gold400,
+                            contentColor = Pine950,
+                            onClick = {
+                                val first = tonightUnits.first()
+                                val target = if (tonightUnits.size > 1 && first.pairedGroup != null) {
+                                    "paired-${first.pairedGroup}"
+                                } else first.id
+                                onOpenQuickLog(target)
+                            }
+                        )
+                    }
+                }
             }
         }
 
@@ -833,14 +984,28 @@ private fun UnitsHubContent(
     state: FieldhouseState,
     isCampfire: Boolean,
     onUpdateState: (FieldhouseState) -> Unit,
-    onOpenContactLogger: (String) -> Unit,
+    onOpenContactLogger: (String, ContactPrefillKt?) -> Unit,
+    onOpenMonthlyReport: () -> Unit,
     onToast: (String) -> Unit
 ) {
     val context = LocalContext.current
     var filter by remember { mutableStateOf("all") }
     var editingUnitId by remember { mutableStateOf<String?>(null) }
     var expandedHistoryId by remember { mutableStateOf<String?>(null) }
+    var expandedPlaybookUnitId by remember { mutableStateOf<String?>(null) }
+    var recognitionExpanded by remember { mutableStateOf(false) }
     var newRenewalDraft by remember { mutableStateOf("") }
+
+    val scheduleInsights = remember(state.units, state.contacts) {
+        FieldhouseCoachingAndReport.computeScheduleInsights(state.units, state.contacts)
+    }
+    val recommendedNext = remember(scheduleInsights) {
+        scheduleInsights.maxByOrNull { it.priorityScore }
+    }
+    val soonUnits = remember(scheduleInsights) {
+        scheduleInsights.filter { it.daysUntilMeeting != null && it.daysUntilMeeting <= 2 }
+            .sortedBy { it.daysUntilMeeting }
+    }
 
     val enriched = remember(state.units, state.contacts) {
         state.units.map { u ->
@@ -909,13 +1074,13 @@ private fun UnitsHubContent(
                     ) {
                         SmallActionPill(
                             text = "+ 358 Pair",
-                            onClick = { onOpenContactLogger("paired-358") },
+                            onClick = { onOpenContactLogger("paired-358", null) },
                             containerColor = Color.White.copy(alpha = 0.16f),
                             contentColor = Color.White
                         )
                         SmallActionPill(
                             text = "+ 585 Pair",
-                            onClick = { onOpenContactLogger("paired-585") },
+                            onClick = { onOpenContactLogger("paired-585", null) },
                             containerColor = Color.White.copy(alpha = 0.16f),
                             contentColor = Color.White
                         )
@@ -1027,6 +1192,232 @@ private fun UnitsHubContent(
             }
         }
 
+        // Meeting Night Radar & Smart Visit Recommender Bento Card
+        item {
+            BentoCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "Meeting Radar & Visit Recommender",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            "Prioritized by days since contact & meeting night",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    SmallActionPill(
+                        text = "Report",
+                        icon = Icons.Rounded.Description,
+                        onClick = onOpenMonthlyReport
+                    )
+                }
+
+                if (recommendedNext != null) {
+                    TonalListTile {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            StatusCapsule(
+                                text = "RECOMMENDED NEXT VISIT",
+                                containerColor = Color(0xFF78350F),
+                                contentColor = Gold400
+                            )
+                            Text(
+                                text = recommendedNext.daysSinceContact?.let { "${it}d ago" } ?: "No log",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontFamily = FontFamily.Monospace
+                            )
+                        }
+                        Text(
+                            "${recommendedNext.unit.name} · ${recommendedNext.unit.meetingNight}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SmallActionPill(
+                                text = "Navigate in Maps",
+                                icon = Icons.Rounded.NearMe,
+                                onClick = {
+                                    FieldhouseCoachingAndReport.openGoogleMapsNavigation(
+                                        context,
+                                        recommendedNext.unit.meetingAddress.ifBlank { recommendedNext.unit.meetingLocation }
+                                    )
+                                }
+                            )
+                            SmallActionPill(
+                                text = "+ Log Visit",
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                                onClick = { onOpenContactLogger(recommendedNext.unit.id, null) }
+                            )
+                        }
+                    }
+                }
+
+                if (soonUnits.isNotEmpty()) {
+                    TonalListTile {
+                        Text(
+                            "48-Hour Meeting Window",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                        soonUnits.take(3).forEach { ins ->
+                            val lbl = when (ins.daysUntilMeeting) {
+                                0 -> "Tonight"
+                                1 -> "Tomorrow"
+                                else -> "In 2d"
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    "${ins.unit.name} ($lbl)",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                SmallActionPill(
+                                    text = "Maps",
+                                    icon = Icons.Rounded.NearMe,
+                                    onClick = {
+                                        FieldhouseCoachingAndReport.openGoogleMapsNavigation(
+                                            context,
+                                            ins.unit.meetingAddress.ifBlank { ins.unit.meetingLocation }
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Collapsible Commissioner Award of Excellence & Arrowhead Honor Bento Card
+        item {
+            val rec = state.commissionerRecognition
+            val yptDaysLeft = FieldhouseDomainLogic.daysUntil(rec.yptExpirationDate)
+            val uspDone = state.units.sumOf { u -> (rec.unitServicePlanCheckins[u.id] ?: 0).coerceIn(0, 2) }
+            val uspMax = state.units.size * 2
+
+            BentoCard {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { recognitionExpanded = !recognitionExpanded },
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        StatusCapsule(
+                            text = "USP $uspDone/$uspMax · RT ${rec.roundtablesAttendedThisYear}/9+ · YPT ${yptDaysLeft}d",
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            "Award of Excellence & Arrowhead Honor",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
+                    Icon(
+                        if (recognitionExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                        contentDescription = null
+                    )
+                }
+
+                if (recognitionExpanded) {
+                    TonalListTile {
+                        CounterRow(
+                            label = "Roundtables Attended / Contributed (9+ Goal)",
+                            count = rec.roundtablesAttendedThisYear,
+                            onDelta = { d ->
+                                onUpdateState(
+                                    state.copy(
+                                        commissionerRecognition = rec.copy(
+                                            roundtablesAttendedThisYear = (rec.roundtablesAttendedThisYear + d).coerceIn(0, 12)
+                                        )
+                                    )
+                                )
+                            }
+                        )
+                        ModernTextField(
+                            value = rec.yptExpirationDate,
+                            onValueChange = { v ->
+                                onUpdateState(state.copy(commissionerRecognition = rec.copy(yptExpirationDate = v)))
+                            },
+                            label = "SAFEguarding / YPT Expiration (YYYY-MM-DD)",
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        ModernTextField(
+                            value = rec.continuingEdDate,
+                            onValueChange = { v ->
+                                onUpdateState(state.copy(commissionerRecognition = rec.copy(continuingEdDate = v)))
+                            },
+                            label = "Annual Continuing Ed / CED Date (YYYY-MM-DD)",
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
+                    TonalListTile {
+                        Text(
+                            "Bi-Annual Unit Service Plan (USP) Goal Check-ins (Tap to cycle 0..2)",
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            state.units.forEach { u ->
+                                val cnt = rec.unitServicePlanCheckins[u.id] ?: 0
+                                SmallActionPill(
+                                    text = "${u.name}: $cnt/2",
+                                    containerColor = if (cnt >= 2) Color(0xFF14532D) else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    contentColor = if (cnt >= 2) Color(0xFF86EFAC) else MaterialTheme.colorScheme.onSurface,
+                                    onClick = {
+                                        val nextMap = rec.unitServicePlanCheckins.toMutableMap()
+                                        nextMap[u.id] = (cnt + 1) % 3
+                                        onUpdateState(
+                                            state.copy(
+                                                commissionerRecognition = rec.copy(unitServicePlanCheckins = nextMap)
+                                            )
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    ExpressivePrimaryButton(
+                        text = "Copy Recognition Progress for Andy Rimby",
+                        icon = Icons.Rounded.ContentCopy,
+                        onClick = {
+                            val txt = "COMMISSIONER EXCELLENCE & ARROWHEAD PROGRESS — CHAD D. GEIST (#14690091)\n" +
+                                "• SAFEguarding/YPT Valid Through: ${rec.yptExpirationDate} (${yptDaysLeft}d left)\n" +
+                                "• Roundtables: ${rec.roundtablesAttendedThisYear}/9+ | CED: ${rec.continuingEdDate}\n" +
+                                "• Units at 5+ Annual Contacts: $fivePlusMet/${state.units.size}\n" +
+                                "• Bi-Annual Unit Service Plan Reviews: $uspDone/$uspMax"
+                            copyToClipboard(context, "Commissioner Excellence Progress", txt)
+                            onToast("Copied recognition summary for Andy Rimby!")
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        }
+
         // 6 Spacious Unit Health Bento Cards
         items(visibleUnits, key = { it.first.id }) { (unit, logs, daysSince) ->
             val tier = FieldhouseDomainLogic.contactUrgencyTier(daysSince)
@@ -1043,6 +1434,7 @@ private fun UnitsHubContent(
             }
             val isEditing = editingUnitId == unit.id
             val isHistoryOpen = expandedHistoryId == unit.id
+            val isPlaybookOpen = expandedPlaybookUnitId == unit.id
 
             BentoCard {
                 Row(
@@ -1078,12 +1470,22 @@ private fun UnitsHubContent(
 
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         SmallActionPill(
+                            text = "Maps",
+                            icon = Icons.Rounded.NearMe,
+                            onClick = {
+                                FieldhouseCoachingAndReport.openGoogleMapsNavigation(
+                                    context,
+                                    unit.meetingAddress.ifBlank { unit.meetingLocation }
+                                )
+                            }
+                        )
+                        SmallActionPill(
                             text = if (isEditing) "Done" else "Roster",
                             onClick = { editingUnitId = if (isEditing) null else unit.id }
                         )
                         SmallActionPill(
                             text = "+ Log",
-                            onClick = { onOpenContactLogger(unit.id) },
+                            onClick = { onOpenContactLogger(unit.id, null) },
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary
                         )
@@ -1255,6 +1657,14 @@ private fun UnitsHubContent(
                             modifier = Modifier.fillMaxWidth()
                         )
                         ModernTextField(
+                            value = unit.meetingAddress,
+                            onValueChange = { v ->
+                                onUpdateState(state.copy(units = state.units.map { if (it.id == unit.id) it.copy(meetingAddress = v) else it }))
+                            },
+                            label = "Street Address / Google Maps Query",
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        ModernTextField(
                             value = unit.confidentialCoachingNote,
                             onValueChange = { v ->
                                 onUpdateState(state.copy(units = state.units.map { if (it.id == unit.id) it.copy(confidentialCoachingNote = v) else it }))
@@ -1292,10 +1702,65 @@ private fun UnitsHubContent(
                     }
                 }
 
-                SmallActionPill(
-                    text = if (isHistoryOpen) "Hide Logged Contacts (${logs.size})" else "View Logged Contacts (${logs.size})",
-                    onClick = { expandedHistoryId = if (isHistoryOpen) null else unit.id }
-                )
+                // 1-Tap Collaborative USP Coaching Playbooks + Contact History Row
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    SmallActionPill(
+                        text = if (isPlaybookOpen) "Hide Coaching Playbooks" else "1-Tap Coaching Playbooks (4)",
+                        icon = Icons.Rounded.AutoAwesome,
+                        onClick = { expandedPlaybookUnitId = if (isPlaybookOpen) null else unit.id }
+                    )
+                    SmallActionPill(
+                        text = if (isHistoryOpen) "Hide Contacts (${logs.size})" else "Logged Contacts (${logs.size})",
+                        onClick = { expandedHistoryId = if (isHistoryOpen) null else unit.id }
+                    )
+                }
+
+                if (isPlaybookOpen) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FieldhouseCoachingAndReport.PLAYBOOKS.forEach { pb ->
+                            TonalListTile {
+                                StatusCapsule(
+                                    text = pb.badge.uppercase(),
+                                    containerColor = Color(0xFF14532D),
+                                    contentColor = Color(0xFF86EFAC)
+                                )
+                                Text(pb.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.ExtraBold)
+                                Text(
+                                    pb.goalPrompt,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    SmallActionPill(
+                                        text = "+ Log Goal",
+                                        containerColor = MaterialTheme.colorScheme.primary,
+                                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                                        onClick = {
+                                            onOpenContactLogger(
+                                                unit.id,
+                                                ContactPrefillKt(pb.strengthsPrompt, pb.goalPrompt, pb.followUpPrompt)
+                                            )
+                                        }
+                                    )
+                                    SmallActionPill(
+                                        text = "Send Supportive Note",
+                                        icon = Icons.Rounded.Share,
+                                        onClick = {
+                                            sharePlainText(
+                                                context,
+                                                "${unit.name} — ${pb.title}",
+                                                pb.buildLeaderNote(unit)
+                                            )
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
 
                 if (isHistoryOpen) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1541,6 +2006,8 @@ private fun RoundtableHubContent(
     state: FieldhouseState,
     isCampfire: Boolean,
     onUpdateState: (FieldhouseState) -> Unit,
+    onOpenQrSheet: (AndroidQrSheetPayload) -> Unit,
+    onOpenMonthlyReport: () -> Unit,
     onToast: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -1603,6 +2070,13 @@ private fun RoundtableHubContent(
                         onCheckedChange = { onUpdateState(state.copy(frontierOnlyFilter = it)) }
                     )
                 }
+                SmallActionPill(
+                    text = "1-Tap Monthly Frontier District Report",
+                    icon = Icons.Rounded.Description,
+                    containerColor = Color.White.copy(alpha = 0.18f),
+                    contentColor = Color.White,
+                    onClick = onOpenMonthlyReport
+                )
             }
         }
 
@@ -1625,22 +2099,29 @@ private fun RoundtableHubContent(
                             style = MaterialTheme.typography.titleLarge
                         )
                     }
-                    SmallActionPill(
-                        text = "Next 2nd Wed →",
-                        onClick = {
-                            val nextWed = computeNextMonthSecondWednesday(rt.nextMeetingDate)
-                            onUpdateState(
-                                state.copy(
-                                    roundtable = rt.copy(
-                                        nextMeetingDate = nextWed,
-                                        commissionerStaffAgenda = rt.commissionerStaffAgenda.map { it.copy(completed = false) },
-                                        roundtableOpeningAgenda = rt.roundtableOpeningAgenda.map { it.copy(completed = false) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        SmallActionPill(
+                            text = "Maps",
+                            icon = Icons.Rounded.NearMe,
+                            onClick = { FieldhouseCoachingAndReport.openGoogleMapsNavigation(context, rt.location) }
+                        )
+                        SmallActionPill(
+                            text = "Next 2nd Wed →",
+                            onClick = {
+                                val nextWed = computeNextMonthSecondWednesday(rt.nextMeetingDate)
+                                onUpdateState(
+                                    state.copy(
+                                        roundtable = rt.copy(
+                                            nextMeetingDate = nextWed,
+                                            commissionerStaffAgenda = rt.commissionerStaffAgenda.map { it.copy(completed = false) },
+                                            roundtableOpeningAgenda = rt.roundtableOpeningAgenda.map { it.copy(completed = false) }
+                                        )
                                     )
                                 )
-                            )
-                            onToast("Rolled forward to 2nd Wednesday ($nextWed)!")
-                        }
-                    )
+                                onToast("Rolled forward to 2nd Wednesday ($nextWed)!")
+                            }
+                        )
+                    }
                 }
 
                 TonalListTile {
@@ -1762,15 +2243,43 @@ private fun RoundtableHubContent(
                         containerColor = MaterialTheme.colorScheme.secondaryContainer,
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                     )
-                    SmallActionPill(
-                        text = "Copy Brief",
-                        icon = Icons.Rounded.ContentCopy,
-                        onClick = {
-                            val brief = "${act.title} (${act.dateLabel})\nPatrols: ${act.patrolCount}\nLeads: ${act.volunteerLeads}\nGear: ${act.gearBins}\nFacility: ${act.facilityNotes}"
-                            copyToClipboard(context, act.title, brief)
-                            onToast("Copied ${act.title} lead brief!")
-                        }
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        SmallActionPill(
+                            text = "QR / Print",
+                            icon = Icons.Rounded.QrCode2,
+                            onClick = {
+                                val full = buildString {
+                                    appendLine("FRONTIER STATION CARD — ${act.title.uppercase()}")
+                                    appendLine("${act.dateLabel} | Stage: ${act.stage} | Patrols: ${act.patrolCount}")
+                                    appendLine("Leads: ${act.volunteerLeads}")
+                                    appendLine("Gear Bins: ${act.gearBins}")
+                                    appendLine("Facility: ${act.facilityNotes}")
+                                    appendLine()
+                                    act.checklist.forEach { c ->
+                                        appendLine("${if (c.completed) "[x]" else "[ ]"} ${c.label}")
+                                    }
+                                }
+                                onOpenQrSheet(
+                                    AndroidQrSheetPayload(
+                                        isReport = false,
+                                        title = act.title,
+                                        subtitle = "${act.dateLabel} • ${act.patrolCount} Patrols",
+                                        qrText = full,
+                                        fullText = full
+                                    )
+                                )
+                            }
+                        )
+                        SmallActionPill(
+                            text = "Copy Brief",
+                            icon = Icons.Rounded.ContentCopy,
+                            onClick = {
+                                val brief = "${act.title} (${act.dateLabel})\nPatrols: ${act.patrolCount}\nLeads: ${act.volunteerLeads}\nGear: ${act.gearBins}\nFacility: ${act.facilityNotes}"
+                                copyToClipboard(context, act.title, brief)
+                                onToast("Copied ${act.title} lead brief!")
+                            }
+                        )
+                    }
                 }
                 Text(act.title, style = MaterialTheme.typography.titleLarge)
 
@@ -1829,6 +2338,7 @@ private fun Troop377Content(
     isCampfire: Boolean,
     listState: androidx.compose.foundation.lazy.LazyListState,
     onUpdateState: (FieldhouseState) -> Unit,
+    onOpenQrSheet: (AndroidQrSheetPayload) -> Unit,
     onToast: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -1836,6 +2346,7 @@ private fun Troop377Content(
     val visibleCampaigns = state.troopCampaigns.filter {
         collaboratorFilter == "All" || it.collaborators.contains(collaboratorFilter)
     }
+    val boxCalc = state.fundraiserCalculator
     val hmsr = state.hmsrCamp
     val calc = state.outingCalculator
     val report = remember(calc) { FieldhouseDomainLogic.evaluateOutingCompliance(calc) }
@@ -1946,14 +2457,143 @@ private fun Troop377Content(
             }
         }
 
+        // Feb 8, 2027 Krispy Kreme & Giving Bean Box, Dozen & Pickup Calculator Bento Card
+        item {
+            val totalDoz = boxCalc.originalGlazedDozens + boxCalc.specialtyAssortedDozens
+            val donutCases = (totalDoz + 11) / 12
+            val coffeeCases = (boxCalc.givingBeanBags + 15) / 16
+            val pickupPct = if (boxCalc.familyPickupSlotsTotal > 0) {
+                (boxCalc.familyPickupSlotsCompleted * 100) / boxCalc.familyPickupSlotsTotal
+            } else 0
+
+            BentoCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    StatusCapsule(
+                        text = "FEB 8, 2027 SORTING COMMAND",
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                    SmallActionPill(
+                        text = "QR / Print Sheet",
+                        icon = Icons.Rounded.QrCode2,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        onClick = {
+                            val txt = "TROOP 377 FEB 8, 2027 DELIVERY & SORTING SHEET\n" +
+                                "• Original Glazed: ${boxCalc.originalGlazedDozens} doz | Specialty: ${boxCalc.specialtyAssortedDozens} doz\n" +
+                                "• Total Donuts: $totalDoz doz (~$donutCases cases @ 12 doz/case)\n" +
+                                "• Giving Bean Bags: ${boxCalc.givingBeanBags} (~$coffeeCases cases @ 16 bags/case)\n" +
+                                "• Family Pickups Checked Off: ${boxCalc.familyPickupSlotsCompleted}/${boxCalc.familyPickupSlotsTotal} ($pickupPct%)"
+                            onOpenQrSheet(
+                                AndroidQrSheetPayload(
+                                    isReport = false,
+                                    title = "Feb 8 Fundraiser Sorting Sheet",
+                                    subtitle = "$totalDoz Dozens ($donutCases cases) • ${boxCalc.givingBeanBags} Coffee Bags",
+                                    qrText = txt,
+                                    fullText = txt
+                                )
+                            )
+                        }
+                    )
+                }
+
+                Text(
+                    "Fundraiser Box & Pickup Calculator",
+                    style = MaterialTheme.typography.titleLarge
+                )
+
+                TonalListTile {
+                    CounterRow(
+                        label = "Original Glazed Dozens",
+                        count = boxCalc.originalGlazedDozens,
+                        onDelta = { d ->
+                            onUpdateState(
+                                state.copy(
+                                    fundraiserCalculator = boxCalc.copy(
+                                        originalGlazedDozens = maxOf(0, boxCalc.originalGlazedDozens + d * 6)
+                                    )
+                                )
+                            )
+                        }
+                    )
+                    CounterRow(
+                        label = "Specialty Assorted Dozens",
+                        count = boxCalc.specialtyAssortedDozens,
+                        onDelta = { d ->
+                            onUpdateState(
+                                state.copy(
+                                    fundraiserCalculator = boxCalc.copy(
+                                        specialtyAssortedDozens = maxOf(0, boxCalc.specialtyAssortedDozens + d * 6)
+                                    )
+                                )
+                            )
+                        }
+                    )
+                    CounterRow(
+                        label = "Giving Bean Coffee/Tea Bags",
+                        count = boxCalc.givingBeanBags,
+                        onDelta = { d ->
+                            onUpdateState(
+                                state.copy(
+                                    fundraiserCalculator = boxCalc.copy(
+                                        givingBeanBags = maxOf(0, boxCalc.givingBeanBags + d * 4)
+                                    )
+                                )
+                            )
+                        }
+                    )
+                    CounterRow(
+                        label = "Feb 8 Family Pickups Completed (of ${boxCalc.familyPickupSlotsTotal})",
+                        count = boxCalc.familyPickupSlotsCompleted,
+                        onDelta = { d ->
+                            onUpdateState(
+                                state.copy(
+                                    fundraiserCalculator = boxCalc.copy(
+                                        familyPickupSlotsCompleted = (boxCalc.familyPickupSlotsCompleted + d)
+                                            .coerceIn(0, boxCalc.familyPickupSlotsTotal)
+                                    )
+                                )
+                            )
+                        }
+                    )
+                    Text(
+                        "Master Cases: $donutCases Donut Cases ($totalDoz doz) • $coffeeCases Coffee Cases • $pickupPct% Picked Up",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+            }
+        }
+
         // 2027 HMSR Summer Camp Bento Card
         item {
             BentoCard {
-                StatusCapsule(
-                    text = "HMSR 2027 · COUNTS ONLY (NO YOUTH PII)",
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    StatusCapsule(
+                        text = "HMSR 2027 · COUNTS ONLY (NO YOUTH PII)",
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                    SmallActionPill(
+                        text = "HMSR Maps",
+                        icon = Icons.Rounded.NearMe,
+                        onClick = {
+                            FieldhouseCoachingAndReport.openGoogleMapsNavigation(
+                                context,
+                                "Hawk Mountain Scout Reservation 402 Blue Mountain Rd Schuylkill Haven PA 17972"
+                            )
+                        }
+                    )
+                }
                 Text(
                     "2027 Hawk Mountain Scout Reservation",
                     style = MaterialTheme.typography.titleLarge
@@ -2463,19 +3103,20 @@ private fun Policy2027Content(
 @Composable
 private fun ContactLoggerDialog(
     initialTarget: String,
+    prefill: ContactPrefillKt?,
     units: List<FrontierUnit>,
     onDismiss: () -> Unit,
     onSaveEntries: (List<UnitContactEntry>) -> Unit,
     onToast: (String) -> Unit
 ) {
     val context = LocalContext.current
-    var target by remember { mutableStateOf(initialTarget) }
+    var target by remember(initialTarget) { mutableStateOf(initialTarget) }
     var dateStr by remember { mutableStateOf(LocalDate.now().toString()) }
     var format by remember { mutableStateOf("In-Person Visit") }
     var leaders by remember { mutableStateOf("") }
-    var strengths by remember { mutableStateOf("") }
-    var goals by remember { mutableStateOf("") }
-    var followUp by remember { mutableStateOf("") }
+    var strengths by remember(prefill) { mutableStateOf(prefill?.strengths ?: "") }
+    var goals by remember(prefill) { mutableStateOf(prefill?.goals ?: "") }
+    var followUp by remember(prefill) { mutableStateOf(prefill?.followUp ?: "") }
     var followUpDue by remember { mutableStateOf("") }
     var synced by remember { mutableStateOf(false) }
     var voiceTargetField by remember { mutableStateOf("strengths") }
@@ -2709,17 +3350,181 @@ private fun ContactLoggerDialog(
 }
 
 @Composable
+private fun QrAndReportDialog(
+    payload: AndroidQrSheetPayload,
+    onDismiss: () -> Unit,
+    onToast: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val matrix = remember(payload.qrText) { QrCodeGenerator.encodeMatrix(payload.qrText) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(30.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                StatusCapsule(
+                    text = if (payload.isReport) "MONTHLY FRONTIER REPORT" else "OFFLINE TABLETOP QR HANDOFF",
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+                Text(payload.title, fontWeight = FontWeight.ExtraBold)
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    payload.subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                // High-contrast crisp scannable offline QR code canvas
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = Color.White,
+                    modifier = Modifier.size(216.dp)
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize().padding(14.dp)) {
+                        val n = matrix.size
+                        if (n > 0) {
+                            val cell = size.minDimension / n.toFloat()
+                            for (r in 0 until n) {
+                                for (c in 0 until n) {
+                                    if (matrix[r][c]) {
+                                        drawRect(
+                                            color = Color(0xFF09130F),
+                                            topLeft = Offset(c * cell, r * cell),
+                                            size = Size(cell + 0.4f, cell + 0.4f)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Text(
+                    "100% Offline QR • Scan with any Pixel or iPhone camera",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                TonalListTile {
+                    Text(
+                        payload.fullText,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ExpressivePrimaryButton(
+                        text = "Copy",
+                        icon = Icons.Rounded.ContentCopy,
+                        onClick = {
+                            copyToClipboard(context, payload.title, payload.fullText)
+                            onToast("Copied ${payload.title}!")
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            FieldhouseCoachingAndReport.printOnePageSheet(
+                                context,
+                                payload.title,
+                                payload.subtitle,
+                                payload.fullText
+                            )
+                        },
+                        shape = CircleShape,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Print / PDF", fontWeight = FontWeight.Bold)
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            FieldhouseCoachingAndReport.copyAndOpenGoogleDoc(
+                                context,
+                                payload.title,
+                                payload.fullText
+                            )
+                            onToast("Copied! Paste into your new Google Doc.")
+                        },
+                        shape = CircleShape,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Open Google Doc", fontWeight = FontWeight.Bold)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            sharePlainText(context, payload.title, payload.fullText)
+                        },
+                        shape = CircleShape
+                    ) {
+                        Text("Share", fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Done", fontWeight = FontWeight.Bold)
+            }
+        }
+    )
+}
+
+@Composable
 private fun SettingsBackupDialog(
+    state: FieldhouseState,
     themeMode: String,
+    cloudAccount: CloudSyncAccount?,
+    cloudSyncBusy: Boolean,
+    onConnectCloudSync: () -> Unit,
+    onSyncCloudNow: () -> Unit,
+    onDisconnectCloudSync: () -> Unit,
+    onOpenMonthlyReport: () -> Unit,
     onCycleThemeMode: () -> Unit,
     onDismiss: () -> Unit,
     onOpenOtaDialog: () -> Unit,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
-    onResetDemoData: () -> Unit
+    onResetDemoData: () -> Unit,
+    onToast: (String) -> Unit
 ) {
     val context = LocalContext.current
     var confirmReset by remember { mutableStateOf(false) }
+    var remindersEnabled by remember {
+        mutableStateOf(FieldhouseReminderScheduler.isRemindersEnabled(context))
+    }
+
+    val notifPermLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            FieldhouseReminderScheduler.setRemindersEnabled(context, true)
+            remindersEnabled = true
+            FieldhouseReminderScheduler.postPreRoundtableDigestNotification(context, state)
+            onToast("Offline reminders active — sent preview Roundtable digest!")
+        } else {
+            onToast("Notification permission declined.")
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -2744,6 +3549,101 @@ private fun SettingsBackupDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
+                // 1. Live Two-Way Google Cloud Sync Card
+                TonalListTile {
+                    Text(
+                        "Live Cross-Device Google Cloud Sync",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    if (cloudAccount == null) {
+                        Text(
+                            "Link Google Sign-In once to sync parking-lot voice visit logs & outreach counts automatically with your desktop web app.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        ExpressivePrimaryButton(
+                            text = "Connect Google Cloud Sync",
+                            icon = Icons.Rounded.CloudSync,
+                            onClick = onConnectCloudSync,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    } else {
+                        Text(
+                            "Connected: ${cloudAccount.email.ifBlank { cloudAccount.uid.take(10) }}",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SmallActionPill(
+                                text = if (cloudSyncBusy) "Syncing..." else "Sync Now",
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                                onClick = onSyncCloudNow
+                            )
+                            SmallActionPill(
+                                text = "Disconnect",
+                                onClick = onDisconnectCloudSync
+                            )
+                        }
+                    }
+                }
+
+                // 2. Offline Reminders & Android Quick Settings Tile Card
+                TonalListTile {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                "Offline Roundtable & Day-28 Alerts",
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                            Text(
+                                "2nd Wed afternoon digest + 28-day unit nudge. Tip: Pull down Android Quick Settings → Edit → add 'Log Unit Visit' tile!",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = remindersEnabled,
+                            onCheckedChange = { enabled ->
+                                if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                    !FieldhouseReminderScheduler.hasNotificationPermission(context)
+                                ) {
+                                    notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                } else {
+                                    remindersEnabled = enabled
+                                    FieldhouseReminderScheduler.setRemindersEnabled(context, enabled)
+                                }
+                            }
+                        )
+                    }
+                    SmallActionPill(
+                        text = "Send Test Pre-Roundtable Digest Notification",
+                        icon = Icons.Rounded.NotificationsActive,
+                        onClick = {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                !FieldhouseReminderScheduler.hasNotificationPermission(context)
+                            ) {
+                                notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                val ok = FieldhouseReminderScheduler.postPreRoundtableDigestNotification(context, state)
+                                onToast(if (ok) "Sent Pre-Roundtable Digest notification!" else "Enable notifications first.")
+                            }
+                        }
+                    )
+                }
+
+                ExpressivePrimaryButton(
+                    text = "Monthly Frontier District Report",
+                    icon = Icons.Rounded.Description,
+                    onClick = onOpenMonthlyReport,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
                 OutlinedButton(
                     onClick = onCycleThemeMode,
                     shape = CircleShape,
@@ -2752,12 +3652,13 @@ private fun SettingsBackupDialog(
                     Text("Lighting Mode: ${themeMode.uppercase()} (Tap to Cycle)", fontWeight = FontWeight.Bold)
                 }
 
-                ExpressivePrimaryButton(
-                    text = "OTA Auto-Update & Sync",
-                    icon = Icons.Rounded.SystemUpdate,
+                OutlinedButton(
                     onClick = onOpenOtaDialog,
+                    shape = CircleShape,
                     modifier = Modifier.fillMaxWidth()
-                )
+                ) {
+                    Text("OTA Auto-Update (${BuildConfig.VERSION_NAME})", fontWeight = FontWeight.Bold)
+                }
 
                 OutlinedButton(
                     onClick = onExportBackup,

@@ -41,6 +41,18 @@ Built for **Chad D. Geist** (`BSA ID: 14690091`) • **Frontier District, Hawk M
 
 ---
 
+## What's New in v2.1.0 — Full Field Command Suite
+
+1. **Live Two-Way Google Cloud Sync Inside Native Android (`CloudSyncManager`):** Link Google Sign-In once via deep-link bridge (`frontierfieldhouse://auth`) so parking-lot voice visit logs and outreach counts sync automatically between your Pixel APK and desktop web app.
+2. **Commissioner Award of Excellence & Arrowhead Honor Tracker:** Tracks `5+` unit contacts, `2x/year` Collaborative Unit Service Plan (USP) reviews per unit, `9+` Roundtables, Annual Continuing Ed (CED/CCS), and SAFEguarding/YPT expiration countdown.
+3. **"Who Meets Tonight?" Live Radar, Smart Visit Recommender & 1-Tap Google Maps Navigation:** Automatic meeting-night detection, priority next-visit recommendation, and 1-tap Google Maps navigation across all 6 Frontier units, Roundtable, and Hawk Mountain Scout Reservation (HMSR).
+4. **1-Tap Collaborative USP Coaching Playbooks:** Pre-populate the 30-Second Contact Logger or send supportive leader follow-up notes for Jan 1 renewals, AOL-to-Troop bridging, Bring-a-Buddy nights, and shared committee load.
+5. **100% Offline QR Tabletop Handoff, 1-Page PDF Print Sheets & Troop 377 Fundraiser Box Calculator:** Zero-dependency offline ISO/IEC 18004 QR generator, printable 1-page station/sorting sheets, and master-case (`12 doz/case` & `16 bags/case`) + Feb 8 family pickup check-off calculator.
+6. **Android 18 Quick Settings Tile + Offline Field Reminders:** Pull down Android Quick Settings from any screen to tap **`Log Unit Visit`**, plus 100% offline local reminders before 2nd Wednesday Roundtable and Day-28 unit visit nudges.
+7. **1-Tap Monthly Frontier District Report & Custom `.cloud.run` Vanity Domain:** Export executive monthly district reports straight to Google Docs (`docs.new`), 1-page PDF, or Markdown (`.md`), and access on **`https://frontier-fieldhouse.cloud.run`**.
+
+---
+
 ## What's New in v2.0.0 — Android 18 Spatial UI & Scouting Power-Tools
 
 - **Android 18 Material 3 Expressive Spatial Design:** Spacious `28px–30px` squircle Bento cards, borderless tonal list tiles, spring-animated floating liquid-glass spatial capsule navigation dock, and Pixel Material You dynamic wallpaper theming.

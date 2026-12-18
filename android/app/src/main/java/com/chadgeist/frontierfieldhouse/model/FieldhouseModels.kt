@@ -56,7 +56,8 @@ data class FrontierUnit(
     val annualTargetContacts: Int,
     val health: HealthPulse,
     val confidentialCoachingNote: String,
-    val leaders: List<UnitLeader>
+    val leaders: List<UnitLeader>,
+    val meetingAddress: String = ""
 )
 
 data class DroppedYouthOutreachState(
@@ -196,6 +197,30 @@ data class PolicyReferenceCard(
     val pinned: Boolean
 )
 
+data class CommissionerRecognitionState(
+    val yptExpirationDate: String = "2027-09-15",
+    val basicTrainingCompletedDate: String = "2025-04-12",
+    val continuingEdDate: String = "2026-10-17",
+    val roundtablesAttendedThisYear: Int = 9,
+    val unitServicePlanCheckins: Map<String, Int> = mapOf(
+        "pack-307" to 1,
+        "pack-333" to 1,
+        "pack-358" to 2,
+        "troop-358" to 2,
+        "pack-585" to 1,
+        "troop-585" to 1
+    )
+)
+
+data class FundraiserBoxCalculatorState(
+    val originalGlazedDozens: Int = 108,
+    val specialtyAssortedDozens: Int = 36,
+    val givingBeanBags: Int = 64,
+    val familyPickupSlotsTotal: Int = 16,
+    val familyPickupSlotsCompleted: Int = 0,
+    val sortingTableNotes: String = "Sort tables by Scout family pickup slot; verify cold-weather Staging Hall access 7:00 AM Feb 8, 2027."
+)
+
 data class FieldhouseState(
     val schemaVersion: Int,
     val frontierOnlyFilter: Boolean,
@@ -210,7 +235,9 @@ data class FieldhouseState(
     val hmsrCamp: HmsrSummerCampState,
     val outingCalculator: OutingCalculatorState,
     val policies: List<PolicyReferenceCard>,
-    val updatedAt: String
+    val updatedAt: String,
+    val commissionerRecognition: CommissionerRecognitionState = CommissionerRecognitionState(),
+    val fundraiserCalculator: FundraiserBoxCalculatorState = FundraiserBoxCalculatorState()
 )
 
 object FieldhouseDomainLogic {

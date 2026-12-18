@@ -5,24 +5,30 @@ import {
   ChevronUp,
   Cloud,
   Compass,
+  FileText,
   Filter,
   Flame,
   Moon,
+  Navigation,
   Plus,
   Settings,
   Sun,
   WifiOff,
 } from 'lucide-react';
-import { DistrictMilestone, FieldhouseThemeMode } from '../types';
+import { DistrictMilestone, FieldhouseThemeMode, FrontierUnit } from '../types';
 import { USER_PROFILE } from '../seedData';
+import { buildGoogleMapsSearchUrl, inferMeetingDayIndex } from '../utils/coachingAndSchedule';
 
 interface HeaderMilestonesProps {
   milestones: DistrictMilestone[];
+  units?: FrontierUnit[];
   frontierOnly: boolean;
   themeMode: FieldhouseThemeMode;
   onCycleThemeMode: () => void;
   onToggleFrontierOnly: () => void;
   onOpenQuickContact: () => void;
+  onOpenUnitContact?: (unitId: string) => void;
+  onOpenMonthlyReport?: () => void;
   onOpenSettings: () => void;
   isOnline: boolean;
   cloudSyncedUserEmail: string | null;
@@ -76,16 +82,22 @@ export function buildIcsAndDownload(title: string, dateStr: string, details: str
 
 export const HeaderMilestones: React.FC<HeaderMilestonesProps> = ({
   milestones,
+  units = [],
   frontierOnly,
   themeMode,
   onCycleThemeMode,
   onToggleFrontierOnly,
   onOpenQuickContact,
+  onOpenUnitContact,
+  onOpenMonthlyReport,
   onOpenSettings,
   isOnline,
   cloudSyncedUserEmail,
 }) => {
   const [expanded, setExpanded] = useState(false);
+
+  const todayDow = new Date().getDay();
+  const tonightUnits = units.filter((u) => inferMeetingDayIndex(u.meetingNight) === todayDow);
 
   const visibleMilestones = milestones
     .filter((m) => !frontierOnly || m.isFrontier)
@@ -180,7 +192,7 @@ export const HeaderMilestones: React.FC<HeaderMilestonesProps> = ({
           </div>
 
           {/* Spatial Circular Tonal Action Pills */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               id="header-quick-log-btn"
               type="button"
@@ -188,11 +200,27 @@ export const HeaderMilestones: React.FC<HeaderMilestonesProps> = ({
                 triggerHaptic(10);
                 onOpenQuickContact();
               }}
-              className="fh-btn-primary inline-flex h-10 items-center gap-1.5 px-4 text-xs shadow-sm"
+              className="fh-btn-primary inline-flex h-10 items-center gap-1.5 px-3.5 sm:px-4 text-xs shadow-sm"
             >
               <Plus className="h-4 w-4 stroke-[2.5]" />
               <span>Log Visit</span>
             </button>
+
+            {onOpenMonthlyReport && (
+              <button
+                id="header-monthly-report-btn"
+                type="button"
+                onClick={() => {
+                  triggerHaptic(8);
+                  onOpenMonthlyReport();
+                }}
+                title="1-Tap Monthly Frontier District Report (Google Docs / PDF / .MD)"
+                aria-label="Open Monthly Frontier District Report"
+                className="fh-btn-tonal inline-flex h-10 w-10 items-center justify-center"
+              >
+                <FileText className="h-4 w-4" />
+              </button>
+            )}
 
             <button
               id="header-theme-mode-btn"
@@ -223,8 +251,49 @@ export const HeaderMilestones: React.FC<HeaderMilestonesProps> = ({
           </div>
         </div>
 
+        {/* Automatic "Who Meets Tonight?" Live Radar Banner */}
+        {tonightUnits.length > 0 && (
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-full bg-emerald-500/15 px-3.5 py-1.5 text-xs">
+            <span className="font-bold text-emerald-300">
+              🌲 Meets Tonight:{' '}
+              <strong className="text-white">
+                {tonightUnits.map((u) => u.name).join(' & ')}
+              </strong>{' '}
+              <span className="opacity-80">({tonightUnits[0].meetingNight})</span>
+            </span>
+            <div className="flex items-center gap-2">
+              <a
+                href={buildGoogleMapsSearchUrl(
+                  tonightUnits[0].meetingAddress || tonightUnits[0].meetingLocation
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-full bg-emerald-500/25 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-200 hover:bg-emerald-500/35"
+              >
+                <Navigation className="h-3 w-3" />
+                Maps
+              </a>
+              {onOpenUnitContact && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onOpenUnitContact(
+                      tonightUnits.length > 1 && tonightUnits[0].pairedGroup
+                        ? `paired-${tonightUnits[0].pairedGroup}`
+                        : tonightUnits[0].id
+                    )
+                  }
+                  className="rounded-full bg-[#f3be58] px-2.5 py-0.5 text-[11px] font-extrabold text-[#0b1b14]"
+                >
+                  + Log
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Sleek Collapsible 14-Day Milestone Capsule (Airy by default, expandable on tap) */}
-        <div className="mt-3">
+        <div className="mt-2.5">
           <div
             className="fieldhouse-subcard flex flex-wrap items-center justify-between gap-2 px-3.5 py-2"
             style={{ borderRadius: expanded ? '22px 22px 10px 10px' : '9999px' }}

@@ -1,17 +1,21 @@
 import React, { useMemo, useState } from 'react';
 import {
   Award,
+  BookOpen,
   CalendarPlus,
   Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   ClipboardCopy,
+  Compass,
   Edit3,
+  FileText,
   HeartPulse,
   Layers,
   MapPin,
   Minus,
+  Navigation,
   Plus,
   Share2,
   ShieldAlert,
@@ -22,27 +26,40 @@ import {
 } from 'lucide-react';
 import {
   ChecklistItem,
+  CommissionerRecognitionState,
   DroppedYouthOutreachState,
   FrontierUnit,
   HealthPulse,
   UnitContactEntry,
   UnitLeader,
 } from '../types';
-import { formatContactForCommissionerTools } from './ContactLoggerModal';
-import { buildIcsAndDownload, triggerHaptic } from './HeaderMilestones';
+import {
+  ContactLoggerPrefill,
+  formatContactForCommissionerTools,
+} from './ContactLoggerModal';
+import { buildIcsAndDownload, getDaysUntil, triggerHaptic } from './HeaderMilestones';
+import {
+  buildGoogleMapsSearchUrl,
+  COLLABORATIVE_COACHING_PLAYBOOKS,
+  computeUnitScheduleInsights,
+  DEFAULT_COMMISSIONER_RECOGNITION,
+} from '../utils/coachingAndSchedule';
 
 interface UnitsHubTabProps {
   units: FrontierUnit[];
   contacts: UnitContactEntry[];
+  recognition?: CommissionerRecognitionState;
   outreach: DroppedYouthOutreachState;
   renewalChecklist: ChecklistItem[];
-  onOpenContactLogger: (unitTarget: string) => void;
+  onOpenContactLogger: (unitTarget: string, prefill?: ContactLoggerPrefill) => void;
   onUpdateUnit: (updated: FrontierUnit) => void;
+  onUpdateRecognition: (updated: CommissionerRecognitionState) => void;
   onToggleContactSynced: (contactId: string) => void;
   onMarkAllContactsSynced: () => void;
   onUpdateOutreach: (updated: DroppedYouthOutreachState) => void;
   onToggleRenewalItem: (itemId: string) => void;
   onAddRenewalItem: (label: string, dueDate: string) => void;
+  onOpenMonthlyReport: () => void;
   onToast: (msg: string) => void;
 }
 
@@ -68,22 +85,44 @@ const HEALTH_KEYS: { key: keyof HealthPulse; label: string }[] = [
 export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
   units,
   contacts,
+  recognition,
   outreach,
   renewalChecklist,
   onOpenContactLogger,
   onUpdateUnit,
+  onUpdateRecognition,
   onToggleContactSynced,
   onMarkAllContactsSynced,
   onUpdateOutreach,
   onToggleRenewalItem,
   onAddRenewalItem,
+  onOpenMonthlyReport,
   onToast,
 }) => {
   const [filter, setFilter] = useState<PortfolioFilter>('all');
   const [editingUnitId, setEditingUnitId] = useState<string | null>(null);
   const [expandedHistoryUnitId, setExpandedHistoryUnitId] = useState<string | null>(null);
+  const [expandedPlaybookUnitId, setExpandedPlaybookUnitId] = useState<string | null>(null);
+  const [recognitionExpanded, setRecognitionExpanded] = useState<boolean>(false);
   const [newRenewalText, setNewRenewalText] = useState('');
   const [newRenewalDate, setNewRenewalDate] = useState('');
+
+  const recState = recognition || DEFAULT_COMMISSIONER_RECOGNITION;
+  const scheduleInsights = useMemo(
+    () => computeUnitScheduleInsights(units, contacts),
+    [units, contacts]
+  );
+  const recommendedNextVisit = useMemo(
+    () => [...scheduleInsights].sort((a, b) => b.priorityScore - a.priorityScore)[0] ?? null,
+    [scheduleInsights]
+  );
+  const soonUnits = useMemo(
+    () =>
+      scheduleInsights
+        .filter((i) => i.daysUntilMeeting !== null && i.daysUntilMeeting <= 2)
+        .sort((a, b) => (a.daysUntilMeeting ?? 9) - (b.daysUntilMeeting ?? 9)),
+    [scheduleInsights]
+  );
 
   const currentYearPrefix = String(new Date().getFullYear());
 
@@ -431,6 +470,369 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
         </section>
       )}
 
+      {/* Meeting Night Radar & Smart Visit Recommender */}
+      <section
+        aria-label="Meeting Night Radar and Smart Visit Recommender"
+        className="fieldhouse-card p-5 sm:p-6 space-y-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <span
+              className="flex h-10 w-10 items-center justify-center rounded-full"
+              style={{
+                backgroundColor: 'var(--fh-secondary-container)',
+                color: 'var(--fh-on-secondary-container)',
+              }}
+            >
+              <Compass className="h-5 w-5" />
+            </span>
+            <div>
+              <h3 className="text-sm sm:text-base font-extrabold">
+                Meeting Night Radar &amp; Smart Visit Recommender
+              </h3>
+              <p className="text-xs" style={{ color: 'var(--fh-ink-muted)' }}>
+                Auto-prioritized by days since last touchpoint &amp; upcoming meeting nights
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic(8);
+              onOpenMonthlyReport();
+            }}
+            className="fh-btn-tonal inline-flex items-center gap-1.5 px-3.5 py-2 text-xs"
+          >
+            <FileText className="h-3.5 w-3.5" style={{ color: 'var(--fh-primary)' }} />
+            Monthly Report
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {/* Smart Next Visit Recommendation */}
+          {recommendedNextVisit && (
+            <div className="fieldhouse-subcard p-4 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
+                  Recommended Next Visit
+                </span>
+                <span className="font-mono text-xs font-bold" style={{ color: 'var(--fh-primary)' }}>
+                  {recommendedNextVisit.daysSinceContact !== null
+                    ? `${recommendedNextVisit.daysSinceContact}d ago`
+                    : 'No log'}
+                </span>
+              </div>
+              <p className="text-sm font-extrabold">
+                {recommendedNextVisit.unit.name}{' '}
+                <span className="text-xs font-medium" style={{ color: 'var(--fh-ink-muted)' }}>
+                  · {recommendedNextVisit.unit.meetingNight}
+                </span>
+              </p>
+              <div className="flex flex-wrap gap-2 pt-1">
+                <a
+                  href={buildGoogleMapsSearchUrl(
+                    recommendedNextVisit.unit.meetingAddress ||
+                      recommendedNextVisit.unit.meetingLocation
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="fh-btn-tonal inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+                >
+                  <Navigation className="h-3.5 w-3.5" style={{ color: 'var(--fh-secondary)' }} />
+                  Navigate
+                </a>
+                <button
+                  type="button"
+                  onClick={() => onOpenContactLogger(recommendedNextVisit.unit.id)}
+                  className="fh-btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Log Visit
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Tonight / Next 48h Meeting Radar */}
+          <div className="fieldhouse-subcard p-4 space-y-2">
+            <span
+              className="inline-block rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider"
+              style={{
+                backgroundColor: 'var(--fh-secondary-container)',
+                color: 'var(--fh-on-secondary-container)',
+              }}
+            >
+              48-Hour Meeting Window
+            </span>
+            {soonUnits.length === 0 ? (
+              <p className="text-xs leading-relaxed pt-1" style={{ color: 'var(--fh-ink-muted)' }}>
+                No Frontier units scheduled tonight or tomorrow — great window for a quick Key 3
+                check-in text or `my.scouting` paste.
+              </p>
+            ) : (
+              <div className="space-y-2 pt-0.5">
+                {soonUnits.slice(0, 3).map((ins) => (
+                  <div
+                    key={ins.unit.id}
+                    className="flex items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <span className="font-extrabold">{ins.unit.name}</span>{' '}
+                      <span
+                        className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300"
+                      >
+                        {ins.daysUntilMeeting === 0
+                          ? 'Tonight'
+                          : ins.daysUntilMeeting === 1
+                            ? 'Tomorrow'
+                            : `In 2d`}
+                      </span>
+                    </div>
+                    <a
+                      href={buildGoogleMapsSearchUrl(
+                        ins.unit.meetingAddress || ins.unit.meetingLocation
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex shrink-0 items-center gap-1 font-bold hover:underline"
+                      style={{ color: 'var(--fh-primary)' }}
+                    >
+                      <Navigation className="h-3 w-3" />
+                      Maps
+                    </a>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Collapsible Commissioner Award of Excellence & Arrowhead Honor Tracker */}
+      {(() => {
+        const yptDaysLeft = getDaysUntil(recState.yptExpirationDate);
+        const yptCurrent = yptDaysLeft > 0;
+        const uspTotalCompleted = units.reduce(
+          (sum, u) => sum + Math.min(2, Math.max(0, recState.unitServicePlanCheckins?.[u.id] ?? 0)),
+          0
+        );
+        const uspTargetTotal = units.length * 2;
+        const pillarsMet =
+          (yptCurrent ? 1 : 0) +
+          (Boolean(recState.basicTrainingCompletedDate) ? 1 : 0) +
+          (Boolean(recState.continuingEdDate) ? 1 : 0) +
+          (recState.roundtablesAttendedThisYear >= 9 ? 1 : 0) +
+          (unitsAtFivePlus === units.length && uspTotalCompleted >= units.length ? 1 : 0);
+
+        const handleCopyRecognitionSummary = async () => {
+          triggerHaptic(8);
+          const summary = [
+            `COMMISSIONER EXCELLENCE & ARROWHEAD PROGRESS — CHAD D. GEIST (#14690091)`,
+            `Frontier District • Hawk Mountain Council`,
+            `• SAFEguarding / YPT Valid Through: ${recState.yptExpirationDate} (${yptDaysLeft}d remaining)`,
+            `• Commissioner Basic Training: ${recState.basicTrainingCompletedDate} | Latest Annual CED: ${recState.continuingEdDate}`,
+            `• Roundtables Attended / Contributed: ${recState.roundtablesAttendedThisYear} / 9+ target`,
+            `• Units at 5+ Annual Logged Contacts: ${unitsAtFivePlus} / ${units.length}`,
+            `• Collaborative Unit Service Plan (USP) Goal Check-ins: ${uspTotalCompleted} / ${uspTargetTotal} semi-annual reviews`,
+          ].join('\n');
+          try {
+            await navigator.clipboard.writeText(summary);
+            onToast('Copied Commissioner Award of Excellence progress for Andy Rimby!');
+          } catch {
+            onToast('Clipboard unavailable.');
+          }
+        };
+
+        return (
+          <section
+            aria-label="Commissioner Award of Excellence and Arrowhead Honor Tracker"
+            className="fieldhouse-card p-5 sm:p-6 space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic(6);
+                  setRecognitionExpanded((prev) => !prev);
+                }}
+                className="flex flex-1 items-center justify-between gap-3 text-left"
+              >
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full"
+                    style={{
+                      backgroundColor: 'var(--fh-secondary-container)',
+                      color: 'var(--fh-primary)',
+                    }}
+                  >
+                    <Award className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-sm sm:text-base font-extrabold">
+                        Award of Excellence &amp; Arrowhead Honor
+                      </h3>
+                      <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 font-mono text-[11px] font-bold text-emerald-300">
+                        {pillarsMet}/5 Pillars · USP {uspTotalCompleted}/{uspTargetTotal}
+                      </span>
+                    </div>
+                    <p className="text-xs" style={{ color: 'var(--fh-ink-muted)' }}>
+                      RT {recState.roundtablesAttendedThisYear}/9+ · YPT{' '}
+                      {yptCurrent ? `${yptDaysLeft}d valid` : 'Check date'} · Tap to update USP &amp;
+                      CED
+                    </p>
+                  </div>
+                </div>
+                {recognitionExpanded ? (
+                  <ChevronUp className="h-5 w-5 shrink-0 opacity-75" />
+                ) : (
+                  <ChevronDown className="h-5 w-5 shrink-0 opacity-75" />
+                )}
+              </button>
+            </div>
+
+            {recognitionExpanded && (
+              <div className="space-y-4 pt-2" style={{ borderTop: '1px solid var(--fh-outline)' }}>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="fieldhouse-subcard p-3.5 space-y-1.5">
+                    <label
+                      className="block text-[11px] font-bold"
+                      style={{ color: 'var(--fh-ink-muted)' }}
+                    >
+                      SAFEguarding / YPT Expires
+                    </label>
+                    <input
+                      type="date"
+                      value={recState.yptExpirationDate}
+                      onChange={(e) =>
+                        onUpdateRecognition({ ...recState, yptExpirationDate: e.target.value })
+                      }
+                      className="fh-input w-full font-mono text-xs"
+                    />
+                  </div>
+                  <div className="fieldhouse-subcard p-3.5 space-y-1.5">
+                    <label
+                      className="block text-[11px] font-bold"
+                      style={{ color: 'var(--fh-ink-muted)' }}
+                    >
+                      Annual Continuing Ed (CED/CCS)
+                    </label>
+                    <input
+                      type="date"
+                      value={recState.continuingEdDate}
+                      onChange={(e) =>
+                        onUpdateRecognition({ ...recState, continuingEdDate: e.target.value })
+                      }
+                      className="fh-input w-full font-mono text-xs"
+                    />
+                  </div>
+                  <div className="fieldhouse-subcard p-3.5 flex flex-col justify-between">
+                    <span
+                      className="text-[11px] font-bold"
+                      style={{ color: 'var(--fh-ink-muted)' }}
+                    >
+                      Roundtables Attended (9+ Goal)
+                    </span>
+                    <div className="mt-1.5 flex items-center justify-between">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic(6);
+                          onUpdateRecognition({
+                            ...recState,
+                            roundtablesAttendedThisYear: Math.max(
+                              0,
+                              recState.roundtablesAttendedThisYear - 1
+                            ),
+                          });
+                        }}
+                        className="fh-btn-tonal h-8 w-8 flex items-center justify-center"
+                      >
+                        <Minus className="h-3.5 w-3.5" />
+                      </button>
+                      <span className="font-mono text-base font-extrabold">
+                        {recState.roundtablesAttendedThisYear} / 9+
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic(6);
+                          onUpdateRecognition({
+                            ...recState,
+                            roundtablesAttendedThisYear: Math.min(
+                              12,
+                              recState.roundtablesAttendedThisYear + 1
+                            ),
+                          });
+                        }}
+                        className="fh-btn-tonal h-8 w-8 flex items-center justify-center"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Semi-Annual Unit Service Plan (USP) Goal Check-ins */}
+                <div className="fieldhouse-subcard p-4 space-y-2.5">
+                  <span className="text-xs font-extrabold">
+                    Bi-Annual Unit Service Plan (USP) Collaborative Reviews (2x/yr per unit)
+                  </span>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {units.map((u) => {
+                      const count = recState.unitServicePlanCheckins?.[u.id] ?? 0;
+                      return (
+                        <button
+                          key={u.id}
+                          type="button"
+                          onClick={() => {
+                            triggerHaptic(6);
+                            const nextVal = (count + 1) % 3;
+                            onUpdateRecognition({
+                              ...recState,
+                              unitServicePlanCheckins: {
+                                ...(recState.unitServicePlanCheckins || {}),
+                                [u.id]: nextVal,
+                              },
+                            });
+                          }}
+                          className="fieldhouse-tile-high flex items-center justify-between rounded-2xl px-3 py-2 text-xs font-bold"
+                        >
+                          <span>{u.name}</span>
+                          <span
+                            className={`rounded-full px-2 py-0.5 font-mono text-[11px] ${
+                              count >= 2
+                                ? 'bg-emerald-500/25 text-emerald-300'
+                                : count === 1
+                                  ? 'bg-amber-500/25 text-amber-300'
+                                  : 'bg-white/10 opacity-75'
+                            }`}
+                          >
+                            {count}/2
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={handleCopyRecognitionSummary}
+                    className="fh-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs"
+                  >
+                    <ClipboardCopy className="h-3.5 w-3.5" />
+                    Copy Progress for Andy Rimby
+                  </button>
+                </div>
+              </div>
+            )}
+          </section>
+        );
+      })()}
+
       {/* 6 Spacious Android 18 Unit Health Cards */}
       <section aria-label="Unit Health Cards" className="space-y-5">
         {filteredUnits.map(({ unit, unitContacts, latestDate, daysSince, annualCount, unsyncedCount }) => {
@@ -488,7 +890,17 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <a
+                    href={buildGoogleMapsSearchUrl(unit.meetingAddress || unit.meetingLocation)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Navigate to Unit Meeting Location in Google Maps"
+                    className="fh-btn-tonal inline-flex h-10 items-center gap-1.5 px-3.5 text-xs"
+                  >
+                    <Navigation className="h-3.5 w-3.5" style={{ color: 'var(--fh-secondary)' }} />
+                    Maps
+                  </a>
                   <button
                     type="button"
                     onClick={() => {
@@ -709,6 +1121,22 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                       className="block text-[11px] font-bold mb-1"
                       style={{ color: 'var(--fh-ink-muted)' }}
                     >
+                      Street Address / Google Maps Search Query (for 1-Tap Navigation)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. 123 Main St, Birdsboro, PA"
+                      value={unit.meetingAddress || ''}
+                      onChange={(e) => onUpdateUnit({ ...unit, meetingAddress: e.target.value })}
+                      className="fh-input w-full"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      className="block text-[11px] font-bold mb-1"
+                      style={{ color: 'var(--fh-ink-muted)' }}
+                    >
                       Confidential Collaborative Coaching Note (Private)
                     </label>
                     <textarea
@@ -782,6 +1210,91 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                   </div>
                 </div>
               )}
+
+              {/* 1-Tap Collaborative Unit Service Plan (USP) Coaching Playbooks */}
+              <div className="pt-1" style={{ borderTop: '1px solid var(--fh-outline)' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic(6);
+                    setExpandedPlaybookUnitId(expandedPlaybookUnitId === unit.id ? null : unit.id);
+                  }}
+                  className="flex w-full items-center justify-between pt-2 text-xs font-bold"
+                  style={{ color: 'var(--fh-secondary)' }}
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <BookOpen className="h-3.5 w-3.5" />
+                    1-Tap Collaborative USP Coaching Playbooks (4)
+                  </span>
+                  {expandedPlaybookUnitId === unit.id ? (
+                    <ChevronUp className="h-4 w-4" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4" />
+                  )}
+                </button>
+
+                {expandedPlaybookUnitId === unit.id && (
+                  <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    {COLLABORATIVE_COACHING_PLAYBOOKS.map((pb) => (
+                      <div key={pb.id} className="fieldhouse-subcard p-3.5 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="rounded-full bg-emerald-500/18 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
+                            {pb.badge}
+                          </span>
+                        </div>
+                        <p className="text-xs font-extrabold">{pb.title}</p>
+                        <p className="text-[11px] leading-relaxed" style={{ color: 'var(--fh-ink-muted)' }}>
+                          {pb.collaborativeGoalPrompt}
+                        </p>
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onOpenContactLogger(unit.id, {
+                                strengths: pb.strengthsPrompt,
+                                goals: pb.collaborativeGoalPrompt,
+                                followUp: pb.followUpPrompt,
+                              })
+                            }
+                            className="fh-btn-primary inline-flex items-center gap-1 px-3 py-1.5 text-[11px]"
+                          >
+                            <Plus className="h-3 w-3" />
+                            Log Goal
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              triggerHaptic(8);
+                              const note = pb.buildLeaderNote(unit);
+                              if (navigator.share) {
+                                try {
+                                  await navigator.share({
+                                    title: `${unit.name} — ${pb.title}`,
+                                    text: note,
+                                  });
+                                  return;
+                                } catch {
+                                  // cancelled
+                                }
+                              }
+                              try {
+                                await navigator.clipboard.writeText(note);
+                                onToast(`Copied supportive follow-up note for ${unit.name}!`);
+                              } catch {
+                                onToast('Clipboard unavailable.');
+                              }
+                            }}
+                            className="fh-btn-tonal inline-flex items-center gap-1 px-3 py-1.5 text-[11px]"
+                          >
+                            <Share2 className="h-3 w-3" />
+                            Send Note
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
 
               {/* Expandable Recent Contact Logs */}
               <div className="pt-1" style={{ borderTop: '1px solid var(--fh-outline)' }}>

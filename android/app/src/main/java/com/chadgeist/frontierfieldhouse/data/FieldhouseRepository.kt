@@ -535,6 +535,7 @@ object FieldhouseSeedAndCodec {
                     put("charteredOrg", u.charteredOrg)
                     put("meetingNight", u.meetingNight)
                     put("meetingLocation", u.meetingLocation)
+                    if (u.meetingAddress.isNotBlank()) put("meetingAddress", u.meetingAddress)
                     put("annualTargetContacts", u.annualTargetContacts)
                     put("confidentialCoachingNote", u.confidentialCoachingNote)
                     put("health", JSONObject().apply {
@@ -710,6 +711,27 @@ object FieldhouseSeedAndCodec {
             }
         })
 
+        root.put("commissionerRecognition", JSONObject().apply {
+            val rec = state.commissionerRecognition
+            put("yptExpirationDate", rec.yptExpirationDate)
+            put("basicTrainingCompletedDate", rec.basicTrainingCompletedDate)
+            put("continuingEdDate", rec.continuingEdDate)
+            put("roundtablesAttendedThisYear", rec.roundtablesAttendedThisYear)
+            put("unitServicePlanCheckins", JSONObject().apply {
+                rec.unitServicePlanCheckins.forEach { (k, v) -> put(k, v) }
+            })
+        })
+
+        root.put("fundraiserCalculator", JSONObject().apply {
+            val fc = state.fundraiserCalculator
+            put("originalGlazedDozens", fc.originalGlazedDozens)
+            put("specialtyAssortedDozens", fc.specialtyAssortedDozens)
+            put("givingBeanBags", fc.givingBeanBags)
+            put("familyPickupSlotsTotal", fc.familyPickupSlotsTotal)
+            put("familyPickupSlotsCompleted", fc.familyPickupSlotsCompleted)
+            put("sortingTableNotes", fc.sortingTableNotes)
+        })
+
         return root.toString(2)
     }
 
@@ -781,7 +803,8 @@ object FieldhouseSeedAndCodec {
                                 contactNote = lo.optString("contactNote")
                             )
                         }
-                    } else emptyList()
+                    } else emptyList(),
+                    meetingAddress = u.optString("meetingAddress", "")
                 )
             }
         } else seed.units
@@ -950,6 +973,42 @@ object FieldhouseSeedAndCodec {
             }
         } else seed.policies
 
+        val recObj = root.optJSONObject("commissionerRecognition")
+        val recognition = if (recObj != null) {
+            val uspObj = recObj.optJSONObject("unitServicePlanCheckins")
+            val uspMap = mutableMapOf<String, Int>()
+            seed.commissionerRecognition.unitServicePlanCheckins.forEach { (k, v) -> uspMap[k] = v }
+            if (uspObj != null) {
+                val keys = uspObj.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    uspMap[k] = uspObj.optInt(k, 0)
+                }
+            }
+            CommissionerRecognitionState(
+                yptExpirationDate = recObj.optString("yptExpirationDate", "2027-09-15"),
+                basicTrainingCompletedDate = recObj.optString("basicTrainingCompletedDate", "2025-04-12"),
+                continuingEdDate = recObj.optString("continuingEdDate", "2026-10-17"),
+                roundtablesAttendedThisYear = recObj.optInt("roundtablesAttendedThisYear", 9),
+                unitServicePlanCheckins = uspMap
+            )
+        } else seed.commissionerRecognition
+
+        val fcObj = root.optJSONObject("fundraiserCalculator")
+        val fundraiserCalc = if (fcObj != null) {
+            FundraiserBoxCalculatorState(
+                originalGlazedDozens = fcObj.optInt("originalGlazedDozens", 108),
+                specialtyAssortedDozens = fcObj.optInt("specialtyAssortedDozens", 36),
+                givingBeanBags = fcObj.optInt("givingBeanBags", 64),
+                familyPickupSlotsTotal = fcObj.optInt("familyPickupSlotsTotal", 16),
+                familyPickupSlotsCompleted = fcObj.optInt("familyPickupSlotsCompleted", 0),
+                sortingTableNotes = fcObj.optString(
+                    "sortingTableNotes",
+                    seed.fundraiserCalculator.sortingTableNotes
+                )
+            )
+        } else seed.fundraiserCalculator
+
         return FieldhouseState(
             schemaVersion = root.optInt("schemaVersion", 1),
             frontierOnlyFilter = root.optBoolean("frontierOnlyFilter", true),
@@ -964,7 +1023,9 @@ object FieldhouseSeedAndCodec {
             hmsrCamp = hmsr,
             outingCalculator = calc,
             policies = policies,
-            updatedAt = root.optString("updatedAt", Instant.now().toString())
+            updatedAt = root.optString("updatedAt", Instant.now().toString()),
+            commissionerRecognition = recognition,
+            fundraiserCalculator = fundraiserCalc
         )
     }
 }
@@ -989,6 +1050,11 @@ class FieldhouseRepository(context: Context) {
         val stamped = state.copy(updatedAt = Instant.now().toString())
         storageFile.writeText(FieldhouseSeedAndCodec.encodeToJson(stamped))
         return stamped
+    }
+
+    fun saveRemoteState(remoteState: FieldhouseState): FieldhouseState {
+        storageFile.writeText(FieldhouseSeedAndCodec.encodeToJson(remoteState))
+        return remoteState
     }
 
     fun resetToDemoSeed(): FieldhouseState {

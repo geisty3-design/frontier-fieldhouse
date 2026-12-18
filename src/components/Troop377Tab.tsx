@@ -7,7 +7,10 @@ import {
   ClipboardCopy,
   Flame,
   Minus,
+  Navigation,
+  Package,
   Plus,
+  QrCode,
   Share2,
   ShieldAlert,
   ShieldCheck,
@@ -17,6 +20,7 @@ import {
   Users,
 } from 'lucide-react';
 import {
+  FundraiserBoxCalculatorState,
   HmsrSummerCampState,
   OutingCalculatorState,
   TroopCollaborator,
@@ -24,28 +28,40 @@ import {
 } from '../types';
 import { TROOP_377_COLLABORATORS } from '../seedData';
 import { triggerHaptic } from './HeaderMilestones';
+import { QrSheetPayload } from './QrAndReportModal';
+import {
+  buildGoogleMapsSearchUrl,
+  DEFAULT_FUNDRAISER_CALCULATOR,
+} from '../utils/coachingAndSchedule';
 
 interface Troop377TabProps {
   campaigns: TroopEventCampaign[];
+  fundraiserCalculator?: FundraiserBoxCalculatorState;
   hmsrCamp: HmsrSummerCampState;
   calculator: OutingCalculatorState;
   onUpdateCampaign: (updated: TroopEventCampaign) => void;
   onAddCampaign: (created: TroopEventCampaign) => void;
+  onUpdateFundraiserCalculator: (updated: FundraiserBoxCalculatorState) => void;
   onUpdateHmsrCamp: (updated: HmsrSummerCampState) => void;
   onUpdateCalculator: (updated: OutingCalculatorState) => void;
+  onOpenQrSheet: (payload: QrSheetPayload) => void;
   onToast: (msg: string) => void;
 }
 
 export const Troop377Tab: React.FC<Troop377TabProps> = ({
   campaigns,
+  fundraiserCalculator,
   hmsrCamp,
   calculator,
   onUpdateCampaign,
   onAddCampaign,
+  onUpdateFundraiserCalculator,
   onUpdateHmsrCamp,
   onUpdateCalculator,
+  onOpenQrSheet,
   onToast,
 }) => {
+  const boxCalc = fundraiserCalculator || DEFAULT_FUNDRAISER_CALCULATOR;
   const [selectedCollaborator, setSelectedCollaborator] = useState<TroopCollaborator | 'All'>('All');
   const [showArchived, setShowArchived] = useState<boolean>(true);
   const [taskDrafts, setTaskDrafts] = useState<Record<string, string>>({});
@@ -560,6 +576,224 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
         </button>
       </section>
 
+      {/* Feb 8, 2027 Fundraiser Box, Dozen & Pickup Slot Calculator */}
+      {(() => {
+        const totalDozens = boxCalc.originalGlazedDozens + boxCalc.specialtyAssortedDozens;
+        const donutMasterCases = Math.ceil(totalDozens / 12);
+        const coffeeMasterCases = Math.ceil(boxCalc.givingBeanBags / 16);
+        const pickupPct =
+          boxCalc.familyPickupSlotsTotal > 0
+            ? Math.min(
+                100,
+                Math.round(
+                  (boxCalc.familyPickupSlotsCompleted * 100) / boxCalc.familyPickupSlotsTotal
+                )
+              )
+            : 0;
+
+        const buildSortingSheetText = () =>
+          [
+            `TROOP 377 FEB 8, 2027 DELIVERY & SORTING SHEET`,
+            `Krispy Kreme & Giving Bean Winter Fundraiser`,
+            `• Original Glazed: ${boxCalc.originalGlazedDozens} doz | Specialty Assorted: ${boxCalc.specialtyAssortedDozens} doz`,
+            `• Total Donuts: ${totalDozens} doz (~${donutMasterCases} master cases @ 12 doz/case)`,
+            `• Giving Bean Coffee/Tea: ${boxCalc.givingBeanBags} bags (~${coffeeMasterCases} master cases @ 16 bags/case)`,
+            `• Scout Family Pickup Check-Off: ${boxCalc.familyPickupSlotsCompleted} / ${boxCalc.familyPickupSlotsTotal} (${pickupPct}%)`,
+            `• Staging Notes: ${boxCalc.sortingTableNotes}`,
+          ].join('\n');
+
+        return (
+          <section
+            aria-label="Fundraiser Box and Pickup Slot Calculator"
+            className="fieldhouse-card p-5 sm:p-6 space-y-4"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="space-y-1">
+                <span
+                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-extrabold uppercase"
+                  style={{
+                    backgroundColor: 'var(--fh-secondary-container)',
+                    color: 'var(--fh-on-secondary-container)',
+                  }}
+                >
+                  <Package className="h-3.5 w-3.5" />
+                  Feb 8, 2027 Sorting Command
+                </span>
+                <h3 className="text-lg font-extrabold tracking-tight sm:text-xl">
+                  Krispy Kreme &amp; Giving Bean Box &amp; Pickup Calculator
+                </h3>
+                <p className="text-xs" style={{ color: 'var(--fh-ink-muted)' }}>
+                  Auto-computes master shipping cases &amp; tracks Feb 8 family pickup check-offs
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic(8);
+                  const text = buildSortingSheetText();
+                  onOpenQrSheet({
+                    mode: 'qr',
+                    title: 'Troop 377 Feb 8 Fundraiser Sorting Sheet',
+                    subtitle: `${totalDozens} Dozens (${donutMasterCases} cases) • ${boxCalc.givingBeanBags} Bags (${coffeeMasterCases} cases)`,
+                    qrText: text,
+                    fullText: text,
+                  });
+                }}
+                className="fh-btn-primary inline-flex h-10 items-center gap-1.5 px-4 text-xs"
+              >
+                <QrCode className="h-4 w-4" />
+                QR / Print Sorting Sheet
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {[
+                {
+                  label: 'Original Glazed (Doz)',
+                  val: boxCalc.originalGlazedDozens,
+                  step: 6,
+                  onSet: (v: number) =>
+                    onUpdateFundraiserCalculator({
+                      ...boxCalc,
+                      originalGlazedDozens: Math.max(0, v),
+                    }),
+                },
+                {
+                  label: 'Specialty Assorted (Doz)',
+                  val: boxCalc.specialtyAssortedDozens,
+                  step: 6,
+                  onSet: (v: number) =>
+                    onUpdateFundraiserCalculator({
+                      ...boxCalc,
+                      specialtyAssortedDozens: Math.max(0, v),
+                    }),
+                },
+                {
+                  label: 'Giving Bean Bags',
+                  val: boxCalc.givingBeanBags,
+                  step: 4,
+                  onSet: (v: number) =>
+                    onUpdateFundraiserCalculator({
+                      ...boxCalc,
+                      givingBeanBags: Math.max(0, v),
+                    }),
+                },
+              ].map((item) => (
+                <div key={item.label} className="fieldhouse-subcard p-4 space-y-2">
+                  <span
+                    className="block text-[11px] font-bold"
+                    style={{ color: 'var(--fh-ink-muted)' }}
+                  >
+                    {item.label}
+                  </span>
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic(6);
+                        item.onSet(item.val - 1);
+                      }}
+                      className="fh-btn-tonal h-9 w-9 flex items-center justify-center"
+                    >
+                      <Minus className="h-3.5 w-3.5" />
+                    </button>
+                    <input
+                      type="number"
+                      min={0}
+                      value={item.val}
+                      onChange={(e) => item.onSet(Number(e.target.value) || 0)}
+                      className="w-16 bg-transparent text-center font-mono text-lg font-extrabold focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic(6);
+                        item.onSet(item.val + 1);
+                      }}
+                      className="fh-btn-primary h-9 w-9 flex items-center justify-center"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Auto Master Case Summary + Live Family Pickup Check-Off */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="fieldhouse-subcard p-4 flex items-center justify-between">
+                <div>
+                  <span
+                    className="text-[11px] font-bold uppercase"
+                    style={{ color: 'var(--fh-ink-muted)' }}
+                  >
+                    Estimated Master Cases
+                  </span>
+                  <p className="mt-1 font-mono text-sm font-extrabold">
+                    <span style={{ color: 'var(--fh-primary)' }}>
+                      {donutMasterCases} Donut Cases
+                    </span>{' '}
+                    ({totalDozens} doz) ·{' '}
+                    <span className="text-emerald-400">{coffeeMasterCases} Coffee Cases</span>
+                  </p>
+                </div>
+              </div>
+
+              <div className="fieldhouse-subcard p-4 space-y-2">
+                <div className="flex items-center justify-between text-xs font-bold">
+                  <span>Feb 8 Scout Family Pickups</span>
+                  <span className="font-mono" style={{ color: 'var(--fh-primary)' }}>
+                    {boxCalc.familyPickupSlotsCompleted} / {boxCalc.familyPickupSlotsTotal} ({pickupPct}%)
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateFundraiserCalculator({
+                        ...boxCalc,
+                        familyPickupSlotsCompleted: Math.max(
+                          0,
+                          boxCalc.familyPickupSlotsCompleted - 1
+                        ),
+                      })
+                    }
+                    className="fh-btn-tonal px-3 py-1 text-xs"
+                  >
+                    -1
+                  </button>
+                  <div
+                    className="h-2.5 flex-1 overflow-hidden rounded-full"
+                    style={{ backgroundColor: 'var(--fh-canvas)' }}
+                  >
+                    <div
+                      className="h-full rounded-full bg-emerald-400 transition-all"
+                      style={{ width: `${pickupPct}%` }}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateFundraiserCalculator({
+                        ...boxCalc,
+                        familyPickupSlotsCompleted: Math.min(
+                          boxCalc.familyPickupSlotsTotal,
+                          boxCalc.familyPickupSlotsCompleted + 1
+                        ),
+                      })
+                    }
+                    className="fh-btn-primary px-3 py-1 text-xs"
+                  >
+                    +1 Picked Up
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+        );
+      })()}
+
       {/* 2027 HMSR Summer Camp Tracker */}
       <section
         aria-label="2027 HMSR Summer Camp Tracker"
@@ -578,15 +812,29 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
               {hmsrCamp.campDatesLabel}
             </p>
           </div>
-          <span
-            className="rounded-full px-4 py-1.5 font-mono text-xs font-extrabold"
-            style={{
-              backgroundColor: 'var(--fh-secondary-container)',
-              color: 'var(--fh-on-secondary-container)',
-            }}
-          >
-            Part C Ready: {youthAhmrPct}%
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href={buildGoogleMapsSearchUrl(
+                'Hawk Mountain Scout Reservation',
+                '402 Blue Mountain Rd Schuylkill Haven PA 17972'
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="fh-btn-tonal inline-flex h-9 items-center gap-1.5 px-3.5 text-xs"
+            >
+              <Navigation className="h-3.5 w-3.5" style={{ color: 'var(--fh-secondary)' }} />
+              HMSR Maps
+            </a>
+            <span
+              className="rounded-full px-4 py-1.5 font-mono text-xs font-extrabold"
+              style={{
+                backgroundColor: 'var(--fh-secondary-container)',
+                color: 'var(--fh-on-secondary-container)',
+              }}
+            >
+              Part C Ready: {youthAhmrPct}%
+            </span>
+          </div>
         </div>
 
         {/* AHMR Aggregate Counters (Parts A, B, C — Counts Only) */}

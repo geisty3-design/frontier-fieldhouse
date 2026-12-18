@@ -24,8 +24,10 @@ import { UnitsHubTab } from './components/UnitsHubTab';
 import { FrontierRoundtableTab } from './components/FrontierRoundtableTab';
 import { Troop377Tab } from './components/Troop377Tab';
 import { Policy2027Tab } from './components/Policy2027Tab';
-import { ContactLoggerModal } from './components/ContactLoggerModal';
+import { ContactLoggerModal, ContactLoggerPrefill } from './components/ContactLoggerModal';
 import { SettingsModal } from './components/SettingsModal';
+import { QrAndReportModal, QrSheetPayload } from './components/QrAndReportModal';
+import { buildMonthlyFrontierReport } from './utils/coachingAndSchedule';
 
 const STORAGE_KEY = 'frontier_fieldhouse_state_v1';
 
@@ -60,6 +62,9 @@ export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabId>('units');
   const [contactModalOpen, setContactModalOpen] = useState(false);
   const [contactTargetUnit, setContactTargetUnit] = useState<string>('pack-358');
+  const [contactPrefill, setContactPrefill] = useState<ContactLoggerPrefill | null>(null);
+  const [qrModalPayload, setQrModalPayload] = useState<QrSheetPayload | null>(null);
+  const [nativeAuthMode, setNativeAuthMode] = useState<boolean>(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isOnline, setIsOnline] = useState<boolean>(
@@ -118,10 +123,21 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    if (params.get('nativeAuth') === '1') {
+      setNativeAuthMode(true);
+      params.delete('nativeAuth');
+      const cleanQuery = params.toString();
+      window.history.replaceState(
+        {},
+        '',
+        `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ''}`
+      );
+    }
     const action = params.get('action');
     if (action === 'log-contact') {
       setActiveTab('units');
       setContactTargetUnit('pack-358');
+      setContactPrefill(null);
       setContactModalOpen(true);
     } else if (action === 'rule-checker') {
       setActiveTab('troop377');
@@ -407,10 +423,32 @@ export const App: React.FC = () => {
     { id: 'policy2027', label: '2027 Policy', icon: <BookOpen className="h-5 w-5" /> },
   ];
 
+  const openMonthlyDistrictReport = useCallback(() => {
+    const reportMd = buildMonthlyFrontierReport(stateRef.current);
+    const todayStr = new Date().toISOString().slice(0, 10);
+    setQrModalPayload({
+      mode: 'report',
+      title: `Frontier District Monthly Field Report (${todayStr})`,
+      subtitle: '6-Unit Commissioner Portfolio • Award of Excellence • Dropped-Youth • Roundtable',
+      qrText: `Frontier Fieldhouse Report (${todayStr})\nhttps://frontier-fieldhouse.cloud.run`,
+      fullText: reportMd,
+    });
+  }, []);
+
+  const pixelDeepLink = currentUser
+    ? `frontierfieldhouse://auth?${new URLSearchParams({
+        uid: currentUser.uid,
+        email: currentUser.email || '',
+        name: currentUser.displayName || '',
+        refreshToken: currentUser.refreshToken || '',
+      }).toString()}`
+    : null;
+
   return (
     <div className="fieldhouse-shell min-h-screen flex flex-col">
       <HeaderMilestones
         milestones={state.milestones}
+        units={state.units}
         frontierOnly={state.frontierOnlyFilter}
         themeMode={themeMode}
         onCycleThemeMode={cycleThemeMode}
@@ -419,29 +457,92 @@ export const App: React.FC = () => {
         }
         onOpenQuickContact={() => {
           setContactTargetUnit('pack-358');
+          setContactPrefill(null);
           setContactModalOpen(true);
         }}
+        onOpenUnitContact={(unitTarget) => {
+          setContactTargetUnit(unitTarget);
+          setContactPrefill(null);
+          setContactModalOpen(true);
+        }}
+        onOpenMonthlyReport={openMonthlyDistrictReport}
         onOpenSettings={() => setSettingsOpen(true)}
         isOnline={isOnline}
         cloudSyncedUserEmail={currentUser?.email ?? null}
       />
 
       {/* Spacious Android 18 Main Viewport */}
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 sm:px-6 pt-5 pb-32">
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 sm:px-6 pt-5 pb-32 space-y-5">
+        {/* Native Pixel App Cloud Sync Handoff Banner (?nativeAuth=1) */}
+        {nativeAuthMode && (
+          <section className="fieldhouse-card p-5 space-y-3 border border-amber-400/40">
+            <div className="flex items-center justify-between gap-2">
+              <span className="rounded-full bg-amber-500/20 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
+                Pixel App Live Cloud Sync Bridge
+              </span>
+              <button
+                type="button"
+                onClick={() => setNativeAuthMode(false)}
+                className="text-xs font-bold opacity-70 hover:opacity-100"
+              >
+                Dismiss
+              </button>
+            </div>
+            {!currentUser ? (
+              <div className="space-y-2.5">
+                <p className="text-xs leading-relaxed">
+                  Sign in with your Google account below to link live two-way Firestore sync with
+                  your installed <strong>Frontier Fieldhouse Pixel App</strong>.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleSignInGoogle}
+                  className="fh-btn-primary inline-flex min-h-[46px] w-full items-center justify-center gap-2 px-5 text-xs"
+                >
+                  Sign in with Google to Link Pixel App
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                <p className="text-xs leading-relaxed">
+                  Signed in as <strong>{currentUser.email}</strong>. Tap below to return straight to
+                  your Pixel app with live two-way sync enabled:
+                </p>
+                {pixelDeepLink && (
+                  <a
+                    href={pixelDeepLink}
+                    className="fh-btn-primary inline-flex min-h-[46px] w-full items-center justify-center gap-2 px-5 text-xs"
+                  >
+                    Link &amp; Return to Frontier Fieldhouse Pixel App
+                  </a>
+                )}
+              </div>
+            )}
+          </section>
+        )}
+
         {activeTab === 'units' && (
           <UnitsHubTab
             units={state.units}
             contacts={state.contacts}
+            recognition={state.commissionerRecognition}
             outreach={state.droppedYouthOutreach}
             renewalChecklist={state.renewalBridgingChecklist}
-            onOpenContactLogger={(unitTarget) => {
+            onOpenContactLogger={(unitTarget, prefill) => {
               setContactTargetUnit(unitTarget);
+              setContactPrefill(prefill ?? null);
               setContactModalOpen(true);
             }}
             onUpdateUnit={(updatedUnit) =>
               commitState((prev) => ({
                 ...prev,
                 units: prev.units.map((u) => (u.id === updatedUnit.id ? updatedUnit : u)),
+              }))
+            }
+            onUpdateRecognition={(updatedRec) =>
+              commitState((prev) => ({
+                ...prev,
+                commissionerRecognition: updatedRec,
               }))
             }
             onToggleContactSynced={handleToggleContactSynced}
@@ -471,6 +572,7 @@ export const App: React.FC = () => {
                 ],
               }))
             }
+            onOpenMonthlyReport={openMonthlyDistrictReport}
             onToast={showToast}
           />
         )}
@@ -500,6 +602,8 @@ export const App: React.FC = () => {
                 districtActivities: [createdAct, ...prev.districtActivities],
               }))
             }
+            onOpenQrSheet={(payload) => setQrModalPayload(payload)}
+            onOpenMonthlyReport={openMonthlyDistrictReport}
             onToast={showToast}
           />
         )}
@@ -507,6 +611,7 @@ export const App: React.FC = () => {
         {activeTab === 'troop377' && (
           <Troop377Tab
             campaigns={state.troopCampaigns}
+            fundraiserCalculator={state.fundraiserCalculator}
             hmsrCamp={state.hmsrCamp}
             calculator={state.outingCalculator}
             onUpdateCampaign={(updatedCamp) =>
@@ -523,12 +628,19 @@ export const App: React.FC = () => {
                 troopCampaigns: [createdCamp, ...prev.troopCampaigns],
               }))
             }
+            onUpdateFundraiserCalculator={(updatedBoxCalc) =>
+              commitState((prev) => ({
+                ...prev,
+                fundraiserCalculator: updatedBoxCalc,
+              }))
+            }
             onUpdateHmsrCamp={(updatedHmsr) =>
               commitState((prev) => ({ ...prev, hmsrCamp: updatedHmsr }))
             }
             onUpdateCalculator={(updatedCalc) =>
               commitState((prev) => ({ ...prev, outingCalculator: updatedCalc }))
             }
+            onOpenQrSheet={(payload) => setQrModalPayload(payload)}
             onToast={showToast}
           />
         )}
@@ -600,9 +712,19 @@ export const App: React.FC = () => {
       <ContactLoggerModal
         isOpen={contactModalOpen}
         initialUnitTarget={contactTargetUnit}
+        initialPrefill={contactPrefill}
         units={state.units}
-        onClose={() => setContactModalOpen(false)}
+        onClose={() => {
+          setContactModalOpen(false);
+          setContactPrefill(null);
+        }}
         onSaveContacts={handleSaveContacts}
+        onToast={showToast}
+      />
+
+      <QrAndReportModal
+        payload={qrModalPayload}
+        onClose={() => setQrModalPayload(null)}
         onToast={showToast}
       />
 
@@ -620,6 +742,10 @@ export const App: React.FC = () => {
           const fresh = createInitialSeedState();
           commitState(() => fresh);
           showToast('Reset Frontier Fieldhouse to pre-seeded demo data');
+        }}
+        onOpenMonthlyReport={() => {
+          setSettingsOpen(false);
+          openMonthlyDistrictReport();
         }}
         canInstallPwa={Boolean(installPromptEvent)}
         onTriggerInstallPwa={async () => {

@@ -51,6 +51,7 @@ export interface FrontierUnit {
   charteredOrg: string;
   meetingNight: string;
   meetingLocation: string;
+  meetingAddress?: string;
   annualTargetContacts: number; // default 5
   health: HealthPulse;
   confidentialCoachingNote: string;
@@ -197,20 +198,40 @@ export interface PolicyReferenceCard {
   pinned: boolean;
 }
 
+export interface CommissionerRecognitionState {
+  yptExpirationDate: string; // YYYY-MM-DD
+  basicTrainingCompletedDate: string; // YYYY-MM-DD
+  continuingEdDate: string; // YYYY-MM-DD (Annual CED / CCS)
+  roundtablesAttendedThisYear: number; // Target 9+
+  unitServicePlanCheckins: Record<string, number>; // unitId -> 0, 1, or 2 (Target 2x/year collaborative goal reviews)
+}
+
+export interface FundraiserBoxCalculatorState {
+  originalGlazedDozens: number;
+  specialtyAssortedDozens: number;
+  givingBeanBags: number;
+  familyPickupSlotsTotal: number;
+  familyPickupSlotsCompleted: number;
+  sortingTableNotes: string;
+}
+
 export interface FieldhouseState {
   schemaVersion: number;
   themeMode?: FieldhouseThemeMode;
   frontierOnlyFilter: boolean;
   units: FrontierUnit[];
   contacts: UnitContactEntry[];
+  commissionerRecognition?: CommissionerRecognitionState;
   droppedYouthOutreach: DroppedYouthOutreachState;
   renewalBridgingChecklist: ChecklistItem[];
   milestones: DistrictMilestone[];
   roundtable: RoundtableCadenceState;
   districtActivities: DistrictActivityCard[];
   troopCampaigns: TroopEventCampaign[];
+  fundraiserCalculator?: FundraiserBoxCalculatorState;
   hmsrCamp: HmsrSummerCampState;
   outingCalculator: OutingCalculatorState;
   policies: PolicyReferenceCard[];
   updatedAt: string;
 }
+

@@ -19,7 +19,7 @@ import { USER_PROFILE } from '../seedData';
 import { FieldhouseState, FieldhouseThemeMode } from '../types';
 import { triggerHaptic } from './HeaderMilestones';
 
-const APP_VERSION = '2.0.0';
+const APP_VERSION = '2.1.0';
 const DEFAULT_GITHUB_REPO = 'geisty3-design/frontier-fieldhouse';
 
 interface SettingsModalProps {
@@ -33,6 +33,7 @@ interface SettingsModalProps {
   onSignOutGoogle: () => Promise<void>;
   onImportState: (imported: FieldhouseState) => void;
   onResetDemoData: () => void;
+  onOpenMonthlyReport?: () => void;
   canInstallPwa: boolean;
   onTriggerInstallPwa: () => void;
   onClose: () => void;
@@ -50,6 +51,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onSignOutGoogle,
   onImportState,
   onResetDemoData,
+  onOpenMonthlyReport,
   canInstallPwa,
   onTriggerInstallPwa,
   onClose,
@@ -362,11 +364,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           )}
         </div>
 
-        {/* One-Tap JSON Export / Import */}
+        {/* One-Tap Monthly Report & JSON Backup */}
         <div className="fieldhouse-subcard p-4 space-y-3">
           <h3 className="text-xs font-extrabold uppercase tracking-wider">
-            One-Tap JSON Backup &amp; Restore
+            Reports &amp; JSON Backup
           </h3>
+          {onOpenMonthlyReport && (
+            <button
+              type="button"
+              onClick={onOpenMonthlyReport}
+              className="fh-btn-primary inline-flex w-full min-h-[44px] items-center justify-center gap-2 px-4 text-xs"
+            >
+              Monthly Frontier District Report (Google Docs / PDF / .MD)
+            </button>
+          )}
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <button
               id="export-json-backup-btn"
