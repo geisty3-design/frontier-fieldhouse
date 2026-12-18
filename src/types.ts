@@ -1,5 +1,7 @@
 export type TabId = 'units' | 'roundtable' | 'troop377' | 'policy2027';
 
+export type FieldhouseThemeMode = 'pine' | 'campfire' | 'daylight';
+
 export type UnitType = 'Pack' | 'Troop';
 
 export interface UnitLeader {
@@ -171,6 +173,11 @@ export interface OutingCalculatorState {
   registeredFemale21PlusLeaders: number;
   additionalAdultDrivers: number;
   vehicles: OutingVehicle[];
+  // Tenting & Truddy Planner (Aggregate counts only)
+  maleYouthUnder14?: number;
+  maleYouth14Plus?: number;
+  femaleYouthUnder14?: number;
+  femaleYouth14Plus?: number;
 }
 
 export type PolicyCategory =
@@ -192,6 +199,7 @@ export interface PolicyReferenceCard {
 
 export interface FieldhouseState {
   schemaVersion: number;
+  themeMode?: FieldhouseThemeMode;
   frontierOnlyFilter: boolean;
   units: FrontierUnit[];
   contacts: UnitContactEntry[];

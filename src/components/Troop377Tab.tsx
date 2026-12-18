@@ -8,9 +8,11 @@ import {
   Flame,
   Minus,
   Plus,
+  Share2,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  Tent,
   Trash2,
   Users,
 } from 'lucide-react';
@@ -21,6 +23,7 @@ import {
   TroopEventCampaign,
 } from '../types';
 import { TROOP_377_COLLABORATORS } from '../seedData';
+import { triggerHaptic } from './HeaderMilestones';
 
 interface Troop377TabProps {
   campaigns: TroopEventCampaign[];
@@ -62,6 +65,7 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
     camp: TroopEventCampaign,
     person: TroopCollaborator
   ) => {
+    triggerHaptic(6);
     const exists = camp.collaborators.includes(person);
     const next = exists
       ? camp.collaborators.filter((p) => p !== person)
@@ -69,13 +73,18 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
     onUpdateCampaign({ ...camp, collaborators: next });
   };
 
-  const handleCopyCampaignBrief = async (camp: TroopEventCampaign) => {
+  const buildCampaignBrief = (camp: TroopEventCampaign) => {
     const openSteps = camp.checklist
       .filter((i) => !i.completed)
-      .map((i) => `• [ ] ${i.label}${i.assignee ? ` (${i.assignee})` : ''}${i.dueDate ? ` — Due ${i.dueDate}` : ''}`)
+      .map(
+        (i) =>
+          `• [ ] ${i.label}${i.assignee ? ` (${i.assignee})` : ''}${
+            i.dueDate ? ` — Due ${i.dueDate}` : ''
+          }`
+      )
       .join('\n');
 
-    const text = [
+    return [
       `TROOP 377 SPECIAL EVENTS — ${camp.title.toUpperCase()}`,
       `${camp.keyDateLabel} | Status: ${camp.status}`,
       `Team: ${camp.collaborators.join(', ')}`,
@@ -85,13 +94,30 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
       `Logistics: ${camp.sortingAndDeliveryPlan}`,
       openSteps ? `\nNext Action Items:\n${openSteps}` : '',
     ].join('\n');
+  };
 
+  const handleCopyCampaignBrief = async (camp: TroopEventCampaign) => {
+    triggerHaptic(8);
     try {
-      await navigator.clipboard.writeText(text);
-      onToast(`Copied ${camp.title} update for Troop 377 committee!`);
+      await navigator.clipboard.writeText(buildCampaignBrief(camp));
+      onToast(`Copied ${camp.title} update for Troop 377!`);
     } catch {
       onToast('Clipboard unavailable.');
     }
+  };
+
+  const handleShareCampaignBrief = async (camp: TroopEventCampaign) => {
+    triggerHaptic(8);
+    const text = buildCampaignBrief(camp);
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: camp.title, text });
+        return;
+      } catch {
+        // cancelled
+      }
+    }
+    await handleCopyCampaignBrief(camp);
   };
 
   // Outing Seatbelt & Ratio Calculator Logic (Early 2027 GTSS compliant)
@@ -106,8 +132,6 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
   const femaleLeaderSatisfied =
     !femaleLeaderRequired || calculator.registeredFemale21PlusLeaders >= 1;
 
-  // Check 1-on-1 vehicle risk:
-  // Non-parent-only vehicles need capacity and youth/adult counts allowing >=2 youth per single-adult car (or >=2 adults + 1 youth).
   const standardVehicles = calculator.vehicles.filter((v) => !v.parentOnlyOwnChild);
   const parentOwnChildVehicles = calculator.vehicles.filter((v) => v.parentOnlyOwnChild);
   const remainingYouthForPool = Math.max(0, calculator.youthCount - parentOwnChildVehicles.length);
@@ -117,10 +141,7 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
   );
 
   const twoSeatNonParentVehicle = standardVehicles.some((v) => v.seatbelts <= 2);
-  // If there is exactly 1 youth in the shared pool and only 1 adult in that car, that creates a 1-on-1 conflict unless >=2 adults ride together
-  const singleYouthConflict =
-    remainingYouthForPool === 1 && remainingAdultsForPool < 2;
-  // Also warn if number of standard vehicles > floor(remainingYouthForPool / 2) when single-adult drivers are used without extra co-adults
+  const singleYouthConflict = remainingYouthForPool === 1 && remainingAdultsForPool < 2;
   const carsNeedingMultipleYouth = Math.max(
     0,
     standardVehicles.length - Math.max(0, remainingAdultsForPool - standardVehicles.length)
@@ -141,6 +162,50 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
     femaleLeaderSatisfied &&
     noOneOnOnePass;
 
+  // Tenting & Truddy Planner (Scouts BSA separate adult/youth & <2-yr gap estimator)
+  const maleUnder14 = calculator.maleYouthUnder14 ?? Math.ceil(calculator.youthCount * 0.6);
+  const male14Plus = calculator.maleYouth14Plus ?? Math.max(0, calculator.youthCount - maleUnder14);
+  const femaleUnder14 = calculator.femaleYouthUnder14 ?? (calculator.femaleYouthAttending ? 2 : 0);
+  const female14Plus = calculator.femaleYouth14Plus ?? 0;
+
+  const youthTentsNeeded =
+    Math.ceil(maleUnder14 / 2) +
+    Math.ceil(male14Plus / 2) +
+    Math.ceil(femaleUnder14 / 2) +
+    Math.ceil(female14Plus / 2);
+  const adultTentsNeeded = totalAdultsDrivingOrLeading; // 1-per-adult recommended or separate adult tenting
+  const totalYouthInBrackets = maleUnder14 + male14Plus + femaleUnder14 + female14Plus;
+  const truddyNote =
+    (maleUnder14 + male14Plus > 0 && femaleUnder14 + female14Plus > 0) ||
+    totalYouthInBrackets % 2 === 1
+      ? 'Odd or mixed-gender youth count: form a 3-Scout "Truddy" (never a 2-Scout mixed-gender pair).'
+      : 'Even same-gender counts support standard 2-Scout buddy pairs (<2-year age difference).';
+
+  const handleCopyOutingSafetyPlan = async () => {
+    triggerHaptic(8);
+    const plan = [
+      `TROOP 377 OUTING SAFETY PRE-FLIGHT (${calculator.isOvernight ? 'OVERNIGHT' : 'DAY TRIP'})`,
+      `Status: ${overallOutingSafe ? '2027 GTSS COMPLIANT' : 'REVIEW ACTION ITEMS'}`,
+      `• Riders: ${calculator.youthCount} Youth + ${totalAdultsDrivingOrLeading} Adults (${calculator.registered21PlusLeaders} Reg. 21+ non-MBC leaders) = ${totalPassengers} total`,
+      `• Fleet: ${calculator.vehicles.length} vehicles with ${totalSeatbelts} working manufacturer seatbelts (${seatbeltDelta >= 0 ? `+${seatbeltDelta} spare` : `SHORT ${Math.abs(seatbeltDelta)}`})`,
+      `• Two-Deep 21+: ${hasTwoDeep21Plus ? 'PASS' : 'NEEDS 2+ REG 21+ LEADERS'} | Overnight Female 21+: ${femaleLeaderSatisfied ? 'PASS' : 'REQUIRED'}`,
+      `• No-1-on-1 Transport: ${noOneOnOnePass ? 'PASS' : 'CHECK VEHICLE PAIRING'}`,
+      calculator.isOvernight
+        ? `• Scouts BSA Tenting Plan: ~${youthTentsNeeded} Youth 2-person tents (same gender, <2-yr age gap) + ${adultTentsNeeded} separate Adult tents (NO parent-child tent sharing in Scouts BSA).`
+        : '',
+      `• Buddy / Truddy Note: ${truddyNote}`,
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    try {
+      await navigator.clipboard.writeText(plan);
+      onToast('Copied Troop 377 Outing Safety Pre-Flight summary!');
+    } catch {
+      onToast('Clipboard unavailable.');
+    }
+  };
+
   const youthAhmrPct =
     hmsrCamp.youthAttendingCount > 0
       ? Math.min(
@@ -150,40 +215,43 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
       : 0;
 
   return (
-    <div className="space-y-5">
-      {/* Collaborator Filter Bar & Fundraisers Header */}
-      <section aria-label="Troop 377 Special Events Hub" className="fieldhouse-card rounded-2xl p-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-extrabold uppercase tracking-wider text-[#f59e0b]">
-              Troop 377 Special Events &amp; Outings
+    <div className="space-y-6">
+      {/* Android 18 Expressive Hero Card — Troop 377 Special Events & Collaborators */}
+      <section aria-label="Troop 377 Special Events Hub" className="fieldhouse-hero p-5 sm:p-7">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1.5">
+            <span className="inline-block rounded-full bg-white/12 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-amber-200">
+              ASM &amp; Special Events Chair · Troop 377
+            </span>
+            <h2 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+              Fundraisers, HMSR &amp; Outings
             </h2>
-            <p className="text-xs text-[#9cb3a5]">
-              Assistant Scoutmaster &amp; Special Events Chair • Tap collaborator chip to filter
+            <p className="text-xs sm:text-sm text-emerald-100/80">
+              Filter tasks by Troop 377 collaborator or jump straight to the 2027 Outing Rule Checker.
             </p>
           </div>
+
           <button
             type="button"
-            onClick={() => setShowArchived((p) => !p)}
-            className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold ${
-              showArchived
-                ? 'border-[#84a98c]/45 bg-[#234235] text-[#e6f4ea]'
-                : 'border-[#2a473a] bg-[#0f1f18] text-[#9cb3a5]'
-            }`}
+            onClick={() => {
+              triggerHaptic(6);
+              setShowArchived((p) => !p);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-full bg-white/14 px-4 py-2 text-xs font-bold text-white backdrop-blur-xs transition hover:bg-white/22"
           >
             <Archive className="h-3.5 w-3.5" />
             {showArchived ? 'Archive Shown' : 'Show Dec 10 Archive'}
           </button>
         </div>
 
-        <div className="mt-2.5 flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <div className="mt-5 flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
           <button
             type="button"
             onClick={() => setSelectedCollaborator('All')}
-            className={`shrink-0 rounded-xl px-3 py-1 text-xs font-bold ${
+            className={`shrink-0 rounded-full px-4 py-2 text-xs font-extrabold transition ${
               selectedCollaborator === 'All'
-                ? 'bg-[#d97706] text-[#0f1f18]'
-                : 'border border-[#2a473a] bg-[#0f1f18] text-[#b7c7bd]'
+                ? 'bg-[#f3be58] text-[#0b1b14]'
+                : 'bg-black/25 text-emerald-100/85 hover:text-white'
             }`}
           >
             All Team ({TROOP_377_COLLABORATORS.length})
@@ -192,11 +260,14 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
             <button
               key={person}
               type="button"
-              onClick={() => setSelectedCollaborator(person)}
-              className={`shrink-0 rounded-xl px-3 py-1 text-xs font-bold transition ${
+              onClick={() => {
+                triggerHaptic(6);
+                setSelectedCollaborator(person);
+              }}
+              className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold transition ${
                 selectedCollaborator === person
-                  ? 'bg-[#d97706] text-[#0f1f18]'
-                  : 'border border-[#2a473a] bg-[#0f1f18] text-[#b7c7bd] hover:border-[#84a98c]/45'
+                  ? 'bg-[#f3be58] text-[#0b1b14]'
+                  : 'bg-black/25 text-emerald-100/85 hover:text-white'
               }`}
             >
               {person}
@@ -206,34 +277,44 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
       </section>
 
       {/* Fundraiser & Special Event Cards */}
-      <section className="space-y-3.5">
+      <section className="space-y-5">
         {visibleCampaigns.map((camp) => (
-          <article key={camp.id} className="fieldhouse-card rounded-2xl p-4 space-y-3">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div>
+          <article key={camp.id} className="fieldhouse-card p-5 sm:p-6 space-y-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span
-                    className={`rounded-md px-2 py-0.5 text-[10px] font-extrabold uppercase ${
+                    className={`rounded-full px-3 py-1 text-[10px] font-extrabold uppercase ${
                       camp.status === 'Active'
-                        ? 'bg-amber-500/20 text-amber-200 border border-amber-500/40'
-                        : 'bg-[#0f1f18] text-[#9cb3a5] border border-[#2a473a]'
+                        ? 'bg-amber-500/20 text-amber-400'
+                        : 'bg-emerald-500/15 text-emerald-400'
                     }`}
                   >
                     {camp.status === 'Active' ? 'Active Campaign' : 'Completed & Archived'}
                   </span>
-                  <span className="font-mono text-xs font-bold text-[#f59e0b]">{camp.keyDateLabel}</span>
+                  <span className="font-mono text-xs font-bold" style={{ color: 'var(--fh-primary)' }}>
+                    {camp.keyDateLabel}
+                  </span>
                 </div>
-                <h3 className="mt-1 text-base font-extrabold text-[#f3f6f1]">{camp.title}</h3>
+                <h3 className="text-xl font-extrabold tracking-tight">{camp.title}</h3>
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => handleCopyCampaignBrief(camp)}
-                  className="inline-flex items-center gap-1 rounded-xl border border-[#84a98c]/40 bg-[#234235] px-2.5 py-1.5 text-xs font-bold text-[#e6f4ea]"
+                  className="fh-btn-primary inline-flex h-9 items-center gap-1.5 px-3.5 text-xs"
                 >
                   <ClipboardCopy className="h-3.5 w-3.5" />
                   Copy Brief
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleShareCampaignBrief(camp)}
+                  className="fh-btn-tonal inline-flex h-9 items-center gap-1.5 px-3.5 text-xs"
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                  Share
                 </button>
                 <button
                   type="button"
@@ -243,19 +324,22 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                       status: camp.status === 'Active' ? 'Archived' : 'Active',
                     })
                   }
-                  className="rounded-xl border border-[#2a473a] bg-[#0f1f18] px-2.5 py-1.5 text-xs font-semibold text-[#9cb3a5] hover:text-white"
+                  className="fh-btn-tonal h-9 px-3.5 text-xs"
                 >
                   {camp.status === 'Active' ? 'Archive' : 'Reopen'}
                 </button>
               </div>
             </div>
 
-            {/* Collaborator Assignment Chips */}
+            {/* Collaborator Assignment Capsules */}
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#9cb3a5]">
+              <span
+                className="block text-[11px] font-bold uppercase tracking-wider mb-2"
+                style={{ color: 'var(--fh-ink-muted)' }}
+              >
                 Assigned Collaborators (Tap to Toggle)
               </span>
-              <div className="mt-1 flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 {TROOP_377_COLLABORATORS.map((person) => {
                   const assigned = camp.collaborators.includes(person);
                   return (
@@ -263,13 +347,17 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                       key={person}
                       type="button"
                       onClick={() => handleToggleCampaignCollaborator(camp, person)}
-                      className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
-                        assigned
-                          ? 'bg-[#234235] text-[#e6f4ea] border border-[#84a98c]/55'
-                          : 'bg-[#0f1f18]/70 text-[#6b8577] border border-[#2a473a]'
-                      }`}
+                      className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition"
+                      style={{
+                        backgroundColor: assigned
+                          ? 'var(--fh-secondary-container)'
+                          : 'var(--fh-surface)',
+                        color: assigned
+                          ? 'var(--fh-on-secondary-container)'
+                          : 'var(--fh-ink-muted)',
+                      }}
                     >
-                      <Users className="h-3 w-3" />
+                      <Users className="h-3.5 w-3.5" />
                       {person}
                     </button>
                   );
@@ -278,9 +366,12 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
             </div>
 
             {/* Progress & Logistics */}
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <div className="fieldhouse-subcard rounded-xl p-2.5">
-                <label className="block text-[10px] font-bold uppercase text-[#9cb3a5]">
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+              <div className="fieldhouse-subcard p-4">
+                <label
+                  className="block text-[11px] font-bold uppercase"
+                  style={{ color: 'var(--fh-ink-muted)' }}
+                >
                   Campaign Goal
                 </label>
                 <input
@@ -289,11 +380,14 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                   onChange={(e) =>
                     onUpdateCampaign({ ...camp, targetUnitsOrGoal: e.target.value })
                   }
-                  className="mt-0.5 w-full bg-transparent text-xs font-bold text-[#f3f6f1] focus:outline-none"
+                  className="mt-1.5 w-full bg-transparent text-sm font-bold focus:outline-none"
                 />
               </div>
-              <div className="fieldhouse-subcard rounded-xl p-2.5">
-                <label className="block text-[10px] font-bold uppercase text-[#9cb3a5]">
+              <div className="fieldhouse-subcard p-4">
+                <label
+                  className="block text-[11px] font-bold uppercase"
+                  style={{ color: 'var(--fh-ink-muted)' }}
+                >
                   Current Logged Tallies
                 </label>
                 <input
@@ -302,25 +396,32 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                   onChange={(e) =>
                     onUpdateCampaign({ ...camp, currentProgressLabel: e.target.value })
                   }
-                  className="mt-0.5 w-full bg-transparent font-mono text-xs font-bold text-[#f59e0b] focus:outline-none"
+                  className="mt-1.5 w-full bg-transparent font-mono text-sm font-extrabold focus:outline-none"
+                  style={{ color: 'var(--fh-primary)' }}
                 />
               </div>
             </div>
 
-            <div className="fieldhouse-subcard rounded-xl p-2.5 space-y-2">
+            <div className="fieldhouse-subcard p-4 space-y-3.5">
               <div>
-                <label className="block text-[10px] font-bold uppercase text-[#f59e0b]">
+                <label
+                  className="block text-[11px] font-bold uppercase"
+                  style={{ color: 'var(--fh-primary)' }}
+                >
                   Order Cutoff &amp; Reconciliation
                 </label>
                 <textarea
                   rows={2}
                   value={camp.cutoffNote}
                   onChange={(e) => onUpdateCampaign({ ...camp, cutoffNote: e.target.value })}
-                  className="mt-0.5 w-full bg-transparent text-xs text-[#dce6df] focus:outline-none"
+                  className="mt-1 w-full bg-transparent text-xs leading-relaxed focus:outline-none"
                 />
               </div>
-              <div className="border-t border-[#2a473a]/70 pt-2">
-                <label className="block text-[10px] font-bold uppercase text-[#84a98c]">
+              <div className="pt-3" style={{ borderTop: '1px solid var(--fh-outline)' }}>
+                <label
+                  className="block text-[11px] font-bold uppercase"
+                  style={{ color: 'var(--fh-secondary)' }}
+                >
                   Sorting Plan &amp; Delivery Day Logistics
                 </label>
                 <textarea
@@ -329,19 +430,19 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                   onChange={(e) =>
                     onUpdateCampaign({ ...camp, sortingAndDeliveryPlan: e.target.value })
                   }
-                  className="mt-0.5 w-full bg-transparent text-xs text-[#dce6df] focus:outline-none"
+                  className="mt-1 w-full bg-transparent text-xs leading-relaxed focus:outline-none"
                 />
               </div>
             </div>
 
             {/* Checklist with Collaborator Assignee */}
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               {camp.checklist.map((item) => (
                 <label
                   key={item.id}
-                  className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-[#2a473a] bg-[#0f1f18]/80 px-3 py-2 text-xs"
+                  className="fieldhouse-subcard flex cursor-pointer items-center justify-between gap-3 px-4 py-3 text-xs"
                 >
-                  <span className="flex items-center gap-2.5 min-w-0">
+                  <span className="flex items-center gap-3 min-w-0">
                     <input
                       type="checkbox"
                       checked={item.completed}
@@ -355,25 +456,33 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                       }
                       className="h-4 w-4 shrink-0 accent-[#d97706]"
                     />
-                    <span className={item.completed ? 'line-through text-[#9cb3a5]' : 'text-[#f3f6f1]'}>
+                    <span className={`font-medium ${item.completed ? 'line-through opacity-65' : ''}`}>
                       {item.label}
                     </span>
                   </span>
-                  <span className="flex items-center gap-1.5 shrink-0">
+                  <span className="flex items-center gap-2 shrink-0">
                     {item.assignee && (
-                      <span className="rounded bg-[#234235] px-2 py-0.5 text-[10px] font-bold text-[#d8f3dc]">
+                      <span
+                        className="rounded-full px-2.5 py-0.5 text-[10px] font-bold"
+                        style={{
+                          backgroundColor: 'var(--fh-secondary-container)',
+                          color: 'var(--fh-on-secondary-container)',
+                        }}
+                      >
                         {item.assignee}
                       </span>
                     )}
                     {item.dueDate && (
-                      <span className="font-mono text-[10px] text-[#f59e0b]">{item.dueDate}</span>
+                      <span className="font-mono text-[10px]" style={{ color: 'var(--fh-primary)' }}>
+                        {item.dueDate}
+                      </span>
                     )}
                   </span>
                 </label>
               ))}
 
               {camp.status === 'Active' && (
-                <div className="flex flex-col gap-1.5 pt-1 sm:flex-row">
+                <div className="flex flex-col gap-2 pt-1 sm:flex-row">
                   <input
                     type="text"
                     placeholder="Add fundraiser task..."
@@ -381,7 +490,7 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                     onChange={(e) =>
                       setTaskDrafts((prev) => ({ ...prev, [camp.id]: e.target.value }))
                     }
-                    className="flex-1 rounded-xl border border-[#2a473a] bg-[#0f1f18] px-3 py-1.5 text-xs text-[#f3f6f1]"
+                    className="fh-input flex-1"
                   />
                   <select
                     value={taskAssignees[camp.id] || 'Chad Geist'}
@@ -391,7 +500,7 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                         [camp.id]: e.target.value as TroopCollaborator,
                       }))
                     }
-                    className="rounded-xl border border-[#2a473a] bg-[#0f1f18] px-2.5 py-1.5 text-xs font-semibold text-[#cbd5ce]"
+                    className="fh-input text-xs font-bold"
                   >
                     {TROOP_377_COLLABORATORS.map((p) => (
                       <option key={p} value={p}>
@@ -418,7 +527,7 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                       });
                       setTaskDrafts((prev) => ({ ...prev, [camp.id]: '' }));
                     }}
-                    className="rounded-xl bg-[#d97706] px-3 py-1.5 text-xs font-extrabold text-[#0f1f18]"
+                    className="fh-btn-primary px-5 py-2.5 text-xs"
                   >
                     + Assign
                   </button>
@@ -435,7 +544,7 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
               id: `trp-${Date.now()}`,
               title: 'New Troop 377 Special Event / Fundraiser',
               status: 'Active',
-              keyDateLabel: 'Spring 2027 • TBD',
+              keyDateLabel: 'Spring 2027 · TBD',
               cutoffNote: 'Set signup & payment cutoff date',
               sortingAndDeliveryPlan: 'Outline setup, two-deep supervision & pickup plan',
               summaryNotes: '',
@@ -445,34 +554,43 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
               checklist: [],
             })
           }
-          className="w-full rounded-2xl border border-dashed border-[#84a98c]/40 bg-[#162921]/50 py-2.5 text-xs font-bold text-[#9cb3a5] hover:border-[#d97706] hover:text-[#f3f6f1]"
+          className="fh-btn-tonal w-full py-3.5 text-xs"
         >
           + Add Another Troop 377 Fundraiser or Special Event Card
         </button>
       </section>
 
       {/* 2027 HMSR Summer Camp Tracker */}
-      <section aria-label="2027 HMSR Summer Camp Tracker" className="fieldhouse-card rounded-2xl p-4 space-y-3.5">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/35 bg-emerald-950/80 px-2 py-0.5 text-[10px] font-extrabold uppercase text-emerald-300">
-                <Flame className="h-3 w-3 text-[#f59e0b]" />
-                HMSR 2027 • Counts Only (No Youth PII)
-              </span>
-            </div>
-            <h3 className="mt-1 text-base font-extrabold text-[#f3f6f1]">
+      <section
+        aria-label="2027 HMSR Summer Camp Tracker"
+        className="fieldhouse-card p-5 sm:p-6 space-y-5"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/18 px-3 py-1 text-[10px] font-extrabold uppercase text-emerald-400">
+              <Flame className="h-3.5 w-3.5" />
+              HMSR 2027 · Counts Only (No Youth PII)
+            </span>
+            <h3 className="text-lg font-extrabold tracking-tight sm:text-xl">
               2027 Hawk Mountain Scout Reservation (HMSR) Summer Camp
             </h3>
-            <p className="text-xs text-[#9cb3a5]">{hmsrCamp.campDatesLabel}</p>
+            <p className="text-xs" style={{ color: 'var(--fh-ink-muted)' }}>
+              {hmsrCamp.campDatesLabel}
+            </p>
           </div>
-          <span className="rounded-xl border border-[#2a473a] bg-[#0f1f18] px-3 py-1 font-mono text-xs font-bold text-[#f59e0b]">
+          <span
+            className="rounded-full px-4 py-1.5 font-mono text-xs font-extrabold"
+            style={{
+              backgroundColor: 'var(--fh-secondary-container)',
+              color: 'var(--fh-on-secondary-container)',
+            }}
+          >
             Part C Ready: {youthAhmrPct}%
           </span>
         </div>
 
         {/* AHMR Aggregate Counters (Parts A, B, C — Counts Only) */}
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
           {[
             {
               label: 'Scouts Committed',
@@ -504,43 +622,54 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                 }),
             },
           ].map((c) => (
-            <div key={c.label} className="fieldhouse-subcard flex items-center justify-between rounded-xl p-2.5">
+            <div key={c.label} className="fieldhouse-subcard flex items-center justify-between p-4">
               <div>
-                <p className="text-[11px] font-bold text-[#cbd5ce]">{c.label}</p>
-                <p className="font-mono text-lg font-extrabold text-[#f59e0b]">
+                <p className="text-xs font-bold" style={{ color: 'var(--fh-ink-muted)' }}>
+                  {c.label}
+                </p>
+                <p
+                  className="mt-1 font-mono text-2xl font-extrabold"
+                  style={{ color: 'var(--fh-primary)' }}
+                >
                   {c.val}{' '}
-                  {c.sub ? <span className="text-xs font-normal text-[#9cb3a5]">{c.sub}</span> : null}
+                  {c.sub ? (
+                    <span className="text-xs font-normal" style={{ color: 'var(--fh-ink-muted)' }}>
+                      {c.sub}
+                    </span>
+                  ) : null}
                 </p>
               </div>
-              <div className="flex gap-1">
+              <div className="flex gap-1.5">
                 <button
                   type="button"
                   onClick={() => c.onDelta(-1)}
-                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#2a473a] bg-[#162921]"
+                  className="fh-btn-tonal flex h-9 w-9 items-center justify-center"
                 >
-                  <Minus className="h-3.5 w-3.5" />
+                  <Minus className="h-4 w-4" />
                 </button>
                 <button
                   type="button"
                   onClick={() => c.onDelta(1)}
-                  className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#d97706] text-[#0f1f18]"
+                  className="fh-btn-primary flex h-9 w-9 items-center justify-center"
                 >
-                  <Plus className="h-3.5 w-3.5" />
+                  <Plus className="h-4 w-4" />
                 </button>
               </div>
             </div>
           ))}
         </div>
 
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-          <div className="fieldhouse-subcard flex items-center justify-between rounded-xl p-2.5">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          <div className="fieldhouse-subcard flex items-center justify-between p-4">
             <div>
-              <p className="text-[11px] font-bold text-[#cbd5ce]">Adults Attending HMSR</p>
-              <p className="font-mono text-base font-extrabold text-[#84a98c]">
+              <p className="text-xs font-bold" style={{ color: 'var(--fh-ink-muted)' }}>
+                Adults Attending HMSR
+              </p>
+              <p className="mt-1 font-mono text-xl font-extrabold" style={{ color: 'var(--fh-secondary)' }}>
                 {hmsrCamp.adultsAttendingCount}
               </p>
             </div>
-            <div className="flex gap-1">
+            <div className="flex gap-1.5">
               <button
                 type="button"
                 onClick={() =>
@@ -549,9 +678,9 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                     adultsAttendingCount: Math.max(0, hmsrCamp.adultsAttendingCount - 1),
                   })
                 }
-                className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#2a473a] bg-[#162921]"
+                className="fh-btn-tonal flex h-9 w-9 items-center justify-center"
               >
-                <Minus className="h-3.5 w-3.5" />
+                <Minus className="h-4 w-4" />
               </button>
               <button
                 type="button"
@@ -561,21 +690,23 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                     adultsAttendingCount: hmsrCamp.adultsAttendingCount + 1,
                   })
                 }
-                className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#234235] text-[#e6f4ea]"
+                className="fh-btn-tonal flex h-9 w-9 items-center justify-center"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="h-4 w-4" />
               </button>
             </div>
           </div>
 
-          <div className="fieldhouse-subcard flex items-center justify-between rounded-xl p-2.5">
+          <div className="fieldhouse-subcard flex items-center justify-between p-4">
             <div>
-              <p className="text-[11px] font-bold text-[#cbd5ce]">Adult AHMR Parts A+B+C Complete</p>
-              <p className="font-mono text-base font-extrabold text-[#84a98c]">
+              <p className="text-xs font-bold" style={{ color: 'var(--fh-ink-muted)' }}>
+                Adult AHMR Parts A+B+C Complete
+              </p>
+              <p className="mt-1 font-mono text-xl font-extrabold" style={{ color: 'var(--fh-secondary)' }}>
                 {hmsrCamp.adultsPartsABCCount} / {hmsrCamp.adultsAttendingCount}
               </p>
             </div>
-            <div className="flex gap-1">
+            <div className="flex gap-1.5">
               <button
                 type="button"
                 onClick={() =>
@@ -584,9 +715,9 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                     adultsPartsABCCount: Math.max(0, hmsrCamp.adultsPartsABCCount - 1),
                   })
                 }
-                className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#2a473a] bg-[#162921]"
+                className="fh-btn-tonal flex h-9 w-9 items-center justify-center"
               >
-                <Minus className="h-3.5 w-3.5" />
+                <Minus className="h-4 w-4" />
               </button>
               <button
                 type="button"
@@ -596,18 +727,21 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                     adultsPartsABCCount: hmsrCamp.adultsPartsABCCount + 1,
                   })
                 }
-                className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#234235] text-[#e6f4ea]"
+                className="fh-btn-tonal flex h-9 w-9 items-center justify-center"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="h-4 w-4" />
               </button>
             </div>
           </div>
         </div>
 
         {/* Merit Badge Signup & Trail-to-First-Class Prep Notes */}
-        <div className="fieldhouse-subcard rounded-xl p-2.5">
-          <label className="flex items-center gap-1 text-[10px] font-bold uppercase text-[#f59e0b]">
-            <Sparkles className="h-3 w-3" />
+        <div className="fieldhouse-subcard p-4">
+          <label
+            className="flex items-center gap-1.5 text-[11px] font-bold uppercase"
+            style={{ color: 'var(--fh-primary)' }}
+          >
+            <Sparkles className="h-3.5 w-3.5" />
             HMSR Program &amp; Merit Badge Signup Prep Notes
           </label>
           <textarea
@@ -616,25 +750,27 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
             onChange={(e) =>
               onUpdateHmsrCamp({ ...hmsrCamp, meritBadgePrepNotes: e.target.value })
             }
-            className="mt-1 w-full bg-transparent text-xs text-[#dce6df] focus:outline-none"
+            className="mt-1.5 w-full bg-transparent text-xs leading-relaxed focus:outline-none"
           />
         </div>
 
         {/* Adult Two-Deep Coverage Roster */}
-        <div className="space-y-2">
-          <span className="text-xs font-bold text-[#cbd5ce]">
+        <div className="space-y-2.5">
+          <span className="text-xs font-bold" style={{ color: 'var(--fh-ink-muted)' }}>
             Adult Two-Deep Camp Coverage Roster (21+ Registered &amp; SAFEguarding Current)
           </span>
           {hmsrCamp.adultCoverageRoster.map((slot) => (
             <div
               key={slot.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#2a473a] bg-[#0f1f18]/80 px-3 py-2 text-xs"
+              className="fieldhouse-subcard flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs"
             >
               <div>
-                <span className="font-bold text-[#f3f6f1]">{slot.leaderName}</span>
-                <span className="ml-2 font-mono text-[11px] text-[#f59e0b]">{slot.coverageWindow}</span>
+                <span className="font-bold">{slot.leaderName}</span>
+                <span className="ml-2 font-mono text-[11px]" style={{ color: 'var(--fh-primary)' }}>
+                  {slot.coverageWindow}
+                </span>
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() =>
@@ -645,10 +781,10 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                       ),
                     })
                   }
-                  className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
+                  className={`rounded-full px-3 py-1 text-[10px] font-bold ${
                     slot.yptCurrent
-                      ? 'bg-emerald-950 text-emerald-300 border border-emerald-500/40'
-                      : 'bg-rose-950 text-rose-200 border border-rose-500/40'
+                      ? 'bg-emerald-500/20 text-emerald-400'
+                      : 'bg-rose-500/20 text-rose-400'
                   }`}
                 >
                   {slot.yptCurrent ? 'YPT Current' : 'Verify YPT'}
@@ -664,9 +800,9 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                     })
                   }
                   aria-label="Remove coverage leader"
-                  className="p-1 text-[#9cb3a5] hover:text-rose-300"
+                  className="p-1.5 text-rose-400"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  <Trash2 className="h-4 w-4" />
                 </button>
               </div>
             </div>
@@ -691,40 +827,39 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
               });
               setNewLeaderName('');
             }}
-            className="flex flex-col gap-1.5 sm:flex-row"
+            className="flex flex-col gap-2 pt-1 sm:flex-row"
           >
             <input
               type="text"
               placeholder="Add registered 21+ camp leader..."
               value={newLeaderName}
               onChange={(e) => setNewLeaderName(e.target.value)}
-              className="flex-1 rounded-xl border border-[#2a473a] bg-[#0f1f18] px-3 py-1.5 text-xs text-[#f3f6f1]"
+              className="fh-input flex-1"
             />
             <input
               type="text"
               placeholder="Days (e.g. Sun–Wed)"
               value={newLeaderWindow}
               onChange={(e) => setNewLeaderWindow(e.target.value)}
-              className="sm:w-40 rounded-xl border border-[#2a473a] bg-[#0f1f18] px-3 py-1.5 text-xs text-[#f3f6f1]"
+              className="fh-input sm:w-44"
             />
-            <button
-              type="submit"
-              className="rounded-xl bg-[#234235] border border-[#84a98c]/40 px-3 py-1.5 text-xs font-bold text-[#e6f4ea]"
-            >
+            <button type="submit" className="fh-btn-tonal px-4 py-2 text-xs">
               + Add Leader
             </button>
           </form>
         </div>
 
         {/* HMSR Deposit Milestones */}
-        <div className="space-y-1.5 pt-1">
-          <span className="text-xs font-bold text-[#cbd5ce]">HMSR Deposit &amp; Prep Milestones</span>
+        <div className="space-y-2 pt-1">
+          <span className="text-xs font-bold" style={{ color: 'var(--fh-ink-muted)' }}>
+            HMSR Deposit &amp; Prep Milestones
+          </span>
           {hmsrCamp.depositMilestones.map((ms) => (
             <label
               key={ms.id}
-              className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-[#2a473a] bg-[#0f1f18]/80 px-3 py-2 text-xs"
+              className="fieldhouse-subcard flex cursor-pointer items-center justify-between gap-2 px-4 py-3 text-xs"
             >
-              <span className="flex items-center gap-2.5">
+              <span className="flex items-center gap-3">
                 <input
                   type="checkbox"
                   checked={ms.completed}
@@ -738,62 +873,85 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                   }
                   className="h-4 w-4 accent-[#d97706]"
                 />
-                <span className={ms.completed ? 'line-through text-[#9cb3a5]' : 'text-[#f3f6f1]'}>
+                <span className={`font-medium ${ms.completed ? 'line-through opacity-65' : ''}`}>
                   {ms.label}
                 </span>
               </span>
-              {ms.dueDate && <span className="font-mono text-[10px] text-[#f59e0b]">{ms.dueDate}</span>}
+              {ms.dueDate && (
+                <span className="font-mono text-[11px]" style={{ color: 'var(--fh-primary)' }}>
+                  {ms.dueDate}
+                </span>
+              )}
             </label>
           ))}
         </div>
       </section>
 
-      {/* Outing Seatbelt & Ratio Calculator (Shortcut Anchor: #outing-rule-checker) */}
+      {/* Outing Seatbelt, Ratio & Tenting/Truddy Rule Checker (Shortcut Anchor: #outing-rule-checker) */}
       <section
         id="outing-rule-checker"
         aria-label="Outing Seatbelt and Ratio Calculator"
-        className="fieldhouse-card rounded-2xl p-4 space-y-3.5"
+        className="fieldhouse-card p-5 sm:p-6 space-y-5"
       >
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#f59e0b]">
-              <Car className="h-3.5 w-3.5" />
-              Outing Rule Checker • 2027 GTSS Pre-Flight
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <span
+              className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider"
+              style={{ color: 'var(--fh-primary)' }}
+            >
+              <Car className="h-4 w-4" />
+              Outing Rule Checker · 2027 GTSS Pre-Flight
             </span>
-            <h3 className="text-base font-extrabold text-[#f3f6f1]">
-              Outing Seatbelt, Two-Deep &amp; No-1-on-1 Vehicle Calculator
+            <h3 className="text-lg font-extrabold tracking-tight sm:text-xl">
+              Seatbelt, Two-Deep, Tenting &amp; &ldquo;Truddy&rdquo; Calculator
             </h3>
           </div>
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold ${
-              overallOutingSafe
-                ? 'border-emerald-500/45 bg-emerald-950/85 text-emerald-300'
-                : 'border-rose-500/45 bg-rose-950/85 text-rose-200'
-            }`}
-          >
-            {overallOutingSafe ? (
-              <>
-                <ShieldCheck className="h-4 w-4" />
-                GTSS Compliant
-              </>
-            ) : (
-              <>
-                <ShieldAlert className="h-4 w-4" />
-                Action Needed
-              </>
-            )}
-          </span>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleCopyOutingSafetyPlan}
+              className="fh-btn-tonal inline-flex h-9 items-center gap-1.5 px-3.5 text-xs"
+            >
+              <ClipboardCopy className="h-3.5 w-3.5" />
+              Copy Plan
+            </button>
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-extrabold ${
+                overallOutingSafe
+                  ? 'bg-emerald-500/20 text-emerald-400'
+                  : 'bg-rose-500/20 text-rose-400'
+              }`}
+            >
+              {overallOutingSafe ? (
+                <>
+                  <ShieldCheck className="h-4 w-4" />
+                  GTSS Safe
+                </>
+              ) : (
+                <>
+                  <ShieldAlert className="h-4 w-4" />
+                  Check Rules
+                </>
+              )}
+            </span>
+          </div>
         </div>
 
         {/* Counts Grid */}
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-          <div className="fieldhouse-subcard rounded-xl p-2.5">
-            <label className="block text-[11px] font-bold text-[#cbd5ce]">Youth Attending</label>
-            <div className="mt-1 flex items-center justify-between">
-              <span className="font-mono text-xl font-extrabold text-[#f59e0b]">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+          <div className="fieldhouse-subcard p-4">
+            <label className="block text-xs font-bold" style={{ color: 'var(--fh-ink-muted)' }}>
+              Youth Attending
+            </label>
+            <div className="mt-2 flex items-center justify-between">
+              <span
+                className="font-mono text-2xl font-extrabold"
+                style={{ color: 'var(--fh-primary)' }}
+              >
                 {calculator.youthCount}
               </span>
-              <div className="flex gap-1">
+              <div className="flex gap-1.5">
                 <button
                   type="button"
                   onClick={() =>
@@ -802,9 +960,9 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                       youthCount: Math.max(0, calculator.youthCount - 1),
                     })
                   }
-                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#2a473a] bg-[#162921]"
+                  className="fh-btn-tonal flex h-9 w-9 items-center justify-center"
                 >
-                  <Minus className="h-3.5 w-3.5" />
+                  <Minus className="h-4 w-4" />
                 </button>
                 <button
                   type="button"
@@ -814,23 +972,23 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                       youthCount: calculator.youthCount + 1,
                     })
                   }
-                  className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#d97706] text-[#0f1f18]"
+                  className="fh-btn-primary flex h-9 w-9 items-center justify-center"
                 >
-                  <Plus className="h-3.5 w-3.5" />
+                  <Plus className="h-4 w-4" />
                 </button>
               </div>
             </div>
           </div>
 
-          <div className="fieldhouse-subcard rounded-xl p-2.5">
-            <label className="block text-[11px] font-bold text-[#cbd5ce]">
-              Registered 21+ Leaders (Non-MBC-Only)
+          <div className="fieldhouse-subcard p-4">
+            <label className="block text-xs font-bold" style={{ color: 'var(--fh-ink-muted)' }}>
+              Registered 21+ Leaders (Non-MBC)
             </label>
-            <div className="mt-1 flex items-center justify-between">
-              <span className="font-mono text-xl font-extrabold text-emerald-300">
+            <div className="mt-2 flex items-center justify-between">
+              <span className="font-mono text-2xl font-extrabold text-emerald-400">
                 {calculator.registered21PlusLeaders}
               </span>
-              <div className="flex gap-1">
+              <div className="flex gap-1.5">
                 <button
                   type="button"
                   onClick={() =>
@@ -839,9 +997,9 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                       registered21PlusLeaders: Math.max(0, calculator.registered21PlusLeaders - 1),
                     })
                   }
-                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#2a473a] bg-[#162921]"
+                  className="fh-btn-tonal flex h-9 w-9 items-center justify-center"
                 >
-                  <Minus className="h-3.5 w-3.5" />
+                  <Minus className="h-4 w-4" />
                 </button>
                 <button
                   type="button"
@@ -851,23 +1009,23 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                       registered21PlusLeaders: calculator.registered21PlusLeaders + 1,
                     })
                   }
-                  className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#d97706] text-[#0f1f18]"
+                  className="fh-btn-primary flex h-9 w-9 items-center justify-center"
                 >
-                  <Plus className="h-3.5 w-3.5" />
+                  <Plus className="h-4 w-4" />
                 </button>
               </div>
             </div>
           </div>
 
-          <div className="fieldhouse-subcard rounded-xl p-2.5">
-            <label className="block text-[11px] font-bold text-[#cbd5ce]">
+          <div className="fieldhouse-subcard p-4">
+            <label className="block text-xs font-bold" style={{ color: 'var(--fh-ink-muted)' }}>
               Other Adult Drivers (18+)
             </label>
-            <div className="mt-1 flex items-center justify-between">
-              <span className="font-mono text-xl font-extrabold text-[#cbd5ce]">
+            <div className="mt-2 flex items-center justify-between">
+              <span className="font-mono text-2xl font-extrabold">
                 {calculator.additionalAdultDrivers}
               </span>
-              <div className="flex gap-1">
+              <div className="flex gap-1.5">
                 <button
                   type="button"
                   onClick={() =>
@@ -876,9 +1034,9 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                       additionalAdultDrivers: Math.max(0, calculator.additionalAdultDrivers - 1),
                     })
                   }
-                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#2a473a] bg-[#162921]"
+                  className="fh-btn-tonal flex h-9 w-9 items-center justify-center"
                 >
-                  <Minus className="h-3.5 w-3.5" />
+                  <Minus className="h-4 w-4" />
                 </button>
                 <button
                   type="button"
@@ -888,9 +1046,9 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                       additionalAdultDrivers: calculator.additionalAdultDrivers + 1,
                     })
                   }
-                  className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#234235] text-[#e6f4ea]"
+                  className="fh-btn-tonal flex h-9 w-9 items-center justify-center"
                 >
-                  <Plus className="h-3.5 w-3.5" />
+                  <Plus className="h-4 w-4" />
                 </button>
               </div>
             </div>
@@ -898,8 +1056,8 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
         </div>
 
         {/* 2027 Overnight & Female Youth Toggles */}
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-          <label className="fieldhouse-subcard flex cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <label className="fieldhouse-subcard flex cursor-pointer items-center justify-between px-4 py-3 text-xs font-bold">
             <span>Overnight Activity</span>
             <input
               type="checkbox"
@@ -910,7 +1068,7 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
               className="h-4 w-4 accent-[#d97706]"
             />
           </label>
-          <label className="fieldhouse-subcard flex cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold">
+          <label className="fieldhouse-subcard flex cursor-pointer items-center justify-between px-4 py-3 text-xs font-bold">
             <span>Female Youth Attending</span>
             <input
               type="checkbox"
@@ -921,9 +1079,9 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
               className="h-4 w-4 accent-[#d97706]"
             />
           </label>
-          <div className="fieldhouse-subcard flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold">
+          <div className="fieldhouse-subcard flex items-center justify-between px-4 py-3 text-xs font-bold">
             <span>Reg. Female 21+ Leaders</span>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() =>
@@ -935,11 +1093,11 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                     ),
                   })
                 }
-                className="h-6 w-6 rounded bg-[#162921] text-center font-bold"
+                className="fh-btn-tonal h-7 w-7 text-center font-bold"
               >
                 -
               </button>
-              <span className="font-mono font-bold text-[#f59e0b]">
+              <span className="font-mono font-extrabold" style={{ color: 'var(--fh-primary)' }}>
                 {calculator.registeredFemale21PlusLeaders}
               </span>
               <button
@@ -950,7 +1108,7 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                     registeredFemale21PlusLeaders: calculator.registeredFemale21PlusLeaders + 1,
                   })
                 }
-                className="h-6 w-6 rounded bg-[#d97706] text-center font-bold text-[#0f1f18]"
+                className="fh-btn-primary h-7 w-7 text-center font-bold"
               >
                 +
               </button>
@@ -959,12 +1117,14 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
         </div>
 
         {/* Vehicle Seatbelt List */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#cbd5ce]">
-              Vehicle Fleet &amp; Working Manufacturer Seatbelts ({calculator.vehicles.length} vehicles •{' '}
-              <span className="font-mono text-[#f59e0b]">{totalSeatbelts} belts</span> for{' '}
-              <span className="font-mono">{totalPassengers} people</span>)
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-bold" style={{ color: 'var(--fh-ink-muted)' }}>
+              Vehicle Fleet ({calculator.vehicles.length} vehicles ·{' '}
+              <span className="font-mono" style={{ color: 'var(--fh-primary)' }}>
+                {totalSeatbelts} belts
+              </span>{' '}
+              for <span className="font-mono">{totalPassengers} riders</span>)
             </span>
             <button
               type="button"
@@ -982,7 +1142,7 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                   ],
                 })
               }
-              className="rounded-lg bg-[#234235] border border-[#84a98c]/40 px-2.5 py-1 text-[11px] font-bold text-[#e6f4ea]"
+              className="fh-btn-tonal px-3.5 py-1.5 text-xs"
             >
               + Add Vehicle
             </button>
@@ -991,7 +1151,7 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
           {calculator.vehicles.map((v) => (
             <div
               key={v.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#2a473a] bg-[#0f1f18]/85 px-3 py-2 text-xs"
+              className="fieldhouse-subcard flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs"
             >
               <input
                 type="text"
@@ -1004,11 +1164,14 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                     ),
                   })
                 }
-                className="min-w-[140px] flex-1 bg-transparent font-semibold text-[#f3f6f1] focus:outline-none"
+                className="min-w-[140px] flex-1 bg-transparent font-bold focus:outline-none"
               />
 
-              <div className="flex items-center gap-3">
-                <label className="flex items-center gap-1.5 text-[11px] text-[#9cb3a5]">
+              <div className="flex flex-wrap items-center gap-3">
+                <label
+                  className="flex items-center gap-1.5 text-[11px] font-medium"
+                  style={{ color: 'var(--fh-ink-muted)' }}
+                >
                   <input
                     type="checkbox"
                     checked={v.parentOnlyOwnChild}
@@ -1027,7 +1190,7 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                   Parent + own child ONLY
                 </label>
 
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() =>
@@ -1040,11 +1203,14 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                         ),
                       })
                     }
-                    className="h-6 w-6 rounded border border-[#2a473a] bg-[#162921]"
+                    className="fh-btn-tonal h-8 w-8"
                   >
                     -
                   </button>
-                  <span className="w-14 text-center font-mono font-bold text-[#f59e0b]">
+                  <span
+                    className="w-16 text-center font-mono font-extrabold"
+                    style={{ color: 'var(--fh-primary)' }}
+                  >
                     {v.seatbelts} belts
                   </span>
                   <button
@@ -1057,7 +1223,7 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                         ),
                       })
                     }
-                    className="h-6 w-6 rounded bg-[#d97706] font-bold text-[#0f1f18]"
+                    className="fh-btn-primary h-8 w-8"
                   >
                     +
                   </button>
@@ -1072,9 +1238,9 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                     })
                   }
                   aria-label="Remove vehicle"
-                  className="text-[#9cb3a5] hover:text-rose-300"
+                  className="p-1.5 text-rose-400"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  <Trash2 className="h-4 w-4" />
                 </button>
               </div>
             </div>
@@ -1082,8 +1248,8 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
         </div>
 
         {/* Live Compliance Verdict Rows */}
-        <div className="space-y-1.5 rounded-xl border border-[#2a473a] bg-[#0f1f18]/90 p-3 text-xs">
-          <div className="flex items-start gap-2">
+        <div className="fieldhouse-subcard space-y-2.5 p-4 text-xs leading-relaxed">
+          <div className="flex items-start gap-2.5">
             {seatbeltDelta >= 0 && calculator.vehicles.length <= totalAdultsDrivingOrLeading ? (
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
             ) : (
@@ -1099,7 +1265,7 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
             </span>
           </div>
 
-          <div className="flex items-start gap-2">
+          <div className="flex items-start gap-2.5">
             {hasTwoDeep21Plus ? (
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
             ) : (
@@ -1108,12 +1274,12 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
             <span>
               <strong>Activity Two-Deep Leadership (21+):</strong>{' '}
               {hasTwoDeep21Plus
-                ? `${calculator.registered21PlusLeaders} registered 21+ unit leaders confirmed (remember: MBC-only Code 42 does not count).`
-                : 'STOP: Minimum 2 registered adult leaders age 21+ with current YPT required for any Scouting activity.'}
+                ? `${calculator.registered21PlusLeaders} registered 21+ unit leaders confirmed (MBC-only Code 42 excluded).`
+                : 'STOP: Minimum 2 registered adult leaders age 21+ with current YPT required.'}
             </span>
           </div>
 
-          <div className="flex items-start gap-2">
+          <div className="flex items-start gap-2.5">
             {femaleLeaderSatisfied ? (
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
             ) : (
@@ -1126,29 +1292,111 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                   ? 'Overnight with female youth: Registered female adult leader 21+ confirmed.'
                   : 'STOP: Overnight activity with female youth requires at least 1 registered female adult leader 21+.'
                 : calculator.femaleYouthAttending && !calculator.isOvernight
-                  ? 'Daytime-only activity: Early 2027 GTSS update does not require a female 21+ leader for daytime-only events (two-deep 21+ still applies).'
+                  ? 'Daytime-only activity: Early 2027 GTSS update does not mandate a female 21+ leader for daytime-only events (two-deep 21+ still applies).'
                   : 'No female youth flagged for this outing.'}
             </span>
           </div>
 
-          <div className="flex items-start gap-2">
+          <div className="flex items-start gap-2.5">
             {noOneOnOnePass ? (
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
             ) : (
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
             )}
             <span>
-              <strong>No 1-on-1 Vehicle Assignment Check:</strong>{' '}
+              <strong>No 1-on-1 Vehicle Check:</strong>{' '}
               {twoSeatNonParentVehicle
-                ? 'Conflict: A 2-seat vehicle cannot carry 1 adult + 1 non-child youth without violating no-1-on-1 (unless parent driving ONLY own child).'
+                ? 'Conflict: A 2-seat vehicle cannot carry 1 adult + 1 unrelated youth.'
                 : singleYouthConflict
-                  ? 'Conflict: Only 1 youth in shared pool — must ride with 2+ adults (never 1 adult + 1 unrelated youth).'
+                  ? 'Conflict: Only 1 youth in shared pool — must ride with 2+ adults.'
                   : potentialSplit1on1Warning
-                    ? 'Watch vehicle assignments: ensure every single-adult car carries at least 2 youth (or pair 2 adults in a vehicle) so no car becomes 1-on-1.'
-                    : 'Fleet ratio allows every shared vehicle to carry 2+ youth per adult (or 2+ adults).'}
+                    ? 'Watch carpool assignments: keep >=2 youth per single-adult car (or 2+ adults).'
+                    : 'Fleet ratio allows every shared vehicle to carry 2+ youth per adult.'}
             </span>
           </div>
         </div>
+
+        {/* NEW Power Tool: Scouts BSA Separate Tenting & "Truddy" Estimator */}
+        {calculator.isOvernight && (
+          <div className="fieldhouse-subcard p-4 sm:p-5 space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span
+                className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider"
+                style={{ color: 'var(--fh-secondary)' }}
+              >
+                <Tent className="h-4 w-4" />
+                Scouts BSA Separate Tenting &amp; &ldquo;Truddy&rdquo; Estimator
+              </span>
+              <span className="font-mono text-xs font-extrabold" style={{ color: 'var(--fh-primary)' }}>
+                ~{youthTentsNeeded} Youth Tents + {adultTentsNeeded} Adult Tents
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {[
+                {
+                  label: 'Male Youth (11–13)',
+                  val: maleUnder14,
+                  set: (v: number) => onUpdateCalculator({ ...calculator, maleYouthUnder14: v }),
+                },
+                {
+                  label: 'Male Youth (14–17)',
+                  val: male14Plus,
+                  set: (v: number) => onUpdateCalculator({ ...calculator, maleYouth14Plus: v }),
+                },
+                {
+                  label: 'Female Youth (11–13)',
+                  val: femaleUnder14,
+                  set: (v: number) =>
+                    onUpdateCalculator({
+                      ...calculator,
+                      femaleYouthUnder14: v,
+                      femaleYouthAttending: v + female14Plus > 0,
+                    }),
+                },
+                {
+                  label: 'Female Youth (14–17)',
+                  val: female14Plus,
+                  set: (v: number) =>
+                    onUpdateCalculator({
+                      ...calculator,
+                      femaleYouth14Plus: v,
+                      femaleYouthAttending: femaleUnder14 + v > 0,
+                    }),
+                },
+              ].map((b) => (
+                <div key={b.label} className="fieldhouse-tile-high p-3 space-y-2">
+                  <span className="block text-[11px] font-bold" style={{ color: 'var(--fh-ink-muted)' }}>
+                    {b.label}
+                  </span>
+                  <div className="flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={() => b.set(Math.max(0, b.val - 1))}
+                      className="fh-btn-tonal h-7 w-7 text-xs"
+                    >
+                      -
+                    </button>
+                    <span className="font-mono text-sm font-extrabold">{b.val}</span>
+                    <button
+                      type="button"
+                      onClick={() => b.set(b.val + 1)}
+                      className="fh-btn-primary h-7 w-7 text-xs"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <p className="text-xs leading-relaxed" style={{ color: 'var(--fh-ink-muted)' }}>
+              <strong>GTSS Tenting &amp; Buddy Check:</strong> Adults always tent separately from
+              youth in Scouts BSA (no parent-child tent sharing). Youth tentmates must be same
+              gender and &lt;2 years apart. {truddyNote}
+            </p>
+          </div>
+        )}
       </section>
     </div>
   );

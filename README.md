@@ -41,10 +41,27 @@ Built for **Chad D. Geist** (`BSA ID: 14690091`) • **Frontier District, Hawk M
 
 ---
 
+## What's New in v2.0.0 — Android 18 Spatial UI & Scouting Power-Tools
+
+- **Android 18 Material 3 Expressive Spatial Design:** Spacious `28px–30px` squircle Bento cards, borderless tonal list tiles, spring-animated floating liquid-glass spatial capsule navigation dock, and Pixel Material You dynamic wallpaper theming.
+- **3 Outdoor Field Lighting Modes:** Instant top-bar toggle between **Pine OLED Dark**, **Campfire Red/Amber Night-Vision** (zero blue light for campsites & dim church basements), and **Daylight Trail** high-contrast sun mode.
+- **Native Pixel 4x2 Resizable Home-Screen Widget:** Glanceable Unit Commissioner portfolio pulse (`<25d` current units, unsynced `my.scouting` count, next 14-day milestone) with 1-tap `+ Log Visit` and `Rule Checker` launcher pills.
+- **Scouting Field Power-Tools:**
+  - **Hands-Free Voice Dictation** (`Web Speech API` / `RecognizerIntent`) inside the 30-Second Contact Logger for dictating visit notes on the drive home.
+  - **Unsynced `my.scouting` Batch Queue Tray** (`Copy All` + `Mark All Synced` in one tap).
+  - **1-Tap `.ics` / Pixel Calendar Scheduling** for 14-day milestones, next unit visits, and follow-up actions.
+  - **Native OS Share Sheet** (`navigator.share` / Android `ACTION_SEND`) for texting/emailing summaries to Andy Rimby, Abby Wertman, and Troop 377 leads.
+  - **Smart Next-2nd-Wednesday Roundtable Rollover** & Station `% Ready` progress pills.
+  - **Scouts BSA Separate Tenting & Mixed-Gender "Truddy" Estimator** + **Copy Outing Safety Plan**.
+  - **Rapid Roundtable "Can We...?" 2027 Quick Verdict Cards** for instant yes/no GTSS & GTA answers.
+- **Zero-Tap OTA Auto-Updates:** PWA Service Worker seamless background reload + Native Android GitHub Releases in-app APK downloader & installer (`FileProvider` + 12-hour Wi-Fi `WorkManager`).
+
+---
+
 ## PWA & Native Android App (`./android`)
 
 - **Web / PWA:** React 19, Vite 6, Tailwind CSS v4, Lucide React, offline Service Worker + Web App Manifest shortcuts (`Log Unit Contact` & `Outing Rule Checker`), `localStorage` persistence, one-tap JSON Export/Import backup, and optional Google Sign-In cross-device backup.
-- **Native Android App (`./android`):** Pure Kotlin + Jetpack Compose Material 3 (`com.chadgeist.frontierfieldhouse`), native Android static launcher shortcuts, 100% PWA-compatible JSON Export/Import backup, and GitHub Releases OTA update checker.
+- **Native Android App (`./android`):** Pure Kotlin + Jetpack Compose Material 3 Expressive (`com.chadgeist.frontierfieldhouse`), Pixel 4x2 Home-Screen Widget, native Android static launcher shortcuts, 100% PWA-compatible JSON Export/Import backup, and GitHub Releases in-app OTA APK installer.
 
 ```bash
 # Run PWA locally

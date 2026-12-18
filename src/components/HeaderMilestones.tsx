@@ -6,16 +6,21 @@ import {
   Cloud,
   Compass,
   Filter,
+  Flame,
+  Moon,
   Plus,
   Settings,
+  Sun,
   WifiOff,
 } from 'lucide-react';
-import { DistrictMilestone } from '../types';
+import { DistrictMilestone, FieldhouseThemeMode } from '../types';
 import { USER_PROFILE } from '../seedData';
 
 interface HeaderMilestonesProps {
   milestones: DistrictMilestone[];
   frontierOnly: boolean;
+  themeMode: FieldhouseThemeMode;
+  onCycleThemeMode: () => void;
   onToggleFrontierOnly: () => void;
   onOpenQuickContact: () => void;
   onOpenSettings: () => void;
@@ -31,162 +36,321 @@ export function getDaysUntil(dateStr: string): number {
   return Math.round((targetUtc - todayUtc) / 86400000);
 }
 
+export function triggerHaptic(ms = 8) {
+  try {
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+      navigator.vibrate(ms);
+    }
+  } catch {
+    // Ignore on desktop browsers
+  }
+}
+
+export function buildIcsAndDownload(title: string, dateStr: string, details: string, location = 'Frontier District') {
+  const cleanDate = dateStr.replace(/-/g, '');
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Frontier Fieldhouse//Scouting Field Ops//EN',
+    'BEGIN:VEVENT',
+    `UID:ffh-${Date.now()}@frontierfieldhouse`,
+    `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').split('.')[0]}Z`,
+    `DTSTART;VALUE=DATE:${cleanDate}`,
+    `SUMMARY:${title.replace(/\n/g, ' ')}`,
+    `DESCRIPTION:${details.replace(/\n/g, '\\n')}`,
+    `LOCATION:${location.replace(/\n/g, ' ')}`,
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ].join('\r\n');
+
+  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 36)}.ics`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
 export const HeaderMilestones: React.FC<HeaderMilestonesProps> = ({
   milestones,
   frontierOnly,
+  themeMode,
+  onCycleThemeMode,
   onToggleFrontierOnly,
   onOpenQuickContact,
   onOpenSettings,
   isOnline,
   cloudSyncedUserEmail,
 }) => {
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(false);
 
   const visibleMilestones = milestones
-    .filter((m) => (!frontierOnly || m.isFrontier))
+    .filter((m) => !frontierOnly || m.isFrontier)
     .map((m) => ({ ...m, daysUntil: getDaysUntil(m.date) }))
     .filter((m) => m.daysUntil >= -1 && m.daysUntil <= 14)
     .sort((a, b) => a.daysUntil - b.daysUntil);
 
-  // Fallback to next 3 upcoming items if user opens the app months later outside Dec 2026 window
   const upcomingFallback = milestones
-    .filter((m) => (!frontierOnly || m.isFrontier))
+    .filter((m) => !frontierOnly || m.isFrontier)
     .map((m) => ({ ...m, daysUntil: getDaysUntil(m.date) }))
     .filter((m) => m.daysUntil >= 0)
     .sort((a, b) => a.daysUntil - b.daysUntil)
-    .slice(0, 3);
+    .slice(0, 4);
 
   const displayList = visibleMilestones.length > 0 ? visibleMilestones : upcomingFallback;
+  const nextUp = displayList[0];
+
+  const themeIcon =
+    themeMode === 'pine' ? (
+      <Moon className="h-4 w-4" />
+    ) : themeMode === 'campfire' ? (
+      <Flame className="h-4 w-4 text-amber-400" />
+    ) : (
+      <Sun className="h-4 w-4" />
+    );
+
+  const themeLabel =
+    themeMode === 'pine'
+      ? 'Pine Dark'
+      : themeMode === 'campfire'
+        ? 'Campfire Red-Light'
+        : 'Daylight Trail';
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#2a473a] bg-[#0f1f18]/95 backdrop-blur-md">
-      <div className="mx-auto max-w-3xl px-3.5 pt-3 pb-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#162921] border border-[#d97706]/45 text-[#f59e0b] shadow-sm">
+    <header
+      className="sticky top-0 z-30 backdrop-blur-xl transition-colors"
+      style={{
+        backgroundColor: 'color-mix(in srgb, var(--fh-canvas) 84%, transparent)',
+        borderBottom: '1px solid var(--fh-outline)',
+      }}
+    >
+      <div className="mx-auto max-w-3xl px-4 sm:px-6 pt-3.5 pb-3">
+        {/* Android 18 Spatial Top App Bar */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full shadow-sm"
+              style={{
+                backgroundColor: 'var(--fh-surface-high)',
+                color: 'var(--fh-primary)',
+              }}
+            >
               <Compass className="h-5 w-5" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="truncate text-base font-extrabold tracking-tight text-[#f3f6f1] sm:text-lg">
-                  Frontier Fieldhouse
+                <h1 className="truncate text-lg font-extrabold tracking-tight sm:text-xl">
+                  Frontier
                 </h1>
+                <span
+                  className="hidden sm:inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                  style={{
+                    backgroundColor: 'var(--fh-secondary-container)',
+                    color: 'var(--fh-on-secondary-container)',
+                  }}
+                >
+                  Fieldhouse
+                </span>
                 {!isOnline ? (
-                  <span className="inline-flex items-center gap-1 rounded-md bg-amber-950/80 border border-amber-600/40 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[10px] font-bold text-amber-300">
                     <WifiOff className="h-3 w-3" />
                     Offline
                   </span>
                 ) : cloudSyncedUserEmail ? (
                   <span
                     title={`Synced as ${cloudSyncedUserEmail}`}
-                    className="inline-flex items-center gap-1 rounded-md bg-emerald-950/80 border border-emerald-500/35 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300"
+                    className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-bold text-emerald-400"
                   >
                     <Cloud className="h-3 w-3" />
                     Synced
                   </span>
                 ) : null}
               </div>
-              <p className="truncate text-[11px] font-medium text-[#9cb3a5]">
-                {USER_PROFILE.name} • <span className="font-mono">BSA #{USER_PROFILE.bsaId}</span> •{' '}
+              <p
+                className="truncate text-xs font-medium"
+                style={{ color: 'var(--fh-ink-muted)' }}
+              >
+                {USER_PROFILE.name} · <span className="font-mono">#{USER_PROFILE.bsaId}</span> ·{' '}
                 {USER_PROFILE.district}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
+          {/* Spatial Circular Tonal Action Pills */}
+          <div className="flex items-center gap-2 shrink-0">
             <button
               id="header-quick-log-btn"
               type="button"
-              onClick={onOpenQuickContact}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#d97706] px-3 py-2 text-xs font-bold text-[#0f1f18] shadow-sm transition hover:bg-[#f59e0b] active:scale-[0.98]"
+              onClick={() => {
+                triggerHaptic(10);
+                onOpenQuickContact();
+              }}
+              className="fh-btn-primary inline-flex h-10 items-center gap-1.5 px-4 text-xs shadow-sm"
             >
               <Plus className="h-4 w-4 stroke-[2.5]" />
-              <span className="hidden xs:inline sm:inline">Log Contact</span>
-              <span className="sm:hidden">Log</span>
+              <span>Log Visit</span>
             </button>
+
+            <button
+              id="header-theme-mode-btn"
+              type="button"
+              onClick={() => {
+                triggerHaptic(8);
+                onCycleThemeMode();
+              }}
+              title={`Lighting Mode: ${themeLabel} (Tap to cycle Pine Dark / Campfire / Daylight)`}
+              aria-label={`Cycle lighting mode (${themeLabel})`}
+              className="fh-btn-tonal inline-flex h-10 w-10 items-center justify-center"
+            >
+              {themeIcon}
+            </button>
+
             <button
               id="header-settings-btn"
               type="button"
-              onClick={onOpenSettings}
+              onClick={() => {
+                triggerHaptic(8);
+                onOpenSettings();
+              }}
               aria-label="Open Settings and Backup"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#2a473a] bg-[#162921] text-[#cbd5ce] transition hover:border-[#84a98c]/50 hover:text-white"
+              className="fh-btn-tonal inline-flex h-10 w-10 items-center justify-center"
             >
               <Settings className="h-4 w-4" />
             </button>
           </div>
         </div>
 
-        {/* 14-Day Scouting Milestones Strip */}
-        <div className="mt-2.5 rounded-xl border border-[#2a473a]/90 bg-[#162921]/90 px-2.5 py-1.5">
-          <div className="flex items-center justify-between gap-2">
+        {/* Sleek Collapsible 14-Day Milestone Capsule (Airy by default, expandable on tap) */}
+        <div className="mt-3">
+          <div
+            className="fieldhouse-subcard flex flex-wrap items-center justify-between gap-2 px-3.5 py-2"
+            style={{ borderRadius: expanded ? '22px 22px 10px 10px' : '9999px' }}
+          >
             <button
               id="toggle-milestones-strip-btn"
               type="button"
-              onClick={() => setExpanded((prev) => !prev)}
-              className="flex items-center gap-1.5 text-left text-[11px] font-bold uppercase tracking-wider text-[#f59e0b]"
+              onClick={() => {
+                triggerHaptic(6);
+                setExpanded((prev) => !prev);
+              }}
+              className="flex min-w-0 flex-1 items-center gap-2 text-left"
             >
-              <Calendar className="h-3.5 w-3.5 shrink-0" />
-              <span>Next 14-Day Milestones ({displayList.length})</span>
-              {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+              <span
+                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full"
+                style={{
+                  backgroundColor: 'var(--fh-secondary-container)',
+                  color: 'var(--fh-on-secondary-container)',
+                }}
+              >
+                <Calendar className="h-3.5 w-3.5" />
+              </span>
+              <span className="truncate text-xs font-bold">
+                {nextUp ? (
+                  <>
+                    <span style={{ color: 'var(--fh-primary)' }}>
+                      {nextUp.daysUntil <= 0 ? 'Today' : `In ${nextUp.daysUntil}d`}:
+                    </span>{' '}
+                    {nextUp.title}
+                  </>
+                ) : (
+                  `14-Day Milestones (${displayList.length})`
+                )}
+              </span>
+              <span
+                className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold"
+                style={{
+                  backgroundColor: 'var(--fh-surface-high)',
+                  color: 'var(--fh-ink-muted)',
+                }}
+              >
+                {displayList.length}
+              </span>
+              {expanded ? (
+                <ChevronUp className="h-4 w-4 shrink-0 opacity-70" />
+              ) : (
+                <ChevronDown className="h-4 w-4 shrink-0 opacity-70" />
+              )}
             </button>
 
             <button
               id="header-frontier-filter-toggle"
               type="button"
-              onClick={onToggleFrontierOnly}
-              className={`inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[10px] font-bold transition ${
-                frontierOnly
-                  ? 'bg-[#234235] text-[#d8f3dc] border border-[#84a98c]/40'
-                  : 'bg-[#0f1f18] text-[#9cb3a5] border border-[#2a473a]'
-              }`}
+              onClick={() => {
+                triggerHaptic(6);
+                onToggleFrontierOnly();
+              }}
+              className="inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold transition"
+              style={{
+                backgroundColor: frontierOnly
+                  ? 'var(--fh-secondary-container)'
+                  : 'var(--fh-surface-high)',
+                color: frontierOnly
+                  ? 'var(--fh-on-secondary-container)'
+                  : 'var(--fh-ink-muted)',
+              }}
               title="Hide council-wide non-Frontier calendar listings unless toggled off"
             >
-              <Filter className="h-2.5 w-2.5" />
-              {frontierOnly ? 'Frontier Only: ON' : 'Showing Council-Wide'}
+              <Filter className="h-3 w-3" />
+              {frontierOnly ? 'Frontier Only' : 'All Council'}
             </button>
           </div>
 
           {expanded && (
-            <div className="mt-1.5 flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
-              {displayList.length === 0 ? (
-                <p className="text-xs text-[#9cb3a5] py-0.5">
-                  No milestones in the next 14 days. Check Tab 2 &amp; Tab 3 for upcoming winter dates.
-                </p>
-              ) : (
-                displayList.map((ms) => {
-                  const badgeTone =
-                    ms.daysUntil <= 3
-                      ? 'bg-amber-500/20 text-amber-200 border-amber-500/40'
-                      : 'bg-[#0f1f18] text-[#b7c7bd] border-[#2a473a]';
-                  const dayLabel =
-                    ms.daysUntil === 0
-                      ? 'Today'
-                      : ms.daysUntil === 1
-                        ? 'Tomorrow'
-                        : ms.daysUntil < 0
-                          ? 'Active'
-                          : `In ${ms.daysUntil}d`;
+            <div className="mt-2 flex gap-3 overflow-x-auto no-scrollbar pb-1 pt-0.5">
+              {displayList.map((ms) => {
+                const dayLabel =
+                  ms.daysUntil === 0
+                    ? 'Today'
+                    : ms.daysUntil === 1
+                      ? 'Tomorrow'
+                      : ms.daysUntil < 0
+                        ? 'Active'
+                        : `In ${ms.daysUntil}d`;
 
-                  return (
-                    <div
-                      key={ms.id}
-                      className="flex min-w-[215px] max-w-[260px] shrink-0 flex-col justify-between rounded-lg border border-[#2a473a] bg-[#0f1f18]/85 px-2.5 py-1.5"
-                    >
-                      <div className="flex items-center justify-between gap-1.5">
-                        <span className="text-[10px] font-bold uppercase tracking-wide text-[#84a98c]">
-                          {ms.category}
-                        </span>
-                        <span className={`rounded border px-1.5 py-0.2 font-mono text-[10px] font-semibold ${badgeTone}`}>
-                          {dayLabel} • {ms.date.slice(5)}
-                        </span>
-                      </div>
-                      <p className="mt-0.5 line-clamp-2 text-xs font-semibold leading-snug text-[#f3f6f1]">
-                        {ms.title}
-                      </p>
+                return (
+                  <div
+                    key={ms.id}
+                    className="fieldhouse-subcard flex min-w-[235px] max-w-[270px] shrink-0 flex-col justify-between p-3.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className="rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider"
+                        style={{
+                          backgroundColor: 'var(--fh-secondary-container)',
+                          color: 'var(--fh-on-secondary-container)',
+                        }}
+                      >
+                        {ms.category}
+                      </span>
+                      <span
+                        className="font-mono text-[11px] font-bold"
+                        style={{ color: 'var(--fh-primary)' }}
+                      >
+                        {dayLabel} · {ms.date.slice(5)}
+                      </span>
                     </div>
-                  );
-                })
-              )}
+                    <p className="mt-2 text-xs font-bold leading-relaxed">{ms.title}</p>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        buildIcsAndDownload(
+                          ms.title,
+                          ms.date,
+                          `${ms.category} milestone — Frontier Fieldhouse`,
+                          ms.location || 'Frontier District'
+                        )
+                      }
+                      className="mt-2.5 self-start text-[11px] font-bold underline-offset-2 hover:underline"
+                      style={{ color: 'var(--fh-primary)' }}
+                    >
+                      + Add to Calendar (.ics)
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>

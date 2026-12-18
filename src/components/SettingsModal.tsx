@@ -3,24 +3,30 @@ import {
   Cloud,
   Download,
   ExternalLink,
+  Flame,
   LogIn,
   LogOut,
+  Moon,
   RefreshCw,
   RotateCcw,
   ShieldCheck,
   Smartphone,
+  Sun,
   Upload,
   X,
 } from 'lucide-react';
 import { USER_PROFILE } from '../seedData';
-import { FieldhouseState } from '../types';
+import { FieldhouseState, FieldhouseThemeMode } from '../types';
+import { triggerHaptic } from './HeaderMilestones';
 
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '2.0.0';
 const DEFAULT_GITHUB_REPO = 'geisty3-design/frontier-fieldhouse';
 
 interface SettingsModalProps {
   isOpen: boolean;
   state: FieldhouseState;
+  themeMode: FieldhouseThemeMode;
+  onSelectThemeMode: (mode: FieldhouseThemeMode) => void;
   userEmail: string | null;
   authFallbackNeeded: boolean;
   onSignInGoogle: () => Promise<void>;
@@ -36,6 +42,8 @@ interface SettingsModalProps {
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   isOpen,
   state,
+  themeMode,
+  onSelectThemeMode,
   userEmail,
   authFallbackNeeded,
   onSignInGoogle,
@@ -148,79 +156,132 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 backdrop-blur-xs sm:items-center p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center p-0 sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-labelledby="settings-modal-title"
     >
-      <div className="fieldhouse-card w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl p-4 sm:p-5 space-y-4">
-        <div className="flex items-start justify-between border-b border-[#2a473a] pb-3">
+      <div className="fieldhouse-card w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-t-[32px] sm:rounded-[32px] p-5 sm:p-7 space-y-5">
+        <div
+          className="flex items-start justify-between pb-4"
+          style={{ borderBottom: '1px solid var(--fh-outline)' }}
+        >
           <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#f59e0b]">
-              Profile, Auto-Update &amp; Backup • v{APP_VERSION}
+            <span
+              className="inline-block rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
+              style={{
+                backgroundColor: 'var(--fh-secondary-container)',
+                color: 'var(--fh-on-secondary-container)',
+              }}
+            >
+              Android 18 Spatial · v{APP_VERSION}
             </span>
-            <h2 id="settings-modal-title" className="text-lg font-extrabold text-[#f3f6f1]">
-              Frontier Fieldhouse Settings
+            <h2 id="settings-modal-title" className="mt-2 text-xl font-extrabold tracking-tight">
+              Fieldhouse Settings &amp; Sync
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-[#2a473a] bg-[#0f1f18] p-1.5 text-[#9cb3a5] hover:text-white"
+            className="fh-btn-tonal flex h-10 w-10 items-center justify-center"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
+        {/* 3-Mode Outdoor Lighting Switcher */}
+        <div className="fieldhouse-subcard p-4 space-y-3">
+          <h3 className="text-xs font-extrabold uppercase tracking-wider">
+            Outdoor &amp; Basement Lighting Mode
+          </h3>
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              { id: 'pine' as const, label: 'Pine Dark', icon: <Moon className="h-4 w-4" /> },
+              { id: 'campfire' as const, label: 'Campfire', icon: <Flame className="h-4 w-4" /> },
+              { id: 'daylight' as const, label: 'Daylight', icon: <Sun className="h-4 w-4" /> },
+            ].map((m) => {
+              const active = themeMode === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic(8);
+                    onSelectThemeMode(m.id);
+                  }}
+                  className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl py-3 text-xs font-extrabold transition ${
+                    active ? 'fh-btn-primary shadow-sm' : 'fieldhouse-tile-high'
+                  }`}
+                >
+                  {m.icon}
+                  <span>{m.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {/* User Profile & Guardrails */}
-        <div className="fieldhouse-subcard rounded-xl p-3.5 space-y-2">
+        <div className="fieldhouse-subcard p-4 space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-extrabold text-[#f3f6f1]">{USER_PROFILE.name}</span>
-            <span className="rounded bg-[#234235] px-2 py-0.5 font-mono text-xs font-bold text-[#f59e0b]">
+            <span className="text-sm font-extrabold">{USER_PROFILE.name}</span>
+            <span
+              className="rounded-full px-3 py-0.5 font-mono text-xs font-bold"
+              style={{
+                backgroundColor: 'var(--fh-secondary-container)',
+                color: 'var(--fh-on-secondary-container)',
+              }}
+            >
               BSA ID: {USER_PROFILE.bsaId}
             </span>
           </div>
-          <p className="text-xs font-semibold text-[#84a98c]">
-            {USER_PROFILE.district} • {USER_PROFILE.council}
+          <p className="text-xs font-bold" style={{ color: 'var(--fh-secondary)' }}>
+            {USER_PROFILE.district} · {USER_PROFILE.council}
           </p>
-          <ul className="space-y-1 text-xs text-[#cbd5ce]">
+          <ul className="space-y-1.5 text-xs" style={{ color: 'var(--fh-ink-muted)' }}>
             {USER_PROFILE.roles.map((r, i) => (
-              <li key={i} className="flex items-start gap-1.5">
-                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#d97706]" />
+              <li key={i} className="flex items-start gap-2">
+                <span
+                  className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: 'var(--fh-primary)' }}
+                />
                 <span>{r}</span>
               </li>
             ))}
           </ul>
-          <p className="flex items-start gap-1.5 rounded-lg border border-emerald-500/25 bg-emerald-950/40 p-2 text-[11px] text-emerald-200">
-            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
+          <p className="flex items-start gap-2 rounded-2xl bg-emerald-500/12 p-3 text-[11px] text-emerald-400">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
             <span>{USER_PROFILE.guardrailNote}</span>
           </p>
         </div>
 
         {/* Zero-Tap Auto-Update & Pixel OTA Sync */}
-        <div className="fieldhouse-subcard rounded-xl p-3.5 space-y-2.5">
+        <div className="fieldhouse-subcard p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <RefreshCw className={`h-4 w-4 text-[#f59e0b] ${checkingPwaUpdate ? 'animate-spin' : ''}`} />
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#f3f6f1]">
+              <RefreshCw
+                className={`h-4 w-4 ${checkingPwaUpdate ? 'animate-spin' : ''}`}
+                style={{ color: 'var(--fh-primary)' }}
+              />
+              <h3 className="text-xs font-extrabold uppercase tracking-wider">
                 Zero-Tap Auto-Update &amp; Pixel OTA
               </h3>
             </div>
-            <span className="rounded-md border border-emerald-500/35 bg-emerald-950/75 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
+            <span className="rounded-full bg-emerald-500/18 px-2.5 py-0.5 font-mono text-[10px] font-bold text-emerald-400">
               Auto-Sync ON
             </span>
           </div>
-          <p className="text-xs text-[#b7c7bd]">
-            PWA checks for updates automatically every 30 minutes &amp; on app resume. The Native
-            Pixel APK checks GitHub Releases automatically on launch, resume &amp; 12-hour Wi-Fi
-            Autopilot and installs signed updates in-place while preserving all local field records.
+          <p className="text-xs leading-relaxed" style={{ color: 'var(--fh-ink-muted)' }}>
+            PWA checks every 30 minutes &amp; on app resume. The Native Pixel APK checks GitHub
+            Releases on launch, resume &amp; 12-hour Wi-Fi Autopilot and installs signed updates
+            in-place.
           </p>
-          <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="flex flex-col gap-2.5 sm:flex-row">
             <button
               type="button"
               onClick={handleCheckPwaUpdateNow}
               disabled={checkingPwaUpdate}
-              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#84a98c]/45 bg-[#234235] px-3 py-2 text-xs font-bold text-[#e6f4ea] hover:bg-[#2c5242]"
+              className="fh-btn-tonal inline-flex flex-1 min-h-[44px] items-center justify-center gap-1.5 px-4 text-xs"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${checkingPwaUpdate ? 'animate-spin' : ''}`} />
               {checkingPwaUpdate ? 'Checking...' : `Check Web Update (v${APP_VERSION})`}
@@ -229,48 +290,46 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               href={latestApkUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#d97706] px-3 py-2 text-xs font-extrabold text-[#0f1f18] hover:bg-[#f59e0b]"
+              className="fh-btn-primary inline-flex flex-1 min-h-[44px] items-center justify-center gap-1.5 px-4 text-xs"
             >
               <Download className="h-3.5 w-3.5" />
-              {latestGithubTag
-                ? `Pixel APK (${latestGithubTag})`
-                : 'Download Native Pixel APK'}
+              {latestGithubTag ? `Pixel APK (${latestGithubTag})` : 'Download Pixel APK'}
             </a>
           </div>
           {canInstallPwa && (
             <button
               type="button"
               onClick={onTriggerInstallPwa}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#2a473a] bg-[#0f1f18] px-3 py-2 text-xs font-bold text-[#dce6df]"
+              className="fh-btn-tonal inline-flex w-full min-h-[44px] items-center justify-center gap-2 px-4 text-xs"
             >
-              <Smartphone className="h-4 w-4 text-[#f59e0b]" />
+              <Smartphone className="h-4 w-4" style={{ color: 'var(--fh-primary)' }} />
               Install PWA to Home Screen
             </button>
           )}
         </div>
 
         {/* Optional Google Sign-In Cloud Sync */}
-        <div className="fieldhouse-subcard rounded-xl p-3.5 space-y-2.5">
+        <div className="fieldhouse-subcard p-4 space-y-3">
           <div className="flex items-center gap-2">
-            <Cloud className="h-4 w-4 text-[#f59e0b]" />
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#f3f6f1]">
+            <Cloud className="h-4 w-4" style={{ color: 'var(--fh-primary)' }} />
+            <h3 className="text-xs font-extrabold uppercase tracking-wider">
               Cross-Device Cloud Backup
             </h3>
           </div>
-          <p className="text-xs text-[#b7c7bd]">
+          <p className="text-xs leading-relaxed" style={{ color: 'var(--fh-ink-muted)' }}>
             All field changes save immediately on this device for offline church basements &amp;
             campouts. Sign in with Google anytime to mirror your workspace across devices.
           </p>
 
           {userEmail ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/35 bg-emerald-950/50 px-3 py-2">
-              <span className="text-xs font-semibold text-emerald-200">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-emerald-500/14 px-4 py-3">
+              <span className="text-xs font-semibold text-emerald-400">
                 Signed in as <strong>{userEmail}</strong>
               </span>
               <button
                 type="button"
                 onClick={onSignOutGoogle}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#2a473a] bg-[#0f1f18] px-2.5 py-1 text-xs font-bold text-[#cbd5ce] hover:text-white"
+                className="fh-btn-tonal inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 Sign Out
@@ -282,7 +341,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 id="google-signin-btn"
                 type="button"
                 onClick={onSignInGoogle}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#d97706] px-4 py-2.5 text-xs font-extrabold text-[#0f1f18] transition hover:bg-[#f59e0b]"
+                className="fh-btn-primary inline-flex w-full min-h-[44px] items-center justify-center gap-2 px-4 text-xs"
               >
                 <LogIn className="h-4 w-4" />
                 Sign in with Google
@@ -293,7 +352,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   href={standaloneUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#84a98c]/50 bg-[#234235] px-3 py-2 text-xs font-bold text-[#e6f4ea]"
+                  className="fh-btn-tonal inline-flex w-full min-h-[42px] items-center justify-center gap-1.5 px-3 text-xs"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
                   Open in Browser to Sign In
@@ -304,18 +363,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         {/* One-Tap JSON Export / Import */}
-        <div className="fieldhouse-subcard rounded-xl p-3.5 space-y-2.5">
-          <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#f3f6f1]">
+        <div className="fieldhouse-subcard p-4 space-y-3">
+          <h3 className="text-xs font-extrabold uppercase tracking-wider">
             One-Tap JSON Backup &amp; Restore
           </h3>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <button
               id="export-json-backup-btn"
               type="button"
               onClick={handleExportJson}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#84a98c]/45 bg-[#234235] px-3.5 py-2.5 text-xs font-bold text-[#e6f4ea] hover:bg-[#2c5242]"
+              className="fh-btn-tonal inline-flex min-h-[44px] items-center justify-center gap-2 px-4 text-xs"
             >
-              <Download className="h-4 w-4 text-[#f59e0b]" />
+              <Download className="h-4 w-4" style={{ color: 'var(--fh-primary)' }} />
               Export JSON Backup
             </button>
 
@@ -323,9 +382,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               id="import-json-backup-btn"
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#2a473a] bg-[#0f1f18] px-3.5 py-2.5 text-xs font-bold text-[#dce6df] hover:border-[#84a98c]"
+              className="fh-btn-tonal inline-flex min-h-[44px] items-center justify-center gap-2 px-4 text-xs"
             >
-              <Upload className="h-4 w-4 text-[#84a98c]" />
+              <Upload className="h-4 w-4" style={{ color: 'var(--fh-secondary)' }} />
               Import JSON Backup
             </button>
             <input
@@ -339,27 +398,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         {/* Reset Demo Data */}
-        <div className="rounded-xl border border-rose-500/30 bg-rose-950/20 p-3.5">
+        <div className="rounded-[22px] bg-rose-500/12 p-4">
           {!confirmReset ? (
             <button
               id="reset-demo-data-btn"
               type="button"
               onClick={() => setConfirmReset(true)}
-              className="inline-flex items-center gap-2 text-xs font-bold text-rose-300 hover:text-rose-200"
+              className="inline-flex items-center gap-2 text-xs font-bold text-rose-400"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               Reset Demo Data to Pre-Seeded Defaults
             </button>
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-rose-200">
+              <span className="text-xs font-semibold text-rose-300">
                 Restore pre-seeded Frontier District &amp; Troop 377 demo data?
               </span>
-              <div className="flex gap-1.5">
+              <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => setConfirmReset(false)}
-                  className="rounded-lg border border-[#2a473a] bg-[#0f1f18] px-2.5 py-1 text-xs text-[#cbd5ce]"
+                  className="fh-btn-tonal px-3 py-1.5 text-xs"
                 >
                   Cancel
                 </button>
@@ -370,7 +429,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     setConfirmReset(false);
                     onClose();
                   }}
-                  className="rounded-lg bg-rose-600 px-3 py-1 text-xs font-extrabold text-white"
+                  className="rounded-full bg-rose-600 px-4 py-1.5 text-xs font-extrabold text-white"
                 >
                   Confirm Reset
                 </button>

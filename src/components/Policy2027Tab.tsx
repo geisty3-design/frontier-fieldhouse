@@ -1,6 +1,17 @@
 import React, { useMemo, useState } from 'react';
-import { Bookmark, BookOpen, ClipboardCopy, Search, ShieldCheck, X } from 'lucide-react';
+import {
+  Bookmark,
+  BookOpen,
+  ChevronDown,
+  ChevronUp,
+  ClipboardCopy,
+  HelpCircle,
+  Search,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
 import { PolicyCategory, PolicyReferenceCard } from '../types';
+import { triggerHaptic } from './HeaderMilestones';
 
 interface Policy2027TabProps {
   policies: PolicyReferenceCard[];
@@ -17,6 +28,37 @@ const CATEGORIES: ('All' | 'Pinned' | PolicyCategory)[] = [
   'SAFEguarding & Tenting',
 ];
 
+const QUICK_SCENARIOS = [
+  {
+    id: 'qa-gta',
+    question: 'Scout started a Rank or Merit Badge in late 2026 — which rules apply after Jan 1, 2027?',
+    verdict: 'GRANDFATHERED ON CURRENT RANK/BADGE ONLY',
+    answer:
+      'Under GTA 4.0.0.1 & 7.0.4.3, if the Scout genuinely began requirement work before Jan 1, 2027, they may finish that specific rank or merit badge under the prior requirements. Once they advance to the NEXT rank (or start a new badge on/after Jan 1, 2027), the 2027 requirements apply.',
+  },
+  {
+    id: 'qa-female-day',
+    question: 'Day hike vs. overnight campout with female Scouts and two male 21+ ASMs — allowed in 2027?',
+    verdict: 'DAYTIME YES · OVERNIGHT NO',
+    answer:
+      'Early 2027 GTSS updated the registered female 21+ leader requirement to apply specifically to OVERNIGHT activities involving female youth. A daytime-only hike/service project is permitted with two registered 21+ male leaders (with strict no-1-on-1 barriers), whereas any overnight stay requires 1+ registered female adult leader 21+.',
+  },
+  {
+    id: 'qa-mbc-42',
+    question: 'Can a registered Merit Badge Counselor (Code 42) count as our 2nd 21+ leader on an outing?',
+    verdict: 'NO — UNIT/DISTRICT LEADERSHIP REQ.',
+    answer:
+      'Merit Badge Counselor-only registration (Position Code 42) does NOT satisfy unit two-deep leadership. Both required 21+ leaders must hold an eligible registered unit/district leadership role with current SAFEguarding/YPT.',
+  },
+  {
+    id: 'qa-grace',
+    question: 'Registration expired Dec 31, 2026 — is the Scout or adult covered on a Jan 10 outing?',
+    verdict: 'NO — GRACE PERIODS ENDED DEC 31, 2026',
+    answer:
+      'Legacy 60-day post-expiration grace periods sunset on Dec 31, 2026. Effective Jan 1, 2027, active unexpired paid registration is required for youth and adults to participate in outings, leadership, or advancement.',
+  },
+];
+
 export const Policy2027Tab: React.FC<Policy2027TabProps> = ({
   policies,
   onTogglePin,
@@ -24,6 +66,7 @@ export const Policy2027Tab: React.FC<Policy2027TabProps> = ({
 }) => {
   const [queryText, setQueryText] = useState('');
   const [activeCategory, setActiveCategory] = useState<'All' | 'Pinned' | PolicyCategory>('All');
+  const [openScenarioId, setOpenScenarioId] = useState<string | null>(null);
 
   const filteredPolicies = useMemo(() => {
     const q = queryText.trim().toLowerCase();
@@ -52,6 +95,7 @@ export const Policy2027Tab: React.FC<Policy2027TabProps> = ({
   }, [policies, queryText, activeCategory]);
 
   const handleCopyPolicyCard = async (card: PolicyReferenceCard) => {
+    triggerHaptic(8);
     const formatted = [
       `${card.title} [${card.effectiveBadge}]`,
       `${card.summary}`,
@@ -70,56 +114,59 @@ export const Policy2027Tab: React.FC<Policy2027TabProps> = ({
   };
 
   return (
-    <div className="space-y-4">
-      {/* Offline Search & Category Pills */}
-      <section aria-label="2027 Policy Search and Filter" className="fieldhouse-card rounded-2xl p-3.5">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-extrabold uppercase tracking-wider text-[#f59e0b]">
+    <div className="space-y-6">
+      {/* Android 18 Expressive Hero Card — Pocket Policy & Search */}
+      <section aria-label="2027 Policy Search and Filter" className="fieldhouse-hero p-5 sm:p-7">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1.5">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-emerald-200">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              100% Offline Ready · Scouting America
+            </span>
+            <h2 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
               Pocket Policy &amp; 2027 Redlines
             </h2>
-            <p className="text-xs text-[#9cb3a5]">
-              100% offline quick-reference for campfires, Roundtables &amp; committee meetings
+            <p className="text-xs sm:text-sm text-emerald-100/80">
+              Instant field reference for campfires, Roundtables &amp; Boards of Review.
             </p>
           </div>
-          <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-950/75 px-2 py-1 text-[10px] font-bold text-emerald-300">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            Offline Ready
-          </span>
         </div>
 
-        <div className="relative mt-3">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#84a98c]" />
+        <div className="relative mt-5">
+          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-200/75" />
           <input
             id="policy-search-input"
             type="search"
             placeholder="Search e-scooter, two-deep, overnight female, truddy, 7.0.4.3, grace period..."
             value={queryText}
             onChange={(e) => setQueryText(e.target.value)}
-            className="w-full rounded-xl border border-[#2a473a] bg-[#0f1f18] py-2.5 pl-9 pr-9 text-xs font-medium text-[#f3f6f1] placeholder-[#6b8577] focus:border-[#d97706] focus:outline-none"
+            className="w-full rounded-full bg-black/28 py-3 pl-11 pr-10 text-xs sm:text-sm font-medium text-white placeholder-emerald-100/55 focus:bg-black/38 focus:outline-none focus:ring-2 focus:ring-[#f3be58]"
           />
           {queryText && (
             <button
               type="button"
               onClick={() => setQueryText('')}
               aria-label="Clear policy search"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-[#9cb3a5] hover:text-white"
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-emerald-100/75 hover:text-white"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="h-4 w-4" />
             </button>
           )}
         </div>
 
-        <div className="mt-2.5 flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <div className="mt-4 flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
           {CATEGORIES.map((cat) => (
             <button
               key={cat}
               type="button"
-              onClick={() => setActiveCategory(cat)}
-              className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+              onClick={() => {
+                triggerHaptic(6);
+                setActiveCategory(cat);
+              }}
+              className={`shrink-0 rounded-full px-4 py-2 text-xs font-extrabold transition ${
                 activeCategory === cat
-                  ? 'bg-[#d97706] text-[#0f1f18]'
-                  : 'border border-[#2a473a] bg-[#0f1f18] text-[#b7c7bd] hover:border-[#84a98c]/45'
+                  ? 'bg-[#f3be58] text-[#0b1b14]'
+                  : 'bg-black/25 text-emerald-100/85 hover:text-white'
               }`}
             >
               {cat}
@@ -128,68 +175,155 @@ export const Policy2027Tab: React.FC<Policy2027TabProps> = ({
         </div>
       </section>
 
+      {/* NEW Power Tool: Interactive 2027 Quick Field Verdict Q&A */}
+      {!queryText && activeCategory === 'All' && (
+        <section
+          aria-label="2027 Quick Field Verdicts"
+          className="fieldhouse-card p-5 sm:p-6 space-y-3.5"
+        >
+          <div className="flex items-center gap-2">
+            <HelpCircle className="h-5 w-5" style={{ color: 'var(--fh-primary)' }} />
+            <h3 className="text-base font-extrabold tracking-tight sm:text-lg">
+              Rapid Roundtable &ldquo;Can We...?&rdquo; Verdicts
+            </h3>
+          </div>
+          <div className="space-y-2.5">
+            {QUICK_SCENARIOS.map((sc) => {
+              const isOpen = openScenarioId === sc.id;
+              return (
+                <div key={sc.id} className="fieldhouse-subcard p-4">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic(6);
+                      setOpenScenarioId(isOpen ? null : sc.id);
+                    }}
+                    className="flex w-full items-center justify-between gap-3 text-left"
+                  >
+                    <span className="text-xs sm:text-sm font-bold leading-snug">{sc.question}</span>
+                    {isOpen ? (
+                      <ChevronUp className="h-4 w-4 shrink-0" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4 shrink-0" />
+                    )}
+                  </button>
+                  {isOpen && (
+                    <div className="mt-3 space-y-2 pt-3" style={{ borderTop: '1px solid var(--fh-outline)' }}>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span
+                          className="rounded-full px-3 py-1 font-mono text-[10px] font-extrabold"
+                          style={{
+                            backgroundColor: 'var(--fh-secondary-container)',
+                            color: 'var(--fh-on-secondary-container)',
+                          }}
+                        >
+                          {sc.verdict}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            try {
+                              await navigator.clipboard.writeText(
+                                `Q: ${sc.question}\nVerdict: ${sc.verdict}\n${sc.answer}`
+                              );
+                              onToast('Copied 2027 quick verdict!');
+                            } catch {
+                              // ignore
+                            }
+                          }}
+                          className="fh-btn-tonal inline-flex items-center gap-1 px-3 py-1 text-[11px]"
+                        >
+                          <ClipboardCopy className="h-3 w-3" />
+                          Copy Answer
+                        </button>
+                      </div>
+                      <p className="text-xs leading-relaxed" style={{ color: 'var(--fh-ink-muted)' }}>
+                        {sc.answer}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* Policy Reference Cards */}
-      <section className="space-y-3.5">
+      <section className="space-y-5">
         {filteredPolicies.length === 0 ? (
-          <div className="fieldhouse-card rounded-2xl p-6 text-center">
-            <BookOpen className="mx-auto h-7 w-7 text-[#84a98c]" />
-            <p className="mt-2 text-sm font-bold text-[#f3f6f1]">No matching 2027 policy cards</p>
-            <p className="mt-1 text-xs text-[#9cb3a5]">
+          <div className="fieldhouse-card p-8 text-center">
+            <BookOpen className="mx-auto h-8 w-8" style={{ color: 'var(--fh-secondary)' }} />
+            <p className="mt-3 text-base font-extrabold">No matching 2027 policy cards</p>
+            <p className="mt-1 text-xs" style={{ color: 'var(--fh-ink-muted)' }}>
               Try clearing your search filter or switching back to &ldquo;All&rdquo;.
             </p>
           </div>
         ) : (
           filteredPolicies.map((card) => (
-            <article key={card.id} className="fieldhouse-card rounded-2xl p-4">
+            <article key={card.id} className="fieldhouse-card p-5 sm:p-6 space-y-3.5">
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-md bg-[#234235] border border-[#84a98c]/40 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-[#d8f3dc]">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className="rounded-full px-3 py-1 text-[10px] font-extrabold uppercase tracking-wide"
+                    style={{
+                      backgroundColor: 'var(--fh-secondary-container)',
+                      color: 'var(--fh-on-secondary-container)',
+                    }}
+                  >
                     {card.category}
                   </span>
-                  <span className="rounded-md bg-amber-500/20 border border-amber-500/35 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-200">
+                  <span className="rounded-full bg-amber-500/20 px-3 py-1 font-mono text-[10px] font-bold text-amber-400">
                     {card.effectiveBadge}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => onTogglePin(card.id)}
+                    onClick={() => {
+                      triggerHaptic(6);
+                      onTogglePin(card.id);
+                    }}
                     aria-label={card.pinned ? 'Unpin policy card' : 'Pin policy card'}
-                    className={`rounded-lg border p-1.5 transition ${
-                      card.pinned
-                        ? 'border-[#d97706] bg-[#d97706]/20 text-[#f59e0b]'
-                        : 'border-[#2a473a] bg-[#0f1f18] text-[#9cb3a5]'
-                    }`}
+                    className="fh-btn-tonal flex h-9 w-9 items-center justify-center"
+                    style={card.pinned ? { color: 'var(--fh-primary)' } : undefined}
                   >
-                    <Bookmark className="h-3.5 w-3.5" fill={card.pinned ? 'currentColor' : 'none'} />
+                    <Bookmark className="h-4 w-4" fill={card.pinned ? 'currentColor' : 'none'} />
                   </button>
                   <button
                     type="button"
                     onClick={() => handleCopyPolicyCard(card)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-[#2a473a] bg-[#0f1f18] px-2.5 py-1 text-[11px] font-bold text-[#dce6df] hover:border-[#84a98c]"
+                    className="fh-btn-tonal inline-flex h-9 items-center gap-1.5 px-3.5 text-xs"
                   >
-                    <ClipboardCopy className="h-3 w-3 text-[#f59e0b]" />
+                    <ClipboardCopy className="h-3.5 w-3.5" style={{ color: 'var(--fh-primary)' }} />
                     Cite
                   </button>
                 </div>
               </div>
 
-              <h3 className="mt-2 text-base font-extrabold text-[#f3f6f1]">{card.title}</h3>
-              <p className="mt-1 text-xs font-semibold leading-relaxed text-[#dce6df]">
-                {card.summary}
-              </p>
+              <h3 className="text-lg font-extrabold tracking-tight">{card.title}</h3>
+              <p className="text-xs sm:text-sm font-semibold leading-relaxed">{card.summary}</p>
 
-              <ul className="mt-2.5 space-y-1.5 rounded-xl border border-[#2a473a]/80 bg-[#0f1f18]/80 p-3 text-xs text-[#b7c7bd]">
+              <ul className="fieldhouse-subcard space-y-2.5 p-4 text-xs leading-relaxed">
                 {card.bullets.map((bullet, idx) => (
-                  <li key={idx} className="flex items-start gap-2 leading-relaxed">
-                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#d97706]" />
+                  <li
+                    key={idx}
+                    className="flex items-start gap-2.5"
+                    style={{ color: 'var(--fh-ink-muted)' }}
+                  >
+                    <span
+                      className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: 'var(--fh-primary)' }}
+                    />
                     <span>{bullet}</span>
                   </li>
                 ))}
               </ul>
 
-              <p className="mt-2 font-mono text-[10px] text-[#84a98c]">{card.citation}</p>
+              <p className="font-mono text-[11px]" style={{ color: 'var(--fh-secondary)' }}>
+                {card.citation}
+              </p>
             </article>
           ))
         )}

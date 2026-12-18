@@ -18,8 +18,8 @@ import {
   OperationType,
 } from './firebase';
 import { createInitialSeedState } from './seedData';
-import { FieldhouseState, TabId, UnitContactEntry } from './types';
-import { HeaderMilestones } from './components/HeaderMilestones';
+import { FieldhouseState, FieldhouseThemeMode, TabId, UnitContactEntry } from './types';
+import { HeaderMilestones, triggerHaptic } from './components/HeaderMilestones';
 import { UnitsHubTab } from './components/UnitsHubTab';
 import { FrontierRoundtableTab } from './components/FrontierRoundtableTab';
 import { Troop377Tab } from './components/Troop377Tab';
@@ -75,6 +75,19 @@ export const App: React.FC = () => {
   stateRef.current = state;
   const applyingRemoteRef = useRef(false);
 
+  const themeMode: FieldhouseThemeMode = state.themeMode || 'pine';
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = themeMode;
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute(
+        'content',
+        themeMode === 'daylight' ? '#f2f6f3' : themeMode === 'campfire' ? '#0c0907' : '#09130f'
+      );
+    }
+  }, [themeMode]);
+
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
   }, []);
@@ -85,7 +98,6 @@ export const App: React.FC = () => {
     return () => clearTimeout(t);
   }, [toastMessage]);
 
-  // Handle online/offline & beforeinstallprompt
   useEffect(() => {
     const onOnline = () => setIsOnline(true);
     const onOffline = () => setIsOnline(false);
@@ -104,7 +116,6 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  // Handle PWA / Android quick-jump shortcuts (?action=log-contact | ?action=rule-checker)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const action = params.get('action');
@@ -166,7 +177,6 @@ export const App: React.FC = () => {
     }
   }, []);
 
-  // Persist to localStorage automatically + sync to Firestore if signed in
   const commitState = useCallback(
     (updater: (prev: FieldhouseState) => FieldhouseState) => {
       setState((prev) => {
@@ -188,7 +198,6 @@ export const App: React.FC = () => {
     [pushWorkspaceToFirestore]
   );
 
-  // Scoped Firestore realtime listeners strictly gated inside onAuthStateChanged
   useEffect(() => {
     let unsubWorkspace: Unsubscribe | null = null;
     let unsubContacts: Unsubscribe | null = null;
@@ -360,6 +369,37 @@ export const App: React.FC = () => {
     }
   };
 
+  const handleMarkAllContactsSynced = () => {
+    const now = new Date().toISOString();
+    const updatedList: UnitContactEntry[] = [];
+    commitState((prev) => ({
+      ...prev,
+      contacts: prev.contacts.map((c) => {
+        if (c.syncedToMyScouting) return c;
+        const nextEntry = { ...c, syncedToMyScouting: true, updatedAt: now };
+        updatedList.push(nextEntry);
+        return nextEntry;
+      }),
+    }));
+    if (auth.currentUser) {
+      updatedList.forEach((entry) => void pushContactToFirestore(entry, auth.currentUser!));
+    }
+    showToast('Marked all contact logs as synced to my.scouting!');
+  };
+
+  const cycleThemeMode = () => {
+    const order: FieldhouseThemeMode[] = ['pine', 'campfire', 'daylight'];
+    const nextMode = order[(order.indexOf(themeMode) + 1) % order.length];
+    commitState((prev) => ({ ...prev, themeMode: nextMode }));
+    const label =
+      nextMode === 'pine'
+        ? 'Pine Dark Mode'
+        : nextMode === 'campfire'
+          ? 'Campfire Red-Light Night Mode'
+          : 'Daylight Trail Mode';
+    showToast(`Switched to ${label}`);
+  };
+
   const navItems: { id: TabId; label: string; icon: React.ReactNode }[] = [
     { id: 'units', label: 'My 6 Units', icon: <Compass className="h-5 w-5" /> },
     { id: 'roundtable', label: 'Frontier RT', icon: <Tent className="h-5 w-5" /> },
@@ -372,6 +412,8 @@ export const App: React.FC = () => {
       <HeaderMilestones
         milestones={state.milestones}
         frontierOnly={state.frontierOnlyFilter}
+        themeMode={themeMode}
+        onCycleThemeMode={cycleThemeMode}
         onToggleFrontierOnly={() =>
           commitState((prev) => ({ ...prev, frontierOnlyFilter: !prev.frontierOnlyFilter }))
         }
@@ -384,7 +426,8 @@ export const App: React.FC = () => {
         cloudSyncedUserEmail={currentUser?.email ?? null}
       />
 
-      <main className="mx-auto w-full max-w-3xl flex-1 px-3.5 pt-4 pb-28">
+      {/* Spacious Android 18 Main Viewport */}
+      <main className="mx-auto w-full max-w-3xl flex-1 px-4 sm:px-6 pt-5 pb-32">
         {activeTab === 'units' && (
           <UnitsHubTab
             units={state.units}
@@ -402,6 +445,7 @@ export const App: React.FC = () => {
               }))
             }
             onToggleContactSynced={handleToggleContactSynced}
+            onMarkAllContactsSynced={handleMarkAllContactsSynced}
             onUpdateOutreach={(updatedOutreach) =>
               commitState((prev) => ({ ...prev, droppedYouthOutreach: updatedOutreach }))
             }
@@ -505,22 +549,26 @@ export const App: React.FC = () => {
         )}
       </main>
 
-      {/* Toast Banner */}
+      {/* Floating Toast Capsule */}
       {toastMessage && (
         <div
           role="status"
-          className="fixed bottom-20 left-1/2 z-50 w-[92%] max-w-md -translate-x-1/2 rounded-xl border border-[#d97706]/60 bg-[#162921] px-4 py-2.5 text-center text-xs font-bold text-[#fef3c7] shadow-xl"
+          className="fixed bottom-24 left-1/2 z-50 w-[90%] max-w-md -translate-x-1/2 rounded-full px-5 py-3 text-center text-xs font-extrabold shadow-2xl"
+          style={{
+            backgroundColor: 'var(--fh-primary)',
+            color: 'var(--fh-on-primary)',
+          }}
         >
           {toastMessage}
         </div>
       )}
 
-      {/* Sticky 4-Tab Mobile Bottom Navigation */}
-      <nav
-        aria-label="Primary Fieldhouse Tabs"
-        className="fixed bottom-0 inset-x-0 z-40 border-t border-[#2a473a] bg-[#0f1f18]/95 backdrop-blur-md pb-safe"
-      >
-        <div className="mx-auto grid max-w-3xl grid-cols-4 px-2 pt-1.5">
+      {/* ANDROID 18 FLOATING SPATIAL CAPSULE NAVIGATION DOCK */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-dock-safe">
+        <nav
+          aria-label="Primary Fieldhouse Tabs"
+          className="fh-floating-dock pointer-events-auto flex items-center gap-1.5 rounded-full px-2.5 py-2"
+        >
           {navItems.map((tab) => {
             const active = activeTab === tab.id;
             return (
@@ -529,28 +577,24 @@ export const App: React.FC = () => {
                 id={`bottom-nav-${tab.id}`}
                 type="button"
                 onClick={() => {
+                  triggerHaptic(8);
                   setActiveTab(tab.id);
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className={`flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-bold transition ${
-                  active
-                    ? 'text-[#f59e0b]'
-                    : 'text-[#8da396] hover:text-[#dce6df]'
+                className={`flex h-11 items-center justify-center gap-2 rounded-full transition-all duration-200 ${
+                  active ? 'fh-btn-primary px-4 shadow-sm' : 'px-3.5 hover:opacity-100 opacity-75'
                 }`}
+                style={!active ? { color: 'var(--fh-ink-muted)' } : undefined}
               >
-                <span
-                  className={`flex h-7 w-12 items-center justify-center rounded-full transition ${
-                    active ? 'bg-[#d97706]/20 text-[#f59e0b]' : ''
-                  }`}
-                >
-                  {tab.icon}
-                </span>
-                <span>{tab.label}</span>
+                {tab.icon}
+                {active && (
+                  <span className="text-xs font-extrabold whitespace-nowrap">{tab.label}</span>
+                )}
               </button>
             );
           })}
-        </div>
-      </nav>
+        </nav>
+      </div>
 
       {/* Modals */}
       <ContactLoggerModal
@@ -565,6 +609,8 @@ export const App: React.FC = () => {
       <SettingsModal
         isOpen={settingsOpen}
         state={state}
+        themeMode={themeMode}
+        onSelectThemeMode={(mode) => commitState((prev) => ({ ...prev, themeMode: mode }))}
         userEmail={currentUser?.email ?? null}
         authFallbackNeeded={authFallbackNeeded}
         onSignInGoogle={handleSignInGoogle}

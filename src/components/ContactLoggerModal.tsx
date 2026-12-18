@@ -1,10 +1,20 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, ClipboardCopy, ShieldCheck, Users, X } from 'lucide-react';
+import {
+  CalendarPlus,
+  Check,
+  ClipboardCopy,
+  Mic,
+  MicOff,
+  ShieldCheck,
+  Users,
+  X,
+} from 'lucide-react';
 import { ContactFormat, FrontierUnit, UnitContactEntry } from '../types';
+import { buildIcsAndDownload, triggerHaptic } from './HeaderMilestones';
 
 interface ContactLoggerModalProps {
   isOpen: boolean;
-  initialUnitTarget: string; // unitId or 'paired-358' | 'paired-585'
+  initialUnitTarget: string;
   units: FrontierUnit[];
   onClose: () => void;
   onSaveContacts: (entries: UnitContactEntry[]) => void;
@@ -25,6 +35,17 @@ const COACHING_STRENGTH_CHIPS = [
   'Welcoming new family engagement',
   'Proactive renewal & committee teamwork',
 ];
+
+interface BrowserSpeechRecognition {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
 
 export function formatContactForCommissionerTools(entry: {
   unitName: string;
@@ -76,22 +97,20 @@ export const ContactLoggerModal: React.FC<ContactLoggerModalProps> = ({
   const [followUpDueDate, setFollowUpDueDate] = useState<string>('');
   const [syncedToMyScouting, setSyncedToMyScouting] = useState<boolean>(false);
   const [copiedPreview, setCopiedPreview] = useState<boolean>(false);
+  const [listeningField, setListeningField] = useState<'strengths' | 'goals' | null>(null);
 
   useEffect(() => {
     if (isOpen) {
       setTarget(initialUnitTarget || 'pack-358');
       setContactDate(new Date().toISOString().slice(0, 10));
       setCopiedPreview(false);
+      setListeningField(null);
     }
   }, [isOpen, initialUnitTarget]);
 
   const targetUnits = useMemo(() => {
-    if (target === 'paired-358') {
-      return units.filter((u) => u.pairedGroup === '358');
-    }
-    if (target === 'paired-585') {
-      return units.filter((u) => u.pairedGroup === '585');
-    }
+    if (target === 'paired-358') return units.filter((u) => u.pairedGroup === '358');
+    if (target === 'paired-585') return units.filter((u) => u.pairedGroup === '585');
     return units.filter((u) => u.id === target);
   }, [target, units]);
 
@@ -116,7 +135,49 @@ export const ContactLoggerModal: React.FC<ContactLoggerModalProps> = ({
         ? 'Pack 585 + Troop 585 (Paired Visit)'
         : targetUnits[0]?.name || 'Selected Unit';
 
+  const handleVoiceDictate = (field: 'strengths' | 'goals') => {
+    const w = window as unknown as {
+      SpeechRecognition?: new () => BrowserSpeechRecognition;
+      webkitSpeechRecognition?: new () => BrowserSpeechRecognition;
+    };
+    const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!Ctor) {
+      onToast('Use your Pixel keyboard microphone icon for offline voice dictation.');
+      return;
+    }
+
+    if (listeningField === field) {
+      setListeningField(null);
+      return;
+    }
+
+    try {
+      const rec = new Ctor();
+      rec.continuous = false;
+      rec.interimResults = false;
+      rec.lang = 'en-US';
+      setListeningField(field);
+      rec.onresult = (event) => {
+        const transcript = event.results?.[0]?.[0]?.transcript?.trim() || '';
+        if (transcript) {
+          if (field === 'strengths') {
+            setStrengthsObserved((prev) => (prev ? `${prev} ${transcript}` : transcript));
+          } else {
+            setCollaborativeGoals((prev) => (prev ? `${prev} ${transcript}` : transcript));
+          }
+        }
+      };
+      rec.onerror = () => setListeningField(null);
+      rec.onend = () => setListeningField(null);
+      rec.start();
+    } catch {
+      setListeningField(null);
+      onToast('Voice dictation unavailable in this browser context.');
+    }
+  };
+
   const handleToggleLeaderChip = (name: string) => {
+    triggerHaptic(6);
     const current = leadersSpokenWith
       .split(',')
       .map((s) => s.trim())
@@ -129,6 +190,7 @@ export const ContactLoggerModal: React.FC<ContactLoggerModalProps> = ({
   };
 
   const handleCopyForMyScouting = async () => {
+    triggerHaptic(10);
     const formatted = formatContactForCommissionerTools({
       unitName: displayUnitLabel,
       contactDate,
@@ -152,6 +214,7 @@ export const ContactLoggerModal: React.FC<ContactLoggerModalProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (targetUnits.length === 0) return;
+    triggerHaptic(12);
 
     const nowIso = new Date().toISOString();
     const createdEntries: UnitContactEntry[] = targetUnits.map((u, idx) => ({
@@ -186,18 +249,27 @@ export const ContactLoggerModal: React.FC<ContactLoggerModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 backdrop-blur-xs sm:items-center p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center p-0 sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-labelledby="contact-logger-title"
     >
-      <div className="fieldhouse-card w-full max-w-xl max-h-[92vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl p-4 sm:p-5">
-        <div className="flex items-start justify-between gap-3 border-b border-[#2a473a] pb-3">
+      <div className="fieldhouse-card w-full max-w-xl max-h-[92vh] overflow-y-auto rounded-t-[32px] sm:rounded-[32px] p-5 sm:p-7">
+        <div
+          className="flex items-start justify-between gap-3 pb-4"
+          style={{ borderBottom: '1px solid var(--fh-outline)' }}
+        >
           <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#f59e0b]">
-              30-Second Unit Commissioner Logger
+            <span
+              className="inline-block rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
+              style={{
+                backgroundColor: 'var(--fh-secondary-container)',
+                color: 'var(--fh-on-secondary-container)',
+              }}
+            >
+              30-Second Field Logger
             </span>
-            <h2 id="contact-logger-title" className="text-lg font-extrabold text-[#f3f6f1]">
+            <h2 id="contact-logger-title" className="mt-2 text-xl font-extrabold tracking-tight">
               Log Collaborative Unit Contact
             </h2>
           </div>
@@ -205,23 +277,27 @@ export const ContactLoggerModal: React.FC<ContactLoggerModalProps> = ({
             id="close-contact-logger-btn"
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-[#2a473a] bg-[#0f1f18] p-1.5 text-[#9cb3a5] hover:text-white"
+            className="fh-btn-tonal flex h-10 w-10 items-center justify-center"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-3.5 space-y-3.5">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <form onSubmit={handleSubmit} className="mt-5 space-y-5">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="contact-unit-select" className="block text-xs font-bold text-[#cbd5ce]">
+              <label
+                htmlFor="contact-unit-select"
+                className="block text-xs font-bold mb-1.5"
+                style={{ color: 'var(--fh-ink-muted)' }}
+              >
                 Unit or Paired Charter Visit
               </label>
               <select
                 id="contact-unit-select"
                 value={target}
                 onChange={(e) => setTarget(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-[#2a473a] bg-[#0f1f18] px-3 py-2.5 text-sm font-semibold text-[#f3f6f1] focus:border-[#d97706] focus:outline-none"
+                className="fh-input w-full font-semibold"
               >
                 <optgroup label="Paired Pack + Troop Visits">
                   <option value="paired-358">Paired Visit: Pack 358 + Troop 358</option>
@@ -238,7 +314,11 @@ export const ContactLoggerModal: React.FC<ContactLoggerModalProps> = ({
             </div>
 
             <div>
-              <label htmlFor="contact-date-input" className="block text-xs font-bold text-[#cbd5ce]">
+              <label
+                htmlFor="contact-date-input"
+                className="block text-xs font-bold mb-1.5"
+                style={{ color: 'var(--fh-ink-muted)' }}
+              >
                 Contact Date
               </label>
               <input
@@ -247,39 +327,49 @@ export const ContactLoggerModal: React.FC<ContactLoggerModalProps> = ({
                 required
                 value={contactDate}
                 onChange={(e) => setContactDate(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-[#2a473a] bg-[#0f1f18] px-3 py-2.5 font-mono text-sm text-[#f3f6f1] focus:border-[#d97706] focus:outline-none"
+                className="fh-input w-full font-mono"
               />
             </div>
           </div>
 
-          {/* Contact Format Pills */}
+          {/* Contact Format Expressive Capsules */}
           <div>
-            <span className="block text-xs font-bold text-[#cbd5ce]">Contact Format</span>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {CONTACT_FORMATS.map((fmt) => (
-                <button
-                  key={fmt}
-                  type="button"
-                  onClick={() => setContactFormat(fmt)}
-                  className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
-                    contactFormat === fmt
-                      ? 'bg-[#d97706] text-[#0f1f18]'
-                      : 'border border-[#2a473a] bg-[#0f1f18] text-[#b7c7bd] hover:border-[#84a98c]/40'
-                  }`}
-                >
-                  {fmt}
-                </button>
-              ))}
+            <span className="block text-xs font-bold mb-2" style={{ color: 'var(--fh-ink-muted)' }}>
+              Contact Format
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {CONTACT_FORMATS.map((fmt) => {
+                const active = contactFormat === fmt;
+                return (
+                  <button
+                    key={fmt}
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic(6);
+                      setContactFormat(fmt);
+                    }}
+                    className={`rounded-full px-3.5 py-2 text-xs font-bold transition ${
+                      active ? 'fh-btn-primary shadow-sm' : 'fh-btn-tonal'
+                    }`}
+                  >
+                    {fmt}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           {/* Leaders Spoken With */}
           <div>
-            <label htmlFor="contact-leaders-input" className="block text-xs font-bold text-[#cbd5ce]">
+            <label
+              htmlFor="contact-leaders-input"
+              className="block text-xs font-bold mb-1.5"
+              style={{ color: 'var(--fh-ink-muted)' }}
+            >
               Leaders Spoken With
             </label>
             {suggestedLeaderNames.length > 0 && (
-              <div className="mt-1 flex flex-wrap gap-1.5">
+              <div className="mb-2 flex flex-wrap gap-2">
                 {suggestedLeaderNames.map((name) => {
                   const active = leadersSpokenWith.includes(name);
                   return (
@@ -287,13 +377,17 @@ export const ContactLoggerModal: React.FC<ContactLoggerModalProps> = ({
                       key={name}
                       type="button"
                       onClick={() => handleToggleLeaderChip(name)}
-                      className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold transition ${
-                        active
-                          ? 'bg-[#234235] text-[#d8f3dc] border border-[#84a98c]'
-                          : 'bg-[#0f1f18] text-[#9cb3a5] border border-[#2a473a]'
-                      }`}
+                      className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition"
+                      style={{
+                        backgroundColor: active
+                          ? 'var(--fh-secondary-container)'
+                          : 'var(--fh-surface)',
+                        color: active
+                          ? 'var(--fh-on-secondary-container)'
+                          : 'var(--fh-ink-muted)',
+                      }}
                     >
-                      <Users className="h-3 w-3" />
+                      <Users className="h-3.5 w-3.5" />
                       {name}
                     </button>
                   );
@@ -306,16 +400,50 @@ export const ContactLoggerModal: React.FC<ContactLoggerModalProps> = ({
               placeholder="e.g., Terence Wade, William Lander"
               value={leadersSpokenWith}
               onChange={(e) => setLeadersSpokenWith(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-[#2a473a] bg-[#0f1f18] px-3 py-2 text-sm text-[#f3f6f1] placeholder-[#6b8577] focus:border-[#d97706] focus:outline-none"
+              className="fh-input w-full"
             />
           </div>
 
-          {/* Strengths Observed */}
+          {/* Strengths Observed + Hands-Free Voice Dictation */}
           <div>
-            <label htmlFor="contact-strengths-input" className="block text-xs font-bold text-[#cbd5ce]">
-              Strengths Observed (Oath, Law &amp; SAFEguarding)
-            </label>
-            <div className="mt-1 flex flex-wrap gap-1">
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <label
+                htmlFor="contact-strengths-input"
+                className="text-xs font-bold"
+                style={{ color: 'var(--fh-ink-muted)' }}
+              >
+                Strengths Observed (Oath, Law &amp; SAFEguarding)
+              </label>
+              <button
+                type="button"
+                onClick={() => handleVoiceDictate('strengths')}
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold"
+                style={{
+                  backgroundColor:
+                    listeningField === 'strengths'
+                      ? 'var(--fh-primary)'
+                      : 'var(--fh-surface-high)',
+                  color:
+                    listeningField === 'strengths'
+                      ? 'var(--fh-on-primary)'
+                      : 'var(--fh-ink)',
+                }}
+              >
+                {listeningField === 'strengths' ? (
+                  <>
+                    <MicOff className="h-3 w-3" />
+                    Listening...
+                  </>
+                ) : (
+                  <>
+                    <Mic className="h-3 w-3" />
+                    Voice Dictate
+                  </>
+                )}
+              </button>
+            </div>
+
+            <div className="mb-2 flex flex-wrap gap-1.5">
               {COACHING_STRENGTH_CHIPS.map((chip) => (
                 <button
                   key={chip}
@@ -323,7 +451,11 @@ export const ContactLoggerModal: React.FC<ContactLoggerModalProps> = ({
                   onClick={() =>
                     setStrengthsObserved((prev) => (prev ? `${prev} ${chip}.` : `${chip}.`))
                   }
-                  className="rounded-md border border-[#2a473a] bg-[#0f1f18]/80 px-2 py-0.5 text-[11px] text-[#9cb3a5] hover:border-[#84a98c]/50 hover:text-[#f3f6f1]"
+                  className="rounded-full px-3 py-1 text-[11px] font-semibold transition"
+                  style={{
+                    backgroundColor: 'var(--fh-surface)',
+                    color: 'var(--fh-ink-muted)',
+                  }}
                 >
                   + {chip}
                 </button>
@@ -335,29 +467,66 @@ export const ContactLoggerModal: React.FC<ContactLoggerModalProps> = ({
               placeholder="What went well at the meeting, outing, or committee check-in?"
               value={strengthsObserved}
               onChange={(e) => setStrengthsObserved(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-[#2a473a] bg-[#0f1f18] px-3 py-2 text-sm text-[#f3f6f1] placeholder-[#6b8577] focus:border-[#d97706] focus:outline-none"
+              className="fh-input w-full"
             />
           </div>
 
-          {/* Collaborative Goals / Needs */}
+          {/* Collaborative Goals + Voice Dictation */}
           <div>
-            <label htmlFor="contact-goals-input" className="block text-xs font-bold text-[#cbd5ce]">
-              Collaborative Unit-Owned Goals &amp; Support Needs (Confidential Coaching Tone)
-            </label>
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <label
+                htmlFor="contact-goals-input"
+                className="text-xs font-bold"
+                style={{ color: 'var(--fh-ink-muted)' }}
+              >
+                Collaborative Unit-Owned Goals &amp; Needs (Confidential Tone)
+              </label>
+              <button
+                type="button"
+                onClick={() => handleVoiceDictate('goals')}
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold"
+                style={{
+                  backgroundColor:
+                    listeningField === 'goals'
+                      ? 'var(--fh-primary)'
+                      : 'var(--fh-surface-high)',
+                  color:
+                    listeningField === 'goals'
+                      ? 'var(--fh-on-primary)'
+                      : 'var(--fh-ink)',
+                }}
+              >
+                {listeningField === 'goals' ? (
+                  <>
+                    <MicOff className="h-3 w-3" />
+                    Listening...
+                  </>
+                ) : (
+                  <>
+                    <Mic className="h-3 w-3" />
+                    Voice Dictate
+                  </>
+                )}
+              </button>
+            </div>
             <textarea
               id="contact-goals-input"
               rows={2}
               placeholder="Goals set by unit leaders (keep sensitive unit struggles constructive & private; no youth PII)"
               value={collaborativeGoals}
               onChange={(e) => setCollaborativeGoals(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-[#2a473a] bg-[#0f1f18] px-3 py-2 text-sm text-[#f3f6f1] placeholder-[#6b8577] focus:border-[#d97706] focus:outline-none"
+              className="fh-input w-full"
             />
           </div>
 
-          {/* Follow-up & Due Date */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {/* Follow-up & Due Date + 1-Tap Calendar Export */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="sm:col-span-2">
-              <label htmlFor="contact-followup-input" className="block text-xs font-bold text-[#cbd5ce]">
+              <label
+                htmlFor="contact-followup-input"
+                className="block text-xs font-bold mb-1.5"
+                style={{ color: 'var(--fh-ink-muted)' }}
+              >
                 Commissioner Follow-Up Action
               </label>
               <input
@@ -366,11 +535,15 @@ export const ContactLoggerModal: React.FC<ContactLoggerModalProps> = ({
                 placeholder="e.g., Send 2027 GTA grandfathering card & check registrar sync"
                 value={followUpAction}
                 onChange={(e) => setFollowUpAction(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-[#2a473a] bg-[#0f1f18] px-3 py-2 text-sm text-[#f3f6f1] placeholder-[#6b8577] focus:border-[#d97706] focus:outline-none"
+                className="fh-input w-full"
               />
             </div>
             <div>
-              <label htmlFor="contact-due-input" className="block text-xs font-bold text-[#cbd5ce]">
+              <label
+                htmlFor="contact-due-input"
+                className="block text-xs font-bold mb-1.5"
+                style={{ color: 'var(--fh-ink-muted)' }}
+              >
                 Follow-Up Due
               </label>
               <input
@@ -378,44 +551,66 @@ export const ContactLoggerModal: React.FC<ContactLoggerModalProps> = ({
                 type="date"
                 value={followUpDueDate}
                 onChange={(e) => setFollowUpDueDate(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-[#2a473a] bg-[#0f1f18] px-3 py-2 font-mono text-sm text-[#f3f6f1] focus:border-[#d97706] focus:outline-none"
+                className="fh-input w-full font-mono"
               />
             </div>
           </div>
 
+          {followUpDueDate && (
+            <button
+              type="button"
+              onClick={() => {
+                buildIcsAndDownload(
+                  `${displayUnitLabel} Follow-Up: ${followUpAction || 'Unit Commissioner Check-In'}`,
+                  followUpDueDate,
+                  `Unit Leaders: ${leadersSpokenWith || 'Unit Key 3'}\nGoals: ${collaborativeGoals}`
+                );
+                onToast('Downloaded calendar reminder (.ics) for follow-up!');
+              }}
+              className="fh-btn-tonal inline-flex items-center gap-2 px-4 py-2 text-xs"
+            >
+              <CalendarPlus className="h-4 w-4" style={{ color: 'var(--fh-primary)' }} />
+              Add Follow-Up to Calendar (.ics)
+            </button>
+          )}
+
           {/* Synced to my.scouting toggle */}
-          <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[#2a473a] bg-[#0f1f18]/80 px-3 py-2.5">
-            <span className="flex items-center gap-2 text-xs font-semibold text-[#dce6df]">
-              <ShieldCheck className="h-4 w-4 text-[#84a98c]" />
-              Synced to my.scouting Commissioner Tools
+          <label className="fieldhouse-subcard flex cursor-pointer items-center justify-between px-4 py-3.5">
+            <span className="flex items-center gap-2.5 text-xs font-bold">
+              <ShieldCheck className="h-4 w-4" style={{ color: 'var(--fh-secondary)' }} />
+              Already pasted into my.scouting Commissioner Tools
             </span>
             <input
               id="contact-synced-checkbox"
               type="checkbox"
               checked={syncedToMyScouting}
               onChange={(e) => setSyncedToMyScouting(e.target.checked)}
-              className="h-4 w-4 accent-[#d97706]"
+              className="h-5 w-5 accent-[#d97706]"
             />
           </label>
 
           {/* Action Buttons */}
-          <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:justify-between">
+          <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:justify-between">
             <button
               id="copy-commissioner-tools-btn"
               type="button"
               onClick={handleCopyForMyScouting}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#84a98c]/45 bg-[#234235] px-3.5 py-2.5 text-xs font-bold text-[#e6f4ea] transition hover:bg-[#2c5242]"
+              className="fh-btn-tonal inline-flex min-h-[46px] items-center justify-center gap-2 px-5 py-2.5 text-xs"
             >
-              {copiedPreview ? <Check className="h-4 w-4 text-emerald-300" /> : <ClipboardCopy className="h-4 w-4" />}
+              {copiedPreview ? (
+                <Check className="h-4 w-4 text-emerald-400" />
+              ) : (
+                <ClipboardCopy className="h-4 w-4" />
+              )}
               {copiedPreview ? 'Copied for Commissioner Tools!' : 'Copy for Commissioner Tools'}
             </button>
 
             <button
               id="save-unit-contact-btn"
               type="submit"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#d97706] px-5 py-2.5 text-sm font-extrabold text-[#0f1f18] shadow-md transition hover:bg-[#f59e0b]"
+              className="fh-btn-primary inline-flex min-h-[46px] items-center justify-center gap-2 px-6 py-2.5 text-sm shadow-md"
             >
-              {target.startsWith('paired-') ? 'Save Paired Pack + Troop Log' : 'Save Contact Log'}
+              {target.startsWith('paired-') ? 'Save Paired 358/585 Log' : 'Save Contact Log'}
             </button>
           </div>
         </form>

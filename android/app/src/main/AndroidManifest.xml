@@ -4,9 +4,12 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
-    <!-- Package visibility for cross-launching Geist Command Center -->
+    <!-- Package visibility for cross-launching Geist Command Center & Pixel Voice Recognition -->
     <queries>
         <package android:name="com.geist.commandcenter" />
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
     </queries>
 
     <application
@@ -32,6 +35,19 @@
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- Native Android 18 Pixel Home-Screen Portfolio & Quick-Log Widget -->
+        <receiver
+            android:name=".widget.FieldhouseWidgetProvider"
+            android:exported="true"
+            android:label="Frontier Fieldhouse Pulse">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/fieldhouse_widget_info" />
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"
