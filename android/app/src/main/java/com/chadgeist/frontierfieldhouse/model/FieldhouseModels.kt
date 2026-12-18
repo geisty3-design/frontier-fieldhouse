@@ -1,0 +1,321 @@
+package com.chadgeist.frontierfieldhouse.model
+
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+
+enum class FieldhouseTab(val label: String) {
+    UNITS("My 6 Units"),
+    ROUNDTABLE("Frontier RT"),
+    TROOP_377("Troop 377"),
+    POLICY_2027("2027 Policy")
+}
+
+data class UnitLeader(
+    val id: String,
+    val role: String,
+    val name: String,
+    val contactNote: String
+)
+
+data class HealthPulse(
+    val membership: Int,
+    val leadership: Int,
+    val program: Int,
+    val advancement: Int,
+    val renewalReadiness: Int
+) {
+    val average: Double
+        get() = (membership + leadership + program + advancement + renewalReadiness) / 5.0
+}
+
+data class UnitContactEntry(
+    val id: String,
+    val unitId: String,
+    val unitName: String,
+    val contactDate: String,
+    val contactFormat: String,
+    val leadersSpokenWith: String,
+    val strengthsObserved: String,
+    val collaborativeGoals: String,
+    val followUpAction: String,
+    val followUpDueDate: String,
+    val syncedToMyScouting: Boolean,
+    val createdAt: String,
+    val updatedAt: String
+)
+
+data class FrontierUnit(
+    val id: String,
+    val name: String,
+    val unitType: String, // "Pack" | "Troop"
+    val number: String,
+    val pairedGroup: String?, // "358" | "585" | null
+    val charteredOrg: String,
+    val meetingNight: String,
+    val meetingLocation: String,
+    val annualTargetContacts: Int,
+    val health: HealthPulse,
+    val confidentialCoachingNote: String,
+    val leaders: List<UnitLeader>
+)
+
+data class DroppedYouthOutreachState(
+    val activePaidRenewalNeedsSync: Int,
+    val confirmedSteppingBackOrMoved: Int,
+    val bouncedEmailsForPhoneText: Int,
+    val awaitingReply: Int,
+    val lastUpdated: String,
+    val initialsAndUnitNotes: String
+) {
+    val totalContacted: Int
+        get() = activePaidRenewalNeedsSync + confirmedSteppingBackOrMoved + bouncedEmailsForPhoneText + awaitingReply
+}
+
+data class ChecklistItem(
+    val id: String,
+    val label: String,
+    val detail: String = "",
+    val completed: Boolean = false,
+    val dueDate: String = "",
+    val assignee: String = ""
+)
+
+data class DistrictMilestone(
+    val id: String,
+    val title: String,
+    val date: String,
+    val category: String,
+    val isFrontier: Boolean,
+    val location: String = ""
+)
+
+data class RoundtableCadenceState(
+    val nextMeetingDate: String,
+    val location: String,
+    val commissionerStaffAgenda: List<ChecklistItem>,
+    val commissionerPrivateNotes: String,
+    val roundtableOpeningAgenda: List<ChecklistItem>,
+    val workshopMonthTheme: String,
+    val workshopAudience: String,
+    val workshopBreakoutTopic: String,
+    val workshopTakeaways: String,
+    val workshopChecklist: List<ChecklistItem>
+)
+
+data class DistrictActivityCard(
+    val id: String,
+    val title: String,
+    val dateLabel: String,
+    val stage: String, // "Planning" | "Ready / Active" | "Retrospective"
+    val isFrontier: Boolean,
+    val volunteerLeads: String,
+    val gearBins: String,
+    val facilityNotes: String,
+    val patrolCount: Int,
+    val retrospectiveNotes: String,
+    val checklist: List<ChecklistItem>
+)
+
+data class TroopEventCampaign(
+    val id: String,
+    val title: String,
+    val status: String, // "Active" | "Archived"
+    val keyDateLabel: String,
+    val cutoffNote: String,
+    val sortingAndDeliveryPlan: String,
+    val summaryNotes: String,
+    val collaborators: List<String>,
+    val targetUnitsOrGoal: String,
+    val currentProgressLabel: String,
+    val checklist: List<ChecklistItem>
+)
+
+data class AdultCoverageSlot(
+    val id: String,
+    val leaderName: String,
+    val coverageWindow: String,
+    val is21PlusRegistered: Boolean,
+    val yptCurrent: Boolean,
+    val isFemaleLeader: Boolean
+)
+
+data class HmsrSummerCampState(
+    val campDatesLabel: String,
+    val campsiteName: String,
+    val meritBadgePrepNotes: String,
+    val depositMilestones: List<ChecklistItem>,
+    val adultCoverageRoster: List<AdultCoverageSlot>,
+    val youthAttendingCount: Int,
+    val youthPartsABCount: Int,
+    val youthPartCPhysicalCount: Int,
+    val adultsAttendingCount: Int,
+    val adultsPartsABCCount: Int
+)
+
+data class OutingVehicle(
+    val id: String,
+    val label: String,
+    val seatbelts: Int,
+    val parentOnlyOwnChild: Boolean
+)
+
+data class OutingCalculatorState(
+    val outingName: String,
+    val isOvernight: Boolean,
+    val youthCount: Int,
+    val femaleYouthAttending: Boolean,
+    val registered21PlusLeaders: Int,
+    val registeredFemale21PlusLeaders: Int,
+    val additionalAdultDrivers: Int,
+    val vehicles: List<OutingVehicle>
+)
+
+data class OutingComplianceReport(
+    val totalPassengers: Int,
+    val totalSeatbelts: Int,
+    val seatbeltDelta: Int,
+    val enoughDriversAndBelts: Boolean,
+    val hasTwoDeep21Plus: Boolean,
+    val femaleLeaderRequired: Boolean,
+    val femaleLeaderSatisfied: Boolean,
+    val noOneOnOnePass: Boolean,
+    val noOneOnOneDetail: String
+) {
+    val allCompliant: Boolean
+        get() = enoughDriversAndBelts && hasTwoDeep21Plus && femaleLeaderSatisfied && noOneOnOnePass
+}
+
+data class PolicyReferenceCard(
+    val id: String,
+    val category: String,
+    val effectiveBadge: String,
+    val title: String,
+    val summary: String,
+    val bullets: List<String>,
+    val citation: String,
+    val pinned: Boolean
+)
+
+data class FieldhouseState(
+    val schemaVersion: Int,
+    val frontierOnlyFilter: Boolean,
+    val units: List<FrontierUnit>,
+    val contacts: List<UnitContactEntry>,
+    val droppedYouthOutreach: DroppedYouthOutreachState,
+    val renewalBridgingChecklist: List<ChecklistItem>,
+    val milestones: List<DistrictMilestone>,
+    val roundtable: RoundtableCadenceState,
+    val districtActivities: List<DistrictActivityCard>,
+    val troopCampaigns: List<TroopEventCampaign>,
+    val hmsrCamp: HmsrSummerCampState,
+    val outingCalculator: OutingCalculatorState,
+    val policies: List<PolicyReferenceCard>,
+    val updatedAt: String
+)
+
+object FieldhouseDomainLogic {
+    fun daysSinceContact(lastContactDate: String?, today: LocalDate = LocalDate.now()): Long? {
+        if (lastContactDate.isNullOrBlank()) return null
+        return try {
+            val parsed = LocalDate.parse(lastContactDate.trim())
+            maxOf(0L, ChronoUnit.DAYS.between(parsed, today))
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun daysUntil(targetDate: String, today: LocalDate = LocalDate.now()): Long {
+        return try {
+            val parsed = LocalDate.parse(targetDate.trim())
+            ChronoUnit.DAYS.between(today, parsed)
+        } catch (_: Exception) {
+            999L
+        }
+    }
+
+    /**
+     * Contact health tier:
+     * 0 = Green (<25 days), 1 = Amber (25-34 days), 2 = Red (35+ days or null)
+     */
+    fun contactUrgencyTier(daysSince: Long?): Int {
+        if (daysSince == null || daysSince >= 35L) return 2
+        if (daysSince >= 25L) return 1
+        return 0
+    }
+
+    fun evaluateOutingCompliance(calc: OutingCalculatorState): OutingComplianceReport {
+        val totalAdults = calc.registered21PlusLeaders + calc.additionalAdultDrivers
+        val totalPassengers = calc.youthCount + totalAdults
+        val totalSeatbelts = calc.vehicles.sumOf { maxOf(0, it.seatbelts) }
+        val delta = totalSeatbelts - totalPassengers
+        val enoughDriversAndBelts = delta >= 0 && calc.vehicles.size <= totalAdults
+
+        val hasTwoDeep = calc.registered21PlusLeaders >= 2
+        val femaleReq = calc.isOvernight && calc.femaleYouthAttending
+        val femaleOk = !femaleReq || calc.registeredFemale21PlusLeaders >= 1
+
+        val standardVehicles = calc.vehicles.filter { !it.parentOnlyOwnChild }
+        val parentOnlyVehicles = calc.vehicles.filter { it.parentOnlyOwnChild }
+        val remainingYouth = maxOf(0, calc.youthCount - parentOnlyVehicles.size)
+        val remainingAdults = maxOf(0, totalAdults - parentOnlyVehicles.size)
+
+        val twoSeatNonParent = standardVehicles.any { it.seatbelts <= 2 }
+        val singleYouthConflict = remainingYouth == 1 && remainingAdults < 2
+        val carsNeedingMultiYouth = maxOf(
+            0,
+            standardVehicles.size - maxOf(0, remainingAdults - standardVehicles.size)
+        )
+        val splitWarning =
+            standardVehicles.isNotEmpty() &&
+                remainingYouth > 0 &&
+                remainingYouth < carsNeedingMultiYouth * 2 &&
+                !(remainingYouth == 1 && remainingAdults >= 2 && standardVehicles.size == 1)
+
+        val no1on1Pass = !twoSeatNonParent && !singleYouthConflict && !splitWarning
+        val detail = when {
+            twoSeatNonParent -> "Conflict: 2-seat non-parent vehicle risks 1-on-1 adult/youth transport."
+            singleYouthConflict -> "Conflict: 1 youth in shared pool must ride with 2+ adults."
+            splitWarning -> "Watch vehicle assignments: keep >=2 youth per single-adult car (or 2+ adults)."
+            else -> "Fleet ratios allow every shared vehicle to avoid 1-on-1 conflicts."
+        }
+
+        return OutingComplianceReport(
+            totalPassengers = totalPassengers,
+            totalSeatbelts = totalSeatbelts,
+            seatbeltDelta = delta,
+            enoughDriversAndBelts = enoughDriversAndBelts,
+            hasTwoDeep21Plus = hasTwoDeep,
+            femaleLeaderRequired = femaleReq,
+            femaleLeaderSatisfied = femaleOk,
+            noOneOnOnePass = no1on1Pass,
+            noOneOnOneDetail = detail
+        )
+    }
+
+    fun formatForCommissionerTools(
+        unitName: String,
+        contactDate: String,
+        contactFormat: String,
+        leadersSpokenWith: String,
+        strengthsObserved: String,
+        collaborativeGoals: String,
+        followUpAction: String,
+        followUpDueDate: String
+    ): String {
+        val followSuffix = if (followUpDueDate.isNotBlank()) " (Target: $followUpDueDate)" else ""
+        return buildString {
+            appendLine("UNIT COMMISSIONER CONTACT — ${unitName.uppercase()}")
+            appendLine("Date: $contactDate | Format: $contactFormat")
+            appendLine("Commissioner: Chad D. Geist (BSA ID: 14690091) — Frontier District, HMC")
+            appendLine("Unit Leaders Spoken With: ${leadersSpokenWith.ifBlank { "Unit Key 3 / Leadership" }}")
+            appendLine()
+            appendLine("STRENGTHS OBSERVED:")
+            appendLine(strengthsObserved.ifBlank { "Steady program delivery aligned with the Scout Oath and Scout Law." })
+            appendLine()
+            appendLine("COLLABORATIVE UNIT GOALS / SUPPORT REQUESTED:")
+            appendLine(collaborativeGoals.ifBlank { "Unit leadership continuing seasonal program and membership renewal goals." })
+            appendLine()
+            append("COMMISSIONER FOLLOW-UP:\n${followUpAction.ifBlank { "Continue regular monthly check-in." }}$followSuffix")
+        }
+    }
+}

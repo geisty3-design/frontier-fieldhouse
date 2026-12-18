@@ -1,0 +1,15 @@
+.git/
+.gitignore
+.github/
+.env*
+.android/
+.gradle/
+.gemini/
+.cache/
+.npm/
+.bun/
+.config/
+android/
+*.bat
+*.jks
+*.keystore

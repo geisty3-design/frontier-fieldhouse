@@ -1,0 +1,215 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structures:
+//
+// Collection: fieldhouseWorkspaces
+// Document ID: {workspaceId} (must equal owner's Firebase Auth UID, 1..128 chars)
+// Fields:
+//   - ownerId: string (required, immutable, 1..128 chars, must equal request.auth.uid) - Workspace owner UID
+//   - payloadJson: string (required, mutable, 2..250000 chars) - JSON-serialized Frontier Fieldhouse state
+//   - schemaVersion: int (required, mutable, 1..100) - State schema version integer
+//   - updatedAt: string (required, mutable, 10..40 chars) - ISO-8601 last update timestamp
+//
+// Collection: unitContacts
+// Document ID: {contactId} (3..120 chars)
+// Fields:
+//   - ownerId: string (required, immutable, 1..128 chars, must equal request.auth.uid) - Unit Commissioner UID
+//   - unitId: string (required, mutable, 1..40 chars, enum of 6 assigned units) - Assigned Frontier District unit ID
+//   - unitName: string (required, mutable, 1..80 chars) - Human-readable unit name
+//   - contactDate: string (required, mutable, 8..20 chars) - YYYY-MM-DD date of contact
+//   - contactFormat: string (required, mutable, 1..60 chars, enum of 5 contact formats) - Format of commissioner contact
+//   - leadersSpokenWith: string (required, mutable, 0..400 chars) - Adult leaders spoken with
+//   - strengthsObserved: string (required, mutable, 0..2000 chars) - Unit strengths observed
+//   - collaborativeGoals: string (required, mutable, 0..2000 chars) - Collaborative goals and coaching notes
+//   - followUpAction: string (required, mutable, 0..1000 chars) - Agreed next follow-up action
+//   - followUpDueDate: string (required, mutable, 0..20 chars) - Optional YYYY-MM-DD follow-up due date
+//   - syncedToMyScouting: bool (required, mutable) - Whether pasted into my.scouting Commissioner Tools
+//   - createdAt: string (required, immutable, 10..40 chars) - ISO-8601 creation timestamp
+//   - updatedAt: string (required, mutable, 10..40 chars) - ISO-8601 update timestamp
+//
+// ===============================================================
+// Access Matrix
+// ===============================================================
+//
+// Collection: fieldhouseWorkspaces/{workspaceId}
+//   - get: Authenticated owner where workspaceId == request.auth.uid (permits pre-creation snapshot when resource == null or ownerId == request.auth.uid)
+//   - list: Denied (false) — single workspace fetched directly by owner UID
+//   - create: Authenticated owner (workspaceId == request.auth.uid && ownerId == request.auth.uid) with full schema validation
+//   - update: Authenticated owner (workspaceId == request.auth.uid && existing ownerId == request.auth.uid) with immutable ownerId and full schema validation
+//   - delete: Authenticated owner (workspaceId == request.auth.uid && existing ownerId == request.auth.uid)
+//
+// Collection: unitContacts/{contactId}
+//   - get: Authenticated owner (resource == null || resource.data.ownerId == request.auth.uid)
+//   - list: Authenticated owner (resource.data.ownerId == request.auth.uid, aligned with where('ownerId', '==', user.uid))
+//   - create: Authenticated owner (request.resource.data.ownerId == request.auth.uid) with contactId length bounds and full 13-field schema validation
+//   - update: Authenticated owner (resource.data.ownerId == request.auth.uid) with immutable ownerId & createdAt and full 13-field schema validation
+//   - delete: Authenticated owner (resource.data.ownerId == request.auth.uid)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated()
+        && resource != null
+        && resource.data.ownerId == request.auth.uid;
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string
+        && val.size() >= minLen
+        && val.size() <= maxLen;
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidFieldhouseWorkspace(data) {
+      let allowedFields = [
+        'ownerId',
+        'payloadJson',
+        'schemaVersion',
+        'updatedAt'
+      ];
+      return hasRequiredFields(data, allowedFields)
+        && hasOnlyAllowedFields(data, allowedFields)
+        && isValidString(data.ownerId, 1, 128)
+        && isValidString(data.payloadJson, 2, 250000)
+        && data.schemaVersion is int
+        && data.schemaVersion >= 1
+        && data.schemaVersion <= 100
+        && isValidString(data.updatedAt, 10, 40);
+    }
+
+    function isValidUnitContact(data) {
+      let allowedFields = [
+        'ownerId',
+        'unitId',
+        'unitName',
+        'contactDate',
+        'contactFormat',
+        'leadersSpokenWith',
+        'strengthsObserved',
+        'collaborativeGoals',
+        'followUpAction',
+        'followUpDueDate',
+        'syncedToMyScouting',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasRequiredFields(data, allowedFields)
+        && hasOnlyAllowedFields(data, allowedFields)
+        && isValidString(data.ownerId, 1, 128)
+        && isValidString(data.unitId, 1, 40)
+        && data.unitId in [
+          'pack-307',
+          'pack-333',
+          'pack-358',
+          'troop-358',
+          'pack-585',
+          'troop-585'
+        ]
+        && isValidString(data.unitName, 1, 80)
+        && isValidString(data.contactDate, 8, 20)
+        && isValidString(data.contactFormat, 1, 60)
+        && data.contactFormat in [
+          'In-Person Visit',
+          'Phone/Text',
+          'Email Outreach',
+          'Committee Meeting',
+          'District Event'
+        ]
+        && isValidString(data.leadersSpokenWith, 0, 400)
+        && isValidString(data.strengthsObserved, 0, 2000)
+        && isValidString(data.collaborativeGoals, 0, 2000)
+        && isValidString(data.followUpAction, 0, 1000)
+        && isValidString(data.followUpDueDate, 0, 20)
+        && data.syncedToMyScouting is bool
+        && isValidString(data.createdAt, 10, 40)
+        && isValidString(data.updatedAt, 10, 40);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /fieldhouseWorkspaces/{workspaceId} {
+      allow get: if isOwner(workspaceId)
+        && (resource == null || resource.data.ownerId == request.auth.uid);
+
+      allow list: if false;
+
+      allow create: if isOwner(workspaceId)
+        && isValidString(workspaceId, 1, 128)
+        && isValidFieldhouseWorkspace(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid;
+
+      allow update: if isOwner(workspaceId)
+        && isValidString(workspaceId, 1, 128)
+        && isDocOwner()
+        && isValidFieldhouseWorkspace(request.resource.data)
+        && request.resource.data.ownerId == resource.data.ownerId
+        && areImmutableFieldsUnchanged(['ownerId']);
+
+      allow delete: if isOwner(workspaceId)
+        && isDocOwner();
+    }
+
+    match /unitContacts/{contactId} {
+      allow get: if isAuthenticated()
+        && (resource == null || resource.data.ownerId == request.auth.uid);
+
+      allow list: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isAuthenticated()
+        && isValidString(contactId, 3, 120)
+        && isValidUnitContact(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid;
+
+      allow update: if isDocOwner()
+        && isValidString(contactId, 3, 120)
+        && isValidUnitContact(request.resource.data)
+        && request.resource.data.ownerId == resource.data.ownerId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && areImmutableFieldsUnchanged(['ownerId', 'createdAt']);
+
+      allow delete: if isDocOwner();
+    }
+
+    // Default-deny catch-all for all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

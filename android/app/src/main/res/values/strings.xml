@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Frontier Fieldhouse</string>
+    <string name="shortcut_log_contact_short">Log Contact</string>
+    <string name="shortcut_log_contact_long">Log Unit Contact</string>
+    <string name="shortcut_rule_checker_short">Rule Checker</string>
+    <string name="shortcut_rule_checker_long">Outing Rule Checker</string>
+</resources>

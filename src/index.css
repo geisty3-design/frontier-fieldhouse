@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --pine-bg: #0f1f18;
+    --pine-surface: #162921;
+    --pine-elevated: #1d352b;
+    --pine-border: #2a473a;
+    --gold-primary: #d97706;
+    --gold-bright: #f59e0b;
+    --sage-accent: #84a98c;
+    --ivory-text: #f3f6f1;
+    --muted-text: #b7c7bd;
+    color-scheme: dark;
+  }
+
+  html,
+  body {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: #0f1f18;
+    color: #f3f6f1;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+}
+
+/* Subtle outdoor pine-contour depth without grid lines */
+.fieldhouse-shell {
+  background-color: #0f1f18;
+  background-image:
+    radial-gradient(ellipse 90% 50% at 50% -10%, rgba(36, 71, 56, 0.55), transparent 70%),
+    radial-gradient(circle at 92% 12%, rgba(217, 119, 6, 0.10), transparent 40%);
+}
+
+.fieldhouse-card {
+  background: linear-gradient(180deg, rgba(25, 47, 38, 0.96) 0%, rgba(20, 38, 30, 0.98) 100%);
+  border: 1px solid rgba(132, 169, 140, 0.18);
+  box-shadow: 0 8px 24px -8px rgba(4, 12, 8, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.fieldhouse-subcard {
+  background-color: rgba(15, 31, 24, 0.62);
+  border: 1px solid rgba(132, 169, 140, 0.14);
+}
+
+/* High-contrast custom scrollbars for horizontal filter bars */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Safe area padding for Android gesture navigation & PWA standalone mode */
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="log_unit_contact"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:shortcutShortLabel="@string/shortcut_log_contact_short"
+        android:shortcutLongLabel="@string/shortcut_log_contact_long">
+        <intent
+            android:action="com.chadgeist.frontierfieldhouse.ACTION_LOG_CONTACT"
+            android:targetPackage="com.chadgeist.frontierfieldhouse"
+            android:targetClass="com.chadgeist.frontierfieldhouse.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="outing_rule_checker"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:shortcutShortLabel="@string/shortcut_rule_checker_short"
+        android:shortcutLongLabel="@string/shortcut_rule_checker_long">
+        <intent
+            android:action="com.chadgeist.frontierfieldhouse.ACTION_RULE_CHECKER"
+            android:targetPackage="com.chadgeist.frontierfieldhouse"
+            android:targetClass="com.chadgeist.frontierfieldhouse.MainActivity" />
+    </shortcut>
+</shortcuts>
