@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -34,6 +34,16 @@ jobs:
           npm install
           npm run build
           touch dist/.nojekyll
+
+      - name: Publish compiled dist branch for Cloud Run sync
+        run: |
+          cd dist
+          git init -b pwa-dist
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "chore: compiled PWA bundle"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" pwa-dist
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
