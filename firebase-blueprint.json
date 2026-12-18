@@ -124,7 +124,7 @@
     },
     "/unitContacts/{contactId}": {
       "schema": "UnitContactLog",
-      "description": "Commissioner contact log entries filtered by ownerId"
+      "description": "Commissioner contact log entries keyed by {uid}_{entryId} and filtered by ownerId"
     }
   }
 }

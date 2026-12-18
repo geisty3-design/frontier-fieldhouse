@@ -140,9 +140,11 @@ export const App: React.FC = () => {
   );
 
   const pushContactToFirestore = useCallback(async (entry: UnitContactEntry, user: User) => {
-    const contactPath = `unitContacts/${entry.id}`;
+    const prefix = `${user.uid}_`;
+    const firestoreDocId = entry.id.startsWith(prefix) ? entry.id : `${prefix}${entry.id}`;
+    const contactPath = `unitContacts/${firestoreDocId}`;
     try {
-      await setDoc(doc(db, 'unitContacts', entry.id), {
+      await setDoc(doc(db, 'unitContacts', firestoreDocId), {
         ownerId: user.uid,
         unitId: entry.unitId,
         unitName: entry.unitName,
@@ -236,10 +238,12 @@ export const App: React.FC = () => {
         (snap) => {
           if (snap.empty) return;
           const remoteContactsById = new Map<string, UnitContactEntry>();
+          const prefix = `${user.uid}_`;
           snap.forEach((d) => {
             const c = d.data();
-            remoteContactsById.set(d.id, {
-              id: d.id,
+            const localId = d.id.startsWith(prefix) ? d.id.slice(prefix.length) : d.id;
+            remoteContactsById.set(localId, {
+              id: localId,
               unitId: String(c.unitId || ''),
               unitName: String(c.unitName || ''),
               contactDate: String(c.contactDate || ''),

@@ -3,7 +3,7 @@ import {
   Calendar,
   ChevronDown,
   ChevronUp,
-  CloudCheck,
+  Cloud,
   Compass,
   Filter,
   Plus,
@@ -81,7 +81,7 @@ export const HeaderMilestones: React.FC<HeaderMilestonesProps> = ({
                     title={`Synced as ${cloudSyncedUserEmail}`}
                     className="inline-flex items-center gap-1 rounded-md bg-emerald-950/80 border border-emerald-500/35 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300"
                   >
-                    <CloudCheck className="h-3 w-3" />
+                    <Cloud className="h-3 w-3" />
                     Synced
                   </span>
                 ) : null}
