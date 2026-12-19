@@ -56,6 +56,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.chadgeist.frontierfieldhouse.BuildConfig
 import com.chadgeist.frontierfieldhouse.MainActivity
+import com.chadgeist.frontierfieldhouse.R
 import com.chadgeist.frontierfieldhouse.data.FieldhouseSeedAndCodec
 import com.chadgeist.frontierfieldhouse.model.*
 import com.chadgeist.frontierfieldhouse.network.AppUpdater
@@ -1223,6 +1224,28 @@ private fun UnitsHubContent(
                                 contentPadding = PaddingValues(bottom = 24.dp)
                             ) {
                                 item {
+                                    PhotographicStageCard(
+                                        photoResId = R.drawable.photo_frontier_ridge,
+                                        eyebrow = "${state.profileOverride.district} · ${state.profileOverride.council}",
+                                        title = "Frontier Unit Fieldhouse",
+                                        subtitle = "Packs 307 · 333 · 358 · 585 & Troops 358 · 585",
+                                        stats = listOf(
+                                            "Current" to "$currentUnder25/6",
+                                            "Avg Pulse" to portfolioAvgPulse,
+                                            "5+ Goal" to "$fivePlusMet/6"
+                                        ),
+                                        trailingHeader = {
+                                            SmallActionPill(
+                                                text = "+ Log",
+                                                containerColor = MaterialTheme.colorScheme.primary,
+                                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                                                onClick = { onOpenContactLogger(selectedUnitId, null) }
+                                            )
+                                        }
+                                    )
+                                }
+
+                                item {
                                     SegmentedPillRow(
                                         options = listOf(
                                             "all" to "All (${state.units.size})",
@@ -1325,40 +1348,32 @@ private fun UnitsHubContent(
                             }
                         }
                     } else {
-                        // Phone Single-Screen 6-Unit Roster + Slide-Up Focused Dossier Sheet
+                        // Phone Photographic Hero + Single-Screen 6-Unit Roster + Slide-Up Dossier Sheet
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(bottom = 112.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             item {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    listOf(
+                                PhotographicStageCard(
+                                    photoResId = R.drawable.photo_frontier_ridge,
+                                    eyebrow = "${state.profileOverride.district} · ${state.profileOverride.council}",
+                                    title = "Frontier Unit Fieldhouse",
+                                    subtitle = "Packs 307 · 333 · 358 · 585 & Troops 358 · 585",
+                                    stats = listOf(
                                         "Current" to "$currentUnder25/6",
-                                        "Avg Health" to "$portfolioAvgPulse/5",
+                                        "Avg Pulse" to portfolioAvgPulse,
                                         "5+ Goal" to "$fivePlusMet/6"
-                                    ).forEach { (k, v) ->
-                                        Surface(
-                                            shape = RoundedCornerShape(18.dp),
-                                            color = MaterialTheme.colorScheme.surfaceContainer,
-                                            modifier = Modifier.weight(1f)
-                                        ) {
-                                            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
-                                                Text(k, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                                Text(
-                                                    v,
-                                                    style = MaterialTheme.typography.titleMedium,
-                                                    fontFamily = FontFamily.Monospace,
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    color = MaterialTheme.colorScheme.primary
-                                                )
-                                            }
-                                        }
+                                    ),
+                                    trailingHeader = {
+                                        SmallActionPill(
+                                            text = "+ Log",
+                                            containerColor = MaterialTheme.colorScheme.primary,
+                                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                                            onClick = { onOpenContactLogger(selectedUnitId, null) }
+                                        )
                                     }
-                                }
+                                )
                             }
 
                             item {
@@ -1506,31 +1521,21 @@ private fun UnitsHubContent(
                     ) {
                         item {
                             BentoCard {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            "Frontier Dropped-Youth Outreach",
-                                            style = MaterialTheme.typography.titleLarge
-                                        )
-                                        Text(
-                                            "Packs 307, 333, 358 & 585 · ${out.totalContacted} Families Contacted",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            fontWeight = FontWeight.Bold
+                                PhotographicCardBanner(
+                                    photoResId = R.drawable.photo_trail_bridge,
+                                    badge = "DROPPED-YOUTH OUTREACH · AGGREGATE ONLY",
+                                    title = "Frontier Family Outreach",
+                                    subtitle = "Packs 307, 333, 358 & 585 · ${out.totalContacted} Families Contacted",
+                                    trailing = {
+                                        ActionOverflowMenuButton(
+                                            options = listOf(
+                                                OverflowMenuOption("Share Summary", Icons.Rounded.Share) {
+                                                    sharePlainText(context, "Frontier Dropped-Youth Outreach", buildSummary())
+                                                }
+                                            )
                                         )
                                     }
-                                    ActionOverflowMenuButton(
-                                        options = listOf(
-                                            OverflowMenuOption("Share Summary", Icons.Rounded.Share) {
-                                                sharePlainText(context, "Frontier Dropped-Youth Outreach", buildSummary())
-                                            }
-                                        )
-                                    )
-                                }
+                                )
 
                                 TonalListTile {
                                     CounterRow(
@@ -1681,6 +1686,7 @@ private fun UnitsHubContent(
                     val yptDaysLeft = FieldhouseDomainLogic.daysUntil(rec.yptExpirationDate)
                     val uspDone = state.units.sumOf { u -> (rec.unitServicePlanCheckins[u.id] ?: 0).coerceIn(0, 2) }
                     val uspMax = state.units.size * 2
+                    var editingRecDates by remember { mutableStateOf(false) }
 
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
@@ -1689,20 +1695,27 @@ private fun UnitsHubContent(
                     ) {
                         item {
                             BentoCard {
-                                StatusCapsule(
-                                    text = "USP $uspDone/$uspMax · RT ${rec.roundtablesAttendedThisYear}/9+ · YPT ${yptDaysLeft}d",
-                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                )
-                                Text(
-                                    "Award of Excellence & Arrowhead Honor",
-                                    style = MaterialTheme.typography.titleLarge
+                                PhotographicCardBanner(
+                                    photoResId = R.drawable.photo_frontier_ridge,
+                                    badge = "USP $uspDone/$uspMax · RT ${rec.roundtablesAttendedThisYear}/9+ · YPT ${yptDaysLeft}D",
+                                    title = "Excellence & Arrowhead Honor",
+                                    subtitle = "SAFEguarding through ${rec.yptExpirationDate} · CED ${rec.continuingEdDate}",
+                                    trailing = {
+                                        SmallActionPill(
+                                            text = if (editingRecDates) "Done" else "Edit",
+                                            onClick = { editingRecDates = !editingRecDates }
+                                        )
+                                    }
                                 )
 
-                                TonalListTile {
-                                    CounterRow(
-                                        label = "Roundtables Attended / Contributed (9+ Goal)",
-                                        count = rec.roundtablesAttendedThisYear,
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    VisualRingGaugeStat(
+                                        label = "Roundtables",
+                                        value = rec.roundtablesAttendedThisYear,
+                                        target = 9,
                                         onDelta = { d ->
                                             onUpdateState(
                                                 state.copy(
@@ -1711,24 +1724,37 @@ private fun UnitsHubContent(
                                                     )
                                                 )
                                             )
-                                        }
-                                    )
-                                    ModernTextField(
-                                        value = rec.yptExpirationDate,
-                                        onValueChange = { v ->
-                                            onUpdateState(state.copy(commissionerRecognition = rec.copy(yptExpirationDate = v)))
                                         },
-                                        label = "SAFEguarding / YPT Expiration (YYYY-MM-DD)",
-                                        modifier = Modifier.fillMaxWidth()
+                                        modifier = Modifier.weight(1f)
                                     )
-                                    ModernTextField(
-                                        value = rec.continuingEdDate,
-                                        onValueChange = { v ->
-                                            onUpdateState(state.copy(commissionerRecognition = rec.copy(continuingEdDate = v)))
-                                        },
-                                        label = "Annual Continuing Ed / CED Date (YYYY-MM-DD)",
-                                        modifier = Modifier.fillMaxWidth()
+                                    VisualRingGaugeStat(
+                                        label = "5+ Contacts",
+                                        value = fivePlusMet,
+                                        target = state.units.size,
+                                        onDelta = {},
+                                        modifier = Modifier.weight(1f)
                                     )
+                                }
+
+                                if (editingRecDates) {
+                                    TonalListTile {
+                                        ModernTextField(
+                                            value = rec.yptExpirationDate,
+                                            onValueChange = { v ->
+                                                onUpdateState(state.copy(commissionerRecognition = rec.copy(yptExpirationDate = v)))
+                                            },
+                                            label = "SAFEguarding / YPT Expiration (YYYY-MM-DD)",
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                        ModernTextField(
+                                            value = rec.continuingEdDate,
+                                            onValueChange = { v ->
+                                                onUpdateState(state.copy(commissionerRecognition = rec.copy(continuingEdDate = v)))
+                                            },
+                                            label = "Annual Continuing Ed / CED Date (YYYY-MM-DD)",
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
                                 }
 
                                 TonalListTile {
@@ -1786,7 +1812,7 @@ private fun UnitsHubContent(
 @Composable
 private fun RoundtableHubContent(
     state: FieldhouseState,
-    isCampfire: Boolean,
+    @Suppress("UNUSED_PARAMETER") isCampfire: Boolean,
     onUpdateState: (FieldhouseState) -> Unit,
     onOpenQrSheet: (AndroidQrSheetPayload) -> Unit,
     onOpenQrScanner: () -> Unit,
@@ -1795,6 +1821,8 @@ private fun RoundtableHubContent(
 ) {
     val context = LocalContext.current
     var subView by remember { mutableStateOf("cadence") }
+    var editingStaffNotes by remember { mutableStateOf(false) }
+    var editingWorkshop by remember { mutableStateOf(false) }
     val rt = state.roundtable
     val visibleActivities = state.districtActivities.filter { !state.frontierOnlyFilter || it.isFrontier }
     val hiddenCount = state.districtActivities.count { !it.isFrontier }
@@ -1819,17 +1847,17 @@ private fun RoundtableHubContent(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            ExpressiveHeroCard(isCampfire = isCampfire) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    StatusCapsule(
-                        text = "2ND WEDNESDAY · FRONTIER DISTRICT",
-                        containerColor = Color.White.copy(alpha = 0.14f),
-                        contentColor = Color(0xFFD4F7E3)
-                    )
+            PhotographicStageCard(
+                photoResId = R.drawable.photo_klondike_sled,
+                eyebrow = "2ND WEDNESDAY · ${rt.nextMeetingDate}",
+                title = "Roundtable & District Events",
+                subtitle = rt.location,
+                stats = listOf(
+                    "Cadence" to "6:15 / 7:00",
+                    "Events" to "${visibleActivities.size}",
+                    "Filter" to if (state.frontierOnlyFilter) "Frontier" else "Council"
+                ),
+                trailingHeader = {
                     ActionOverflowMenuButton(
                         options = listOf(
                             OverflowMenuOption("Monthly Frontier Report", Icons.Rounded.Description) {
@@ -1847,18 +1875,7 @@ private fun RoundtableHubContent(
                         )
                     )
                 }
-                Text(
-                    "Roundtable & District Activities",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Color.White
-                )
-                Text(
-                    "With Andy Rimby (DC/RTC) & Abby Wertman (Frontier DE) · ${if (state.frontierOnlyFilter) "Frontier Only" else "Council-Wide"}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.82f)
-                )
-            }
+            )
         }
 
         item {
@@ -1920,11 +1937,23 @@ private fun RoundtableHubContent(
                         }
 
                         TonalListTile {
-                            Text(
-                                "6:15 PM · District Commissioner Staff Block",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    "6:15 PM · Commissioner Staff Block",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                if (!state.privacyBlurMode) {
+                                    SmallActionPill(
+                                        text = if (editingStaffNotes) "Done" else "Edit Note",
+                                        onClick = { editingStaffNotes = !editingStaffNotes }
+                                    )
+                                }
+                            }
                             rt.commissionerStaffAgenda.forEach { item ->
                                 ChecklistRow(
                                     item = item,
@@ -1950,7 +1979,7 @@ private fun RoundtableHubContent(
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
-                            } else {
+                            } else if (editingStaffNotes) {
                                 ModernTextField(
                                     value = rt.commissionerPrivateNotes,
                                     onValueChange = { next ->
@@ -1960,6 +1989,12 @@ private fun RoundtableHubContent(
                                     singleLine = false,
                                     minLines = 2,
                                     modifier = Modifier.fillMaxWidth()
+                                )
+                            } else if (rt.commissionerPrivateNotes.isNotBlank()) {
+                                Text(
+                                    rt.commissionerPrivateNotes,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
@@ -1997,31 +2032,47 @@ private fun RoundtableHubContent(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                "Workshop & Breakout Planner",
-                                style = MaterialTheme.typography.titleLarge,
-                                modifier = Modifier.weight(1f)
-                            )
-                            ActionOverflowMenuButton(
-                                options = listOf(
-                                    OverflowMenuOption("Share Promo Blurb", Icons.Rounded.Share) {
-                                        sharePlainText(context, "Frontier District Roundtable", buildPromo())
-                                    }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    rt.workshopMonthTheme.uppercase(),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.ExtraBold
                                 )
+                                Text(
+                                    rt.workshopBreakoutTopic,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                SmallActionPill(
+                                    text = if (editingWorkshop) "Done" else "Edit",
+                                    onClick = { editingWorkshop = !editingWorkshop }
+                                )
+                                ActionOverflowMenuButton(
+                                    options = listOf(
+                                        OverflowMenuOption("Share Promo Blurb", Icons.Rounded.Share) {
+                                            sharePlainText(context, "Frontier District Roundtable", buildPromo())
+                                        }
+                                    )
+                                )
+                            }
+                        }
+                        if (editingWorkshop) {
+                            ModernTextField(
+                                value = rt.workshopMonthTheme,
+                                onValueChange = { onUpdateState(state.copy(roundtable = rt.copy(workshopMonthTheme = it))) },
+                                label = "Month & Theme",
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            ModernTextField(
+                                value = rt.workshopBreakoutTopic,
+                                onValueChange = { onUpdateState(state.copy(roundtable = rt.copy(workshopBreakoutTopic = it))) },
+                                label = "Breakout Topic",
+                                modifier = Modifier.fillMaxWidth()
                             )
                         }
-                        ModernTextField(
-                            value = rt.workshopMonthTheme,
-                            onValueChange = { onUpdateState(state.copy(roundtable = rt.copy(workshopMonthTheme = it))) },
-                            label = "Month & Theme",
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        ModernTextField(
-                            value = rt.workshopBreakoutTopic,
-                            onValueChange = { onUpdateState(state.copy(roundtable = rt.copy(workshopBreakoutTopic = it))) },
-                            label = "Breakout Topic",
-                            modifier = Modifier.fillMaxWidth()
-                        )
                         TonalListTile {
                             rt.workshopChecklist.forEach { chk ->
                                 ChecklistRow(
@@ -2055,60 +2106,62 @@ private fun RoundtableHubContent(
 
             "activities" -> {
                 items(visibleActivities, key = { it.id }) { act ->
+                    val actPhoto = when {
+                        act.title.contains("Klondike", ignoreCase = true) -> R.drawable.photo_klondike_sled
+                        act.title.contains("First Aid", ignoreCase = true) -> R.drawable.photo_compass_topo
+                        else -> R.drawable.photo_frontier_ridge
+                    }
                     BentoCard {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            StatusCapsule(
-                                text = if (act.isFrontier) "FRONTIER · ${act.stage.uppercase()}" else "COUNCIL · ${act.stage.uppercase()}",
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                SmallActionPill(
-                                    text = "Copy Brief",
-                                    icon = Icons.Rounded.ContentCopy,
-                                    onClick = {
-                                        val brief = "${act.title} (${act.dateLabel})\nPatrols: ${act.patrolCount}\nLeads: ${act.volunteerLeads}\nGear: ${act.gearBins}\nFacility: ${act.facilityNotes}"
-                                        copyToClipboard(context, act.title, brief)
-                                        onToast("Copied ${act.title} brief")
-                                    }
-                                )
-                                ActionOverflowMenuButton(
-                                    options = listOf(
-                                        OverflowMenuOption("QR / Print Station Sheet", Icons.Rounded.QrCode2) {
-                                            val full = buildString {
-                                                appendLine("FRONTIER STATION CARD — ${act.title.uppercase()}")
-                                                appendLine("${act.dateLabel} | Stage: ${act.stage} | Patrols: ${act.patrolCount}")
-                                                appendLine("Leads: ${act.volunteerLeads}")
-                                                appendLine("Gear Bins: ${act.gearBins}")
-                                                appendLine("Facility: ${act.facilityNotes}")
-                                                appendLine()
-                                                act.checklist.forEach { c ->
-                                                    appendLine("${if (c.completed) "[x]" else "[ ]"} ${c.label}")
-                                                }
-                                            }
-                                            onOpenQrSheet(
-                                                AndroidQrSheetPayload(
-                                                    isReport = false,
-                                                    title = act.title,
-                                                    subtitle = "${act.dateLabel} • ${act.patrolCount} Patrols",
-                                                    qrText = full,
-                                                    fullText = full
-                                                )
-                                            )
+                        PhotographicCardBanner(
+                            photoResId = actPhoto,
+                            badge = if (act.isFrontier) "FRONTIER · ${act.stage.uppercase()}" else "COUNCIL · ${act.stage.uppercase()}",
+                            title = act.title,
+                            subtitle = "${act.dateLabel} · ${act.volunteerLeads}",
+                            height = 146.dp,
+                            trailing = {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    SmallActionPill(
+                                        text = "Brief",
+                                        icon = Icons.Rounded.ContentCopy,
+                                        onClick = {
+                                            val brief = "${act.title} (${act.dateLabel})\nPatrols: ${act.patrolCount}\nLeads: ${act.volunteerLeads}\nGear: ${act.gearBins}\nFacility: ${act.facilityNotes}"
+                                            copyToClipboard(context, act.title, brief)
+                                            onToast("Copied ${act.title} brief")
                                         }
                                     )
-                                )
+                                    ActionOverflowMenuButton(
+                                        options = listOf(
+                                            OverflowMenuOption("QR / Print Station Sheet", Icons.Rounded.QrCode2) {
+                                                val full = buildString {
+                                                    appendLine("FRONTIER STATION CARD — ${act.title.uppercase()}")
+                                                    appendLine("${act.dateLabel} | Stage: ${act.stage} | Patrols: ${act.patrolCount}")
+                                                    appendLine("Leads: ${act.volunteerLeads}")
+                                                    appendLine("Gear Bins: ${act.gearBins}")
+                                                    appendLine("Facility: ${act.facilityNotes}")
+                                                    appendLine()
+                                                    act.checklist.forEach { c ->
+                                                        appendLine("${if (c.completed) "[x]" else "[ ]"} ${c.label}")
+                                                    }
+                                                }
+                                                onOpenQrSheet(
+                                                    AndroidQrSheetPayload(
+                                                        isReport = false,
+                                                        title = act.title,
+                                                        subtitle = "${act.dateLabel} • ${act.patrolCount} Patrols",
+                                                        qrText = full,
+                                                        fullText = full
+                                                    )
+                                                )
+                                            }
+                                        )
+                                    )
+                                }
                             }
-                        }
-                        Text(act.title, style = MaterialTheme.typography.titleLarge)
+                        )
 
                         TonalListTile {
                             CounterRow(
-                                label = "Registered Patrol Count",
+                                label = "Registered Patrols",
                                 count = act.patrolCount,
                                 onDelta = { d ->
                                     onUpdateState(
@@ -2120,12 +2173,12 @@ private fun RoundtableHubContent(
                                     )
                                 }
                             )
-                            Text("Leads: ${act.volunteerLeads}", style = MaterialTheme.typography.bodySmall)
-                            Text("Gear Bins: ${act.gearBins}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("Facility: ${act.facilityNotes}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            if (act.retrospectiveNotes.isNotBlank()) {
-                                Text("Playbook: ${act.retrospectiveNotes}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                            }
+                            Text(
+                                "${act.gearBins} · ${act.facilityNotes}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2
+                            )
                         }
 
                         TonalListTile {
@@ -2174,7 +2227,7 @@ private fun RoundtableHubContent(
 @Composable
 private fun Troop377Content(
     state: FieldhouseState,
-    isCampfire: Boolean,
+    @Suppress("UNUSED_PARAMETER") isCampfire: Boolean,
     listState: androidx.compose.foundation.lazy.LazyListState,
     onUpdateState: (FieldhouseState) -> Unit,
     onOpenQrSheet: (AndroidQrSheetPayload) -> Unit,
@@ -2208,35 +2261,17 @@ private fun Troop377Content(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            ExpressiveHeroCard(isCampfire = isCampfire) {
-                StatusCapsule(
-                    text = "ASM & SPECIAL EVENTS · TROOP 377",
-                    containerColor = Color.White.copy(alpha = 0.14f),
-                    contentColor = Gold400
+            PhotographicStageCard(
+                photoResId = R.drawable.photo_hmsr_camp,
+                eyebrow = "ASM & SPECIAL EVENTS · TROOP 377",
+                title = "Troop 377 Expeditions",
+                subtitle = calc.outingName,
+                stats = listOf(
+                    "Fleet" to "${report.totalSeatbelts}b/${report.totalPassengers}",
+                    "HMSR" to "${hmsr.youthAttendingCount} Scouts",
+                    "Status" to if (report.allCompliant) "GTSS ✓" else "Check"
                 )
-                Text(
-                    "Troop 377 Field & Events",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Color.White
-                )
-                if (subView == "fundraisers") {
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        (listOf("All") + FieldhouseSeedAndCodec.TROOP_377_TEAM).forEach { person ->
-                            val active = collaboratorFilter == person
-                            SmallActionPill(
-                                text = person,
-                                onClick = { collaboratorFilter = person },
-                                containerColor = if (active) Gold400 else Color.Black.copy(alpha = 0.25f),
-                                contentColor = if (active) Pine950 else Color.White
-                            )
-                        }
-                    }
-                }
-            }
+            )
         }
 
         item {
@@ -2281,41 +2316,48 @@ private fun Troop377Content(
         }
 
         if (subView == "fundraisers") {
+            item {
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    (listOf("All") + FieldhouseSeedAndCodec.TROOP_377_TEAM).forEach { person ->
+                        val active = collaboratorFilter == person
+                        SmallActionPill(
+                            text = person,
+                            onClick = { collaboratorFilter = person },
+                            containerColor = if (active) Gold400 else MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = if (active) Pine950 else MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+
             items(visibleCampaigns, key = { it.id }) { camp ->
             BentoCard {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    StatusCapsule(
-                        text = "${camp.status.uppercase()} · ${camp.keyDateLabel}",
-                        containerColor = if (camp.status == "Active") Gold400 else MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = if (camp.status == "Active") Pine950 else MaterialTheme.colorScheme.onSurface
-                    )
-                    SmallActionPill(
-                        text = "Share",
-                        icon = Icons.Rounded.Share,
-                        onClick = {
-                            val brief = "${camp.title}\n${camp.keyDateLabel}\nProgress: ${camp.currentProgressLabel}\nCutoff: ${camp.cutoffNote}\n${camp.sortingAndDeliveryPlan}"
-                            sharePlainText(context, camp.title, brief)
-                        }
-                    )
-                }
-                Text(camp.title, style = MaterialTheme.typography.titleLarge)
-                Text(
-                    "Progress: ${camp.currentProgressLabel}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
+                PhotographicCardBanner(
+                    photoResId = R.drawable.photo_camp_coffee,
+                    badge = "${camp.status.uppercase()} · ${camp.keyDateLabel}",
+                    title = camp.title,
+                    subtitle = camp.currentProgressLabel,
+                    trailing = {
+                        SmallActionPill(
+                            text = "Share",
+                            icon = Icons.Rounded.Share,
+                            onClick = {
+                                val brief = "${camp.title}\n${camp.keyDateLabel}\nProgress: ${camp.currentProgressLabel}\nCutoff: ${camp.cutoffNote}\n${camp.sortingAndDeliveryPlan}"
+                                sharePlainText(context, camp.title, brief)
+                            }
+                        )
+                    }
                 )
                 TonalListTile {
-                    Text("Cutoff: ${camp.cutoffNote}", style = MaterialTheme.typography.bodySmall)
-                    Spacer(Modifier.height(4.dp))
+                    Text("Cutoff: ${camp.cutoffNote}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
                     Text(
                         camp.sortingAndDeliveryPlan,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2
                     )
                 }
                 TonalListTile {
@@ -2353,49 +2395,61 @@ private fun Troop377Content(
             } else 0
 
             BentoCard {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    StatusCapsule(
-                        text = "FEB 8, 2027 SORTING COMMAND",
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                    )
-                    SmallActionPill(
-                        text = "QR / Print Sheet",
-                        icon = Icons.Rounded.QrCode2,
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                        onClick = {
-                            val txt = "TROOP 377 FEB 8, 2027 DELIVERY & SORTING SHEET\n" +
-                                "• Original Glazed: ${boxCalc.originalGlazedDozens} doz | Specialty: ${boxCalc.specialtyAssortedDozens} doz\n" +
-                                "• Total Donuts: $totalDoz doz (~$donutCases cases @ 12 doz/case)\n" +
-                                "• Giving Bean Bags: ${boxCalc.givingBeanBags} (~$coffeeCases cases @ 16 bags/case)\n" +
-                                "• Family Pickups Checked Off: ${boxCalc.familyPickupSlotsCompleted}/${boxCalc.familyPickupSlotsTotal} ($pickupPct%)"
-                            onOpenQrSheet(
-                                AndroidQrSheetPayload(
-                                    isReport = false,
-                                    title = "Feb 8 Fundraiser Sorting Sheet",
-                                    subtitle = "$totalDoz Dozens ($donutCases cases) • ${boxCalc.givingBeanBags} Coffee Bags",
-                                    qrText = txt,
-                                    fullText = txt
+                PhotographicCardBanner(
+                    photoResId = R.drawable.photo_camp_coffee,
+                    badge = "FEB 8, 2027 SORTING COMMAND",
+                    title = "Fundraiser Cases & Pickups",
+                    subtitle = "$donutCases Donut Cases ($totalDoz doz) · $coffeeCases Coffee Cases",
+                    trailing = {
+                        SmallActionPill(
+                            text = "Order QR",
+                            icon = Icons.Rounded.QrCode2,
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            onClick = {
+                                val txt = "TROOP 377 FEB 8, 2027 DELIVERY & SORTING SHEET\n" +
+                                    "• Original Glazed: ${boxCalc.originalGlazedDozens} doz | Specialty: ${boxCalc.specialtyAssortedDozens} doz\n" +
+                                    "• Total Donuts: $totalDoz doz (~$donutCases cases @ 12 doz/case)\n" +
+                                    "• Giving Bean Bags: ${boxCalc.givingBeanBags} (~$coffeeCases cases @ 16 bags/case)\n" +
+                                    "• Family Pickups Checked Off: ${boxCalc.familyPickupSlotsCompleted}/${boxCalc.familyPickupSlotsTotal} ($pickupPct%)"
+                                onOpenQrSheet(
+                                    AndroidQrSheetPayload(
+                                        isReport = false,
+                                        title = "Feb 8 Fundraiser Sorting Sheet",
+                                        subtitle = "$totalDoz Dozens ($donutCases cases) • ${boxCalc.givingBeanBags} Coffee Bags",
+                                        qrText = txt,
+                                        fullText = txt
+                                    )
                                 )
-                            )
-                        }
-                    )
-                }
-
-                Text(
-                    "Fundraiser Box & Pickup Calculator",
-                    style = MaterialTheme.typography.titleLarge
+                            }
+                        )
+                    }
                 )
 
-                TonalListTile {
-                    CounterRow(
-                        label = "Original Glazed Dozens",
-                        count = boxCalc.originalGlazedDozens,
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    VisualRingGaugeStat(
+                        label = "Pickups",
+                        value = boxCalc.familyPickupSlotsCompleted,
+                        target = boxCalc.familyPickupSlotsTotal.coerceAtLeast(1),
+                        onDelta = { d ->
+                            onUpdateState(
+                                state.copy(
+                                    fundraiserCalculator = boxCalc.copy(
+                                        familyPickupSlotsCompleted = (boxCalc.familyPickupSlotsCompleted + d)
+                                            .coerceIn(0, boxCalc.familyPickupSlotsTotal)
+                                    )
+                                )
+                            )
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    VisualRingGaugeStat(
+                        label = "Glazed Doz",
+                        value = boxCalc.originalGlazedDozens,
+                        target = 120,
                         onDelta = { d ->
                             onUpdateState(
                                 state.copy(
@@ -2404,8 +2458,27 @@ private fun Troop377Content(
                                     )
                                 )
                             )
-                        }
+                        },
+                        modifier = Modifier.weight(1f)
                     )
+                    VisualRingGaugeStat(
+                        label = "Coffee Bags",
+                        value = boxCalc.givingBeanBags,
+                        target = 96,
+                        onDelta = { d ->
+                            onUpdateState(
+                                state.copy(
+                                    fundraiserCalculator = boxCalc.copy(
+                                        givingBeanBags = maxOf(0, boxCalc.givingBeanBags + d * 4)
+                                    )
+                                )
+                            )
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                TonalListTile {
                     CounterRow(
                         label = "Specialty Assorted Dozens",
                         count = boxCalc.specialtyAssortedDozens,
@@ -2419,73 +2492,37 @@ private fun Troop377Content(
                             )
                         }
                     )
-                    CounterRow(
-                        label = "Giving Bean Coffee/Tea Bags",
-                        count = boxCalc.givingBeanBags,
-                        onDelta = { d ->
-                            onUpdateState(
-                                state.copy(
-                                    fundraiserCalculator = boxCalc.copy(
-                                        givingBeanBags = maxOf(0, boxCalc.givingBeanBags + d * 4)
-                                    )
-                                )
-                            )
-                        }
-                    )
-                    CounterRow(
-                        label = "Feb 8 Family Pickups Completed (of ${boxCalc.familyPickupSlotsTotal})",
-                        count = boxCalc.familyPickupSlotsCompleted,
-                        onDelta = { d ->
-                            onUpdateState(
-                                state.copy(
-                                    fundraiserCalculator = boxCalc.copy(
-                                        familyPickupSlotsCompleted = (boxCalc.familyPickupSlotsCompleted + d)
-                                            .coerceIn(0, boxCalc.familyPickupSlotsTotal)
-                                    )
-                                )
-                            )
-                        }
-                    )
-                    Text(
-                        "Master Cases: $donutCases Donut Cases ($totalDoz doz) • $coffeeCases Coffee Cases • $pickupPct% Picked Up",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontFamily = FontFamily.Monospace
-                    )
                 }
             }
         }
         }
 
-        // 2027 HMSR Summer Camp Bento Card
+        // 2027 HMSR Summer Camp Bento Card (Photographic Banner + Visual Readiness Rings)
         if (subView == "hmsr") {
         item {
             BentoCard {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    StatusCapsule(
-                        text = "HMSR 2027 · SUMMER CAMP",
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                    )
-                    SmallActionPill(
-                        text = "HMSR Maps",
-                        icon = Icons.Rounded.NearMe,
-                        onClick = {
-                            FieldhouseCoachingAndReport.openGoogleMapsNavigation(
-                                context,
-                                "Hawk Mountain Scout Reservation 402 Blue Mountain Rd Schuylkill Haven PA 17972"
-                            )
-                        }
-                    )
-                }
-                Text(
-                    "2027 Hawk Mountain Scout Reservation",
-                    style = MaterialTheme.typography.titleLarge
+                PhotographicCardBanner(
+                    photoResId = R.drawable.photo_hmsr_camp,
+                    badge = "HMSR 2027 · SUMMER CAMP",
+                    title = "Hawk Mountain Scout Reservation",
+                    subtitle = "${hmsr.youthAttendingCount} Scouts Committed · Schuylkill Haven, PA",
+                    height = 152.dp,
+                    trailing = {
+                        SmallActionPill(
+                            text = "Maps",
+                            icon = Icons.Rounded.NearMe,
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            onClick = {
+                                FieldhouseCoachingAndReport.openGoogleMapsNavigation(
+                                    context,
+                                    "Hawk Mountain Scout Reservation 402 Blue Mountain Rd Schuylkill Haven PA 17972"
+                                )
+                            }
+                        )
+                    }
                 )
+
                 TonalListTile {
                     CounterRow(
                         label = "Scouts Committed",
@@ -2494,28 +2531,41 @@ private fun Troop377Content(
                             onUpdateState(state.copy(hmsrCamp = hmsr.copy(youthAttendingCount = maxOf(0, hmsr.youthAttendingCount + d))))
                         }
                     )
-                    CounterRow(
-                        label = "Youth AHMR Parts A & B Complete",
-                        count = hmsr.youthPartsABCount,
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    VisualRingGaugeStat(
+                        label = "Youth A & B",
+                        value = hmsr.youthPartsABCount,
+                        target = hmsr.youthAttendingCount.coerceAtLeast(1),
                         onDelta = { d ->
                             onUpdateState(state.copy(hmsrCamp = hmsr.copy(youthPartsABCount = maxOf(0, hmsr.youthPartsABCount + d))))
-                        }
+                        },
+                        modifier = Modifier.weight(1f)
                     )
-                    CounterRow(
-                        label = "Youth Part C Physician Physical Complete",
-                        count = hmsr.youthPartCPhysicalCount,
+                    VisualRingGaugeStat(
+                        label = "Youth Part C",
+                        value = hmsr.youthPartCPhysicalCount,
+                        target = hmsr.youthAttendingCount.coerceAtLeast(1),
                         onDelta = { d ->
                             onUpdateState(state.copy(hmsrCamp = hmsr.copy(youthPartCPhysicalCount = maxOf(0, hmsr.youthPartCPhysicalCount + d))))
-                        }
+                        },
+                        modifier = Modifier.weight(1f)
                     )
-                    CounterRow(
-                        label = "Adult AHMR Parts A+B+C Complete",
-                        count = hmsr.adultsPartsABCCount,
+                    VisualRingGaugeStat(
+                        label = "Adult A+B+C",
+                        value = hmsr.adultsPartsABCCount,
+                        target = hmsr.adultCoverageRoster.size.coerceAtLeast(2),
                         onDelta = { d ->
                             onUpdateState(state.copy(hmsrCamp = hmsr.copy(adultsPartsABCCount = maxOf(0, hmsr.adultsPartsABCCount + d))))
-                        }
+                        },
+                        modifier = Modifier.weight(1f)
                     )
                 }
+
                 TonalListTile {
                     Text(
                         "Adult Two-Deep Coverage Roster",
@@ -2523,10 +2573,23 @@ private fun Troop377Content(
                         color = MaterialTheme.colorScheme.primary
                     )
                     hmsr.adultCoverageRoster.forEach { slot ->
-                        Text(
-                            "• ${slot.leaderName} — ${slot.coverageWindow} (${if (slot.yptCurrent) "YPT Current" else "Check YPT"})",
-                            style = MaterialTheme.typography.bodySmall
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                "${slot.leaderName} · ${slot.coverageWindow}",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.weight(1f)
+                            )
+                            StatusCapsule(
+                                text = if (slot.yptCurrent) "YPT ✓" else "CHECK",
+                                containerColor = if (slot.yptCurrent) Color(0xFF14532D) else Color(0xFF7F1D1D),
+                                contentColor = Color.White
+                            )
+                        }
                     }
                 }
                 TonalListTile {
@@ -2725,64 +2788,69 @@ private fun Troop377Content(
                     }
                 }
 
-                // Compliance Verdicts
-                TonalListTile {
-                    Text(
-                        if (report.enoughDriversAndBelts) {
-                            "✓ Seatbelts: ${report.totalSeatbelts} belts for ${report.totalPassengers} riders (+${report.seatbeltDelta} spare)"
-                        } else {
-                            "⚠ Seatbelts/Drivers: Check ${report.totalSeatbelts} belts vs ${report.totalPassengers} riders"
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (report.enoughDriversAndBelts) Color(0xFF4ADE80) else Color(0xFFF87171)
-                    )
-                    Text(
-                        if (report.hasTwoDeep21Plus) {
-                            "✓ Two-Deep 21+: ${calc.registered21PlusLeaders} registered 21+ leaders (non-MBC-only)"
-                        } else {
-                            "⚠ STOP: Minimum 2 registered 21+ unit leaders with current YPT required"
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (report.hasTwoDeep21Plus) Color(0xFF4ADE80) else Color(0xFFF87171)
-                    )
-                    Text(
-                        if (report.femaleLeaderSatisfied) {
-                            "✓ Early 2027 Female 21+ Rule: Satisfied"
-                        } else {
-                            "⚠ STOP: Overnight activity with female youth requires 1+ registered female leader 21+"
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (report.femaleLeaderSatisfied) Color(0xFF4ADE80) else Color(0xFFF87171)
-                    )
-                    Text(
-                        "${if (report.noOneOnOnePass) "✓" else "⚠"} ${report.noOneOnOneDetail}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (report.noOneOnOnePass) Color(0xFF4ADE80) else Gold400
-                    )
+                // Compact 4-Tile Visual GTSS Status Bar
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf(
+                        "Seatbelts" to report.enoughDriversAndBelts,
+                        "2-Deep 21+" to report.hasTwoDeep21Plus,
+                        "Female 21+" to report.femaleLeaderSatisfied,
+                        "No 1-on-1" to report.noOneOnOnePass
+                    ).forEach { (lbl, ok) ->
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (ok) Color(0xFF0F2E1E) else Color(0xFF450A0A),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = if (ok) "✓" else "⚠",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = if (ok) Color(0xFF6EE7B7) else Color(0xFFFCA5A5)
+                                )
+                                Text(
+                                    text = lbl,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
                 }
 
                 // Scouts BSA Separate Tenting & Truddy Estimator
                 if (calc.isOvernight) {
                     TonalListTile {
-                        Text(
-                            "Scouts BSA Separate Tenting & 'Truddy' Estimator",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.secondary
-                        )
-                        Text(
-                            "~$youthTents Youth 2-Person Tents + $adultTents Separate Adult Tents",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                "Separate Tenting & Truddy",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                            Text(
+                                "${youthTents}Y + ${adultTents}A Tents",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
                         CounterRow("Male Youth (11–13)", maleUnder14) { maleUnder14 = maxOf(0, maleUnder14 + it) }
                         CounterRow("Male Youth (14–17)", male14Plus) { male14Plus = maxOf(0, male14Plus + it) }
                         CounterRow("Female Youth (11–13)", femaleUnder14) { femaleUnder14 = maxOf(0, femaleUnder14 + it) }
                         CounterRow("Female Youth (14–17)", female14Plus) { female14Plus = maxOf(0, female14Plus + it) }
-                        Text(
-                            "Adults tent separately from youth in Scouts BSA (no parent-child tent sharing). Youth tent by same gender & <2-yr age gap; use a 3-Scout 'Truddy' for mixed-gender or odd buddy counts.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                     }
                 }
 
@@ -2814,7 +2882,7 @@ private fun Troop377Content(
 @Composable
 private fun Policy2027Content(
     state: FieldhouseState,
-    isCampfire: Boolean,
+    @Suppress("UNUSED_PARAMETER") isCampfire: Boolean,
     onUpdateState: (FieldhouseState) -> Unit,
     onToast: (String) -> Unit
 ) {
@@ -2851,21 +2919,35 @@ private fun Policy2027Content(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 112.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            ExpressiveHeroCard(isCampfire = isCampfire) {
-                StatusCapsule(
-                    text = "SCOUTING AMERICA · 2027 REDLINES",
-                    containerColor = Color.White.copy(alpha = 0.14f),
-                    contentColor = Color(0xFFD4F7E3)
+            PhotographicStageCard(
+                photoResId = R.drawable.photo_compass_topo,
+                eyebrow = "SCOUTING AMERICA · 2027 FIELD GUIDE",
+                title = "2027 Policy & Redlines",
+                subtitle = "GTSS · GTA 7.0.4.3 Grandfathering · Zero-Grace Renewals",
+                stats = listOf(
+                    "Redlines" to "${state.policies.size}",
+                    "Effective" to "2027"
                 )
-                Text(
-                    "Pocket Policy & 2027 Redlines",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = Color.White
-                )
-                if (subView == "cards") {
+            )
+        }
+
+        item {
+            SegmentedSubViewBar(
+                items = listOf(
+                    "cards" to "2027 Rules & Redlines",
+                    "wizard" to "Interactive 2027 Wizard"
+                ),
+                selectedId = subView,
+                onSelect = { subView = it }
+            )
+        }
+
+        if (subView == "cards") {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     ModernTextField(
                         value = search,
                         onValueChange = { search = it },
@@ -2882,24 +2964,13 @@ private fun Policy2027Content(
                             SmallActionPill(
                                 text = cat,
                                 onClick = { category = cat },
-                                containerColor = if (active) Gold400 else Color.Black.copy(alpha = 0.25f),
-                                contentColor = if (active) Pine950 else Color.White
+                                containerColor = if (active) Gold400 else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                contentColor = if (active) Pine950 else MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
                 }
             }
-        }
-
-        item {
-            SegmentedSubViewBar(
-                items = listOf(
-                    "cards" to "2027 Rules & Redlines",
-                    "wizard" to "Interactive 2027 Wizard"
-                ),
-                selectedId = subView,
-                onSelect = { subView = it }
-            )
         }
 
         if (subView == "wizard") {

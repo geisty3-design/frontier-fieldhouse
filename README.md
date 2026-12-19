@@ -41,6 +41,15 @@ Built for **Chad D. Geist** (`BSA ID: 14690091`) • **Frontier District, Hawk M
 
 ---
 
+## What's New in v3.2.0 — Photographic Outdoor Editorial & Developer Craft Overhaul
+
+1. **Full-Bleed Appalachian Outdoor Photography Across Every Tab (PWA & Native Android):** Custom offline-cached outdoor photography (`frontier-ridge.jpg`, `klondike-sled.jpg`, `hmsr-camp.jpg`, `compass-topo.jpg`, `trail-bridge.jpg`, and `camp-coffee.jpg`) embedded directly into both the PWA service worker (`sw.js`) and Android `res/drawable-nodpi/` resources—featuring full-bleed `PhotoStageHero` / `PhotographicStageCard` headers with multi-stop gradient scrims, frosted glass telemetry pills, photographic cover banners on Unit Dossiers, Klondike/First Aid cards, Fundraisers, Quartermaster, and HMSR 2027, plus photographic thumbnails on all 6 unit rows.
+2. **Editorial Serif Display Typography (`Fraunces` + `Plus Jakarta Sans` + `JetBrains Mono`):** Elevates headlines with high-craft `Fraunces` optical-size serif display typography paired with `Plus Jakarta Sans` UI copy and `JetBrains Mono` tabular telemetry—styled after flagship outdoor apps (*AllTrails*, *OnX Backcountry*, *PeakVisor*) rather than boxed intake forms.
+3. **Zero Permanently-Open Form Clutter ("Read Mode by Default, Click-to-Edit Drawers"):** Eliminates open text boxes, date pickers, and textareas on read views across Roundtable (`Date`, `Venue`, `Theme`, `Topic`, `6:15 PM Staff Notes`), Unit Coaching, AOL Pack Crossover dates, Outing & Vehicle names, Patrol lists, and Emergency hospital details—revealing inputs only when `Edit` is tapped.
+4. **Visual Circular Ring Gauges & Compact `S · A · F · E` Tile Grid:** Replaces clinical spreadsheet counters and verbose multi-sentence safety paragraphs with circular SVG/Canvas `VisualRingMetric` / `VisualRingGaugeStat` gauges (HMSR Camp Readiness `Youth A & B`, `Youth Part C`, `Adult A+B+C`, Fundraiser pickups, Camp Nights, Service Hours, Roundtable progress) and a 4-tile visual `S · A · F · E` pre-flight grid.
+
+---
+
 ## What's New in v3.1.0 — 90-Day Momentum, AOL Crossover Pipeline, Sled Inspection, Outing Budget & 2027 Wizard
 
 1. **90-Day Unit Health Trend Sparklines & Momentum Deltas (`My 6 Units`):** Automatic historical health snapshots (`UnitHealthSnapshot`) recorded whenever a unit's 1–5 Health Pulse changes, pre-seeded with 90-day Oct–Dec baseline momentum, inline SVG/Canvas trend sparklines + `▲ +0.4` / `▼ -0.2` badges on every unit row and `Pulse` dossier tab, and 90-day momentum lines in the Monthly Frontier District Report.

@@ -58,6 +58,8 @@ import {
   HealthRadarChart,
   HealthRing,
   HealthTrendSparkline,
+  PhotoBannerStrip,
+  PhotoStageHero,
   SegmentedSubNav,
   SwipeableUnitRow,
 } from './ProUiPrimitives';
@@ -103,6 +105,10 @@ export function computeDaysSince(dateStr: string | null): number | null {
   return Math.max(0, Math.round((todayUtc - contactUtc) / 86400000));
 }
 
+function unitPhotoFor(unit: FrontierUnit): string {
+  return unit.unitType === 'Pack' ? './images/trail-bridge.jpg' : './images/hmsr-camp.jpg';
+}
+
 export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
   units,
   contacts,
@@ -135,14 +141,17 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState<boolean>(false);
   const [dossierTab, setDossierTab] = useState<DossierTabId>('overview');
   const [editingRoster, setEditingRoster] = useState<boolean>(false);
+  const [editingCoachingNote, setEditingCoachingNote] = useState<boolean>(false);
+  const [editingOutreachNote, setEditingOutreachNote] = useState<boolean>(false);
+  const [editingRecDates, setEditingRecDates] = useState<boolean>(false);
   const [newChecklistLabel, setNewChecklistLabel] = useState('');
-  const [newChecklistDate, setNewChecklistDate] = useState('');
 
   const selectedId = controlledUnitId || internalUnitId;
   const selectUnit = (id: string, openMobile = false) => {
     setInternalUnitId(id);
     onSelectUnitId?.(id);
     setEditingRoster(false);
+    setEditingCoachingNote(false);
     if (openMobile) setMobileDrawerOpen(true);
   };
 
@@ -212,6 +221,25 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
 
   const needsVisitCount = unitMetrics.filter((m) => m.needsVisit).length;
   const currentUnder25Count = unitMetrics.length - needsVisitCount;
+  const fivePlusCount = unitMetrics.filter(
+    (m) => m.annualCount >= m.unit.annualTargetContacts
+  ).length;
+  const portfolioAvg = useMemo(() => {
+    if (units.length === 0) return '0.0';
+    const sum = units.reduce(
+      (acc, u) =>
+        acc +
+        (u.health.membership +
+          u.health.leadership +
+          u.health.program +
+          u.health.advancement +
+          u.health.renewalReadiness) /
+          5,
+      0
+    );
+    return (sum / units.length).toFixed(1);
+  }, [units]);
+
   const totalOutreachFamilies =
     outreach.activePaidRenewalNeedsSync +
     outreach.confirmedSteppingBackOrMoved +
@@ -246,13 +274,14 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
     const { unit, unitContacts, daysSince, annualCount } = metric;
     const namedLeaders = unit.leaders.filter((l) => !isUnassignedLeaderName(l.name));
     const openLeaderSlots = unit.leaders.filter((l) => isUnassignedLeaderName(l.name));
+    const uspCount = rec.unitServicePlanCheckins[unit.id] ?? 0;
 
     const openDetailedAssessment = () => {
       const text = buildDetailedUnitAssessmentText(unit, annualCount, activeProfile);
       navigator.clipboard?.writeText(text).catch(() => {});
       onOpenQrSheet({
         mode: 'report',
-        title: `${unit.name} — Detailed Assessment & 30/60/90 Plan`,
+        title: `${unit.name} — 30/60/90 Assessment`,
         subtitle: `${unit.charteredOrg} • ${activeProfile.name}`,
         qrText: `${unit.name} Assessment (${annualCount}/${unit.annualTargetContacts} contacts)`,
         fullText: text,
@@ -262,234 +291,194 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
 
     return (
       <div className="space-y-4">
-        {/* Clean Dossier Header: 1 Primary CTA + `⋯` Overflow */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h3 className="text-xl font-extrabold tracking-tight">{unit.name}</h3>
-              <span
-                className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] font-extrabold tabular-nums ${
-                  daysSince === null || daysSince >= 35
-                    ? 'bg-rose-500/20 text-rose-300'
-                    : daysSince >= 25
-                      ? 'bg-amber-500/20 text-amber-300'
-                      : 'bg-emerald-500/20 text-emerald-300'
-                }`}
-              >
-                {daysSince === null ? 'No log' : `${daysSince}d ago`}
-              </span>
-            </div>
-            <p className="mt-0.5 text-xs truncate" style={{ color: 'var(--fh-ink-muted)' }}>
-              {cleanMeetingNight(unit.meetingNight)} · {unit.meetingLocation}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => onOpenContactLogger(unit.id)}
-              className="fh-btn-primary inline-flex h-9 items-center gap-1.5 px-3.5 text-xs"
-            >
-              <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
-              Log Visit
-            </button>
-            <ActionOverflowMenu
-              ariaLabel={`${unit.name} actions`}
-              items={[
-                {
-                  id: 'maps',
-                  label: 'Navigate in Google Maps',
-                  icon: <Navigation className="h-3.5 w-3.5" />,
-                  onSelect: () => {
-                    window.open(
-                      buildGoogleMapsSearchUrl(unit.meetingAddress || unit.meetingLocation),
-                      '_blank',
-                      'noopener,noreferrer'
-                    );
-                  },
-                },
-                ...(unit.pairedGroup
-                  ? [
-                      {
-                        id: 'paired',
-                        label: `Log Paired ${unit.pairedGroup} Visit (Pack + Troop)`,
-                        icon: <Layers className="h-3.5 w-3.5" />,
-                        onSelect: () => onOpenContactLogger(`paired-${unit.pairedGroup}`),
+        {/* Photographic Dossier Cover */}
+        <div className="-mx-5 -mt-5">
+          <PhotoBannerStrip
+            imageSrc={unitPhotoFor(unit)}
+            imageAlt={`${unit.name} outdoor backdrop`}
+            badge={daysSince === null ? 'FIRST VISIT' : `${daysSince}D AGO · ${annualCount}/${unit.annualTargetContacts} YR`}
+            title={unit.name}
+            subtitle={`${cleanMeetingNight(unit.meetingNight)} · ${unit.meetingLocation}`}
+            heightClass="h-36 sm:h-40"
+            rightSlot={
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => onOpenContactLogger(unit.id)}
+                  className="fh-btn-primary inline-flex h-8 items-center gap-1 px-3 text-xs shadow"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Log Visit
+                </button>
+                <ActionOverflowMenu
+                  ariaLabel={`${unit.name} actions`}
+                  items={[
+                    {
+                      id: 'maps',
+                      label: 'Navigate in Google Maps',
+                      icon: <Navigation className="h-3.5 w-3.5" />,
+                      onSelect: () =>
+                        window.open(
+                          buildGoogleMapsSearchUrl(unit.meetingAddress || unit.meetingLocation),
+                          '_blank',
+                          'noopener,noreferrer'
+                        ),
+                    },
+                    ...(unit.pairedGroup
+                      ? [
+                          {
+                            id: 'paired',
+                            label: `Log Paired ${unit.pairedGroup} Visit`,
+                            icon: <Layers className="h-3.5 w-3.5" />,
+                            onSelect: () => onOpenContactLogger(`paired-${unit.pairedGroup}`),
+                          },
+                        ]
+                      : []),
+                    {
+                      id: 'assess',
+                      label: '30/60/90 Assessment & QR',
+                      icon: <FileText className="h-3.5 w-3.5" />,
+                      onSelect: openDetailedAssessment,
+                    },
+                    {
+                      id: 'ics',
+                      label: 'Add Visit to Calendar (.ics)',
+                      icon: <CalendarPlus className="h-3.5 w-3.5" />,
+                      onSelect: () => {
+                        const nextWeek = new Date(Date.now() + 7 * 86400000)
+                          .toISOString()
+                          .slice(0, 10);
+                        buildIcsAndDownload(
+                          `Unit Visit — ${unit.name}`,
+                          nextWeek,
+                          `${cleanMeetingNight(unit.meetingNight)} @ ${unit.meetingLocation}`,
+                          unit.meetingAddress || unit.meetingLocation
+                        );
+                        onToast(`Downloaded ${unit.name} .ics`);
                       },
-                    ]
-                  : []),
-                {
-                  id: 'assessment',
-                  label: 'Detailed Assessment & 30/60/90 Plan',
-                  icon: <FileText className="h-3.5 w-3.5" />,
-                  onSelect: openDetailedAssessment,
-                },
-                {
-                  id: 'ics',
-                  label: 'Schedule Visit on Calendar (.ics)',
-                  icon: <CalendarPlus className="h-3.5 w-3.5" />,
-                  onSelect: () => {
-                    const nextWk = new Date(Date.now() + 7 * 86400000)
-                      .toISOString()
-                      .slice(0, 10);
-                    buildIcsAndDownload(
-                      `Unit Visit — ${unit.name}`,
-                      nextWk,
-                      unit.confidentialCoachingNote,
-                      unit.meetingLocation
-                    );
-                  },
-                },
-                {
-                  id: 'edit',
-                  label: editingRoster ? 'Done Editing Roster & COR' : 'Edit Roster, Venue & COR',
-                  icon: <Edit3 className="h-3.5 w-3.5" />,
-                  onSelect: () => {
-                    setDossierTab('roster');
-                    setEditingRoster((e) => !e);
-                  },
-                },
-              ]}
-            />
-          </div>
+                    },
+                    {
+                      id: 'edit',
+                      label: 'Edit Roster, Venue & COR',
+                      icon: <Edit3 className="h-3.5 w-3.5" />,
+                      onSelect: () => {
+                        setDossierTab('roster');
+                        setEditingRoster(true);
+                      },
+                    },
+                  ]}
+                />
+              </div>
+            }
+          />
         </div>
 
-        {/* 4 Focused Dossier Sub-Tabs */}
+        {/* Focused 4-Tab Dossier Switcher */}
         <SegmentedSubNav<DossierTabId>
           active={dossierTab}
           onSelect={setDossierTab}
           items={[
             { id: 'overview', label: 'Pulse' },
-            { id: 'roster', label: 'Roster & COR', badge: namedLeaders.length },
+            { id: 'roster', label: 'Roster', badge: namedLeaders.length },
             { id: 'coaching', label: 'Coaching' },
             { id: 'history', label: 'Logs', badge: unitContacts.length },
           ]}
         />
 
-        {dossierTab === 'overview' && (() => {
-          const hist = getEffectiveHealthHistory(unit);
-          const delta = computeHealthTrendDelta(unit);
-          return (
-            <div className="space-y-4">
-              <div className="fieldhouse-subcard p-4 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-extrabold uppercase tracking-wider opacity-75">
-                    90-Day Health Momentum
-                  </span>
-                  <HealthTrendSparkline
-                    averages={hist.map((s) => s.average)}
-                    delta={delta}
-                    width={72}
-                    height={22}
-                  />
-                </div>
-                <HealthRadarChart
-                  health={unit.health}
-                  onChange={(nextHealth) =>
-                    onUpdateUnit({
-                      ...unit,
-                      health: nextHealth,
-                      healthHistory: recordHealthSnapshot(unit, nextHealth),
-                      updatedAt: new Date().toISOString(),
-                    })
-                  }
+        {dossierTab === 'overview' && (
+          <div className="space-y-3">
+            <div className="fieldhouse-subcard p-4 space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-bold" style={{ color: 'var(--fh-ink-muted)' }}>
+                  90-Day Momentum
+                </span>
+                <HealthTrendSparkline
+                  averages={getEffectiveHealthHistory(unit).map((s) => s.average)}
+                  delta={computeHealthTrendDelta(unit)}
                 />
-                <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-mono opacity-80">
-                  {hist.slice(-4).map((snap) => (
-                    <span key={snap.date} className="rounded-lg bg-black/15 px-2 py-0.5">
-                      {snap.date}: <strong>{snap.average.toFixed(1)}</strong>
-                    </span>
-                  ))}
-                </div>
               </div>
-
-              <div className="grid grid-cols-2 gap-2.5 text-xs tabular-nums">
-                <div className="fieldhouse-subcard p-3.5">
-                  <span className="block text-[11px]" style={{ color: 'var(--fh-ink-muted)' }}>
-                    {currentYear} Annual Contacts
-                  </span>
-                  <strong className="mt-0.5 block text-base font-extrabold">
-                    {annualCount} / {unit.annualTargetContacts}
-                  </strong>
-                </div>
-                <div className="fieldhouse-subcard p-3.5">
-                  <span className="block text-[11px]" style={{ color: 'var(--fh-ink-muted)' }}>
-                    Service Plan Check-Ins
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const cur = rec.unitServicePlanCheckins[unit.id] ?? 0;
-                      onUpdateRecognition({
-                        ...rec,
-                        unitServicePlanCheckins: {
-                          ...rec.unitServicePlanCheckins,
-                          [unit.id]: (cur + 1) % 3,
-                        },
-                      });
-                    }}
-                    className="mt-0.5 text-base font-extrabold underline-offset-4 hover:underline"
-                    style={{ color: 'var(--fh-primary)' }}
-                  >
-                    {rec.unitServicePlanCheckins[unit.id] ?? 0} / 2 reviews
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    onUpdateUnit({
-                      ...unit,
-                      calendarShared: unit.calendarShared === false,
-                      updatedAt: new Date().toISOString(),
-                    })
-                  }
-                  className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
-                    unit.calendarShared !== false
-                      ? 'bg-emerald-500/20 text-emerald-300'
-                      : 'fieldhouse-subcard opacity-75'
-                  }`}
-                >
-                  {unit.calendarShared !== false ? '✓ Calendar Shared' : 'Calendar Pending'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    onUpdateUnit({
-                      ...unit,
-                      budgetPlanReady: unit.budgetPlanReady === false,
-                      updatedAt: new Date().toISOString(),
-                    })
-                  }
-                  className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
-                    unit.budgetPlanReady !== false
-                      ? 'bg-emerald-500/20 text-emerald-300'
-                      : 'fieldhouse-subcard opacity-75'
-                  }`}
-                >
-                  {unit.budgetPlanReady !== false ? '✓ Budget Ready' : 'Budget Review'}
-                </button>
-                <button
-                  type="button"
-                  onClick={openDetailedAssessment}
-                  className="fh-btn-tonal px-3 py-1.5 text-xs"
-                >
-                  30/60/90 Assessment
-                </button>
-              </div>
+              <HealthRadarChart
+                health={unit.health}
+                onChange={(nextHealth) => {
+                  const nextHistory = recordHealthSnapshot(unit, nextHealth);
+                  onUpdateUnit({
+                    ...unit,
+                    health: nextHealth,
+                    healthHistory: nextHistory,
+                    updatedAt: new Date().toISOString(),
+                  });
+                }}
+              />
             </div>
-          );
-        })()}
+
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() =>
+                  onUpdateUnit({
+                    ...unit,
+                    calendarShared: unit.calendarShared === false ? true : false,
+                    updatedAt: new Date().toISOString(),
+                  })
+                }
+                className={`rounded-full px-3 py-1.5 font-bold ${
+                  unit.calendarShared !== false
+                    ? 'bg-emerald-500/15 text-emerald-300'
+                    : 'fieldhouse-subcard opacity-75'
+                }`}
+              >
+                {unit.calendarShared !== false ? '✓ Calendar' : 'Calendar'}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  onUpdateUnit({
+                    ...unit,
+                    budgetPlanReady: unit.budgetPlanReady === false ? true : false,
+                    updatedAt: new Date().toISOString(),
+                  })
+                }
+                className={`rounded-full px-3 py-1.5 font-bold ${
+                  unit.budgetPlanReady !== false
+                    ? 'bg-emerald-500/15 text-emerald-300'
+                    : 'fieldhouse-subcard opacity-75'
+                }`}
+              >
+                {unit.budgetPlanReady !== false ? '✓ Budget' : 'Budget'}
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  onUpdateRecognition({
+                    ...rec,
+                    unitServicePlanCheckins: {
+                      ...rec.unitServicePlanCheckins,
+                      [unit.id]: (uspCount + 1) % 3,
+                    },
+                  })
+                }
+                className="fieldhouse-subcard px-3 py-1.5 font-mono font-bold"
+              >
+                USP {uspCount}/2
+              </button>
+              <button
+                type="button"
+                onClick={openDetailedAssessment}
+                className="fh-btn-tonal ml-auto px-3 py-1.5 text-xs"
+              >
+                30/60/90 Plan
+              </button>
+            </div>
+          </div>
+        )}
 
         {dossierTab === 'roster' && (
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold" style={{ color: 'var(--fh-ink-muted)' }}>
+            <div className="flex items-center justify-between gap-2">
+              <span className="truncate text-xs font-semibold" style={{ color: 'var(--fh-ink-muted)' }}>
                 {unit.charteredOrg}
               </span>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={async () => {
@@ -499,29 +488,18 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                       nextRoundtableLocation,
                       activeProfile
                     );
-                    if (navigator.share) {
-                      try {
-                        await navigator.share({
-                          title: `Welcome to ${unit.name} Leadership`,
-                          text: welcome,
-                        });
-                        return;
-                      } catch {
-                        // fallback to clipboard
-                      }
-                    }
                     await navigator.clipboard?.writeText(welcome);
-                    onToast(`Copied ${unit.name} Key-3 Welcome Kit`);
+                    onToast(`Copied ${unit.name} Welcome Kit`);
                   }}
-                  className="fh-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+                  className="fh-btn-primary inline-flex items-center gap-1 px-3 py-1.5 text-[11px]"
                 >
-                  <Share2 className="h-3.5 w-3.5" />
+                  <ClipboardCopy className="h-3 w-3" />
                   Welcome Kit
                 </button>
                 <button
                   type="button"
                   onClick={() => setEditingRoster((e) => !e)}
-                  className="fh-btn-tonal inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+                  className="fh-btn-tonal inline-flex items-center gap-1 px-3 py-1.5 text-xs"
                 >
                   {editingRoster ? <Check className="h-3.5 w-3.5" /> : <Edit3 className="h-3.5 w-3.5" />}
                   {editingRoster ? 'Done' : 'Edit'}
@@ -552,15 +530,15 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                   return (
                     <div
                       key={ldr.id}
-                      className="fieldhouse-subcard px-3.5 py-2.5 text-xs space-y-2"
+                      className="fieldhouse-subcard px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2"
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold" style={{ color: 'var(--fh-ink-muted)' }}>
+                      <div>
+                        <strong className="font-extrabold block">{ldr.name}</strong>
+                        <span className="text-[11px]" style={{ color: 'var(--fh-ink-muted)' }}>
                           {cleanLeaderRole(ldr.role)}
                         </span>
-                        <strong className="font-extrabold">{ldr.name}</strong>
                       </div>
-                      <div className="flex flex-wrap items-center gap-1.5">
+                      <div className="flex items-center gap-1">
                         <button
                           type="button"
                           onClick={() => toggleFlag('yptCurrent', !yptOk)}
@@ -570,7 +548,7 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                               : 'bg-rose-500/20 text-rose-300'
                           }`}
                         >
-                          {yptOk ? '✓ YPT Current' : '! YPT Due'}
+                          {yptOk ? '✓ YPT' : '! YPT'}
                         </button>
                         <button
                           type="button"
@@ -581,16 +559,16 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                               : 'bg-amber-500/20 text-amber-300'
                           }`}
                         >
-                          {trainedOk ? '✓ Position Trained' : 'Training Needed'}
+                          {trainedOk ? '✓ Trained' : 'Train'}
                         </button>
                         <button
                           type="button"
                           onClick={() => toggleFlag('hazardousWeatherTrained', !weatherOk)}
                           className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                            weatherOk ? 'bg-sky-500/20 text-sky-300' : 'bg-black/20 opacity-75'
+                            weatherOk ? 'bg-sky-500/20 text-sky-300' : 'bg-black/20 opacity-70'
                           }`}
                         >
-                          {weatherOk ? '✓ Hazardous Weather' : '+ Weather Mod'}
+                          {weatherOk ? '✓ Weather' : 'Weather'}
                         </button>
                       </div>
                     </div>
@@ -598,46 +576,39 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                 })}
 
                 {openLeaderSlots.length > 0 && (
-                  <div className="flex flex-wrap gap-2 pt-1">
+                  <div className="flex flex-wrap gap-1.5">
                     {openLeaderSlots.map((slot) => (
                       <button
                         key={slot.id}
                         type="button"
                         onClick={() => setEditingRoster(true)}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-dashed px-3 py-1.5 text-xs font-semibold opacity-75 hover:opacity-100"
+                        className="inline-flex items-center gap-1 rounded-full border border-dashed px-3 py-1 text-[11px] font-semibold opacity-75 hover:opacity-100"
                         style={{ borderColor: 'var(--fh-outline)' }}
                       >
                         <UserPlus className="h-3 w-3" />
-                        Assign {cleanLeaderRole(slot.role)}
+                        {cleanLeaderRole(slot.role)}
                       </button>
                     ))}
                   </div>
                 )}
 
-                <div className="fieldhouse-subcard p-3.5 text-xs space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span style={{ color: 'var(--fh-ink-muted)' }}>Charter Rep (COR)</span>
-                    <span className="font-bold">
-                      {unit.corName?.trim() || (
-                        <button
-                          type="button"
-                          onClick={() => setEditingRoster(true)}
-                          className="underline opacity-75"
-                        >
-                          + Set COR
-                        </button>
-                      )}
-                    </span>
-                  </div>
-                  {unit.lastCorCheckIn && (
-                    <p className="text-[11px]" style={{ color: 'var(--fh-ink-muted)' }}>
-                      Last COR touchpoint: {unit.lastCorCheckIn}
-                    </p>
-                  )}
+                <div className="fieldhouse-subcard px-3.5 py-2.5 text-xs flex items-center justify-between">
+                  <span style={{ color: 'var(--fh-ink-muted)' }}>Charter Rep (COR)</span>
+                  <span className="font-bold">
+                    {unit.corName?.trim() || (
+                      <button
+                        type="button"
+                        onClick={() => setEditingRoster(true)}
+                        className="underline opacity-75"
+                      >
+                        + Assign COR
+                      </button>
+                    )}
+                  </span>
                 </div>
               </div>
             ) : (
-              <div className="fieldhouse-subcard p-4 space-y-2.5">
+              <div className="fieldhouse-subcard p-4 space-y-2">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <input
                     type="text"
@@ -649,7 +620,7 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                         updatedAt: new Date().toISOString(),
                       })
                     }
-                    placeholder="Meeting night & time"
+                    placeholder="Meeting night"
                     className="fh-input text-xs"
                   />
                   <input
@@ -662,7 +633,7 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                         updatedAt: new Date().toISOString(),
                       })
                     }
-                    placeholder="Meeting venue"
+                    placeholder="Venue"
                     className="fh-input text-xs"
                   />
                 </div>
@@ -676,7 +647,7 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                       updatedAt: new Date().toISOString(),
                     })
                   }
-                  placeholder="Street address for Google Maps"
+                  placeholder="Street address for Maps"
                   className="fh-input w-full text-xs"
                 />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -690,7 +661,7 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                         updatedAt: new Date().toISOString(),
                       })
                     }
-                    placeholder="Chartered Org Rep (COR) name"
+                    placeholder="COR name"
                     className="fh-input text-xs"
                   />
                   <input
@@ -772,15 +743,27 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
 
         {dossierTab === 'coaching' && (
           <div className="space-y-3">
-            <div className="fieldhouse-subcard p-3.5 space-y-1.5">
-              <label className="block text-[11px] font-bold" style={{ color: 'var(--fh-ink-muted)' }}>
-                Private Coaching Focus
-              </label>
+            <div className="fieldhouse-subcard p-3.5 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                  Confidential Focus
+                </span>
+                {!privacyBlurMode && (
+                  <button
+                    type="button"
+                    onClick={() => setEditingCoachingNote((v) => !v)}
+                    className="fh-btn-tonal inline-flex h-6 w-6 items-center justify-center"
+                    aria-label="Edit coaching focus"
+                  >
+                    {editingCoachingNote ? <Check className="h-3 w-3" /> : <Edit3 className="h-3 w-3" />}
+                  </button>
+                )}
+              </div>
               {privacyBlurMode ? (
-                <p className="rounded-xl bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-200">
+                <p className="text-xs font-semibold text-amber-200/90">
                   {maskConfidentialText(unit.confidentialCoachingNote, true)}
                 </p>
-              ) : (
+              ) : editingCoachingNote ? (
                 <textarea
                   rows={2}
                   value={unit.confidentialCoachingNote}
@@ -793,61 +776,63 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                   }
                   className="fh-input w-full text-xs"
                 />
+              ) : (
+                <p className="text-xs leading-relaxed">
+                  {unit.confidentialCoachingNote}
+                </p>
               )}
             </div>
 
-            <div className="space-y-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {COLLABORATIVE_COACHING_PLAYBOOKS.map((pb) => (
-                <div key={pb.id} className="fieldhouse-subcard p-3.5 space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <span
-                        className="text-[10px] font-extrabold uppercase tracking-wider"
-                        style={{ color: 'var(--fh-primary)' }}
-                      >
-                        {pb.badge}
-                      </span>
-                      <h4 className="text-xs font-extrabold">{pb.title}</h4>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onOpenContactLogger(unit.id, {
-                            strengths: pb.strengthsPrompt,
-                            goals: pb.collaborativeGoalPrompt,
-                            followUp: pb.followUpPrompt,
-                          })
-                        }
-                        className="fh-btn-primary px-3 py-1.5 text-[11px]"
-                      >
-                        Use Goal
-                      </button>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          const txt = pb.buildLeaderNote(unit);
-                          if (navigator.share) {
-                            try {
-                              await navigator.share({ title: unit.name, text: txt });
-                              return;
-                            } catch {
-                              // fallback
-                            }
-                          }
-                          await navigator.clipboard?.writeText(txt);
-                          onToast('Copied leader note');
-                        }}
-                        className="fh-btn-tonal p-2"
-                        aria-label="Share supportive leader note"
-                      >
-                        <Share2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
+                <div
+                  key={pb.id}
+                  className="fieldhouse-subcard p-3 flex flex-col justify-between gap-2.5"
+                >
+                  <div>
+                    <span
+                      className="text-[10px] font-extrabold uppercase tracking-wider"
+                      style={{ color: 'var(--fh-primary)' }}
+                    >
+                      {pb.badge}
+                    </span>
+                    <h4 className="text-xs font-extrabold leading-snug">{pb.title}</h4>
                   </div>
-                  <p className="text-xs leading-relaxed" style={{ color: 'var(--fh-ink-muted)' }}>
-                    {pb.collaborativeGoalPrompt}
-                  </p>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onOpenContactLogger(unit.id, {
+                          strengths: pb.strengthsPrompt,
+                          goals: pb.collaborativeGoalPrompt,
+                          followUp: pb.followUpPrompt,
+                        })
+                      }
+                      className="fh-btn-primary flex-1 py-1.5 text-[11px]"
+                    >
+                      Log Goal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const txt = pb.buildLeaderNote(unit);
+                        if (navigator.share) {
+                          try {
+                            await navigator.share({ title: unit.name, text: txt });
+                            return;
+                          } catch {
+                            // fallback
+                          }
+                        }
+                        await navigator.clipboard?.writeText(txt);
+                        onToast('Copied leader note');
+                      }}
+                      className="fh-btn-tonal p-1.5"
+                      aria-label="Share leader note"
+                    >
+                      <Share2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -858,11 +843,11 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
           <div className="space-y-2">
             {unitContacts.length === 0 ? (
               <p className="fieldhouse-subcard p-5 text-center text-xs opacity-70">
-                No logged visits yet for {unit.name}.
+                No visits logged yet.
               </p>
             ) : (
               unitContacts.map((entry) => (
-                <div key={entry.id} className="fieldhouse-subcard p-3.5 space-y-1.5 text-xs">
+                <div key={entry.id} className="fieldhouse-subcard p-3 space-y-1 text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono font-bold tabular-nums">
                       {entry.contactDate} · {entry.contactFormat}
@@ -871,7 +856,7 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                       <button
                         type="button"
                         onClick={() => onToggleContactSynced(entry.id)}
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                           entry.syncedToMyScouting
                             ? 'bg-emerald-500/20 text-emerald-300'
                             : 'bg-amber-500/20 text-amber-300'
@@ -898,12 +883,12 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                         className="fh-btn-tonal p-1.5"
                         aria-label="Copy for my.scouting"
                       >
-                        <ClipboardCopy className="h-3.5 w-3.5" />
+                        <ClipboardCopy className="h-3 w-3" />
                       </button>
                     </div>
                   </div>
-                  <p className="font-semibold">With: {entry.leadersSpokenWith}</p>
-                  <p style={{ color: 'var(--fh-ink-muted)' }}>
+                  <p className="font-semibold truncate">{entry.leadersSpokenWith}</p>
+                  <p className="line-clamp-2" style={{ color: 'var(--fh-ink-muted)' }}>
                     {maskConfidentialText(entry.collaborativeGoals, privacyBlurMode)}
                   </p>
                 </div>
@@ -917,24 +902,50 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
 
   return (
     <div className="space-y-5">
-      {/* Top Sub-View Bar — Eliminates Vertical Scroll Wall */}
+      {/* Full-Bleed Appalachian Dawn Photographic Stage */}
+      <PhotoStageHero
+        imageSrc="./images/frontier-ridge.jpg"
+        imageAlt="Golden sunrise mist rising over Hawk Mountain pine ridges"
+        eyebrow={`${activeProfile.district} · ${activeProfile.council}`}
+        title="Frontier Unit Fieldhouse"
+        subtitle={
+          recommendedNext
+            ? `Next up: ${recommendedNext.unit.name} (${cleanMeetingNight(recommendedNext.unit.meetingNight)})`
+            : 'Packs 307 · 333 · 358 · 585 & Troops 358 · 585'
+        }
+        primaryAction={{
+          label: 'Log Visit',
+          icon: <Plus className="h-3.5 w-3.5" />,
+          onClick: () => onOpenContactLogger(activeDossierMetric?.unit.id || 'pack-358'),
+        }}
+        stats={[
+          {
+            label: 'Current',
+            value: `${currentUnder25Count}/6`,
+            accent: currentUnder25Count >= 5 ? 'emerald' : 'amber',
+          },
+          { label: 'Avg Pulse', value: `${portfolioAvg}` },
+          { label: '5+ Goal', value: `${fivePlusCount}/6`, accent: 'emerald' },
+        ]}
+      />
+
+      {/* Sub-View Switcher */}
       <SegmentedSubNav<UnitsSectionId>
         active={section}
         onSelect={setSection}
         items={[
-          { id: 'portfolio', label: '6-Unit Portfolio', badge: `${currentUnder25Count}/6` },
-          { id: 'outreach', label: 'Outreach & Renewals', badge: totalOutreachFamilies },
+          { id: 'portfolio', label: '6 Units', badge: `${currentUnder25Count}/6` },
+          { id: 'outreach', label: 'Outreach & AOL', badge: totalOutreachFamilies },
           { id: 'recognition', label: 'Recognition' },
         ]}
       />
 
       {section === 'portfolio' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* LEFT PANE: Single-Screen Scannable Unit List */}
-          <div className="lg:col-span-6 space-y-3.5">
-            {/* Compact Portfolio Strip */}
+          {/* LEFT PANE: Photographic Single-Screen Unit Gallery */}
+          <div className="lg:col-span-6 space-y-3">
             <div className="fieldhouse-card p-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                   {(
                     [
@@ -958,23 +969,23 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                 </div>
 
                 <ActionOverflowMenu
-                  ariaLabel="Portfolio batch actions"
+                  ariaLabel="Portfolio actions"
                   items={[
                     {
                       id: 'pair-358',
-                      label: 'Log Paired 358 Visit (Pack + Troop)',
+                      label: 'Log Paired 358 Visit',
                       icon: <Layers className="h-3.5 w-3.5" />,
                       onSelect: () => onOpenContactLogger('paired-358'),
                     },
                     {
                       id: 'pair-585',
-                      label: 'Log Paired 585 Visit (Pack + Troop)',
+                      label: 'Log Paired 585 Visit',
                       icon: <Layers className="h-3.5 w-3.5" />,
                       onSelect: () => onOpenContactLogger('paired-585'),
                     },
                     {
                       id: 'report',
-                      label: 'Monthly Frontier District Report',
+                      label: 'Monthly Frontier Report',
                       icon: <FileText className="h-3.5 w-3.5" />,
                       onSelect: onOpenMonthlyReport,
                     },
@@ -983,10 +994,10 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
               </div>
 
               {unsyncedContacts.length > 0 && (
-                <div className="fieldhouse-subcard flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs">
+                <div className="fieldhouse-subcard flex items-center justify-between gap-2 px-3.5 py-2 text-xs">
                   <span className="font-bold">
                     <span className="font-mono text-amber-300">{unsyncedContacts.length}</span>{' '}
-                    unsynced my.scouting log(s)
+                    queued for my.scouting
                   </span>
                   <div className="flex items-center gap-1.5">
                     <button
@@ -1001,13 +1012,13 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                       onClick={onMarkAllContactsSynced}
                       className="fh-btn-tonal px-2.5 py-1 text-[11px]"
                     >
-                      Clear
+                      Done
                     </button>
                   </div>
                 </div>
               )}
 
-              {/* All 6 Units on One Single Screen */}
+              {/* All 6 Units with Photographic Avatars & Clean Telemetry */}
               <div className="space-y-2">
                 {filteredUnits.map((m) => {
                   const { unit, daysSince, annualCount } = m;
@@ -1035,7 +1046,18 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                     >
                       <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0">
-                          <HealthRing health={unit.health} size={40} />
+                          <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-white/15">
+                            <img
+                              src={unitPhotoFor(unit)}
+                              alt={unit.unitType}
+                              loading="lazy"
+                              className="h-full w-full object-cover"
+                            />
+                            <span className="absolute bottom-0.5 right-0.5 rounded bg-black/75 px-1 font-mono text-[9px] font-extrabold text-amber-200">
+                              {unit.unitType === 'Pack' ? 'P' : 'T'}
+                            </span>
+                          </div>
+
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="text-sm font-extrabold truncate">
@@ -1048,8 +1070,8 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                               <HealthTrendSparkline
                                 averages={getEffectiveHealthHistory(unit).map((s) => s.average)}
                                 delta={computeHealthTrendDelta(unit)}
-                                width={44}
-                                height={16}
+                                width={40}
+                                height={15}
                               />
                             </div>
                             <p
@@ -1057,22 +1079,14 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                               style={{ color: 'var(--fh-ink-muted)' }}
                             >
                               {cleanMeetingNight(unit.meetingNight)} · {annualCount}/
-                              {unit.annualTargetContacts} yr
+                              {unit.annualTargetContacts} visits
                             </p>
                           </div>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            triggerHaptic(8);
-                            onOpenContactLogger(unit.id);
-                          }}
-                          className="fh-btn-tonal shrink-0 px-3 py-1.5 text-xs"
-                        >
-                          + Log
-                        </button>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <HealthRing health={unit.health} size={38} />
+                        </div>
                       </div>
                     </SwipeableUnitRow>
                   );
@@ -1083,8 +1097,7 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                 <div className="flex items-center justify-between gap-2 pt-1 text-xs px-1">
                   <span style={{ color: 'var(--fh-ink-muted)' }}>
                     <Sparkles className="inline h-3.5 w-3.5 mr-1 text-amber-400" />
-                    Suggested next: <strong style={{ color: 'var(--fh-ink)' }}>{recommendedNext.unit.name}</strong> (
-                    {cleanMeetingNight(recommendedNext.unit.meetingNight)})
+                    Suggested: <strong style={{ color: 'var(--fh-ink)' }}>{recommendedNext.unit.name}</strong>
                   </span>
                   <a
                     href={buildGoogleMapsSearchUrl(
@@ -1096,14 +1109,14 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                     style={{ color: 'var(--fh-primary)' }}
                   >
                     <MapPin className="h-3 w-3" />
-                    Maps
+                    Directions
                   </a>
                 </div>
               )}
             </div>
           </div>
 
-          {/* RIGHT PANE (Desktop Pinned Live Unit Dossier) */}
+          {/* RIGHT PANE (Desktop Pinned Photographic Dossier) */}
           {activeDossierMetric && (
             <aside className="hidden lg:block lg:col-span-6 sticky top-20 fieldhouse-card p-5">
               {renderDossierBody(activeDossierMetric)}
@@ -1112,10 +1125,10 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
         </div>
       )}
 
-      {/* MOBILE SLIDE-UP UNIT DOSSIER SHEET (<1024px) */}
+      {/* MOBILE SLIDE-UP DOSSIER SHEET (<1024px) */}
       {mobileDrawerOpen && activeDossierMetric && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 backdrop-blur-sm lg:hidden"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm lg:hidden"
           onClick={() => setMobileDrawerOpen(false)}
           role="dialog"
           aria-modal="true"
@@ -1123,38 +1136,32 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="fieldhouse-card max-h-[86vh] w-full overflow-y-auto rounded-b-none p-5 pb-10 space-y-3"
+            className="fieldhouse-card relative max-h-[88vh] w-full overflow-y-auto rounded-b-none p-5 pb-10 space-y-3"
           >
-            <div className="mx-auto h-1.5 w-12 rounded-full bg-white/20" />
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={() => setMobileDrawerOpen(false)}
-                className="fh-btn-tonal inline-flex h-8 w-8 items-center justify-center"
-                aria-label="Close dossier"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setMobileDrawerOpen(false)}
+              className="fh-glass-pill absolute right-3 top-3 z-20 inline-flex h-8 w-8 items-center justify-center rounded-full"
+              aria-label="Close dossier"
+            >
+              <X className="h-4 w-4" />
+            </button>
             {renderDossierBody(activeDossierMetric)}
           </div>
         </div>
       )}
 
-      {/* SUB-VIEW 2: OUTREACH & RENEWALS */}
+      {/* SUB-VIEW 2: OUTREACH, RENEWALS & AOL CROSSOVER */}
       {section === 'outreach' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <section className="lg:col-span-6 fieldhouse-card p-5 space-y-4">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h3 className="text-lg font-extrabold">Dropped-Youth Family Outreach</h3>
-                <p className="text-xs" style={{ color: 'var(--fh-ink-muted)' }}>
-                  Packs 307, 333, 358 &amp; 585 ·{' '}
-                  <strong className="font-mono tabular-nums">{totalOutreachFamilies}</strong>{' '}
-                  families contacted
-                </p>
-              </div>
-              <div className="flex items-center gap-1.5">
+          <section className="lg:col-span-6 fieldhouse-card">
+            <PhotoBannerStrip
+              imageSrc="./images/trail-bridge.jpg"
+              imageAlt="Timber footbridge over Appalachian mountain stream"
+              badge={`${totalOutreachFamilies} FAMILIES · AGGREGATE ONLY`}
+              title="Dropped-Youth Outreach"
+              subtitle="Packs 307 · 333 · 358 · 585"
+              rightSlot={
                 <button
                   type="button"
                   onClick={async () => {
@@ -1170,131 +1177,151 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                       outreach.initialsAndUnitNotes ? `\n${outreach.initialsAndUnitNotes}` : '',
                     ].join('\n');
                     await navigator.clipboard?.writeText(summary);
-                    onToast('Copied summary for Andy Rimby & Abby Wertman');
+                    onToast('Copied summary for Andy & Abby');
                   }}
-                  className="fh-btn-primary inline-flex h-9 items-center gap-1.5 px-3.5 text-xs"
+                  className="fh-btn-primary inline-flex h-8 items-center gap-1 px-3 text-xs shadow"
                 >
                   <ClipboardCopy className="h-3.5 w-3.5" />
-                  Copy for Andy &amp; Abby
+                  Copy Brief
                 </button>
+              }
+            />
+
+            <div className="p-5 space-y-3">
+              <div className="grid grid-cols-2 gap-2.5 tabular-nums">
+                {[
+                  {
+                    key: 'activePaidRenewalNeedsSync' as const,
+                    label: 'Needs Sync',
+                    accent: 'text-emerald-400',
+                  },
+                  {
+                    key: 'bouncedEmailsForPhoneText' as const,
+                    label: 'Bounced',
+                    accent: 'text-amber-300',
+                  },
+                  {
+                    key: 'confirmedSteppingBackOrMoved' as const,
+                    label: 'Stepped Back',
+                    accent: '',
+                  },
+                  {
+                    key: 'awaitingReply' as const,
+                    label: 'Awaiting Reply',
+                    accent: '',
+                  },
+                ].map((bucket) => (
+                  <div
+                    key={bucket.key}
+                    className="fieldhouse-subcard p-3.5 flex items-center justify-between"
+                  >
+                    <div>
+                      <span className="block text-[11px] font-semibold opacity-75">
+                        {bucket.label}
+                      </span>
+                      <strong className={`font-mono text-2xl font-extrabold ${bucket.accent}`}>
+                        {outreach[bucket.key]}
+                      </strong>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateOutreach({
+                            ...outreach,
+                            [bucket.key]: Math.max(0, outreach[bucket.key] - 1),
+                            lastUpdated: new Date().toISOString().slice(0, 10),
+                          })
+                        }
+                        className="fh-btn-tonal flex h-7 w-7 items-center justify-center"
+                      >
+                        <Minus className="h-3 w-3" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onUpdateOutreach({
+                            ...outreach,
+                            [bucket.key]: outreach[bucket.key] + 1,
+                            lastUpdated: new Date().toISOString().slice(0, 10),
+                          })
+                        }
+                        className="fh-btn-primary flex h-7 w-7 items-center justify-center"
+                      >
+                        <Plus className="h-3 w-3" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="fieldhouse-subcard p-3 space-y-1.5 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold opacity-70">Outreach Notes</span>
+                  <button
+                    type="button"
+                    onClick={() => setEditingOutreachNote((v) => !v)}
+                    className="fh-btn-tonal inline-flex h-6 w-6 items-center justify-center"
+                    aria-label="Edit outreach notes"
+                  >
+                    {editingOutreachNote ? <Check className="h-3 w-3" /> : <Edit3 className="h-3 w-3" />}
+                  </button>
+                </div>
+                {editingOutreachNote ? (
+                  <textarea
+                    rows={2}
+                    value={outreach.initialsAndUnitNotes}
+                    onChange={(e) =>
+                      onUpdateOutreach({
+                        ...outreach,
+                        initialsAndUnitNotes: e.target.value,
+                        lastUpdated: new Date().toISOString().slice(0, 10),
+                      })
+                    }
+                    className="fh-input w-full text-xs"
+                  />
+                ) : (
+                  <p className="leading-relaxed" style={{ color: 'var(--fh-ink-muted)' }}>
+                    {outreach.initialsAndUnitNotes}
+                  </p>
+                )}
               </div>
             </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 tabular-nums">
-              {[
-                {
-                  key: 'activePaidRenewalNeedsSync' as const,
-                  label: 'Paid · Needs Council Sync',
-                  accent: 'text-emerald-400',
-                },
-                {
-                  key: 'bouncedEmailsForPhoneText' as const,
-                  label: 'Bounced · Phone/Text Queue',
-                  accent: 'text-amber-300',
-                },
-                {
-                  key: 'confirmedSteppingBackOrMoved' as const,
-                  label: 'Stepped Back / Moved',
-                  accent: '',
-                },
-                {
-                  key: 'awaitingReply' as const,
-                  label: 'Awaiting Family Reply',
-                  accent: '',
-                },
-              ].map((bucket) => (
-                <div
-                  key={bucket.key}
-                  className="fieldhouse-subcard flex items-center justify-between p-3.5"
-                >
-                  <div className="min-w-0 pr-2">
-                    <span className="block text-xs font-semibold">{bucket.label}</span>
-                    <strong className={`font-mono text-xl font-extrabold ${bucket.accent}`}>
-                      {outreach[bucket.key]}
-                    </strong>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onUpdateOutreach({
-                          ...outreach,
-                          [bucket.key]: Math.max(0, outreach[bucket.key] - 1),
-                          lastUpdated: new Date().toISOString().slice(0, 10),
-                        })
-                      }
-                      className="fh-btn-tonal flex h-8 w-8 items-center justify-center"
-                    >
-                      <Minus className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onUpdateOutreach({
-                          ...outreach,
-                          [bucket.key]: outreach[bucket.key] + 1,
-                          lastUpdated: new Date().toISOString().slice(0, 10),
-                        })
-                      }
-                      className="fh-btn-primary flex h-8 w-8 items-center justify-center"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <textarea
-              rows={2}
-              value={outreach.initialsAndUnitNotes}
-              onChange={(e) =>
-                onUpdateOutreach({
-                  ...outreach,
-                  initialsAndUnitNotes: e.target.value,
-                  lastUpdated: new Date().toISOString().slice(0, 10),
-                })
-              }
-              placeholder="Aggregate unit follow-up notes"
-              className="fh-input w-full text-xs"
-            />
           </section>
 
-          <section className="lg:col-span-6 fieldhouse-card p-5 space-y-4">
+          <section className="lg:col-span-6 fieldhouse-card p-5 space-y-3.5">
             <div>
-              <h3 className="text-lg font-extrabold">2027 Renewal &amp; AOL Bridging</h3>
-              <p className="text-xs" style={{ color: 'var(--fh-ink-muted)' }}>
-                Active registration Jan 1, 2027 · Common Feb 2028 cycle · AOL crossover
-              </p>
+              <span
+                className="text-[10px] font-extrabold uppercase tracking-wider"
+                style={{ color: 'var(--fh-primary)' }}
+              >
+                Zero Grace Jan 1, 2027 · Common Feb 2028
+              </span>
+              <h3 className="font-display text-xl font-bold">Renewal Milestones</h3>
             </div>
 
             <div className="space-y-2">
               {renewalChecklist.map((item) => (
                 <label
                   key={item.id}
-                  className="fieldhouse-subcard flex cursor-pointer items-start gap-3 p-3.5"
+                  className="fieldhouse-subcard flex cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 text-xs"
                 >
-                  <input
-                    type="checkbox"
-                    checked={item.completed}
-                    onChange={() => onToggleRenewalItem(item.id)}
-                    className="mt-0.5 h-4 w-4 rounded accent-amber-500"
-                  />
-                  <div className="min-w-0 flex-1 text-xs">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className={`font-bold ${item.completed ? 'line-through opacity-55' : ''}`}>
-                        {item.label}
-                      </span>
-                      {item.dueDate && (
-                        <span className="font-mono text-[11px] opacity-75">{item.dueDate}</span>
-                      )}
-                    </div>
-                    {item.detail && (
-                      <p className="mt-0.5 text-[11px]" style={{ color: 'var(--fh-ink-muted)' }}>
-                        {item.detail}
-                      </p>
-                    )}
-                  </div>
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <input
+                      type="checkbox"
+                      checked={item.completed}
+                      onChange={() => onToggleRenewalItem(item.id)}
+                      className="h-4 w-4 shrink-0 rounded accent-amber-500"
+                    />
+                    <span className={`font-bold truncate ${item.completed ? 'line-through opacity-55' : ''}`}>
+                      {item.label}
+                    </span>
+                  </span>
+                  {item.dueDate && (
+                    <span className="font-mono text-[11px] opacity-70 shrink-0">
+                      {item.dueDate.slice(5)}
+                    </span>
+                  )}
                 </label>
               ))}
             </div>
@@ -1303,9 +1330,8 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!newChecklistLabel.trim()) return;
-                onAddRenewalItem(newChecklistLabel.trim(), newChecklistDate);
+                onAddRenewalItem(newChecklistLabel.trim(), '');
                 setNewChecklistLabel('');
-                setNewChecklistDate('');
               }}
               className="flex gap-2"
             >
@@ -1313,12 +1339,14 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                 type="text"
                 value={newChecklistLabel}
                 onChange={(e) => setNewChecklistLabel(e.target.value)}
-                placeholder="Add renewal or bridging task..."
+                placeholder="+ Add milestone..."
                 className="fh-input flex-1 text-xs"
               />
-              <button type="submit" className="fh-btn-tonal px-4 text-xs">
-                Add
-              </button>
+              {newChecklistLabel.trim() && (
+                <button type="submit" className="fh-btn-primary px-3.5 text-xs">
+                  Add
+                </button>
+              )}
             </form>
           </section>
 
@@ -1341,80 +1369,93 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <Award className="h-5 w-5" style={{ color: 'var(--fh-primary)' }} />
-              <div>
-                <h3 className="text-lg font-extrabold">
-                  Award of Excellence &amp; Arrowhead Honor
-                </h3>
-                <p className="text-xs" style={{ color: 'var(--fh-ink-muted)' }}>
-                  5+ annual contacts · 2x Unit Service Plan reviews · 9+ Roundtables · Current YPT
-                </p>
-              </div>
+              <h3 className="font-display text-xl font-bold">
+                Award of Excellence &amp; Arrowhead
+              </h3>
             </div>
+            <button
+              type="button"
+              onClick={() => setEditingRecDates((v) => !v)}
+              className="fh-btn-tonal inline-flex items-center gap-1 px-3 py-1.5 text-xs"
+            >
+              {editingRecDates ? <Check className="h-3.5 w-3.5" /> : <Edit3 className="h-3.5 w-3.5" />}
+              {editingRecDates ? 'Done' : 'Dates'}
+            </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs tabular-nums">
-            <div className="fieldhouse-subcard p-4 space-y-2">
-              <span style={{ color: 'var(--fh-ink-muted)' }}>Roundtables Attended</span>
-              <div className="flex items-center justify-between">
-                <strong className="font-mono text-lg font-extrabold">
-                  {rec.roundtablesAttendedThisYear} / 9+
+            <div className="fieldhouse-subcard p-4 flex items-center justify-between">
+              <div>
+                <span className="block text-[11px] opacity-70">Roundtables</span>
+                <strong className="font-mono text-xl font-extrabold">
+                  {rec.roundtablesAttendedThisYear}/9+
                 </strong>
-                <div className="flex gap-1">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onUpdateRecognition({
-                        ...rec,
-                        roundtablesAttendedThisYear: Math.max(
-                          0,
-                          rec.roundtablesAttendedThisYear - 1
-                        ),
-                      })
-                    }
-                    className="fh-btn-tonal h-7 w-7 flex items-center justify-center"
-                  >
-                    <Minus className="h-3 w-3" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onUpdateRecognition({
-                        ...rec,
-                        roundtablesAttendedThisYear: rec.roundtablesAttendedThisYear + 1,
-                      })
-                    }
-                    className="fh-btn-primary h-7 w-7 flex items-center justify-center"
-                  >
-                    <Plus className="h-3 w-3" />
-                  </button>
-                </div>
+              </div>
+              <div className="flex gap-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpdateRecognition({
+                      ...rec,
+                      roundtablesAttendedThisYear: Math.max(
+                        0,
+                        rec.roundtablesAttendedThisYear - 1
+                      ),
+                    })
+                  }
+                  className="fh-btn-tonal h-7 w-7 flex items-center justify-center"
+                >
+                  <Minus className="h-3 w-3" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpdateRecognition({
+                      ...rec,
+                      roundtablesAttendedThisYear: rec.roundtablesAttendedThisYear + 1,
+                    })
+                  }
+                  className="fh-btn-primary h-7 w-7 flex items-center justify-center"
+                >
+                  <Plus className="h-3 w-3" />
+                </button>
               </div>
             </div>
 
-            <div className="fieldhouse-subcard p-4 space-y-1.5">
-              <span style={{ color: 'var(--fh-ink-muted)' }}>
-                SAFEguarding / YPT ({getDaysUntil(rec.yptExpirationDate)}d)
-              </span>
-              <input
-                type="date"
-                value={rec.yptExpirationDate}
-                onChange={(e) =>
-                  onUpdateRecognition({ ...rec, yptExpirationDate: e.target.value })
-                }
-                className="fh-input w-full text-xs"
-              />
+            <div className="fieldhouse-subcard p-4">
+              <span className="block text-[11px] opacity-70">SAFEguarding / YPT</span>
+              {editingRecDates ? (
+                <input
+                  type="date"
+                  value={rec.yptExpirationDate}
+                  onChange={(e) =>
+                    onUpdateRecognition({ ...rec, yptExpirationDate: e.target.value })
+                  }
+                  className="fh-input mt-1 w-full text-xs"
+                />
+              ) : (
+                <strong className="font-mono text-lg font-extrabold text-emerald-400">
+                  {getDaysUntil(rec.yptExpirationDate)}d valid
+                </strong>
+              )}
             </div>
 
-            <div className="fieldhouse-subcard p-4 space-y-1.5">
-              <span style={{ color: 'var(--fh-ink-muted)' }}>Continuing Ed (CED / CCS)</span>
-              <input
-                type="date"
-                value={rec.continuingEdDate}
-                onChange={(e) =>
-                  onUpdateRecognition({ ...rec, continuingEdDate: e.target.value })
-                }
-                className="fh-input w-full text-xs"
-              />
+            <div className="fieldhouse-subcard p-4">
+              <span className="block text-[11px] opacity-70">Continuing Ed (CED)</span>
+              {editingRecDates ? (
+                <input
+                  type="date"
+                  value={rec.continuingEdDate}
+                  onChange={(e) =>
+                    onUpdateRecognition({ ...rec, continuingEdDate: e.target.value })
+                  }
+                  className="fh-input mt-1 w-full text-xs"
+                />
+              ) : (
+                <strong className="font-mono text-lg font-extrabold">
+                  {rec.continuingEdDate}
+                </strong>
+              )}
             </div>
           </div>
 

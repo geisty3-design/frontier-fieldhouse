@@ -125,6 +125,7 @@ fun AolCrossoverAndTroopDirectoryBentoCard(
 ) {
     val context = LocalContext.current
     var showAddTroop by remember { mutableStateOf(false) }
+    var editingPackId by remember { mutableStateOf<String?>(null) }
     var newName by remember { mutableStateOf("") }
     var newNight by remember { mutableStateOf("") }
     var newLoc by remember { mutableStateOf("") }
@@ -135,70 +136,67 @@ fun AolCrossoverAndTroopDirectoryBentoCard(
     val visitsCompleted = aolCrossover.packs.count { it.troopVisitCompleted }
 
     BentoCard {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                StatusCapsule(
-                    text = "AOL CROSSOVER PIPELINE · AGGREGATE ONLY",
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    "AOL Bridging & Frontier Troop Directory",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.ExtraBold
-                )
-                Text(
-                    "$totalAol AOL Scouts · $visitsCompleted/4 Troop Visits · $totalBridged Bridged",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
+        PhotographicCardBanner(
+            photoResId = com.chadgeist.frontierfieldhouse.R.drawable.photo_trail_bridge,
+            badge = "AOL CROSSOVER PIPELINE · AGGREGATE ONLY",
+            title = "AOL Bridging & Troop Directory",
+            subtitle = "$totalAol AOL Scouts · $visitsCompleted/4 Troop Visits · $totalBridged Bridged",
+            trailing = {
+                ActionOverflowMenuButton(
+                    options = listOf(
+                        OverflowMenuOption("Share Frontier Troop Directory", Icons.Rounded.Share) {
+                            val txt = FieldhouseV310Logic.formatFrontierTroopDirectoryText(aolCrossover, profile)
+                            v310Share(context, "Frontier District Troop Open-House Options", txt)
+                        },
+                        OverflowMenuOption("+ Add Frontier Troop Option", Icons.Rounded.Add) {
+                            showAddTroop = !showAddTroop
+                        }
+                    )
                 )
             }
-            ActionOverflowMenuButton(
-                options = listOf(
-                    OverflowMenuOption("Share Frontier Troop Directory", Icons.Rounded.Share) {
-                        val txt = FieldhouseV310Logic.formatFrontierTroopDirectoryText(aolCrossover, profile)
-                        v310Share(context, "Frontier District Troop Open-House Options", txt)
-                    },
-                    OverflowMenuOption("+ Add Frontier Troop Option", Icons.Rounded.Add) {
-                        showAddTroop = !showAddTroop
-                    }
-                )
-            )
-        }
+        )
 
         // 4 Cub Scout Packs AOL Pipeline
         aolCrossover.packs.forEach { pack ->
+            val isEditingPack = editingPackId == pack.unitId
             TonalListTile {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        pack.packName,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    SmallActionPill(
-                        text = if (pack.troopVisitCompleted) "✓ Troop Visit Done" else "Schedule Visit",
-                        containerColor = if (pack.troopVisitCompleted) Color(0xFF14532D) else MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = if (pack.troopVisitCompleted) Color(0xFF86EFAC) else MaterialTheme.colorScheme.onSurface,
-                        onClick = {
-                            onUpdateAolCrossover(
-                                aolCrossover.copy(
-                                    packs = aolCrossover.packs.map {
-                                        if (it.unitId == pack.unitId) it.copy(troopVisitCompleted = !it.troopVisitCompleted) else it
-                                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            pack.packName,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            pack.crossoverDateLabel.ifBlank { "Tap Edit to set crossover date" },
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        SmallActionPill(
+                            text = if (pack.troopVisitCompleted) "✓ Visit Done" else "Visit",
+                            containerColor = if (pack.troopVisitCompleted) Color(0xFF14532D) else MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = if (pack.troopVisitCompleted) Color(0xFF86EFAC) else MaterialTheme.colorScheme.onSurface,
+                            onClick = {
+                                onUpdateAolCrossover(
+                                    aolCrossover.copy(
+                                        packs = aolCrossover.packs.map {
+                                            if (it.unitId == pack.unitId) it.copy(troopVisitCompleted = !it.troopVisitCompleted) else it
+                                        }
+                                    )
                                 )
-                            )
-                        }
-                    )
+                            }
+                        )
+                        SmallActionPill(
+                            text = if (isEditingPack) "Done" else "Edit",
+                            onClick = { editingPackId = if (isEditingPack) null else pack.unitId }
+                        )
+                    }
                 }
 
                 Row(
@@ -206,7 +204,7 @@ fun AolCrossoverAndTroopDirectoryBentoCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("AOL Den Count", style = MaterialTheme.typography.bodySmall)
+                    Text("AOL Den", style = MaterialTheme.typography.bodySmall)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         SmallActionPill(text = "−", onClick = {
                             onUpdateAolCrossover(
@@ -228,14 +226,7 @@ fun AolCrossoverAndTroopDirectoryBentoCard(
                             )
                         })
                     }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Bridged to Troop", style = MaterialTheme.typography.bodySmall)
+                    Text("Bridged", style = MaterialTheme.typography.bodySmall)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         SmallActionPill(text = "−", onClick = {
                             onUpdateAolCrossover(
@@ -259,20 +250,22 @@ fun AolCrossoverAndTroopDirectoryBentoCard(
                     }
                 }
 
-                ModernTextField(
-                    value = pack.crossoverDateLabel,
-                    onValueChange = { next ->
-                        onUpdateAolCrossover(
-                            aolCrossover.copy(
-                                packs = aolCrossover.packs.map {
-                                    if (it.unitId == pack.unitId) it.copy(crossoverDateLabel = next) else it
-                                }
+                if (isEditingPack) {
+                    ModernTextField(
+                        value = pack.crossoverDateLabel,
+                        onValueChange = { next ->
+                            onUpdateAolCrossover(
+                                aolCrossover.copy(
+                                    packs = aolCrossover.packs.map {
+                                        if (it.unitId == pack.unitId) it.copy(crossoverDateLabel = next) else it
+                                    }
+                                )
                             )
-                        )
-                    },
-                    label = "Target Crossover Event / Date",
-                    modifier = Modifier.fillMaxWidth()
-                )
+                        },
+                        label = "Target Crossover Event / Date",
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
         }
 

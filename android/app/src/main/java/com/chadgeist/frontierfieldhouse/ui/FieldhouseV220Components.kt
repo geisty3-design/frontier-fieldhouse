@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.chadgeist.frontierfieldhouse.R
 import com.chadgeist.frontierfieldhouse.model.*
 import com.chadgeist.frontierfieldhouse.ui.components.*
 import com.chadgeist.frontierfieldhouse.ui.theme.Gold400
@@ -465,30 +466,23 @@ fun FieldSafetyAndLightningBentoCard(
         }
     }
 
-    BentoCard {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            StatusCapsule(
-                text = "GTSS SAFE & WEATHER COMMAND",
-                containerColor = if (shelterActive) Color(0xFF78350F) else MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = if (shelterActive) Gold400 else MaterialTheme.colorScheme.onSecondaryContainer
-            )
-            SmallActionPill(
-                text = "Red Lantern",
-                icon = Icons.Rounded.WbTwilight,
-                containerColor = Color(0xFF450A0A),
-                contentColor = Color(0xFFFCA5A5),
-                onClick = onOpenRedLantern
-            )
-        }
+    var editingEmergency by remember { mutableStateOf(false) }
 
-        Text(
-            "30-Min Lightning Clock, SAFE & Emergency Card",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.ExtraBold
+    BentoCard {
+        PhotographicCardBanner(
+            photoResId = R.drawable.photo_compass_topo,
+            badge = if (shelterActive) "⚡ SHELTER HOLD ACTIVE" else "SAFE & WEATHER COMMAND",
+            title = "Weather & Trail Safety",
+            subtitle = "${safety.annualCampoutNights} camp nights · ${safety.annualServiceHours}h Good Turn",
+            trailing = {
+                SmallActionPill(
+                    text = "Red Lantern",
+                    icon = Icons.Rounded.WbTwilight,
+                    containerColor = Color(0xCC450A0A),
+                    contentColor = Color(0xFFFCA5A5),
+                    onClick = onOpenRedLantern
+                )
+            }
         )
 
         // 30-Minute GTSS Lightning / Thunder Reset Clock
@@ -502,161 +496,210 @@ fun FieldSafetyAndLightningBentoCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        if (shelterActive) "⚡ SHELTER HOLD ACTIVE" else "GTSS 30-MINUTE THUNDER RULE",
+                        if (shelterActive) "⚡ SHELTER HOLD" else "30-MIN THUNDER CLOCK",
                         style = MaterialTheme.typography.labelSmall,
                         color = Gold400,
                         fontWeight = FontWeight.ExtraBold
                     )
                     Text(
-                        if (safety.lastThunderEpochMs == null) "Clear / Ready"
-                        else if (shelterActive) "$remMin:$remSec · All-Clear $allClearLabel"
-                        else "30:00 Elapsed · Safe to Resume ($allClearLabel)",
-                        style = MaterialTheme.typography.titleMedium,
+                        if (safety.lastThunderEpochMs == null) "30:00 Ready"
+                        else if (shelterActive) "$remMin:$remSec · Clear $allClearLabel"
+                        else "All-Clear ($allClearLabel)",
+                        style = MaterialTheme.typography.titleLarge,
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.ExtraBold
                     )
                 }
-                if (safety.lastThunderEpochMs != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (safety.lastThunderEpochMs != null) {
+                        SmallActionPill(
+                            text = "Clear",
+                            onClick = { onUpdateSafety(safety.copy(lastThunderEpochMs = null)) }
+                        )
+                    }
                     SmallActionPill(
-                        text = "Clear",
-                        onClick = { onUpdateSafety(safety.copy(lastThunderEpochMs = null)) }
+                        text = "⚡ Reset 30:00",
+                        containerColor = Gold400,
+                        contentColor = Pine950,
+                        onClick = {
+                            val now = System.currentTimeMillis()
+                            nowMs = now
+                            onUpdateSafety(safety.copy(lastThunderEpochMs = now))
+                            onToast("Reset GTSS 30-minute lightning hold timer!")
+                        }
                     )
                 }
             }
-            ExpressivePrimaryButton(
-                text = "⚡ Thunder Heard — Reset 30:00 Clock",
-                onClick = {
-                    val now = System.currentTimeMillis()
-                    nowMs = now
-                    onUpdateSafety(safety.copy(lastThunderEpochMs = now))
-                    onToast("Reset GTSS 30-minute lightning hold timer!")
-                },
-                containerColor = Gold400,
-                contentColor = Pine950,
-                modifier = Modifier.fillMaxWidth()
-            )
         }
 
-        // Scouting America SAFE Checklist
-        TonalListTile {
-            Text(
-                "Scouting America SAFE Pre-Flight Checklist",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
-            listOf(
-                Triple("S — Supervision (2+ registered 21+, no 1-on-1)", safety.safeSupervision) { v: Boolean ->
-                    onUpdateSafety(safety.copy(safeSupervision = v))
-                },
-                Triple("A — Assessment (GTSS & no e-bikes/e-scooters)", safety.safeAssessment) { v: Boolean ->
-                    onUpdateSafety(safety.copy(safeAssessment = v))
-                },
-                Triple("F — Fitness & Skill (AHMR A/B/C verified)", safety.safeFitnessSkill) { v: Boolean ->
-                    onUpdateSafety(safety.copy(safeFitnessSkill = v))
-                },
-                Triple("E — Equipment & Environment Shelter Checked", safety.safeEquipmentEnv) { v: Boolean ->
-                    onUpdateSafety(safety.copy(safeEquipmentEnv = v))
-                },
-                Triple("Hazardous Weather Training (SCO_800) Current", safety.hazardousWeatherCurrent) { v: Boolean ->
-                    onUpdateSafety(safety.copy(hazardousWeatherCurrent = v))
-                }
-            ).forEach { (label, checked, toggle) ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { toggle(!checked) }
-                        .padding(vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Checkbox(checked = checked, onCheckedChange = { toggle(it) })
-                    Text(label, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
-                }
-            }
-        }
-
-        // Emergency ER / Council Action Card
-        TonalListTile {
+        // Visual 2x2 SAFE Tile Grid (Replaces verbose medical-assistant checkbox list)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Emergency Medical & Council Escalation",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
+                    "S · A · F · E PRE-FLIGHT",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.ExtraBold
                 )
                 SmallActionPill(
-                    text = "ER Maps",
-                    icon = Icons.Rounded.NearMe,
-                    onClick = {
-                        FieldhouseCoachingAndReport.openGoogleMapsNavigation(context, safety.nearestMedicalFacility)
-                    }
+                    text = if (safety.hazardousWeatherCurrent) "✓ Weather SCO_800" else "SCO_800 Check",
+                    containerColor = if (safety.hazardousWeatherCurrent) Color(0xFF14532D) else MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = if (safety.hazardousWeatherCurrent) Color(0xFF86EFAC) else MaterialTheme.colorScheme.onSurface,
+                    onClick = { onUpdateSafety(safety.copy(hazardousWeatherCurrent = !safety.hazardousWeatherCurrent)) }
                 )
             }
-            ModernTextField(
-                value = safety.nearestMedicalFacility,
-                onValueChange = { onUpdateSafety(safety.copy(nearestMedicalFacility = it)) },
-                label = "Nearest ER / Urgent Care Venue",
-                modifier = Modifier.fillMaxWidth()
+
+            val safeTiles = listOf(
+                Triple("S · Supervision", "Two-Deep 21+", safety.safeSupervision) to {
+                    onUpdateSafety(safety.copy(safeSupervision = !safety.safeSupervision))
+                },
+                Triple("A · Assessment", "GTSS & Trail", safety.safeAssessment) to {
+                    onUpdateSafety(safety.copy(safeAssessment = !safety.safeAssessment))
+                },
+                Triple("F · Fitness", "Camp Readiness", safety.safeFitnessSkill) to {
+                    onUpdateSafety(safety.copy(safeFitnessSkill = !safety.safeFitnessSkill))
+                },
+                Triple("E · Equipment", "Gear & Shelter", safety.safeEquipmentEnv) to {
+                    onUpdateSafety(safety.copy(safeEquipmentEnv = !safety.safeEquipmentEnv))
+                }
             )
-            ModernTextField(
-                value = safety.councilEmergencyContact,
-                onValueChange = { onUpdateSafety(safety.copy(councilEmergencyContact = it)) },
-                label = "Hawk Mountain Council Emergency Contact",
-                modifier = Modifier.fillMaxWidth()
-            )
-            Text(
-                "Protocol: 1) Life/limb → 911 first • 2) Youth Protection/SAFEguarding → 911 if danger + Scout Executive immediately (844-SCOUTS1) • 3) Medical/Near-Miss → Scouting America Incident / Near-Miss Report.",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            safeTiles.chunked(2).forEach { pair ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    pair.forEach { (meta, onTap) ->
+                        val (title, sub, active) = meta
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = if (active) Color(0xFF0F2E1E) else MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(18.dp))
+                                .clickable { onTap() }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        title,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = if (active) Color(0xFF6EE7B7) else MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        sub,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Icon(
+                                    imageVector = if (active) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
+                                    contentDescription = title,
+                                    tint = if (active) Color(0xFF34D399) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
 
-        // Troop 377 Aggregate Annual Campout Nights & Good Turn Service Hours (Zero Youth PII)
+        // Compact 1-Line Emergency Venue Chip + Hideable Edit Drawer
         TonalListTile {
-            Text(
-                "Troop 377 Annual Camping & Good Turn Log (Aggregate Only)",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                    Text(
+                        "NEAREST EMERGENCY FACILITY",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        safety.nearestMedicalFacility,
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                    Text(
+                        safety.councilEmergencyContact,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SmallActionPill(
+                        text = "Maps",
+                        icon = Icons.Rounded.NearMe,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        onClick = {
+                            FieldhouseCoachingAndReport.openGoogleMapsNavigation(context, safety.nearestMedicalFacility)
+                        }
+                    )
+                    SmallActionPill(
+                        text = if (editingEmergency) "Done" else "Edit",
+                        onClick = { editingEmergency = !editingEmergency }
+                    )
+                }
+            }
+            if (editingEmergency) {
+                ModernTextField(
+                    value = safety.nearestMedicalFacility,
+                    onValueChange = { onUpdateSafety(safety.copy(nearestMedicalFacility = it)) },
+                    label = "Nearest Emergency Facility",
+                    modifier = Modifier.fillMaxWidth()
+                )
+                ModernTextField(
+                    value = safety.councilEmergencyContact,
+                    onValueChange = { onUpdateSafety(safety.copy(councilEmergencyContact = it)) },
+                    label = "Hawk Mountain Council Contact",
+                    modifier = Modifier.fillMaxWidth()
+                )
+                ModernTextField(
+                    value = safety.lastGoodTurnProject,
+                    onValueChange = { onUpdateSafety(safety.copy(lastGoodTurnProject = it)) },
+                    label = "Latest Good Turn Service Project",
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+
+        // Compact Camping Nights & Good Turn Counters
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            VisualRingGaugeStat(
+                label = "Camp Nights",
+                value = safety.annualCampoutNights,
+                target = 20,
+                onDelta = { d ->
+                    onUpdateSafety(safety.copy(annualCampoutNights = (safety.annualCampoutNights + d).coerceAtLeast(0)))
+                },
+                modifier = Modifier.weight(1f)
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Annual Troop Campout Nights", style = MaterialTheme.typography.bodySmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SmallActionPill(text = "−", onClick = {
-                        onUpdateSafety(safety.copy(annualCampoutNights = (safety.annualCampoutNights - 1).coerceAtLeast(0)))
-                    })
-                    Text("${safety.annualCampoutNights}", fontFamily = FontFamily.Monospace, fontWeight = FontWeight.ExtraBold)
-                    SmallActionPill(text = "+", onClick = {
-                        onUpdateSafety(safety.copy(annualCampoutNights = safety.annualCampoutNights + 1))
-                    })
-                }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Good Turn Service Hours", style = MaterialTheme.typography.bodySmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SmallActionPill(text = "−5", onClick = {
-                        onUpdateSafety(safety.copy(annualServiceHours = (safety.annualServiceHours - 5).coerceAtLeast(0)))
-                    })
-                    Text("${safety.annualServiceHours}h", fontFamily = FontFamily.Monospace, fontWeight = FontWeight.ExtraBold)
-                    SmallActionPill(text = "+5", onClick = {
-                        onUpdateSafety(safety.copy(annualServiceHours = safety.annualServiceHours + 5))
-                    })
-                }
-            }
-            ModernTextField(
-                value = safety.lastGoodTurnProject,
-                onValueChange = { onUpdateSafety(safety.copy(lastGoodTurnProject = it)) },
-                label = "Latest Troop Good Turn Service Project",
-                modifier = Modifier.fillMaxWidth()
+            VisualRingGaugeStat(
+                label = "Service Hrs",
+                value = safety.annualServiceHours,
+                target = 120,
+                onDelta = { d ->
+                    onUpdateSafety(safety.copy(annualServiceHours = (safety.annualServiceHours + d * 5).coerceAtLeast(0)))
+                },
+                modifier = Modifier.weight(1f)
             )
         }
     }
@@ -802,6 +845,7 @@ fun QuartermasterAndDutyBentoCard(
     onToast: (String) -> Unit
 ) {
     var newGearDraft by remember { mutableStateOf("") }
+    var editingPatrols by remember { mutableStateOf(false) }
     val patrols = qm.patrolNames.ifEmpty { listOf("Patrol A", "Patrol B", "Patrol C", "Patrol D") }
     val needsRepairCount = qm.gearItems.count { it.status == "Needs Repair / Wet" }
 
@@ -826,49 +870,35 @@ fun QuartermasterAndDutyBentoCard(
     }
 
     BentoCard {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            StatusCapsule(
-                text = if (needsRepairCount > 0) "$needsRepairCount GEAR ALERT(S)" else "QUARTERMASTER & DUTY",
-                containerColor = if (needsRepairCount > 0) Color(0xFF78350F) else MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = if (needsRepairCount > 0) Gold400 else MaterialTheme.colorScheme.onSecondaryContainer
-            )
-            SmallActionPill(
-                text = "QR / Print Sheet",
-                icon = Icons.Rounded.QrCode2,
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                onClick = {
-                    val txt = buildDutyAndGearSheet()
-                    onOpenQrSheet(
-                        AndroidQrSheetPayload(
-                            isReport = false,
-                            title = "Troop 377 Patrol Duty & Quartermaster Sheet",
-                            subtitle = "Dining-Fly 1-Page Roster • Patrol Names Only (Zero Youth PII)",
-                            qrText = txt.take(430),
-                            fullText = txt
+        PhotographicCardBanner(
+            photoResId = R.drawable.photo_camp_coffee,
+            badge = if (needsRepairCount > 0) "$needsRepairCount GEAR ALERT(S)" else "QUARTERMASTER & DINING FLY",
+            title = "Trailer Loadout & Patrol Duty",
+            subtitle = "${qm.gearItems.size} chuckbox/tent items · ${patrols.size} patrols",
+            trailing = {
+                SmallActionPill(
+                    text = "Duty QR",
+                    icon = Icons.Rounded.QrCode2,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    onClick = {
+                        val txt = buildDutyAndGearSheet()
+                        onOpenQrSheet(
+                            AndroidQrSheetPayload(
+                                isReport = false,
+                                title = "Troop 377 Patrol Duty & Quartermaster Sheet",
+                                subtitle = "Dining-Fly 1-Page Roster • Patrol Names Only (Zero Youth PII)",
+                                qrText = txt.take(430),
+                                fullText = txt
+                            )
                         )
-                    )
-                }
-            )
-        }
-
-        Text(
-            "Quartermaster Check-Out & Patrol Duty Matrix",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.ExtraBold
+                    }
+                )
+            }
         )
 
         // Quartermaster Gear List (Tap to cycle status)
         TonalListTile {
-            Text(
-                "Tap Any Gear Item to Cycle: Packed → Out → Dry → Needs Repair",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary
-            )
             qm.gearItems.forEach { item ->
                 val badgeColors = when (item.status) {
                     "Packed Ready" -> Color(0xFF14532D) to Color(0xFF86EFAC)
@@ -944,30 +974,45 @@ fun QuartermasterAndDutyBentoCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    "Weekend Patrol Duty Matrix",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                SmallActionPill(
-                    text = "Rotate Patrols ↻",
-                    onClick = {
-                        onUpdateQm(qm.copy(rotationOffset = (qm.rotationOffset + 1) % patrols.size))
-                        onToast("Rotated weekend patrol duty shifts!")
-                    }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "Weekend Patrol Duty Matrix",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        patrols.joinToString(" · "),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SmallActionPill(
+                        text = "Rotate ↻",
+                        onClick = {
+                            onUpdateQm(qm.copy(rotationOffset = (qm.rotationOffset + 1) % patrols.size))
+                            onToast("Rotated weekend patrol duty shifts!")
+                        }
+                    )
+                    SmallActionPill(
+                        text = if (editingPatrols) "Done" else "Edit",
+                        onClick = { editingPatrols = !editingPatrols }
+                    )
+                }
+            }
+            if (editingPatrols) {
+                ModernTextField(
+                    value = patrols.joinToString(", "),
+                    onValueChange = { csv ->
+                        val parsed = csv.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+                        if (parsed.isNotEmpty()) {
+                            onUpdateQm(qm.copy(patrolNames = parsed))
+                        }
+                    },
+                    label = "Patrol Names (comma-separated — zero youth PII)",
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
-            ModernTextField(
-                value = patrols.joinToString(", "),
-                onValueChange = { csv ->
-                    val parsed = csv.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-                    if (parsed.isNotEmpty()) {
-                        onUpdateQm(qm.copy(patrolNames = parsed))
-                    }
-                },
-                label = "Patrol Names (comma-separated — zero youth PII)",
-                modifier = Modifier.fillMaxWidth()
-            )
             DUTY_SHIFTS.forEachIndexed { sIdx, shift ->
                 Column(modifier = Modifier.padding(top = 6.dp)) {
                     Text(shift, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.ExtraBold)

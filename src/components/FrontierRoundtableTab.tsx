@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import {
   Camera,
+  Check,
   ClipboardCopy,
+  Edit3,
   FastForward,
   FileText,
   Filter,
@@ -21,7 +23,12 @@ import { triggerHaptic } from './HeaderMilestones';
 import { QrSheetPayload } from './QrAndReportModal';
 import { buildGoogleMapsSearchUrl } from '../utils/coachingAndSchedule';
 import { StationJudgeCard } from './StationJudgeCard';
-import { ActionOverflowMenu, SegmentedSubNav } from './ProUiPrimitives';
+import {
+  ActionOverflowMenu,
+  PhotoBannerStrip,
+  PhotoStageHero,
+  SegmentedSubNav,
+} from './ProUiPrimitives';
 
 interface FrontierRoundtableTabProps {
   frontierOnly: boolean;
@@ -59,6 +66,17 @@ export function computeNextMonthSecondWednesday(currentDateStr: string): string 
   return `${year}-${mm}-${dd}`;
 }
 
+function activityPhotoFor(act: DistrictActivityCard): string {
+  const lower = act.title.toLowerCase();
+  if (lower.includes('klondike') || lower.includes('winter') || lower.includes('sled')) {
+    return './images/klondike-sled.jpg';
+  }
+  if (lower.includes('first aid') || lower.includes('triage') || lower.includes('orienteering')) {
+    return './images/compass-topo.jpg';
+  }
+  return './images/frontier-ridge.jpg';
+}
+
 export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
   frontierOnly,
   privacyBlurMode = false,
@@ -77,6 +95,8 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
 }) => {
   const [section, setSection] = useState<RtSectionId>('cadence');
   const [stageFilter, setStageFilter] = useState<'All' | ActivityStage>('All');
+  const [editingVenue, setEditingVenue] = useState(false);
+  const [editingWorkshop, setEditingWorkshop] = useState(false);
   const [newDcAgendaText, setNewDcAgendaText] = useState('');
   const [newWorkshopCheck, setNewWorkshopCheck] = useState('');
   const [activityCheckDrafts, setActivityCheckDrafts] = useState<Record<string, string>>({});
@@ -91,6 +111,7 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
     if (stageFilter !== 'All' && act.stage !== stageFilter) return false;
     return true;
   });
+  const totalPatrols = visibleActivities.reduce((sum, a) => sum + a.patrolCount, 0);
 
   const handleRollToNextSecondWednesday = () => {
     triggerHaptic(10);
@@ -142,12 +163,41 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
 
   return (
     <div className="space-y-5">
+      {/* Winter Klondike Sled & Lantern Photographic Stage */}
+      <PhotoStageHero
+        imageSrc="./images/klondike-sled.jpg"
+        imageAlt="Wooden Klondike expedition sled and glowing brass lantern on snowy pine trail"
+        eyebrow={`2nd Wednesday · ${roundtable.nextMeetingDate}`}
+        title="Roundtable & District Events"
+        subtitle={roundtable.location}
+        primaryAction={{
+          label: 'Copy Promo',
+          icon: <ClipboardCopy className="h-3.5 w-3.5" />,
+          onClick: () => void handleCopyPromoBlurb(),
+        }}
+        secondarySlot={
+          <button
+            type="button"
+            onClick={onToggleFrontierOnly}
+            className="fh-glass-pill inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-bold"
+          >
+            <Filter className="h-3 w-3 text-emerald-300" />
+            {frontierOnly ? 'Frontier Only' : 'All Council'}
+          </button>
+        }
+        stats={[
+          { label: 'Cadence', value: '6:15 / 7:00' },
+          { label: 'Events', value: `${visibleActivities.length}` },
+          { label: 'Patrols', value: `${totalPatrols}`, accent: 'amber' },
+        ]}
+      />
+
       <SegmentedSubNav<RtSectionId>
         active={section}
         onSelect={setSection}
         items={[
           { id: 'cadence', label: '2nd Wed & RT' },
-          { id: 'activities', label: 'Activities', badge: visibleActivities.length },
+          { id: 'activities', label: 'Events', badge: visibleActivities.length },
           {
             id: 'judge',
             label: 'Station Judge',
@@ -156,42 +206,47 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
         ]}
       />
 
-      {/* SUB-VIEW 1: 2ND WEDNESDAY CADENCE & BREAKOUT PLANNER */}
+      {/* SUB-VIEW 1: CLEAN EDITORIAL TIMELINE & BREAKOUT */}
       {section === 'cadence' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* Left: Dual-Block 6:15 PM & 7:00 PM Agenda */}
+          {/* Left: 6:15 PM & 7:00 PM Dual-Block Timeline */}
           <section className="lg:col-span-7 fieldhouse-card p-5 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <span
-                  className="text-[11px] font-bold uppercase tracking-wider"
+                  className="text-[10px] font-extrabold uppercase tracking-wider"
                   style={{ color: 'var(--fh-primary)' }}
                 >
-                  2nd Wednesday · {roundtable.nextMeetingDate}
+                   Andy Rimby (DC/RTC) &amp; Abby Wertman (DE)
                 </span>
-                <h3 className="text-lg font-extrabold">
-                  6:15 PM Staff Huddle → 7:00 PM Roundtable
+                <h3 className="font-display text-xl font-bold">
+                  6:15 Staff → 7:00 Roundtable
                 </h3>
-                <p className="text-xs" style={{ color: 'var(--fh-ink-muted)' }}>
-                  {roundtable.location}
-                </p>
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={handleRollToNextSecondWednesday}
-                  className="fh-btn-tonal inline-flex h-9 items-center gap-1.5 px-3 text-xs"
+                  className="fh-btn-tonal inline-flex h-8 items-center gap-1 px-3 text-xs"
                 >
                   <FastForward className="h-3.5 w-3.5" />
                   Next Month
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingVenue((v) => !v)}
+                  className="fh-btn-tonal inline-flex h-8 w-8 items-center justify-center"
+                  aria-label="Edit Roundtable date and venue"
+                >
+                  {editingVenue ? <Check className="h-3.5 w-3.5" /> : <Edit3 className="h-3.5 w-3.5" />}
+                </button>
                 <ActionOverflowMenu
-                  ariaLabel="Roundtable cadence actions"
+                  ariaLabel="Roundtable actions"
                   items={[
                     {
                       id: 'maps',
-                      label: 'Navigate to Roundtable Venue',
+                      label: 'Navigate to Venue',
                       icon: <Navigation className="h-3.5 w-3.5" />,
                       onSelect: () =>
                         window.open(
@@ -202,7 +257,7 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
                     },
                     {
                       id: 'report',
-                      label: 'Monthly Frontier District Report',
+                      label: 'Monthly Frontier Report',
                       icon: <FileText className="h-3.5 w-3.5" />,
                       onSelect: onOpenMonthlyReport,
                     },
@@ -211,49 +266,49 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <input
-                type="date"
-                value={roundtable.nextMeetingDate}
-                onChange={(e) =>
-                  onUpdateRoundtable({ ...roundtable, nextMeetingDate: e.target.value })
-                }
-                className="fh-input text-xs"
-              />
-              <input
-                type="text"
-                value={roundtable.location}
-                onChange={(e) =>
-                  onUpdateRoundtable({ ...roundtable, location: e.target.value })
-                }
-                placeholder="Venue"
-                className="fh-input text-xs"
-              />
-            </div>
+            {editingVenue && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input
+                  type="date"
+                  value={roundtable.nextMeetingDate}
+                  onChange={(e) =>
+                    onUpdateRoundtable({ ...roundtable, nextMeetingDate: e.target.value })
+                  }
+                  className="fh-input text-xs"
+                />
+                <input
+                  type="text"
+                  value={roundtable.location}
+                  onChange={(e) =>
+                    onUpdateRoundtable({ ...roundtable, location: e.target.value })
+                  }
+                  placeholder="Venue"
+                  className="fh-input text-xs"
+                />
+              </div>
+            )}
 
             {/* 6:15 PM Commissioner Staff Huddle */}
             <div className="fieldhouse-subcard p-4 space-y-2.5">
               <div className="flex items-center justify-between">
-                <h4 className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
-                  6:15 PM · District Commissioner Staff
-                </h4>
-                <span className="text-[11px]" style={{ color: 'var(--fh-ink-muted)' }}>
-                  Andy Rimby &amp; Abby Wertman
+                <span className="font-mono text-xs font-extrabold text-amber-300">
+                  6:15 PM · COMMISSIONER CABINET
                 </span>
               </div>
               {roundtable.commissionerStaffAgenda.map((item) => (
-                <label key={item.id} className="flex cursor-pointer items-start gap-2.5 text-xs">
+                <label key={item.id} className="flex cursor-pointer items-center gap-2.5 text-xs">
                   <input
                     type="checkbox"
                     checked={item.completed}
                     onChange={() => handleToggleCadenceItem('commissionerStaffAgenda', item.id)}
-                    className="mt-0.5 h-4 w-4 rounded accent-amber-500"
+                    className="h-4 w-4 shrink-0 rounded accent-amber-500"
                   />
                   <span className={item.completed ? 'line-through opacity-55' : 'font-semibold'}>
                     {item.label}
                   </span>
                 </label>
               ))}
+
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -273,19 +328,21 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
                   type="text"
                   value={newDcAgendaText}
                   onChange={(e) => setNewDcAgendaText(e.target.value)}
-                  placeholder="Add 6:15 PM huddle item..."
+                  placeholder="+ Huddle item..."
                   className="fh-input flex-1 text-xs py-1.5"
                 />
-                <button type="submit" className="fh-btn-tonal px-3 text-xs">
-                  Add
-                </button>
+                {newDcAgendaText.trim() && (
+                  <button type="submit" className="fh-btn-primary px-3 text-xs">
+                    Add
+                  </button>
+                )}
               </form>
 
               {privacyBlurMode ? (
                 <p className="rounded-xl bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-200">
-                  •••••••• (6:15 PM Staff Notes Hidden — Tabletop Privacy Shield Active)
+                  •••••••• (6:15 PM Notes Hidden — Privacy Shield On)
                 </p>
-              ) : (
+              ) : editingVenue ? (
                 <textarea
                   rows={2}
                   value={roundtable.commissionerPrivateNotes}
@@ -295,24 +352,30 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
                       commissionerPrivateNotes: e.target.value,
                     })
                   }
-                  placeholder="Private 6:15 PM DC / DE notes..."
-                  className="fh-input w-full text-xs mt-1"
+                  placeholder="Private 6:15 PM notes..."
+                  className="fh-input w-full text-xs"
                 />
+              ) : (
+                roundtable.commissionerPrivateNotes && (
+                  <p className="pt-1 text-xs italic" style={{ color: 'var(--fh-ink-muted)' }}>
+                    “{roundtable.commissionerPrivateNotes}”
+                  </p>
+                )
               )}
             </div>
 
             {/* 7:00 PM Frontier District Roundtable */}
             <div className="fieldhouse-subcard p-4 space-y-2.5">
-              <h4 className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">
-                7:00 PM · Frontier District Roundtable
-              </h4>
+              <span className="font-mono text-xs font-extrabold text-emerald-300 block">
+                7:00 PM · DISTRICT ROUNDTABLE
+              </span>
               {roundtable.roundtableOpeningAgenda.map((item) => (
-                <label key={item.id} className="flex cursor-pointer items-start gap-2.5 text-xs">
+                <label key={item.id} className="flex cursor-pointer items-center gap-2.5 text-xs">
                   <input
                     type="checkbox"
                     checked={item.completed}
                     onChange={() => handleToggleCadenceItem('roundtableOpeningAgenda', item.id)}
-                    className="mt-0.5 h-4 w-4 rounded accent-amber-500"
+                    className="h-4 w-4 shrink-0 rounded accent-amber-500"
                   />
                   <span className={item.completed ? 'line-through opacity-55' : 'font-semibold'}>
                     {item.label}
@@ -322,148 +385,159 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
             </div>
           </section>
 
-          {/* Right: Breakout Workshop & Promo Blurb */}
-          <section className="lg:col-span-5 fieldhouse-card p-5 space-y-4">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h3 className="text-base font-extrabold">Workshop &amp; Breakout</h3>
-                <p className="text-xs" style={{ color: 'var(--fh-ink-muted)' }}>
-                  Topic, takeaways &amp; handout prep
-                </p>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => void handleCopyPromoBlurb()}
-                  className="fh-btn-primary inline-flex h-9 items-center gap-1.5 px-3.5 text-xs"
-                >
-                  <ClipboardCopy className="h-3.5 w-3.5" />
-                  Copy Promo
-                </button>
-                <ActionOverflowMenu
-                  ariaLabel="Workshop promo actions"
-                  items={[
-                    {
-                      id: 'qr',
-                      label: 'Show Breakout QR & Handout Sheet',
-                      icon: <QrCode className="h-3.5 w-3.5" />,
-                      onSelect: () =>
-                        onOpenQrSheet({
-                          mode: 'qr',
-                          title: roundtable.workshopBreakoutTopic,
-                          subtitle: roundtable.workshopMonthTheme,
-                          qrText: buildPromoBlurb(),
-                          fullText: buildPromoBlurb(),
-                        }),
-                    },
-                    {
-                      id: 'share',
-                      label: 'Share via OS Share Sheet',
-                      icon: <Share2 className="h-3.5 w-3.5" />,
-                      onSelect: () => {
-                        if (navigator.share) {
-                          navigator
-                            .share({
-                              title: roundtable.workshopBreakoutTopic,
-                              text: buildPromoBlurb(),
-                            })
-                            .catch(() => {});
-                        } else {
-                          void handleCopyPromoBlurb();
-                        }
+          {/* Right: Editorial Breakout Card (Zero Open Form Clutter) */}
+          <section className="lg:col-span-5 fieldhouse-card">
+            <PhotoBannerStrip
+              imageSrc="./images/compass-topo.jpg"
+              imageAlt="Compass and topographic map"
+              badge="FEATURED BREAKOUT"
+              title={roundtable.workshopBreakoutTopic}
+              subtitle={roundtable.workshopMonthTheme}
+              rightSlot={
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setEditingWorkshop((v) => !v)}
+                    className="fh-glass-pill inline-flex h-8 w-8 items-center justify-center rounded-full"
+                    aria-label="Edit workshop topic"
+                  >
+                    {editingWorkshop ? <Check className="h-3.5 w-3.5" /> : <Edit3 className="h-3.5 w-3.5" />}
+                  </button>
+                  <ActionOverflowMenu
+                    ariaLabel="Workshop actions"
+                    items={[
+                      {
+                        id: 'qr',
+                        label: 'Show Breakout QR Sheet',
+                        icon: <QrCode className="h-3.5 w-3.5" />,
+                        onSelect: () =>
+                          onOpenQrSheet({
+                            mode: 'qr',
+                            title: roundtable.workshopBreakoutTopic,
+                            subtitle: roundtable.workshopMonthTheme,
+                            qrText: buildPromoBlurb(),
+                            fullText: buildPromoBlurb(),
+                          }),
                       },
-                    },
-                  ]}
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <input
-                type="text"
-                value={roundtable.workshopMonthTheme}
-                onChange={(e) =>
-                  onUpdateRoundtable({ ...roundtable, workshopMonthTheme: e.target.value })
-                }
-                placeholder="Month & Theme"
-                className="fh-input w-full text-xs"
-              />
-              <input
-                type="text"
-                value={roundtable.workshopBreakoutTopic}
-                onChange={(e) =>
-                  onUpdateRoundtable({ ...roundtable, workshopBreakoutTopic: e.target.value })
-                }
-                placeholder="Breakout Topic"
-                className="fh-input w-full text-xs font-bold"
-              />
-              <textarea
-                rows={2}
-                value={roundtable.workshopTakeaways}
-                onChange={(e) =>
-                  onUpdateRoundtable({ ...roundtable, workshopTakeaways: e.target.value })
-                }
-                placeholder="Key leader takeaways"
-                className="fh-input w-full text-xs"
-              />
-            </div>
-
-            <div className="fieldhouse-subcard p-3.5 space-y-2">
-              {roundtable.workshopChecklist.map((item) => (
-                <label key={item.id} className="flex cursor-pointer items-center gap-2.5 text-xs">
-                  <input
-                    type="checkbox"
-                    checked={item.completed}
-                    onChange={() => handleToggleCadenceItem('workshopChecklist', item.id)}
-                    className="h-4 w-4 rounded accent-amber-500"
+                      {
+                        id: 'share',
+                        label: 'Share Promo Blurb',
+                        icon: <Share2 className="h-3.5 w-3.5" />,
+                        onSelect: () => {
+                          if (navigator.share) {
+                            navigator
+                              .share({
+                                title: roundtable.workshopBreakoutTopic,
+                                text: buildPromoBlurb(),
+                              })
+                              .catch(() => {});
+                          } else {
+                            void handleCopyPromoBlurb();
+                          }
+                        },
+                      },
+                    ]}
                   />
-                  <span className={item.completed ? 'line-through opacity-55' : 'font-semibold'}>
-                    {item.label}
-                  </span>
-                </label>
-              ))}
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (!newWorkshopCheck.trim()) return;
-                  onUpdateRoundtable({
-                    ...roundtable,
-                    workshopChecklist: [
-                      ...roundtable.workshopChecklist,
-                      { id: `wk-${Date.now()}`, label: newWorkshopCheck.trim(), completed: false },
-                    ],
-                  });
-                  setNewWorkshopCheck('');
-                }}
-                className="flex gap-2 pt-1"
-              >
-                <input
-                  type="text"
-                  value={newWorkshopCheck}
-                  onChange={(e) => setNewWorkshopCheck(e.target.value)}
-                  placeholder="Add handout / slide task..."
-                  className="fh-input flex-1 text-xs py-1.5"
-                />
-                <button type="submit" className="fh-btn-tonal px-3 text-xs">
-                  Add
-                </button>
-              </form>
+                </div>
+              }
+            />
+
+            <div className="p-5 space-y-3.5">
+              {editingWorkshop ? (
+                <div className="space-y-2">
+                  <input
+                    type="text"
+                    value={roundtable.workshopMonthTheme}
+                    onChange={(e) =>
+                      onUpdateRoundtable({ ...roundtable, workshopMonthTheme: e.target.value })
+                    }
+                    placeholder="Month & Theme"
+                    className="fh-input w-full text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={roundtable.workshopBreakoutTopic}
+                    onChange={(e) =>
+                      onUpdateRoundtable({ ...roundtable, workshopBreakoutTopic: e.target.value })
+                    }
+                    placeholder="Breakout Topic"
+                    className="fh-input w-full text-xs font-bold"
+                  />
+                  <textarea
+                    rows={2}
+                    value={roundtable.workshopTakeaways}
+                    onChange={(e) =>
+                      onUpdateRoundtable({ ...roundtable, workshopTakeaways: e.target.value })
+                    }
+                    placeholder="Key takeaways"
+                    className="fh-input w-full text-xs"
+                  />
+                </div>
+              ) : (
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--fh-ink-muted)' }}>
+                  {roundtable.workshopTakeaways}
+                </p>
+              )}
+
+              <div className="fieldhouse-subcard p-3.5 space-y-2">
+                {roundtable.workshopChecklist.map((item) => (
+                  <label key={item.id} className="flex cursor-pointer items-center gap-2.5 text-xs">
+                    <input
+                      type="checkbox"
+                      checked={item.completed}
+                      onChange={() => handleToggleCadenceItem('workshopChecklist', item.id)}
+                      className="h-4 w-4 shrink-0 rounded accent-amber-500"
+                    />
+                    <span className={item.completed ? 'line-through opacity-55' : 'font-semibold'}>
+                      {item.label}
+                    </span>
+                  </label>
+                ))}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!newWorkshopCheck.trim()) return;
+                    onUpdateRoundtable({
+                      ...roundtable,
+                      workshopChecklist: [
+                        ...roundtable.workshopChecklist,
+                        { id: `wk-${Date.now()}`, label: newWorkshopCheck.trim(), completed: false },
+                      ],
+                    });
+                    setNewWorkshopCheck('');
+                  }}
+                  className="flex gap-2 pt-1"
+                >
+                  <input
+                    type="text"
+                    value={newWorkshopCheck}
+                    onChange={(e) => setNewWorkshopCheck(e.target.value)}
+                    placeholder="+ Prep item..."
+                    className="fh-input flex-1 text-xs py-1.5"
+                  />
+                  {newWorkshopCheck.trim() && (
+                    <button type="submit" className="fh-btn-primary px-3 text-xs">
+                      Add
+                    </button>
+                  )}
+                </form>
+              </div>
             </div>
           </section>
         </div>
       )}
 
-      {/* SUB-VIEW 2: DISTRICT ACTIVITIES BOARD */}
+      {/* SUB-VIEW 2: MAGAZINE-STYLE PHOTOGRAPHIC ACTIVITIES BOARD */}
       {section === 'activities' && (
         <div className="space-y-4">
-          <div className="fieldhouse-card p-4 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
               {STAGES.map((st) => (
                 <button
                   key={st}
                   type="button"
                   onClick={() => setStageFilter(st)}
-                  className={`rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap transition ${
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-bold whitespace-nowrap transition ${
                     stageFilter === st ? 'fh-btn-primary' : 'fh-btn-tonal opacity-80'
                   }`}
                 >
@@ -473,22 +547,19 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
             </div>
 
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={onToggleFrontierOnly}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ${
-                  frontierOnly ? 'bg-emerald-500/20 text-emerald-300' : 'fh-btn-tonal'
-                }`}
-              >
-                <Filter className="h-3 w-3" />
-                {frontierOnly
-                  ? `Frontier Only (${hiddenCouncilCount} council hidden)`
-                  : 'All Council'}
-              </button>
+              {hiddenCouncilCount > 0 && (
+                <button
+                  type="button"
+                  onClick={onToggleFrontierOnly}
+                  className="fh-btn-tonal px-3 py-1.5 text-xs"
+                >
+                  {frontierOnly ? `+${hiddenCouncilCount} Council Hidden` : 'Showing Council'}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setShowNewActivityForm((p) => !p)}
-                className="fh-btn-tonal px-3 py-1.5 text-xs"
+                className="fh-btn-primary px-3.5 py-1.5 text-xs"
               >
                 + Event
               </button>
@@ -528,7 +599,7 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
               />
               <input
                 type="text"
-                placeholder="Date / season"
+                placeholder="Season / Date"
                 value={newActDate}
                 onChange={(e) => setNewActDate(e.target.value)}
                 className="fh-input sm:col-span-4 text-xs"
@@ -548,9 +619,12 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
             </form>
           )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {visibleActivities.map((act) => {
               const done = act.checklist.filter((c) => c.completed).length;
+              const pct = act.checklist.length
+                ? Math.round((done / act.checklist.length) * 100)
+                : 100;
               const brief = [
                 `${act.title} (${act.dateLabel})`,
                 `Stage: ${act.stage} | Patrols: ${act.patrolCount}`,
@@ -561,167 +635,160 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
               ].join('\n');
 
               return (
-                <article key={act.id} className="fieldhouse-card p-5 space-y-3.5">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
+                <article key={act.id} className="fieldhouse-card flex flex-col">
+                  <PhotoBannerStrip
+                    imageSrc={activityPhotoFor(act)}
+                    imageAlt={act.title}
+                    badge={`${act.stage.toUpperCase()} · ${pct}% READY`}
+                    title={act.title}
+                    subtitle={act.dateLabel}
+                    heightClass="h-36 sm:h-40"
+                    rightSlot={
+                      <ActionOverflowMenu
+                        ariaLabel={`${act.title} actions`}
+                        items={[
+                          {
+                            id: 'qr',
+                            label: 'Station Sheet QR & Print',
+                            icon: <QrCode className="h-3.5 w-3.5" />,
+                            onSelect: () =>
+                              onOpenQrSheet({
+                                mode: 'qr',
+                                title: act.title,
+                                subtitle: `${act.patrolCount} patrols · ${act.stage}`,
+                                qrText: brief,
+                                fullText: brief,
+                              }),
+                          },
+                          {
+                            id: 'copy',
+                            label: 'Copy Event Brief',
+                            icon: <ClipboardCopy className="h-3.5 w-3.5" />,
+                            onSelect: () => {
+                              navigator.clipboard?.writeText(brief).catch(() => {});
+                              onToast(`Copied ${act.title}`);
+                            },
+                          },
+                          {
+                            id: 'judge',
+                            label: 'Open Station Judge',
+                            icon: <Camera className="h-3.5 w-3.5" />,
+                            onSelect: () => setSection('judge'),
+                          },
+                        ]}
+                      />
+                    }
+                  />
+
+                  <div className="p-5 space-y-3.5 flex-1 flex flex-col justify-between">
+                    <div className="space-y-3">
+                      {/* Compact Telemetry Bar */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
                         <select
                           value={act.stage}
                           onChange={(e) =>
                             onUpdateActivity({ ...act, stage: e.target.value as ActivityStage })
                           }
                           aria-label={`${act.title} stage`}
-                          className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-300 focus:outline-none"
+                          className="fieldhouse-subcard px-3 py-1.5 text-xs font-bold focus:outline-none"
                         >
                           <option value="Planning">Planning</option>
                           <option value="Ready / Active">Ready / Active</option>
                           <option value="Retrospective">Retrospective</option>
                         </select>
-                        <span className="text-[11px] font-mono opacity-75">{act.dateLabel}</span>
+
+                        <div className="fieldhouse-subcard flex items-center gap-2 px-3 py-1">
+                          <span className="text-[11px] font-semibold opacity-75">Patrols</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateActivity({
+                                ...act,
+                                patrolCount: Math.max(0, act.patrolCount - 1),
+                              })
+                            }
+                            className="fh-btn-tonal h-6 w-6 flex items-center justify-center"
+                          >
+                            <Minus className="h-3 w-3" />
+                          </button>
+                          <strong className="font-mono text-sm w-6 text-center">
+                            {act.patrolCount}
+                          </strong>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateActivity({ ...act, patrolCount: act.patrolCount + 1 })
+                            }
+                            className="fh-btn-primary h-6 w-6 flex items-center justify-center"
+                          >
+                            <Plus className="h-3 w-3" />
+                          </button>
+                        </div>
                       </div>
-                      <h4 className="mt-1 text-base font-extrabold">{act.title}</h4>
-                    </div>
 
-                    <ActionOverflowMenu
-                      ariaLabel={`${act.title} actions`}
-                      items={[
-                        {
-                          id: 'qr',
-                          label: 'Station Sheet QR & Print',
-                          icon: <QrCode className="h-3.5 w-3.5" />,
-                          onSelect: () =>
-                            onOpenQrSheet({
-                              mode: 'qr',
-                              title: act.title,
-                              subtitle: `${act.patrolCount} patrols · ${act.stage}`,
-                              qrText: brief,
-                              fullText: brief,
-                            }),
-                        },
-                        {
-                          id: 'copy',
-                          label: 'Copy Event Brief',
-                          icon: <ClipboardCopy className="h-3.5 w-3.5" />,
-                          onSelect: () => {
-                            navigator.clipboard?.writeText(brief).catch(() => {});
-                            onToast(`Copied ${act.title}`);
-                          },
-                        },
-                        {
-                          id: 'judge',
-                          label: 'Open in Station Judge Mode',
-                          icon: <Camera className="h-3.5 w-3.5" />,
-                          onSelect: () => setSection('judge'),
-                        },
-                      ]}
-                    />
-                  </div>
+                      {act.gearBins && act.gearBins !== 'N/A' && (
+                        <p className="text-xs truncate" style={{ color: 'var(--fh-ink-muted)' }}>
+                          {act.gearBins}
+                        </p>
+                      )}
 
-                  <div className="fieldhouse-subcard flex items-center justify-between px-3.5 py-2 text-xs tabular-nums">
-                    <span className="font-semibold">Registered Patrols</span>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onUpdateActivity({
-                            ...act,
-                            patrolCount: Math.max(0, act.patrolCount - 1),
-                          })
-                        }
-                        className="fh-btn-tonal h-6 w-6 flex items-center justify-center"
-                      >
-                        <Minus className="h-3 w-3" />
-                      </button>
-                      <strong className="font-mono text-sm w-6 text-center">
-                        {act.patrolCount}
-                      </strong>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onUpdateActivity({ ...act, patrolCount: act.patrolCount + 1 })
-                        }
-                        className="fh-btn-primary h-6 w-6 flex items-center justify-center"
-                      >
-                        <Plus className="h-3 w-3" />
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5 text-xs">
-                    <p>
-                      <strong style={{ color: 'var(--fh-ink-muted)' }}>Leads:</strong>{' '}
-                      {act.volunteerLeads}
-                    </p>
-                    {act.gearBins && (
-                      <p>
-                        <strong style={{ color: 'var(--fh-ink-muted)' }}>Gear:</strong>{' '}
-                        {act.gearBins}
-                      </p>
-                    )}
-                    {act.retrospectiveNotes && (
-                      <p style={{ color: 'var(--fh-ink-muted)' }}>{act.retrospectiveNotes}</p>
-                    )}
-                  </div>
-
-                  <div className="fieldhouse-subcard p-3 space-y-1.5">
-                    <div className="flex items-center justify-between text-[11px] font-bold opacity-75">
-                      <span>Checklist</span>
-                      <span className="font-mono">
-                        {done}/{act.checklist.length}
-                      </span>
-                    </div>
-                    {act.checklist.map((item) => (
-                      <label
-                        key={item.id}
-                        className="flex cursor-pointer items-center gap-2 text-xs"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={item.completed}
-                          onChange={() =>
+                      <div className="fieldhouse-subcard p-3 space-y-1.5">
+                        {act.checklist.map((item) => (
+                          <label
+                            key={item.id}
+                            className="flex cursor-pointer items-center gap-2 text-xs"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={item.completed}
+                              onChange={() =>
+                                onUpdateActivity({
+                                  ...act,
+                                  checklist: act.checklist.map((c) =>
+                                    c.id === item.id ? { ...c, completed: !c.completed } : c
+                                  ),
+                                })
+                              }
+                              className="h-3.5 w-3.5 shrink-0 rounded accent-amber-500"
+                            />
+                            <span className={item.completed ? 'line-through opacity-55' : 'font-medium'}>
+                              {item.label}
+                            </span>
+                          </label>
+                        ))}
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            const txt = (activityCheckDrafts[act.id] || '').trim();
+                            if (!txt) return;
                             onUpdateActivity({
                               ...act,
-                              checklist: act.checklist.map((c) =>
-                                c.id === item.id ? { ...c, completed: !c.completed } : c
-                              ),
-                            })
-                          }
-                          className="h-3.5 w-3.5 rounded accent-amber-500"
-                        />
-                        <span className={item.completed ? 'line-through opacity-55' : ''}>
-                          {item.label}
-                        </span>
-                      </label>
-                    ))}
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        const txt = (activityCheckDrafts[act.id] || '').trim();
-                        if (!txt) return;
-                        onUpdateActivity({
-                          ...act,
-                          checklist: [
-                            ...act.checklist,
-                            { id: `chk-${Date.now()}`, label: txt, completed: false },
-                          ],
-                        });
-                        setActivityCheckDrafts((p) => ({ ...p, [act.id]: '' }));
-                      }}
-                      className="flex gap-1.5 pt-1"
-                    >
-                      <input
-                        type="text"
-                        value={activityCheckDrafts[act.id] || ''}
-                        onChange={(e) =>
-                          setActivityCheckDrafts((p) => ({ ...p, [act.id]: e.target.value }))
-                        }
-                        placeholder="Add station task..."
-                        className="fh-input flex-1 text-xs py-1"
-                      />
-                      <button type="submit" className="fh-btn-tonal px-2.5 text-xs">
-                        +
-                      </button>
-                    </form>
+                              checklist: [
+                                ...act.checklist,
+                                { id: `chk-${Date.now()}`, label: txt, completed: false },
+                              ],
+                            });
+                            setActivityCheckDrafts((p) => ({ ...p, [act.id]: '' }));
+                          }}
+                          className="flex gap-1.5 pt-1"
+                        >
+                          <input
+                            type="text"
+                            value={activityCheckDrafts[act.id] || ''}
+                            onChange={(e) =>
+                              setActivityCheckDrafts((p) => ({ ...p, [act.id]: e.target.value }))
+                            }
+                            placeholder="+ Station task..."
+                            className="fh-input flex-1 text-xs py-1"
+                          />
+                          {(activityCheckDrafts[act.id] || '').trim() && (
+                            <button type="submit" className="fh-btn-primary px-2.5 text-xs">
+                              +
+                            </button>
+                          )}
+                        </form>
+                      </div>
+                    </div>
                   </div>
                 </article>
               );

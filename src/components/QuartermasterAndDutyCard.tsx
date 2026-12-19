@@ -11,6 +11,8 @@ import { DEFAULT_QUARTERMASTER_DUTY } from '../utils/v220DefaultsAndHelpers';
 import { triggerHaptic } from './HeaderMilestones';
 import { QrSheetPayload } from './QrAndReportModal';
 
+import { PhotoBannerStrip } from './ProUiPrimitives';
+
 interface QuartermasterAndDutyCardProps {
   qmDuty?: QuartermasterDutyState;
   onUpdateQmDuty: (updated: QuartermasterDutyState) => void;
@@ -84,44 +86,38 @@ export const QuartermasterAndDutyCard: React.FC<QuartermasterAndDutyCardProps> =
   return (
     <section
       aria-label="Troop 377 Quartermaster Loadout and Patrol Duty Roster Matrix"
-      className="fieldhouse-card p-5 sm:p-6 space-y-5"
+      className="fieldhouse-card"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <span
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider"
-            style={{
-              backgroundColor: 'var(--fh-secondary-container)',
-              color: 'var(--fh-on-secondary-container)',
+      <PhotoBannerStrip
+        imageSrc="./images/camp-coffee.jpg"
+        imageAlt="Camp table commissary and morning coffee"
+        badge="QUARTERMASTER & DINING FLY"
+        title="Trailer Loadout & Patrol Duty"
+        subtitle={`${patrols.length} Patrols · Tap gear to cycle status`}
+        heightClass="h-36 sm:h-40"
+        rightSlot={
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic(8);
+              const full = buildDutyRosterSheet();
+              onOpenQrSheet({
+                mode: 'qr',
+                title: 'Troop 377 Patrol Duty Matrix & Gear Check',
+                subtitle: `${patrols.length} Patrols • Printable 1-Page Dining-Fly Sheet`,
+                qrText: full,
+                fullText: full,
+              });
             }}
+            className="fh-btn-primary inline-flex h-8 items-center gap-1.5 px-3 text-xs shadow"
           >
-            <Backpack className="h-3.5 w-3.5" />
-            Quartermaster &amp; Dining-Fly Duty Matrix
-          </span>
-          <h3 className="text-lg sm:text-xl font-extrabold tracking-tight">
-            Troop 377 Trailer Loadout &amp; Patrol Duty Roster
-          </h3>
-        </div>
+            <QrCode className="h-3.5 w-3.5" />
+            Duty QR
+          </button>
+        }
+      />
 
-        <button
-          type="button"
-          onClick={() => {
-            triggerHaptic(8);
-            const full = buildDutyRosterSheet();
-            onOpenQrSheet({
-              mode: 'qr',
-              title: 'Troop 377 Patrol Duty Matrix & Gear Check',
-              subtitle: `${patrols.length} Patrols • Printable 1-Page Dining-Fly Sheet`,
-              qrText: full,
-              fullText: full,
-            });
-          }}
-          className="fh-btn-primary inline-flex h-10 items-center gap-1.5 px-4 text-xs"
-        >
-          <QrCode className="h-4 w-4" />
-          QR / Print Dining-Fly Sheet
-        </button>
-      </div>
+      <div className="p-5 sm:p-6 space-y-5">
 
       {/* Quartermaster Gear Check-Out / Dry Check-In */}
       <div className="space-y-2.5">
@@ -293,6 +289,7 @@ export const QuartermasterAndDutyCard: React.FC<QuartermasterAndDutyCardProps> =
             </button>
           )}
         </form>
+      </div>
       </div>
     </section>
   );

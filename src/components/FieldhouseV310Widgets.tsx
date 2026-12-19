@@ -51,6 +51,7 @@ export const AolCrossoverAndTroopDirectoryCard: React.FC<{
 }> = ({ aolCrossover, profile, onUpdateAolCrossover, onToast }) => {
   const pipeline = aolCrossover || DEFAULT_AOL_CROSSOVER;
   const [addingTroop, setAddingTroop] = useState(false);
+  const [editingPackId, setEditingPackId] = useState<string | null>(null);
   const [newTroopName, setNewTroopName] = useState('');
   const [newTroopNight, setNewTroopNight] = useState('');
   const [newTroopLoc, setNewTroopLoc] = useState('');
@@ -86,31 +87,30 @@ export const AolCrossoverAndTroopDirectoryCard: React.FC<{
       <div className="flex items-start justify-between gap-3">
         <div>
           <span
-            className="text-[11px] font-bold uppercase tracking-wider"
+            className="text-[10px] font-extrabold uppercase tracking-wider"
             style={{ color: 'var(--fh-primary)' }}
           >
-            AOL Bridging · {totalAol} AOL Scouts · {visitsDone}/{pipeline.packs.length} Visits ·{' '}
-            {totalBridged} Bridged
+            {totalAol} AOL Scouts · {visitsDone}/{pipeline.packs.length} Visits · {totalBridged} Bridged
           </span>
-          <h3 className="text-lg font-extrabold">
-            AOL Crossover Pipeline &amp; Troop Open-House Directory
+          <h3 className="font-display text-xl font-bold">
+            AOL Crossover &amp; Troop Directory
           </h3>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => void handleCopyDirectory()}
-            className="fh-btn-primary inline-flex h-9 items-center gap-1.5 px-3.5 text-xs"
+            className="fh-btn-primary inline-flex h-8 items-center gap-1.5 px-3.5 text-xs"
           >
             <ClipboardCopy className="h-3.5 w-3.5" />
-            Copy Troop Directory
+            Copy Directory
           </button>
           <ActionOverflowMenu
             ariaLabel="AOL directory actions"
             items={[
               {
                 id: 'share',
-                label: 'Share Directory with Cubmaster / Den Leader',
+                label: 'Share Directory with Cubmaster',
                 icon: <Share2 className="h-3.5 w-3.5" />,
                 onSelect: () => void handleShareDirectory(),
               },
@@ -125,152 +125,176 @@ export const AolCrossoverAndTroopDirectoryCard: React.FC<{
         </div>
       </div>
 
-      {/* 4 Frontier Pack AOL Den Trackers (Aggregate Counts Only) */}
+      {/* 4 Frontier Pack AOL Den Trackers (Clean Read Mode by Default) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        {pipeline.packs.map((pack) => (
-          <div key={pack.unitId} className="fieldhouse-subcard p-3.5 space-y-2.5 text-xs">
-            <div className="flex items-center justify-between gap-2">
-              <strong className="text-sm font-extrabold">{pack.packName}</strong>
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic(6);
-                  onUpdateAolCrossover({
-                    ...pipeline,
-                    packs: pipeline.packs.map((p) =>
-                      p.unitId === pack.unitId
-                        ? { ...p, troopVisitCompleted: !p.troopVisitCompleted }
-                        : p
-                    ),
-                  });
-                }}
-                className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
-                  pack.troopVisitCompleted
-                    ? 'bg-emerald-500/20 text-emerald-300'
-                    : 'bg-amber-500/15 text-amber-300'
-                }`}
-              >
-                {pack.troopVisitCompleted ? '✓ Troop Visit Done' : 'Visit Needed'}
-              </button>
-            </div>
+        {pipeline.packs.map((pack) => {
+          const isEditing = editingPackId === pack.unitId;
+          return (
+            <div key={pack.unitId} className="fieldhouse-subcard p-3.5 space-y-2.5 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <strong className="text-sm font-extrabold">{pack.packName}</strong>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEditingPackId((prev) => (prev === pack.unitId ? null : pack.unitId))
+                    }
+                    className="ml-2 font-mono text-[11px] opacity-70 hover:opacity-100 underline"
+                  >
+                    {pack.crossoverDateLabel}
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic(6);
+                    onUpdateAolCrossover({
+                      ...pipeline,
+                      packs: pipeline.packs.map((p) =>
+                        p.unitId === pack.unitId
+                          ? { ...p, troopVisitCompleted: !p.troopVisitCompleted }
+                          : p
+                      ),
+                    });
+                  }}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition ${
+                    pack.troopVisitCompleted
+                      ? 'bg-emerald-500/20 text-emerald-300'
+                      : 'bg-amber-500/15 text-amber-300'
+                  }`}
+                >
+                  {pack.troopVisitCompleted ? '✓ Visited' : 'Visit Due'}
+                </button>
+              </div>
 
-            <div className="grid grid-cols-2 gap-2 tabular-nums">
-              <div className="rounded-xl p-2 bg-black/15 flex items-center justify-between">
-                <span className="text-[11px] opacity-75">AOL Den</span>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onUpdateAolCrossover({
-                        ...pipeline,
-                        packs: pipeline.packs.map((p) =>
-                          p.unitId === pack.unitId
-                            ? { ...p, aolDenCount: Math.max(0, p.aolDenCount - 1) }
-                            : p
-                        ),
-                      })
-                    }
-                    className="fh-btn-tonal h-6 w-6 flex items-center justify-center"
-                  >
-                    <Minus className="h-3 w-3" />
-                  </button>
-                  <strong className="font-mono font-extrabold">{pack.aolDenCount}</strong>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onUpdateAolCrossover({
-                        ...pipeline,
-                        packs: pipeline.packs.map((p) =>
-                          p.unitId === pack.unitId
-                            ? { ...p, aolDenCount: p.aolDenCount + 1 }
-                            : p
-                        ),
-                      })
-                    }
-                    className="fh-btn-tonal h-6 w-6 flex items-center justify-center"
-                  >
-                    <Plus className="h-3 w-3" />
-                  </button>
+              <div className="grid grid-cols-2 gap-2 tabular-nums">
+                <div className="rounded-xl p-2 bg-black/15 flex items-center justify-between">
+                  <span className="text-[11px] opacity-75">AOL Den</span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onUpdateAolCrossover({
+                          ...pipeline,
+                          packs: pipeline.packs.map((p) =>
+                            p.unitId === pack.unitId
+                              ? { ...p, aolDenCount: Math.max(0, p.aolDenCount - 1) }
+                              : p
+                          ),
+                        })
+                      }
+                      className="fh-btn-tonal h-6 w-6 flex items-center justify-center"
+                    >
+                      <Minus className="h-3 w-3" />
+                    </button>
+                    <strong className="font-mono font-extrabold">{pack.aolDenCount}</strong>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onUpdateAolCrossover({
+                          ...pipeline,
+                          packs: pipeline.packs.map((p) =>
+                            p.unitId === pack.unitId
+                              ? { ...p, aolDenCount: p.aolDenCount + 1 }
+                              : p
+                          ),
+                        })
+                      }
+                      className="fh-btn-tonal h-6 w-6 flex items-center justify-center"
+                    >
+                      <Plus className="h-3 w-3" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="rounded-xl p-2 bg-black/15 flex items-center justify-between">
+                  <span className="text-[11px] opacity-75">Bridged</span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onUpdateAolCrossover({
+                          ...pipeline,
+                          packs: pipeline.packs.map((p) =>
+                            p.unitId === pack.unitId
+                              ? { ...p, bridgedCount: Math.max(0, p.bridgedCount - 1) }
+                              : p
+                          ),
+                        })
+                      }
+                      className="fh-btn-tonal h-6 w-6 flex items-center justify-center"
+                    >
+                      <Minus className="h-3 w-3" />
+                    </button>
+                    <strong
+                      className="font-mono font-extrabold"
+                      style={{ color: 'var(--fh-primary)' }}
+                    >
+                      {pack.bridgedCount}
+                    </strong>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onUpdateAolCrossover({
+                          ...pipeline,
+                          packs: pipeline.packs.map((p) =>
+                            p.unitId === pack.unitId
+                              ? { ...p, bridgedCount: p.bridgedCount + 1 }
+                              : p
+                          ),
+                        })
+                      }
+                      className="fh-btn-tonal h-6 w-6 flex items-center justify-center"
+                    >
+                      <Plus className="h-3 w-3" />
+                    </button>
+                  </div>
                 </div>
               </div>
 
-              <div className="rounded-xl p-2 bg-black/15 flex items-center justify-between">
-                <span className="text-[11px] opacity-75">Bridged</span>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() =>
+              {isEditing ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  <input
+                    type="text"
+                    value={pack.crossoverDateLabel}
+                    onChange={(e) =>
                       onUpdateAolCrossover({
                         ...pipeline,
                         packs: pipeline.packs.map((p) =>
                           p.unitId === pack.unitId
-                            ? { ...p, bridgedCount: Math.max(0, p.bridgedCount - 1) }
+                            ? { ...p, crossoverDateLabel: e.target.value }
                             : p
                         ),
                       })
                     }
-                    className="fh-btn-tonal h-6 w-6 flex items-center justify-center"
-                  >
-                    <Minus className="h-3 w-3" />
-                  </button>
-                  <strong
-                    className="font-mono font-extrabold"
-                    style={{ color: 'var(--fh-primary)' }}
-                  >
-                    {pack.bridgedCount}
-                  </strong>
-                  <button
-                    type="button"
-                    onClick={() =>
+                    placeholder="Crossover date"
+                    className="fh-input text-[11px] py-1.5"
+                  />
+                  <input
+                    type="text"
+                    value={pack.targetTroopsNote}
+                    onChange={(e) =>
                       onUpdateAolCrossover({
                         ...pipeline,
                         packs: pipeline.packs.map((p) =>
                           p.unitId === pack.unitId
-                            ? { ...p, bridgedCount: p.bridgedCount + 1 }
+                            ? { ...p, targetTroopsNote: e.target.value }
                             : p
                         ),
                       })
                     }
-                    className="fh-btn-tonal h-6 w-6 flex items-center justify-center"
-                  >
-                    <Plus className="h-3 w-3" />
-                  </button>
+                    placeholder="Target troops"
+                    className="fh-input text-[11px] py-1.5"
+                  />
                 </div>
-              </div>
+              ) : (
+                <p className="truncate text-[11px]" style={{ color: 'var(--fh-ink-muted)' }}>
+                  {pack.targetTroopsNote}
+                </p>
+              )}
             </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-              <input
-                type="text"
-                value={pack.crossoverDateLabel}
-                onChange={(e) =>
-                  onUpdateAolCrossover({
-                    ...pipeline,
-                    packs: pipeline.packs.map((p) =>
-                      p.unitId === pack.unitId ? { ...p, crossoverDateLabel: e.target.value } : p
-                    ),
-                  })
-                }
-                placeholder="Crossover / Blue & Gold date"
-                className="fh-input text-[11px] py-1.5"
-              />
-              <input
-                type="text"
-                value={pack.targetTroopsNote}
-                onChange={(e) =>
-                  onUpdateAolCrossover({
-                    ...pipeline,
-                    packs: pipeline.packs.map((p) =>
-                      p.unitId === pack.unitId ? { ...p, targetTroopsNote: e.target.value } : p
-                    ),
-                  })
-                }
-                placeholder="Bridging troop fit notes"
-                className="fh-input text-[11px] py-1.5"
-              />
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Shareable Frontier Troop Open-House Directory */}

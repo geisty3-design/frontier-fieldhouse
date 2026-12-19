@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,7 +31,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,6 +41,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.chadgeist.frontierfieldhouse.R
 import com.chadgeist.frontierfieldhouse.data.FieldhouseSeedAndCodec
 import com.chadgeist.frontierfieldhouse.model.*
 import com.chadgeist.frontierfieldhouse.ui.components.*
@@ -437,10 +441,20 @@ fun SwipeableCompactUnitRow(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    UnitHealthRingCanvas(health = unit.health, size = 40.dp)
+                    Image(
+                        painter = painterResource(
+                            id = if (unit.unitType == "Pack") R.drawable.photo_trail_bridge else R.drawable.photo_hmsr_camp
+                        ),
+                        contentDescription = unit.name,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                    )
+                    UnitHealthRingCanvas(health = unit.health, size = 38.dp)
                     Column(modifier = Modifier.weight(1f)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -505,6 +519,7 @@ fun UnitDossierContent(
     val context = LocalContext.current
     var dossierTab by remember(unit.id) { mutableStateOf("pulse") }
     var editingRoster by remember(unit.id) { mutableStateOf(false) }
+    var editingCoaching by remember(unit.id) { mutableStateOf(false) }
 
     val namedLeaders = remember(unit.leaders) {
         unit.leaders.filter { !FieldhouseSeedAndCodec.isUnassignedLeaderName(it.name) }
@@ -540,89 +555,65 @@ fun UnitDossierContent(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // Header: 1 Primary CTA + `⋯` Overflow
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Top
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        unit.name,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.ExtraBold
+        // Photographic Cover Banner + 1 Primary CTA + `⋯` Overflow
+        PhotographicCardBanner(
+            photoResId = if (unit.unitType == "Pack") R.drawable.photo_trail_bridge else R.drawable.photo_hmsr_camp,
+            badge = daysSince?.let { "${it}D AGO · ${logs.size}/${unit.annualTargetContacts} YR" } ?: "FIRST VISIT · ${logs.size}/${unit.annualTargetContacts} YR",
+            title = unit.name,
+            subtitle = "${FieldhouseSeedAndCodec.cleanMeetingNight(unit.meetingNight)} · ${unit.meetingLocation}",
+            height = 148.dp,
+            trailing = {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    SmallActionPill(
+                        text = "+ Log",
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        onClick = { onOpenContactLogger(unit.id, null) }
                     )
-                    StatusCapsule(
-                        text = daysSince?.let { "${it}d ago" } ?: "No log",
-                        containerColor = when {
-                            daysSince == null || daysSince >= 35L -> Color(0xFF7F1D1D)
-                            daysSince >= 25L -> Color(0xFF78350F)
-                            else -> Color(0xFF14532D)
-                        },
-                        contentColor = Color.White
-                    )
-                }
-                Text(
-                    "${FieldhouseSeedAndCodec.cleanMeetingNight(unit.meetingNight)} · ${unit.meetingLocation}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                SmallActionPill(
-                    text = "+ Log Visit",
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    onClick = { onOpenContactLogger(unit.id, null) }
-                )
-                ActionOverflowMenuButton(
-                    options = buildList {
-                        add(
-                            OverflowMenuOption("Navigate in Google Maps", Icons.Rounded.NearMe) {
-                                FieldhouseCoachingAndReport.openGoogleMapsNavigation(
-                                    context,
-                                    unit.meetingAddress.ifBlank { unit.meetingLocation }
+                    ActionOverflowMenuButton(
+                        options = buildList {
+                            add(
+                                OverflowMenuOption("Navigate in Google Maps", Icons.Rounded.NearMe) {
+                                    FieldhouseCoachingAndReport.openGoogleMapsNavigation(
+                                        context,
+                                        unit.meetingAddress.ifBlank { unit.meetingLocation }
+                                    )
+                                }
+                            )
+                            if (unit.pairedGroup != null) {
+                                add(
+                                    OverflowMenuOption(
+                                        "Log Paired ${unit.pairedGroup} Visit",
+                                        Icons.Rounded.Layers
+                                    ) {
+                                        onOpenContactLogger("paired-${unit.pairedGroup}", null)
+                                    }
                                 )
                             }
-                        )
-                        if (unit.pairedGroup != null) {
                             add(
                                 OverflowMenuOption(
-                                    "Log Paired ${unit.pairedGroup} Visit",
-                                    Icons.Rounded.Layers
+                                    "Detailed Assessment & 30/60/90 Plan",
+                                    Icons.Rounded.AssignmentTurnedIn
                                 ) {
-                                    onOpenContactLogger("paired-${unit.pairedGroup}", null)
+                                    openDetailedAssessment()
+                                }
+                            )
+                            add(
+                                OverflowMenuOption("Schedule Visit on Calendar", Icons.Rounded.Event) {
+                                    onScheduleVisit(unit)
+                                }
+                            )
+                            add(
+                                OverflowMenuOption("Edit Roster, Venue & COR", Icons.Rounded.Edit) {
+                                    dossierTab = "roster"
+                                    editingRoster = true
                                 }
                             )
                         }
-                        add(
-                            OverflowMenuOption(
-                                "Detailed Assessment & 30/60/90 Plan",
-                                Icons.Rounded.AssignmentTurnedIn
-                            ) {
-                                openDetailedAssessment()
-                            }
-                        )
-                        add(
-                            OverflowMenuOption("Schedule Visit on Calendar", Icons.Rounded.Event) {
-                                onScheduleVisit(unit)
-                            }
-                        )
-                        add(
-                            OverflowMenuOption("Edit Roster, Venue & COR", Icons.Rounded.Edit) {
-                                dossierTab = "roster"
-                                editingRoster = true
-                            }
-                        )
-                    }
-                )
+                    )
+                }
             }
-        }
+        )
 
         SegmentedSubViewBar(
             items = listOf(
@@ -874,8 +865,26 @@ fun UnitDossierContent(
             }
 
             "coaching" -> {
-                if (state.privacyBlurMode) {
-                    TonalListTile {
+                TonalListTile {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "PRIVATE COACHING FOCUS",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        if (!state.privacyBlurMode) {
+                            SmallActionPill(
+                                text = if (editingCoaching) "Done" else "Edit",
+                                onClick = { editingCoaching = !editingCoaching }
+                            )
+                        }
+                    }
+                    if (state.privacyBlurMode) {
                         Text(
                             com.chadgeist.frontierfieldhouse.util.FieldhouseV310Logic.maskConfidentialText(
                                 unit.confidentialCoachingNote,
@@ -884,16 +893,22 @@ fun UnitDossierContent(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    } else if (editingCoaching) {
+                        ModernTextField(
+                            value = unit.confidentialCoachingNote,
+                            onValueChange = { saveUnit(unit.copy(confidentialCoachingNote = it)) },
+                            label = "Private Coaching Focus",
+                            singleLine = false,
+                            minLines = 2,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    } else {
+                        Text(
+                            unit.confidentialCoachingNote.ifBlank { "Tap Edit to add private coaching focus" },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                     }
-                } else {
-                    ModernTextField(
-                        value = unit.confidentialCoachingNote,
-                        onValueChange = { saveUnit(unit.copy(confidentialCoachingNote = it)) },
-                        label = "Private Coaching Focus",
-                        singleLine = false,
-                        minLines = 2,
-                        modifier = Modifier.fillMaxWidth()
-                    )
                 }
                 FieldhouseCoachingAndReport.PLAYBOOKS.forEach { pb ->
                     TonalListTile {

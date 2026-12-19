@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import {
-  AlertTriangle,
-  CheckCircle2,
-  ClipboardCopy,
+  Check,
   CloudLightning,
+  Compass,
+  Edit3,
   Flame,
   HeartPulse,
   Minus,
@@ -11,12 +11,14 @@ import {
   Plus,
   ShieldCheck,
   SunDim,
+  Tent,
   X,
 } from 'lucide-react';
 import { FieldSafetyState } from '../types';
 import { DEFAULT_FIELD_SAFETY } from '../utils/v220DefaultsAndHelpers';
 import { buildGoogleMapsSearchUrl } from '../utils/coachingAndSchedule';
 import { triggerHaptic } from './HeaderMilestones';
+import { PhotoBannerStrip } from './ProUiPrimitives';
 
 interface FieldSafetyToolkitCardProps {
   safety?: FieldSafetyState;
@@ -35,6 +37,7 @@ export const FieldSafetyToolkitCard: React.FC<FieldSafetyToolkitCardProps> = ({
 }) => {
   const s = safety || DEFAULT_FIELD_SAFETY;
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [editingEmergency, setEditingEmergency] = useState(false);
 
   useEffect(() => {
     if (!s.lastThunderEpochMs) return;
@@ -43,8 +46,7 @@ export const FieldSafetyToolkitCard: React.FC<FieldSafetyToolkitCardProps> = ({
   }, [s.lastThunderEpochMs]);
 
   const elapsedMs = s.lastThunderEpochMs ? Math.max(0, nowMs - s.lastThunderEpochMs) : null;
-  const remainingMs =
-    elapsedMs !== null ? Math.max(0, THIRTY_MIN_MS - elapsedMs) : 0;
+  const remainingMs = elapsedMs !== null ? Math.max(0, THIRTY_MIN_MS - elapsedMs) : 0;
   const shelterActive = s.lastThunderEpochMs !== null && remainingMs > 0;
   const remMin = String(Math.floor(remainingMs / 60000)).padStart(2, '0');
   const remSec = String(Math.floor((remainingMs % 60000) / 1000)).padStart(2, '0');
@@ -55,98 +57,71 @@ export const FieldSafetyToolkitCard: React.FC<FieldSafetyToolkitCardProps> = ({
       })
     : null;
 
-  const safeChecks = [
-    {
-      key: 'safeSupervision' as const,
-      title: 'S — Supervision',
-      detail: 'Two registered 21+ leaders (non-MBC) & strict no-1-on-1 barriers verified',
-    },
-    {
-      key: 'safeAssessment' as const,
-      title: 'A — Assessment',
-      detail: 'Reviewed GTSS Age-Appropriate Guidelines & Prohibited List (no e-bikes/e-scooters)',
-    },
-    {
-      key: 'safeFitnessSkill' as const,
-      title: 'F — Fitness & Skill',
-      detail: 'AHMR Parts A/B (and C for >72h) on hand; physical demands match group skill',
-    },
-    {
-      key: 'safeEquipmentEnv' as const,
-      title: 'E — Equipment & Environment',
-      detail: 'Gear inspected, water & emergency shelter identified',
-    },
-    {
-      key: 'hazardousWeatherCurrent' as const,
-      title: 'Hazardous Weather Currency',
-      detail: 'At least one leader holds current Scouting America Hazardous Weather training',
-    },
+  const safePills = [
+    { key: 'safeSupervision' as const, code: 'S', label: 'Supervision' },
+    { key: 'safeAssessment' as const, code: 'A', label: 'Assessment' },
+    { key: 'safeFitnessSkill' as const, code: 'F', label: 'Fitness' },
+    { key: 'safeEquipmentEnv' as const, code: 'E', label: 'Equipment' },
   ];
 
-  const allSafeReady = safeChecks.every((c) => s[c.key]);
+  const readyCount =
+    safePills.filter((c) => s[c.key]).length + (s.hazardousWeatherCurrent ? 1 : 0);
 
   return (
     <section
-      aria-label="Scouting SAFE Pre-Flight, 30-Minute Lightning Clock and Red Map Light"
-      className="fieldhouse-card p-5 sm:p-6 space-y-5"
+      aria-label="Trail Weather, SAFE Telemetry & Campcraft"
+      className="fieldhouse-card"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider ${
-              allSafeReady
-                ? 'bg-emerald-500/20 text-emerald-300'
-                : 'bg-amber-500/20 text-amber-300'
-            }`}
+      <PhotoBannerStrip
+        imageSrc="./images/compass-topo.jpg"
+        imageAlt="Brass orienteering compass on topographic trail map"
+        badge={`SAFE ${readyCount}/5 · TRAIL READY`}
+        title="Weather & SAFE Command"
+        subtitle={
+          shelterActive
+            ? `Hold until ${allClearTimeStr}`
+            : `${s.annualCampoutNights} camp nights · ${s.annualServiceHours}h service`
+        }
+        rightSlot={
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic(10);
+              onOpenRedLantern();
+            }}
+            className="inline-flex h-8 items-center gap-1.5 rounded-full bg-red-950/85 border border-red-400/40 px-3 text-[11px] font-extrabold text-red-200 backdrop-blur-md hover:bg-red-900/80"
           >
-            <ShieldCheck className="h-3.5 w-3.5" />
-            {allSafeReady ? 'SAFE Pre-Flight Complete' : 'SAFE Review In Progress'}
-          </span>
-          <h3 className="text-lg sm:text-xl font-extrabold tracking-tight">
-            SAFE Pre-Flight, 30-Min Lightning Clock &amp; Campcraft Log
-          </h3>
-        </div>
+            <SunDim className="h-3.5 w-3.5 text-red-400" />
+            Red Lantern
+          </button>
+        }
+      />
 
-        <button
-          type="button"
-          onClick={() => {
-            triggerHaptic(10);
-            onOpenRedLantern();
-          }}
-          className="inline-flex h-10 items-center gap-1.5 rounded-full bg-red-950/90 border border-red-500/45 px-4 text-xs font-extrabold text-red-300 shadow-sm hover:bg-red-900/80"
+      <div className="p-5 space-y-4">
+        {/* 1. Tactile 30-Minute GTSS Lightning Instrument */}
+        <div
+          className={`fieldhouse-subcard p-4 flex items-center justify-between gap-3 ${
+            shelterActive ? 'ring-1 ring-amber-400/60' : ''
+          }`}
         >
-          <SunDim className="h-4 w-4 text-red-400" />
-          Tent Red Map Light
-        </button>
-      </div>
-
-      {/* 30-Minute GTSS Lightning / Thunder Reset Timer */}
-      <div
-        className={`fieldhouse-subcard p-4 sm:p-5 space-y-3 ${
-          shelterActive ? 'border border-amber-400/60' : ''
-        }`}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-amber-300">
-              <CloudLightning className="h-4 w-4" />
-              GTSS 30-Minute Lightning / Thunder All-Clear Timer
+          <div className="min-w-0">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
+              <CloudLightning className="h-3.5 w-3.5" />
+              {shelterActive ? 'Shelter Hold Active' : '30-Min Thunder Timer'}
             </span>
-            <p className="mt-1 text-xs" style={{ color: 'var(--fh-ink-muted)' }}>
-              {shelterActive
-                ? `SHELTER ACTIVE — Wait until ${allClearTimeStr} (${remMin}:${remSec} left without thunder)`
-                : s.lastThunderEpochMs
-                  ? `ALL CLEAR — 30 minutes elapsed since last thunder (${allClearTimeStr})`
-                  : 'Tap every time thunder is heard or lightning seen to reset mandatory 30:00 clock.'}
-            </p>
+            <div className="mt-0.5 flex items-baseline gap-2 tabular-nums">
+              <strong className="font-mono text-2xl font-extrabold">
+                {shelterActive ? `${remMin}:${remSec}` : '30:00'}
+              </strong>
+              {allClearTimeStr && (
+                <span className="text-xs" style={{ color: 'var(--fh-ink-muted)' }}>
+                  Clear {allClearTimeStr}
+                </span>
+              )}
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            {shelterActive && (
-              <span className="font-mono text-2xl font-extrabold text-amber-300">
-                {remMin}:{remSec}
-              </span>
-            )}
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => {
@@ -154,271 +129,259 @@ export const FieldSafetyToolkitCard: React.FC<FieldSafetyToolkitCardProps> = ({
                 const now = Date.now();
                 setNowMs(now);
                 onUpdateSafety({ ...s, lastThunderEpochMs: now });
-                onToast('Reset GTSS 30:00 Lightning Shelter Countdown!');
+                onToast('Reset 30:00 lightning countdown');
               }}
               className="fh-btn-primary inline-flex h-10 items-center gap-1.5 px-4 text-xs"
             >
               <CloudLightning className="h-4 w-4" />
-              Thunder Heard — Reset 30:00
+              Thunder
             </button>
             {s.lastThunderEpochMs && (
               <button
                 type="button"
                 onClick={() => onUpdateSafety({ ...s, lastThunderEpochMs: null })}
-                className="fh-btn-tonal px-3 py-2 text-xs"
+                className="fh-btn-tonal h-10 px-3 text-xs"
               >
                 Clear
               </button>
             )}
           </div>
         </div>
-      </div>
 
-      {/* Scouting America SAFE Pre-Flight Toggles */}
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-        {safeChecks.map((item) => {
-          const checked = s[item.key];
-          return (
-            <button
-              key={item.key}
-              type="button"
-              onClick={() => {
-                triggerHaptic(6);
-                onUpdateSafety({ ...s, [item.key]: !checked });
-              }}
-              className="fieldhouse-subcard flex items-start gap-3 p-3.5 text-left transition"
-            >
-              <CheckCircle2
-                className={`mt-0.5 h-5 w-5 shrink-0 ${
-                  checked ? 'text-emerald-400' : 'opacity-35'
+        {/* 2. Clean 4-Tile Visual S-A-F-E Instrument Grid (Zero Medical Paragraph Bloat) */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {safePills.map((item) => {
+            const active = s[item.key];
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => {
+                  triggerHaptic(6);
+                  onUpdateSafety({ ...s, [item.key]: !active });
+                }}
+                className={`rounded-2xl p-3 text-left transition ${
+                  active
+                    ? 'bg-emerald-500/15 ring-1 ring-emerald-400/35'
+                    : 'fieldhouse-subcard opacity-65 hover:opacity-100'
                 }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-sm font-extrabold text-amber-300">
+                    {item.code}
+                  </span>
+                  <ShieldCheck
+                    className={`h-4 w-4 ${active ? 'text-emerald-400' : 'opacity-30'}`}
+                  />
+                </div>
+                <span className="mt-1 block text-xs font-bold truncate">{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* 3. Compact Emergency ER Pill & Hideable Edit Drawer */}
+        <div className="fieldhouse-subcard px-3.5 py-3 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <HeartPulse className="h-4 w-4 text-rose-400 shrink-0" />
+              <span className="truncate text-xs font-bold">{s.nearestMedicalFacility}</span>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <a
+                href={buildGoogleMapsSearchUrl(s.nearestMedicalFacility, '')}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="fh-btn-tonal inline-flex h-7 items-center gap-1 px-2.5 text-[11px]"
+              >
+                <Navigation className="h-3 w-3 text-rose-300" />
+                ER Maps
+              </a>
+              <button
+                type="button"
+                onClick={() => setEditingEmergency((v) => !v)}
+                className="fh-btn-tonal inline-flex h-7 w-7 items-center justify-center"
+                aria-label="Edit emergency venues"
+              >
+                {editingEmergency ? <Check className="h-3.5 w-3.5" /> : <Edit3 className="h-3.5 w-3.5" />}
+              </button>
+            </div>
+          </div>
+
+          {editingEmergency && (
+            <div className="space-y-2 pt-1">
+              <input
+                type="text"
+                value={s.nearestMedicalFacility}
+                onChange={(e) =>
+                  onUpdateSafety({ ...s, nearestMedicalFacility: e.target.value })
+                }
+                placeholder="Nearest ER / Urgent Care"
+                className="fh-input w-full text-xs"
               />
-              <div>
-                <p className="text-xs font-extrabold">{item.title}</p>
-                <p className="mt-0.5 text-[11px] leading-relaxed" style={{ color: 'var(--fh-ink-muted)' }}>
-                  {item.detail}
-                </p>
-              </div>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Offline Emergency & Incident Reporting Decision Card */}
-      <div className="fieldhouse-subcard p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-rose-300">
-            <HeartPulse className="h-4 w-4" />
-            Emergency Venue &amp; Incident Reporting Protocol
-          </span>
-          <a
-            href={buildGoogleMapsSearchUrl(s.nearestMedicalFacility, '')}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="fh-btn-tonal inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
-          >
-            <Navigation className="h-3.5 w-3.5 text-rose-300" />
-            ER / Urgent Care Maps
-          </a>
+              <input
+                type="text"
+                value={s.councilEmergencyContact}
+                onChange={(e) =>
+                  onUpdateSafety({ ...s, councilEmergencyContact: e.target.value })
+                }
+                placeholder="Council emergency contact"
+                className="fh-input w-full text-xs"
+              />
+              <input
+                type="text"
+                value={s.lastGoodTurnProject}
+                onChange={(e) =>
+                  onUpdateSafety({ ...s, lastGoodTurnProject: e.target.value })
+                }
+                placeholder="Latest Good Turn project"
+                className="fh-input w-full text-xs"
+              />
+            </div>
+          )}
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <label
-              className="block text-[11px] font-bold mb-1"
-              style={{ color: 'var(--fh-ink-muted)' }}
-            >
-              Nearest Hospital / Urgent Care for Current Outing
-            </label>
-            <input
-              type="text"
-              value={s.nearestMedicalFacility}
-              onChange={(e) =>
-                onUpdateSafety({ ...s, nearestMedicalFacility: e.target.value })
-              }
-              className="fh-input w-full text-xs"
-            />
+        {/* 4. Outdoor Log Telemetry Counters */}
+        <div className="grid grid-cols-2 gap-2.5 tabular-nums">
+          <div className="fieldhouse-subcard p-3 flex items-center justify-between">
+            <div>
+              <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider opacity-70">
+                <Tent className="h-3 w-3 text-emerald-400" />
+                Camp Nights
+              </span>
+              <strong className="font-mono text-lg font-extrabold">
+                {s.annualCampoutNights}
+              </strong>
+            </div>
+            <div className="flex gap-1">
+              <button
+                type="button"
+                onClick={() =>
+                  onUpdateSafety({
+                    ...s,
+                    annualCampoutNights: Math.max(0, s.annualCampoutNights - 1),
+                  })
+                }
+                className="fh-btn-tonal h-7 w-7 flex items-center justify-center"
+              >
+                <Minus className="h-3 w-3" />
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  onUpdateSafety({
+                    ...s,
+                    annualCampoutNights: s.annualCampoutNights + 1,
+                  })
+                }
+                className="fh-btn-primary h-7 w-7 flex items-center justify-center"
+              >
+                <Plus className="h-3 w-3" />
+              </button>
+            </div>
           </div>
-          <div>
-            <label
-              className="block text-[11px] font-bold mb-1"
-              style={{ color: 'var(--fh-ink-muted)' }}
-            >
-              Hawk Mountain Council / Campmaster Emergency Contact
-            </label>
-            <input
-              type="text"
-              value={s.councilEmergencyContact}
-              onChange={(e) =>
-                onUpdateSafety({ ...s, councilEmergencyContact: e.target.value })
-              }
-              className="fh-input w-full text-xs"
-            />
-          </div>
-        </div>
 
-        <p className="text-[11px] leading-relaxed" style={{ color: 'var(--fh-ink-muted)' }}>
-          <strong className="text-amber-300">Reporting Rule:</strong> 1) Immediate medical care /
-          911 first. 2) Any Youth Protection / SAFEguarding concern: notify Scout Executive
-          immediately &amp; mandatory state authorities. 3) Injury beyond Scout first aid or
-          property damage: file Scouting America Incident / Near-Miss Report promptly with council.
-        </p>
-      </div>
-
-      {/* Aggregate Troop 377 Camping Nights & Good Turn Service Hours (Zero Youth PII) */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="fieldhouse-subcard p-4 flex items-center justify-between">
-          <div>
-            <span className="text-[11px] font-bold" style={{ color: 'var(--fh-ink-muted)' }}>
-              Annual Campout Nights
-            </span>
-            <p className="mt-1 font-mono text-2xl font-extrabold" style={{ color: 'var(--fh-primary)' }}>
-              {s.annualCampoutNights}
-            </p>
+          <div className="fieldhouse-subcard p-3 flex items-center justify-between">
+            <div>
+              <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider opacity-70">
+                <Compass className="h-3 w-3 text-amber-300" />
+                Good Turn
+              </span>
+              <strong className="font-mono text-lg font-extrabold">
+                {s.annualServiceHours}h
+              </strong>
+            </div>
+            <div className="flex gap-1">
+              <button
+                type="button"
+                onClick={() =>
+                  onUpdateSafety({
+                    ...s,
+                    annualServiceHours: Math.max(0, s.annualServiceHours - 5),
+                  })
+                }
+                className="fh-btn-tonal h-7 w-7 flex items-center justify-center"
+              >
+                <Minus className="h-3 w-3" />
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  onUpdateSafety({
+                    ...s,
+                    annualServiceHours: s.annualServiceHours + 5,
+                  })
+                }
+                className="fh-btn-primary h-7 w-7 flex items-center justify-center"
+              >
+                <Plus className="h-3 w-3" />
+              </button>
+            </div>
           </div>
-          <div className="flex gap-1.5">
-            <button
-              type="button"
-              onClick={() =>
-                onUpdateSafety({
-                  ...s,
-                  annualCampoutNights: Math.max(0, s.annualCampoutNights - 1),
-                })
-              }
-              className="fh-btn-tonal h-9 w-9 flex items-center justify-center"
-            >
-              <Minus className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                onUpdateSafety({ ...s, annualCampoutNights: s.annualCampoutNights + 1 })
-              }
-              className="fh-btn-primary h-9 w-9 flex items-center justify-center"
-            >
-              <Plus className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
-
-        <div className="fieldhouse-subcard p-4 flex items-center justify-between">
-          <div>
-            <span className="text-[11px] font-bold" style={{ color: 'var(--fh-ink-muted)' }}>
-              Good Turn Service Hrs
-            </span>
-            <p className="mt-1 font-mono text-2xl font-extrabold text-emerald-400">
-              {s.annualServiceHours}
-            </p>
-          </div>
-          <div className="flex gap-1.5">
-            <button
-              type="button"
-              onClick={() =>
-                onUpdateSafety({
-                  ...s,
-                  annualServiceHours: Math.max(0, s.annualServiceHours - 2),
-                })
-              }
-              className="fh-btn-tonal h-9 w-9 flex items-center justify-center"
-            >
-              <Minus className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                onUpdateSafety({ ...s, annualServiceHours: s.annualServiceHours + 2 })
-              }
-              className="fh-btn-primary h-9 w-9 flex items-center justify-center"
-            >
-              <Plus className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
-
-        <div className="fieldhouse-subcard p-4 flex flex-col justify-between">
-          <span className="text-[11px] font-bold" style={{ color: 'var(--fh-ink-muted)' }}>
-            Export Aggregate Log
-          </span>
-          <button
-            type="button"
-            onClick={async () => {
-              triggerHaptic(8);
-              const txt = `TROOP 377 ANNUAL OUTDOOR & GOOD TURN SUMMARY (Unit Aggregate Only — Zero Youth PII)\n• Camping Nights Logged: ${s.annualCampoutNights}\n• Community Service Hours: ${s.annualServiceHours}\n• Recent Good Turn Project: ${s.lastGoodTurnProject}`;
-              try {
-                await navigator.clipboard.writeText(txt);
-                onToast('Copied Troop 377 Camping & Service Hours summary!');
-              } catch {
-                onToast('Clipboard unavailable.');
-              }
-            }}
-            className="fh-btn-tonal mt-2 inline-flex items-center justify-center gap-1.5 py-2 text-xs"
-          >
-            <ClipboardCopy className="h-3.5 w-3.5" />
-            Copy Unit Totals
-          </button>
         </div>
       </div>
     </section>
   );
 };
 
-interface RedMapLanternModalProps {
+// ============================================================================
+// TENT-SAFE ZERO-BLUE-LIGHT RED MAP LANTERN FULL-SCREEN OVERLAY
+// ============================================================================
+export const RedMapLanternModal: React.FC<{
   isOpen: boolean;
   onClose: () => void;
-}
+}> = ({ isOpen, onClose }) => {
+  const [brightness, setBrightness] = useState(72);
 
-export const RedMapLanternModal: React.FC<RedMapLanternModalProps> = ({ isOpen, onClose }) => {
-  const [intensity, setIntensity] = useState<number>(65);
   if (!isOpen) return null;
 
-  const alpha = Math.max(0.15, Math.min(1, intensity / 100));
+  const alpha = Math.max(0.15, Math.min(1, brightness / 100));
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex flex-col justify-between p-6 select-none"
-      style={{ backgroundColor: '#000000' }}
+      className="fixed inset-0 z-50 flex flex-col justify-between bg-black p-6 select-none"
       role="dialog"
       aria-modal="true"
-      aria-label="Tent-Safe Zero-Blue-Light Red Map Lantern"
+      aria-label="Zero-Blue-Light Red Map Lantern"
     >
-      {/* Pure Deep Crimson Zero-Blue-Light Glow Surface */}
       <div
-        className="flex-1 rounded-[36px] flex flex-col items-center justify-center p-8 transition-opacity"
+        className="flex-1 rounded-3xl flex flex-col items-center justify-center p-8 text-center transition-opacity"
         style={{
           backgroundColor: `rgba(210, 12, 12, ${alpha})`,
-          boxShadow: `0 0 120px rgba(220, 16, 16, ${alpha * 0.8})`,
         }}
       >
-        <Flame className="h-12 w-12 text-black/75" />
-        <p className="mt-3 text-center text-sm font-extrabold uppercase tracking-widest text-black/85">
-          Zero-Blue-Light Red Map Lantern
-        </p>
-        <p className="mt-1 text-center text-xs font-bold text-black/70 max-w-xs">
-          Preserves rhodopsin night vision inside tents, Klondike check-in tables &amp; star
-          hikes.
+        <Flame className="h-12 w-12 text-black/80 mb-3" />
+        <h2 className="font-display text-2xl font-bold text-black/85">
+          Night-Vision Red Lantern
+        </h2>
+        <p className="mt-1 text-xs font-bold text-black/70">
+          Zero blue light for tent checks &amp; night trail maps
         </p>
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-full bg-[#1a0505] border border-red-900/60 px-5 py-3">
-        <label className="flex flex-1 items-center gap-3 text-xs font-extrabold text-red-400">
-          <span>Dimmer {intensity}%</span>
-          <input
-            type="range"
-            min={15}
-            max={100}
-            value={intensity}
-            onChange={(e) => setIntensity(Number(e.target.value))}
-            className="flex-1 accent-red-600"
-          />
-        </label>
-        <button
-          type="button"
-          onClick={onClose}
-          className="inline-flex items-center gap-1.5 rounded-full bg-red-900/60 px-4 py-2 text-xs font-extrabold text-red-200"
-        >
-          <X className="h-4 w-4" />
-          Exit Lantern
-        </button>
+      <div className="mt-5 rounded-3xl bg-[#190404] border border-red-900/50 px-5 py-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <span className="font-mono text-xs font-extrabold text-red-400">
+            Dimmer {brightness}%
+          </span>
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex items-center gap-1.5 rounded-full bg-red-900/70 px-4 py-1.5 text-xs font-extrabold text-red-200 hover:bg-red-800"
+          >
+            <X className="h-3.5 w-3.5" />
+            Exit
+          </button>
+        </div>
+        <input
+          type="range"
+          min={15}
+          max={100}
+          value={brightness}
+          onChange={(e) => setBrightness(Number(e.target.value))}
+          className="w-full accent-red-600 cursor-pointer"
+          aria-label="Red lantern brightness"
+        />
       </div>
     </div>
   );

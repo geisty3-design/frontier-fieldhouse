@@ -478,7 +478,7 @@ export const SwipeableUnitRow: React.FC<{
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        className="relative cursor-pointer rounded-2xl px-4 py-3.5 transition"
+        className="relative cursor-pointer rounded-2xl px-4 py-3 transition"
         style={{
           transform: dx ? `translateX(${dx}px)` : undefined,
           backgroundColor: selected ? 'var(--fh-surface-high)' : 'var(--fh-surface)',
@@ -492,3 +492,235 @@ export const SwipeableUnitRow: React.FC<{
     </div>
   );
 };
+
+// ============================================================================
+// 6. FULL-BLEED EDITORIAL PHOTOGRAPHIC STAGE HERO
+// ============================================================================
+export interface HeroStatChip {
+  label: string;
+  value: string;
+  accent?: 'emerald' | 'amber' | 'rose' | 'default';
+}
+
+export const PhotoStageHero: React.FC<{
+  imageSrc: string;
+  imageAlt: string;
+  eyebrow: string;
+  title: string;
+  subtitle?: string;
+  stats?: HeroStatChip[];
+  primaryAction?: {
+    label: string;
+    icon?: React.ReactNode;
+    onClick: () => void;
+  };
+  secondarySlot?: React.ReactNode;
+}> = ({
+  imageSrc,
+  imageAlt,
+  eyebrow,
+  title,
+  subtitle,
+  stats = [],
+  primaryAction,
+  secondarySlot,
+}) => {
+  return (
+    <section className="fh-photo-stage relative min-h-[208px] sm:min-h-[234px] flex flex-col justify-between p-5 sm:p-6">
+      <img
+        src={imageSrc}
+        alt={imageAlt}
+        loading="eager"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+      />
+      <div className="fh-photo-scrim pointer-events-none absolute inset-0" />
+
+      {/* Top Row: Eyebrow + Optional Action */}
+      <div className="relative z-10 flex items-center justify-between gap-3">
+        <span className="fh-glass-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10px] font-extrabold uppercase tracking-[0.14em] text-amber-200">
+          {eyebrow}
+        </span>
+        <div className="flex items-center gap-2">
+          {secondarySlot}
+          {primaryAction && (
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(8);
+                primaryAction.onClick();
+              }}
+              className="fh-btn-primary inline-flex h-9 items-center gap-1.5 px-4 text-xs shadow-lg"
+            >
+              {primaryAction.icon}
+              {primaryAction.label}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Bottom Row: Editorial Title + Frosted Telemetry Strip */}
+      <div className="relative z-10 mt-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="max-w-xl">
+          <h2 className="font-display text-2xl sm:text-3xl font-bold text-white leading-tight drop-shadow-sm">
+            {title}
+          </h2>
+          {subtitle && (
+            <p className="mt-1 text-xs sm:text-sm font-medium text-emerald-50/85 line-clamp-1">
+              {subtitle}
+            </p>
+          )}
+        </div>
+
+        {stats.length > 0 && (
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
+            {stats.map((st, idx) => {
+              const valColor =
+                st.accent === 'emerald'
+                  ? 'text-emerald-300'
+                  : st.accent === 'amber'
+                    ? 'text-amber-300'
+                    : st.accent === 'rose'
+                      ? 'text-rose-300'
+                      : 'text-white';
+              return (
+                <div
+                  key={idx}
+                  className="fh-glass-pill rounded-2xl px-3.5 py-2 min-w-[78px] tabular-nums"
+                >
+                  <span className="block text-[10px] font-semibold uppercase tracking-wider text-white/70">
+                    {st.label}
+                  </span>
+                  <strong className={`font-mono text-sm sm:text-base font-extrabold ${valColor}`}>
+                    {st.value}
+                  </strong>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+};
+
+// ============================================================================
+// 7. PHOTOGRAPHIC CARD COVER HEADER (FOR DOSSIERS, EVENTS & CAMPAIGNS)
+// ============================================================================
+export const PhotoBannerStrip: React.FC<{
+  imageSrc: string;
+  imageAlt: string;
+  badge?: string;
+  title: string;
+  subtitle?: string;
+  rightSlot?: React.ReactNode;
+  heightClass?: string;
+}> = ({
+  imageSrc,
+  imageAlt,
+  badge,
+  title,
+  subtitle,
+  rightSlot,
+  heightClass = 'h-32 sm:h-36',
+}) => {
+  return (
+    <div className={`relative w-full overflow-hidden ${heightClass}`}>
+      <img
+        src={imageSrc}
+        alt={imageAlt}
+        loading="lazy"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+      />
+      <div className="fh-photo-scrim pointer-events-none absolute inset-0" />
+      <div className="relative z-10 flex h-full flex-col justify-between p-4">
+        <div className="flex items-start justify-between gap-2">
+          {badge ? (
+            <span className="fh-glass-pill rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-200">
+              {badge}
+            </span>
+          ) : (
+            <span />
+          )}
+          {rightSlot}
+        </div>
+        <div>
+          <h3 className="font-display text-lg sm:text-xl font-bold text-white leading-snug drop-shadow-sm">
+            {title}
+          </h3>
+          {subtitle && (
+            <p className="text-xs text-white/80 truncate">{subtitle}</p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// ============================================================================
+// 8. VISUAL CIRCULAR RING METRIC WITH STEPPERS
+// ============================================================================
+export const VisualRingMetric: React.FC<{
+  label: string;
+  value: number;
+  target: number;
+  onDecrement: () => void;
+  onIncrement: () => void;
+}> = ({ label, value, target, onDecrement, onIncrement }) => {
+  const pct = target > 0 ? Math.min(1, Math.max(0, value / target)) : 0;
+  const size = 62;
+  const stroke = 4.5;
+  const r = (size - stroke * 2) / 2;
+  const circ = 2 * Math.PI * r;
+  const dash = circ * pct;
+  const strokeColor = pct >= 1 ? '#34d399' : pct >= 0.5 ? 'var(--fh-primary)' : '#fbbf24';
+
+  return (
+    <div className="fieldhouse-subcard p-3.5 flex flex-col items-center text-center gap-2 tabular-nums">
+      <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
+        <svg width={size} height={size} className="-rotate-90">
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            fill="none"
+            stroke="var(--fh-surface-highest)"
+            strokeWidth={stroke}
+          />
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            fill="none"
+            stroke={strokeColor}
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeDasharray={`${dash} ${circ}`}
+          />
+        </svg>
+        <span className="absolute font-mono text-xs font-extrabold">
+          {value}/{target}
+        </span>
+      </div>
+      <span className="text-[11px] font-bold leading-tight">{label}</span>
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={onDecrement}
+          className="fh-btn-tonal h-6 w-6 flex items-center justify-center text-xs"
+          aria-label={`Decrease ${label}`}
+        >
+          −
+        </button>
+        <button
+          type="button"
+          onClick={onIncrement}
+          className="fh-btn-primary h-6 w-6 flex items-center justify-center text-xs"
+          aria-label={`Increase ${label}`}
+        >
+          +
+        </button>
+      </div>
+    </div>
+  );
+};
+
