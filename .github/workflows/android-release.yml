@@ -58,7 +58,11 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || 'fieldhouse2027' }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'fieldhousekey' }}
         run: |
-          gradle testDebugUnitTest assembleRelease bundleRelease -x lintVitalRelease -x lintVitalAnalyzeRelease -x lintVitalReportRelease --no-daemon
+          set -o pipefail
+          if ! gradle testDebugUnitTest assembleRelease bundleRelease -x lintVitalRelease -x lintVitalAnalyzeRelease -x lintVitalReportRelease --no-daemon 2>&1 | tee gradle.log; then
+            grep -E "(^e: |FAILED|FAILURE|Exception|Unresolved reference)" gradle.log | head -n 40 | sed 's/^/::error::/' || true
+            exit 1
+          fi
           cp app/build/outputs/apk/release/app-release.apk ../FrontierFieldhouse-pixel10.apk
           cp app/build/outputs/bundle/release/app-release.aab ../FrontierFieldhouse.aab
 

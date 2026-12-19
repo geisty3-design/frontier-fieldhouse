@@ -167,7 +167,7 @@ class FieldhouseLogicTest {
 
         // Verify conflict-free per-entity cloud merge across two offline devices
         val deviceA = normalized.copy(
-            lastSavedAt = "2026-12-19T01:00:00Z",
+            updatedAt = "2026-12-19T01:00:00Z",
             units = normalized.units.map {
                 if (it.id == "pack-307") it.copy(corName = "Pastor Dan", updatedAt = "2026-12-19T01:00:00Z") else it
             },
@@ -190,7 +190,7 @@ class FieldhouseLogicTest {
             ) + normalized.contacts
         )
         val deviceB = normalized.copy(
-            lastSavedAt = "2026-12-19T02:00:00Z",
+            updatedAt = "2026-12-19T02:00:00Z",
             units = normalized.units.map {
                 if (it.id == "pack-333") it.copy(corName = "Chair Sarah", updatedAt = "2026-12-19T02:00:00Z") else it
             },
@@ -220,31 +220,33 @@ class FieldhouseLogicTest {
         assertTrue(merged.contacts.any { it.id == "cnt-device-b" })
 
         // Verify structured FFH1|STATION QR payload round-trip and Mayor multi-station standings
-        val qrPayload = FieldhouseSeedAndCodec.encodeStationQrPayload(base.stationJudge)
+        val qrPayload = FieldhouseSeedAndCodec.encodeStationQrPayload(
+            base.stationJudge.activeStationName,
+            base.stationJudge.entries
+        )
         assertTrue(qrPayload.startsWith("FFH1|STATION|"))
         val parsed = FieldhouseSeedAndCodec.parseScannedStationQr(qrPayload)
         assertTrue(parsed != null)
-        assertEquals(base.stationJudge.stationName, parsed!!.first)
+        assertEquals(base.stationJudge.activeStationName, parsed!!.first)
         assertEquals(base.stationJudge.entries.size, parsed.second.size)
 
         val multiJudge = base.stationJudge.copy(
             multiStationScores = mapOf(
                 "Station 2 — Ice Rescue" to listOf(
-                    com.chadgeist.frontierfieldhouse.model.StationPatrolScore(
+                    com.chadgeist.frontierfieldhouse.model.StationJudgeEntry(
                         id = "s2-1",
-                        unitAndPatrol = "Troop 377 — Raven Patrol",
-                        elapsedSeconds = 180,
-                        skillScore = 40,
-                        teamworkScore = 29,
-                        scoutSpiritScore = 19,
-                        notes = "Fast throw bag",
-                        scoredAt = "2026-12-19T02:00:00Z"
+                        unitAndPatrolName = "Troop 377 • Raven Patrol",
+                        patrolMethodScore = 22,
+                        technicalSkillScore = 22,
+                        scoutSpiritScore = 23,
+                        safetyGearScore = 21,
+                        judgeNote = "Fast throw bag"
                     )
                 )
             )
         )
         val overall = FieldhouseSeedAndCodec.computeOverallDistrictStandings(multiJudge)
-        val raven = overall.first { it.unitAndPatrol.contains("Raven") }
+        val raven = overall.first { it.unitAndPatrolName.contains("Raven") }
         assertEquals(2, raven.stationsCompleted)
         assertEquals(95 + 88, raven.totalPoints)
     }
