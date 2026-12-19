@@ -584,34 +584,41 @@ fun OutingCostAndGrubmasterBentoCard(
             }
         }
 
+        data class BudgetRowSpec(
+            val label: String,
+            val amount: Int,
+            val step: Int,
+            val setter: (Int) -> Unit
+        )
+
         TonalListTile {
             listOf(
-                Triple("Campsite / Cabin Total ($)", calculator.campsiteFeeTotal, 10) { next: Int ->
+                BudgetRowSpec("Campsite / Cabin Total ($)", calculator.campsiteFeeTotal, 10) { next ->
                     onUpdateCalculator(calculator.copy(campsiteFeeTotal = next))
                 },
-                Triple("Grubmaster Food Per Person ($)", calculator.grubmasterPerPersonBudget, 2) { next: Int ->
+                BudgetRowSpec("Grubmaster Food Per Person ($)", calculator.grubmasterPerPersonBudget, 2) { next ->
                     onUpdateCalculator(calculator.copy(grubmasterPerPersonBudget = next))
                 },
-                Triple("Carpool Fuel & Propane ($)", calculator.gasAndPropaneTotal, 5) { next: Int ->
+                BudgetRowSpec("Carpool Fuel & Propane ($)", calculator.gasAndPropaneTotal, 5) { next ->
                     onUpdateCalculator(calculator.copy(gasAndPropaneTotal = next))
                 },
-                Triple("Program / Cracker Barrel ($)", calculator.programSuppliesTotal, 5) { next: Int ->
+                BudgetRowSpec("Program / Cracker Barrel ($)", calculator.programSuppliesTotal, 5) { next ->
                     onUpdateCalculator(calculator.copy(programSuppliesTotal = next))
                 },
-                Triple("Patrols Shopping Grub", calculator.patrolCountForGrub, 1) { next: Int ->
+                BudgetRowSpec("Patrols Shopping Grub", calculator.patrolCountForGrub, 1) { next ->
                     onUpdateCalculator(calculator.copy(patrolCountForGrub = next.coerceAtLeast(1)))
                 }
-            ).forEach { (label, amount, step, setter) ->
+            ).forEach { row ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                    Text(row.label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        SmallActionPill(text = "−", onClick = { setter((amount - step).coerceAtLeast(0)) })
-                        Text("$amount", fontFamily = FontFamily.Monospace, fontWeight = FontWeight.ExtraBold)
-                        SmallActionPill(text = "+", onClick = { setter(amount + step) })
+                        SmallActionPill(text = "−", onClick = { row.setter((row.amount - row.step).coerceAtLeast(0)) })
+                        Text("${row.amount}", fontFamily = FontFamily.Monospace, fontWeight = FontWeight.ExtraBold)
+                        SmallActionPill(text = "+", onClick = { row.setter(row.amount + row.step) })
                     }
                 }
             }
