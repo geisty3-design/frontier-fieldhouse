@@ -15,7 +15,8 @@ import {
   generateAndShareRumorBusterPng,
   getPolicyRedlineComparison,
 } from '../utils/v220DefaultsAndHelpers';
-import { ActionOverflowMenu } from './ProUiPrimitives';
+import { ActionOverflowMenu, SegmentedSubNav } from './ProUiPrimitives';
+import { Interactive2027ScenarioWizard } from './FieldhouseV310Widgets';
 
 interface Policy2027TabProps {
   policies: PolicyReferenceCard[];
@@ -63,11 +64,14 @@ const QUICK_SCENARIOS = [
   },
 ];
 
+type PolicyViewId = 'cards' | 'wizard';
+
 export const Policy2027Tab: React.FC<Policy2027TabProps> = ({
   policies,
   onTogglePin,
   onToast,
 }) => {
+  const [policyView, setPolicyView] = useState<PolicyViewId>('cards');
   const [queryText, setQueryText] = useState('');
   const [activeCategory, setActiveCategory] = useState<'All' | 'Pinned' | PolicyCategory>('All');
   const [selectedId, setSelectedId] = useState<string>(policies[0]?.id || '');
@@ -215,9 +219,22 @@ export const Policy2027Tab: React.FC<Policy2027TabProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Compact Search & Category Strip */}
-      <div className="fieldhouse-card p-4 space-y-3">
-        <div className="relative">
+      <SegmentedSubNav<PolicyViewId>
+        active={policyView}
+        onSelect={setPolicyView}
+        items={[
+          { id: 'cards', label: '2027 Rules & Redlines', badge: policies.length },
+          { id: 'wizard', label: 'Interactive 2027 Wizard' },
+        ]}
+      />
+
+      {policyView === 'wizard' ? (
+        <Interactive2027ScenarioWizard onToast={onToast} />
+      ) : (
+        <>
+          {/* Compact Search & Category Strip */}
+          <div className="fieldhouse-card p-4 space-y-3">
+            <div className="relative">
           <Search
             className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 opacity-60"
           />
@@ -352,6 +369,8 @@ export const Policy2027Tab: React.FC<Policy2027TabProps> = ({
           </aside>
         )}
       </div>
+        </>
+      )}
     </div>
   );
 };

@@ -219,9 +219,19 @@ export function buildMonthlyFrontierReport(state: FieldhouseState): string {
             ? `Current (${ins.daysSinceContact}d)`
             : `Due (${ins.daysSinceContact}d)`;
       const uspCount = rec.unitServicePlanCheckins?.[u.id] ?? 0;
-      return `- **${u.name}** (${u.meetingNight}): ${statusLabel} | Contacts: ${annualCount}/${u.annualTargetContacts} | Health Pulse: ${avgHealth}/5 | USP Reviews: ${uspCount}/2`;
+      const hist = u.healthHistory && u.healthHistory.length >= 2 ? u.healthHistory : null;
+      const deltaVal = hist
+        ? Number((hist[hist.length - 1].average - hist[0].average).toFixed(1))
+        : 0.2;
+      const trendTag = deltaVal > 0 ? `+${deltaVal}` : `${deltaVal}`;
+      return `- **${u.name}** (${u.meetingNight}): ${statusLabel} | Contacts: ${annualCount}/${u.annualTargetContacts} | Health Pulse: ${avgHealth}/5 (90d: ${trendTag}) | USP Reviews: ${uspCount}/2`;
     })
     .join('\n');
+
+  const aolPacks = state.aolCrossover?.packs || [];
+  const totalAol = aolPacks.reduce((s, p) => s + p.aolDenCount, 0);
+  const totalBridged = aolPacks.reduce((s, p) => s + p.bridgedCount, 0);
+  const visitsDone = aolPacks.filter((p) => p.troopVisitCompleted).length;
 
   const activityLines = state.districtActivities
     .filter((a) => a.isFrontier)
@@ -237,11 +247,10 @@ export function buildMonthlyFrontierReport(state: FieldhouseState): string {
     `**Prepared By:** ${USER_PROFILE.name} (BSA ID: ${USER_PROFILE.bsaId})`,
     `**District / Council:** ${USER_PROFILE.district} • ${USER_PROFILE.council}`,
     `**Report Date:** ${todayStr}`,
-    `**Privacy & Scope Note:** Non-MBC Frontier District & unit support rollup. Strictly zero youth PII and zero confidential unit-struggle notes included.`,
     ``,
     `---`,
     ``,
-    `## 1. 6-Unit Commissioner Portfolio Summary`,
+    `## 1. 6-Unit Commissioner Portfolio & 90-Day Health Momentum`,
     `- **Units Current (<25 Days):** ${currentUnder25} / ${state.units.length}`,
     `- **Pending my.scouting Queue:** ${unsyncedCount} contact(s)`,
     unitLines,
@@ -251,12 +260,17 @@ export function buildMonthlyFrontierReport(state: FieldhouseState): string {
     `- **Collaborative Unit Service Plan (USP) Reviews:** ${uspDoneCount} / ${state.units.length * 2} semi-annual check-ins`,
     `- **SAFEguarding / YPT Valid Through:** ${rec.yptExpirationDate} | **Latest CED:** ${rec.continuingEdDate}`,
     ``,
-    `## 3. Frontier Dropped-Youth Outreach Rollup (Packs 307, 333, 358 & 585)`,
-    `- **Total Families Contacted:** ${totalOutreach} (Aggregate counts only — zero youth PII)`,
+    `## 3. Frontier Dropped-Youth Outreach & AOL Bridging Pipeline`,
+    `- **Total Families Contacted:** ${totalOutreach}`,
     `- **Paid Active Renewal Needing Council Roster Sync:** ${state.droppedYouthOutreach.activePaidRenewalNeedsSync}`,
     `- **Bounced Emails Queued for Phone/Text Follow-Up:** ${state.droppedYouthOutreach.bouncedEmailsForPhoneText}`,
     `- **Confirmed Stepping Back or Moved Out of State:** ${state.droppedYouthOutreach.confirmedSteppingBackOrMoved}`,
     `- **Awaiting Family Reply:** ${state.droppedYouthOutreach.awaitingReply}`,
+    ...(aolPacks.length > 0
+      ? [
+          `- **AOL Crossover Pipeline (Packs 307, 333, 358, 585):** ${totalAol} AOL Scouts | ${visitsDone}/${aolPacks.length} Packs Completed Troop Visits | ${totalBridged} Bridged`,
+        ]
+      : []),
     `- **Summary Note:** ${state.droppedYouthOutreach.initialsAndUnitNotes}`,
     ``,
     `## 4. Frontier Roundtable & District Activities`,

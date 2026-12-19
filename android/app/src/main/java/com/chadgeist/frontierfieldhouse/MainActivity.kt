@@ -212,6 +212,12 @@ class MainActivity : ComponentActivity() {
                         if (undoStack.size > 8) undoStack.removeAt(undoStack.lastIndex)
                         val saved = repository.saveState(updated)
                         appState = saved
+                        com.chadgeist.frontierfieldhouse.util.FieldhouseV310Logic.saveSnapshotToVault(
+                            context = applicationContext,
+                            state = saved,
+                            label = "Auto-Checkpoint",
+                            autoThrottleMinutes = 30L
+                        )
                         FieldhouseWidgetProvider.refreshAllWidgets(applicationContext)
                         if (cloudAccount != null) {
                             pendingPushJob?.cancel()

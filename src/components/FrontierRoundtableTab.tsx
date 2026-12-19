@@ -25,6 +25,7 @@ import { ActionOverflowMenu, SegmentedSubNav } from './ProUiPrimitives';
 
 interface FrontierRoundtableTabProps {
   frontierOnly: boolean;
+  privacyBlurMode?: boolean;
   onToggleFrontierOnly: () => void;
   roundtable: RoundtableCadenceState;
   activities: DistrictActivityCard[];
@@ -60,6 +61,7 @@ export function computeNextMonthSecondWednesday(currentDateStr: string): string 
 
 export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
   frontierOnly,
+  privacyBlurMode = false,
   onToggleFrontierOnly,
   roundtable,
   activities,
@@ -278,6 +280,25 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
                   Add
                 </button>
               </form>
+
+              {privacyBlurMode ? (
+                <p className="rounded-xl bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-200">
+                  •••••••• (6:15 PM Staff Notes Hidden — Tabletop Privacy Shield Active)
+                </p>
+              ) : (
+                <textarea
+                  rows={2}
+                  value={roundtable.commissionerPrivateNotes}
+                  onChange={(e) =>
+                    onUpdateRoundtable({
+                      ...roundtable,
+                      commissionerPrivateNotes: e.target.value,
+                    })
+                  }
+                  placeholder="Private 6:15 PM DC / DE notes..."
+                  className="fh-input w-full text-xs mt-1"
+                />
+              )}
             </div>
 
             {/* 7:00 PM Frontier District Roundtable */}

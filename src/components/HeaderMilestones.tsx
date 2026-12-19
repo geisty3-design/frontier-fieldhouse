@@ -5,6 +5,8 @@ import {
   ChevronUp,
   Cloud,
   Compass,
+  Eye,
+  EyeOff,
   Filter,
   Flame,
   Moon,
@@ -33,6 +35,8 @@ interface HeaderMilestonesProps {
   profileOverride?: ScouterProfileOverride;
   focusLens?: FocusLensId;
   onSelectFocusLens?: (lens: FocusLensId) => void;
+  privacyBlurMode?: boolean;
+  onTogglePrivacyBlur?: () => void;
   frontierOnly: boolean;
   themeMode: FieldhouseThemeMode;
   onCycleThemeMode: () => void;
@@ -111,6 +115,8 @@ export const HeaderMilestones: React.FC<HeaderMilestonesProps> = ({
   profileOverride,
   focusLens = 'all',
   onSelectFocusLens,
+  privacyBlurMode = false,
+  onTogglePrivacyBlur,
   frontierOnly,
   themeMode,
   onCycleThemeMode,
@@ -258,6 +264,30 @@ export const HeaderMilestones: React.FC<HeaderMilestonesProps> = ({
               <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
               <span>Log Visit</span>
             </button>
+
+            {onTogglePrivacyBlur && (
+              <button
+                id="header-privacy-blur-btn"
+                type="button"
+                onClick={() => {
+                  triggerHaptic(8);
+                  onTogglePrivacyBlur();
+                }}
+                title={
+                  privacyBlurMode
+                    ? 'Tabletop Privacy Shield ON (tap to reveal coaching notes)'
+                    : 'Tabletop Privacy Shield (mask confidential coaching notes)'
+                }
+                aria-label="Toggle Tabletop Privacy Shield"
+                className={`inline-flex h-9 w-9 items-center justify-center rounded-full transition ${
+                  privacyBlurMode
+                    ? 'bg-amber-500/25 text-amber-300 ring-1 ring-amber-400'
+                    : 'fh-btn-tonal'
+                }`}
+              >
+                {privacyBlurMode ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            )}
 
             {onOpenRedLantern && (
               <button

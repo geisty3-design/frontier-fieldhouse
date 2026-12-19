@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  AolCrossoverPipelineState,
   ChecklistItem,
   CommissionerRecognitionState,
   DroppedYouthOutreachState,
@@ -46,19 +47,33 @@ import {
   isUnassignedLeaderName,
 } from '../utils/workspaceMergeAndClean';
 import {
+  buildKey3WelcomeKitText,
+  computeHealthTrendDelta,
+  getEffectiveHealthHistory,
+  maskConfidentialText,
+  recordHealthSnapshot,
+} from '../utils/v310Helpers';
+import {
   ActionOverflowMenu,
   HealthRadarChart,
   HealthRing,
+  HealthTrendSparkline,
   SegmentedSubNav,
   SwipeableUnitRow,
 } from './ProUiPrimitives';
+import { AolCrossoverAndTroopDirectoryCard } from './FieldhouseV310Widgets';
 
 interface UnitsHubTabProps {
   units: FrontierUnit[];
   contacts: UnitContactEntry[];
   recognition?: CommissionerRecognitionState;
   profileOverride?: ScouterProfileOverride;
+  privacyBlurMode?: boolean;
+  nextRoundtableDate?: string;
+  nextRoundtableLocation?: string;
   outreach: DroppedYouthOutreachState;
+  aolCrossover?: AolCrossoverPipelineState;
+  onUpdateAolCrossover?: (updated: AolCrossoverPipelineState) => void;
   renewalChecklist: ChecklistItem[];
   selectedUnitId?: string;
   onSelectUnitId?: (unitId: string) => void;
@@ -93,7 +108,12 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
   contacts,
   recognition,
   profileOverride,
+  privacyBlurMode = false,
+  nextRoundtableDate = '2nd Wednesday',
+  nextRoundtableLocation = 'Frontier District Roundtable Venue',
   outreach,
+  aolCrossover,
+  onUpdateAolCrossover,
   renewalChecklist,
   selectedUnitId: controlledUnitId,
   onSelectUnitId,
@@ -346,129 +366,236 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
           ]}
         />
 
-        {dossierTab === 'overview' && (
-          <div className="space-y-4">
-            <div className="fieldhouse-subcard p-4">
-              <HealthRadarChart
-                health={unit.health}
-                onChange={(nextHealth) =>
-                  onUpdateUnit({
-                    ...unit,
-                    health: nextHealth,
-                    updatedAt: new Date().toISOString(),
-                  })
-                }
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5 text-xs tabular-nums">
-              <div className="fieldhouse-subcard p-3.5">
-                <span className="block text-[11px]" style={{ color: 'var(--fh-ink-muted)' }}>
-                  {currentYear} Annual Contacts
-                </span>
-                <strong className="mt-0.5 block text-base font-extrabold">
-                  {annualCount} / {unit.annualTargetContacts}
-                </strong>
+        {dossierTab === 'overview' && (() => {
+          const hist = getEffectiveHealthHistory(unit);
+          const delta = computeHealthTrendDelta(unit);
+          return (
+            <div className="space-y-4">
+              <div className="fieldhouse-subcard p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold uppercase tracking-wider opacity-75">
+                    90-Day Health Momentum
+                  </span>
+                  <HealthTrendSparkline
+                    averages={hist.map((s) => s.average)}
+                    delta={delta}
+                    width={72}
+                    height={22}
+                  />
+                </div>
+                <HealthRadarChart
+                  health={unit.health}
+                  onChange={(nextHealth) =>
+                    onUpdateUnit({
+                      ...unit,
+                      health: nextHealth,
+                      healthHistory: recordHealthSnapshot(unit, nextHealth),
+                      updatedAt: new Date().toISOString(),
+                    })
+                  }
+                />
+                <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-mono opacity-80">
+                  {hist.slice(-4).map((snap) => (
+                    <span key={snap.date} className="rounded-lg bg-black/15 px-2 py-0.5">
+                      {snap.date}: <strong>{snap.average.toFixed(1)}</strong>
+                    </span>
+                  ))}
+                </div>
               </div>
-              <div className="fieldhouse-subcard p-3.5">
-                <span className="block text-[11px]" style={{ color: 'var(--fh-ink-muted)' }}>
-                  Service Plan Check-Ins
-                </span>
+
+              <div className="grid grid-cols-2 gap-2.5 text-xs tabular-nums">
+                <div className="fieldhouse-subcard p-3.5">
+                  <span className="block text-[11px]" style={{ color: 'var(--fh-ink-muted)' }}>
+                    {currentYear} Annual Contacts
+                  </span>
+                  <strong className="mt-0.5 block text-base font-extrabold">
+                    {annualCount} / {unit.annualTargetContacts}
+                  </strong>
+                </div>
+                <div className="fieldhouse-subcard p-3.5">
+                  <span className="block text-[11px]" style={{ color: 'var(--fh-ink-muted)' }}>
+                    Service Plan Check-Ins
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const cur = rec.unitServicePlanCheckins[unit.id] ?? 0;
+                      onUpdateRecognition({
+                        ...rec,
+                        unitServicePlanCheckins: {
+                          ...rec.unitServicePlanCheckins,
+                          [unit.id]: (cur + 1) % 3,
+                        },
+                      });
+                    }}
+                    className="mt-0.5 text-base font-extrabold underline-offset-4 hover:underline"
+                    style={{ color: 'var(--fh-primary)' }}
+                  >
+                    {rec.unitServicePlanCheckins[unit.id] ?? 0} / 2 reviews
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    const cur = rec.unitServicePlanCheckins[unit.id] ?? 0;
-                    onUpdateRecognition({
-                      ...rec,
-                      unitServicePlanCheckins: {
-                        ...rec.unitServicePlanCheckins,
-                        [unit.id]: (cur + 1) % 3,
-                      },
-                    });
-                  }}
-                  className="mt-0.5 text-base font-extrabold underline-offset-4 hover:underline"
-                  style={{ color: 'var(--fh-primary)' }}
+                  onClick={() =>
+                    onUpdateUnit({
+                      ...unit,
+                      calendarShared: unit.calendarShared === false,
+                      updatedAt: new Date().toISOString(),
+                    })
+                  }
+                  className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                    unit.calendarShared !== false
+                      ? 'bg-emerald-500/20 text-emerald-300'
+                      : 'fieldhouse-subcard opacity-75'
+                  }`}
                 >
-                  {rec.unitServicePlanCheckins[unit.id] ?? 0} / 2 reviews
+                  {unit.calendarShared !== false ? '✓ Calendar Shared' : 'Calendar Pending'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpdateUnit({
+                      ...unit,
+                      budgetPlanReady: unit.budgetPlanReady === false,
+                      updatedAt: new Date().toISOString(),
+                    })
+                  }
+                  className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                    unit.budgetPlanReady !== false
+                      ? 'bg-emerald-500/20 text-emerald-300'
+                      : 'fieldhouse-subcard opacity-75'
+                  }`}
+                >
+                  {unit.budgetPlanReady !== false ? '✓ Budget Ready' : 'Budget Review'}
+                </button>
+                <button
+                  type="button"
+                  onClick={openDetailedAssessment}
+                  className="fh-btn-tonal px-3 py-1.5 text-xs"
+                >
+                  30/60/90 Assessment
+                </button>
+              </div>
+            </div>
+          );
+        })()}
+
+        {dossierTab === 'roster' && (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold" style={{ color: 'var(--fh-ink-muted)' }}>
+                {unit.charteredOrg}
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const welcome = buildKey3WelcomeKitText(
+                      unit,
+                      nextRoundtableDate,
+                      nextRoundtableLocation,
+                      activeProfile
+                    );
+                    if (navigator.share) {
+                      try {
+                        await navigator.share({
+                          title: `Welcome to ${unit.name} Leadership`,
+                          text: welcome,
+                        });
+                        return;
+                      } catch {
+                        // fallback to clipboard
+                      }
+                    }
+                    await navigator.clipboard?.writeText(welcome);
+                    onToast(`Copied ${unit.name} Key-3 Welcome Kit`);
+                  }}
+                  className="fh-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                  Welcome Kit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingRoster((e) => !e)}
+                  className="fh-btn-tonal inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+                >
+                  {editingRoster ? <Check className="h-3.5 w-3.5" /> : <Edit3 className="h-3.5 w-3.5" />}
+                  {editingRoster ? 'Done' : 'Edit'}
                 </button>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  onUpdateUnit({
-                    ...unit,
-                    calendarShared: unit.calendarShared === false,
-                    updatedAt: new Date().toISOString(),
-                  })
-                }
-                className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
-                  unit.calendarShared !== false
-                    ? 'bg-emerald-500/20 text-emerald-300'
-                    : 'fieldhouse-subcard opacity-75'
-                }`}
-              >
-                {unit.calendarShared !== false ? '✓ Calendar Shared' : 'Calendar Pending'}
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  onUpdateUnit({
-                    ...unit,
-                    budgetPlanReady: unit.budgetPlanReady === false,
-                    updatedAt: new Date().toISOString(),
-                  })
-                }
-                className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${
-                  unit.budgetPlanReady !== false
-                    ? 'bg-emerald-500/20 text-emerald-300'
-                    : 'fieldhouse-subcard opacity-75'
-                }`}
-              >
-                {unit.budgetPlanReady !== false ? '✓ Budget Ready' : 'Budget Review'}
-              </button>
-              <button
-                type="button"
-                onClick={openDetailedAssessment}
-                className="fh-btn-tonal px-3 py-1.5 text-xs"
-              >
-                30/60/90 Assessment
-              </button>
-            </div>
-          </div>
-        )}
-
-        {dossierTab === 'roster' && (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold" style={{ color: 'var(--fh-ink-muted)' }}>
-                {unit.charteredOrg}
-              </span>
-              <button
-                type="button"
-                onClick={() => setEditingRoster((e) => !e)}
-                className="fh-btn-tonal inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
-              >
-                {editingRoster ? <Check className="h-3.5 w-3.5" /> : <Edit3 className="h-3.5 w-3.5" />}
-                {editingRoster ? 'Done' : 'Edit'}
-              </button>
-            </div>
-
             {!editingRoster ? (
               <div className="space-y-2">
-                {namedLeaders.map((ldr) => (
-                  <div
-                    key={ldr.id}
-                    className="fieldhouse-subcard flex items-center justify-between px-3.5 py-2.5 text-xs"
-                  >
-                    <span className="font-semibold" style={{ color: 'var(--fh-ink-muted)' }}>
-                      {cleanLeaderRole(ldr.role)}
-                    </span>
-                    <strong className="font-extrabold">{ldr.name}</strong>
-                  </div>
-                ))}
+                {namedLeaders.map((ldr) => {
+                  const yptOk = ldr.yptCurrent !== false;
+                  const trainedOk = ldr.positionTrained !== false;
+                  const weatherOk = Boolean(ldr.hazardousWeatherTrained);
+                  const toggleFlag = (
+                    flag: 'yptCurrent' | 'positionTrained' | 'hazardousWeatherTrained',
+                    nextVal: boolean
+                  ) => {
+                    triggerHaptic(5);
+                    onUpdateUnit({
+                      ...unit,
+                      leaders: unit.leaders.map((x) =>
+                        x.id === ldr.id ? { ...x, [flag]: nextVal } : x
+                      ),
+                      updatedAt: new Date().toISOString(),
+                    });
+                  };
+
+                  return (
+                    <div
+                      key={ldr.id}
+                      className="fieldhouse-subcard px-3.5 py-2.5 text-xs space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold" style={{ color: 'var(--fh-ink-muted)' }}>
+                          {cleanLeaderRole(ldr.role)}
+                        </span>
+                        <strong className="font-extrabold">{ldr.name}</strong>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => toggleFlag('yptCurrent', !yptOk)}
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            yptOk
+                              ? 'bg-emerald-500/20 text-emerald-300'
+                              : 'bg-rose-500/20 text-rose-300'
+                          }`}
+                        >
+                          {yptOk ? '✓ YPT Current' : '! YPT Due'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleFlag('positionTrained', !trainedOk)}
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            trainedOk
+                              ? 'bg-emerald-500/20 text-emerald-300'
+                              : 'bg-amber-500/20 text-amber-300'
+                          }`}
+                        >
+                          {trainedOk ? '✓ Position Trained' : 'Training Needed'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleFlag('hazardousWeatherTrained', !weatherOk)}
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            weatherOk ? 'bg-sky-500/20 text-sky-300' : 'bg-black/20 opacity-75'
+                          }`}
+                        >
+                          {weatherOk ? '✓ Hazardous Weather' : '+ Weather Mod'}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
 
                 {openLeaderSlots.length > 0 && (
                   <div className="flex flex-wrap gap-2 pt-1">
@@ -649,18 +776,24 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
               <label className="block text-[11px] font-bold" style={{ color: 'var(--fh-ink-muted)' }}>
                 Private Coaching Focus
               </label>
-              <textarea
-                rows={2}
-                value={unit.confidentialCoachingNote}
-                onChange={(e) =>
-                  onUpdateUnit({
-                    ...unit,
-                    confidentialCoachingNote: e.target.value,
-                    updatedAt: new Date().toISOString(),
-                  })
-                }
-                className="fh-input w-full text-xs"
-              />
+              {privacyBlurMode ? (
+                <p className="rounded-xl bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-200">
+                  {maskConfidentialText(unit.confidentialCoachingNote, true)}
+                </p>
+              ) : (
+                <textarea
+                  rows={2}
+                  value={unit.confidentialCoachingNote}
+                  onChange={(e) =>
+                    onUpdateUnit({
+                      ...unit,
+                      confidentialCoachingNote: e.target.value,
+                      updatedAt: new Date().toISOString(),
+                    })
+                  }
+                  className="fh-input w-full text-xs"
+                />
+              )}
             </div>
 
             <div className="space-y-2">
@@ -770,7 +903,9 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                     </div>
                   </div>
                   <p className="font-semibold">With: {entry.leadersSpokenWith}</p>
-                  <p style={{ color: 'var(--fh-ink-muted)' }}>{entry.collaborativeGoals}</p>
+                  <p style={{ color: 'var(--fh-ink-muted)' }}>
+                    {maskConfidentialText(entry.collaborativeGoals, privacyBlurMode)}
+                  </p>
                 </div>
               ))
             )}
@@ -902,7 +1037,7 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                         <div className="flex items-center gap-3 min-w-0">
                           <HealthRing health={unit.health} size={40} />
                           <div className="min-w-0">
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
                               <span className="text-sm font-extrabold truncate">
                                 {unit.name}
                               </span>
@@ -910,6 +1045,12 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                                 <span className={`h-2 w-2 rounded-full ${dotColor}`} />
                                 {daysSince === null ? 'New' : `${daysSince}d`}
                               </span>
+                              <HealthTrendSparkline
+                                averages={getEffectiveHealthHistory(unit).map((s) => s.average)}
+                                delta={computeHealthTrendDelta(unit)}
+                                width={44}
+                                height={16}
+                              />
                             </div>
                             <p
                               className="truncate text-xs"
@@ -1180,6 +1321,17 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
               </button>
             </form>
           </section>
+
+          {onUpdateAolCrossover && (
+            <div className="lg:col-span-12">
+              <AolCrossoverAndTroopDirectoryCard
+                aolCrossover={aolCrossover}
+                profile={activeProfile}
+                onUpdateAolCrossover={onUpdateAolCrossover}
+                onToast={onToast}
+              />
+            </div>
+          )}
         </div>
       )}
 

@@ -250,5 +250,86 @@ class FieldhouseLogicTest {
         assertEquals(2, raven.stationsCompleted)
         assertEquals(95 + 88, raven.totalPoints)
     }
+
+    @Test
+    fun v310SparklinesAolSledBudgetAndWizardWork() {
+        val base = FieldhouseSeedAndCodec.createSeedState()
+        val p358 = base.units.first { it.id == "pack-358" }
+
+        // 1. 90-Day Health Sparkline Baseline & Snapshot Recording
+        val baselineHist = com.chadgeist.frontierfieldhouse.util.FieldhouseV310Logic.getEffectiveHealthHistory(p358)
+        assertEquals(3, baselineHist.size)
+        assertTrue(com.chadgeist.frontierfieldhouse.util.FieldhouseV310Logic.computeHealthTrendDelta(p358) > 0.0)
+        val boostedHealth = p358.health.copy(membership = 5, leadership = 5, program = 5, advancement = 5, renewalReadiness = 5)
+        val updatedHist = com.chadgeist.frontierfieldhouse.util.FieldhouseV310Logic.recordHealthSnapshot(p358, boostedHealth)
+        assertEquals(5.0, updatedHist.last().average, 0.01)
+
+        // 2. Klondike Sled 25-pt Inspection
+        assertEquals(25, com.chadgeist.frontierfieldhouse.util.FieldhouseV310Logic.computeSledScore25(base.stationJudge.sledInspectionItems))
+        val missingFirstAid = base.stationJudge.sledInspectionItems.map {
+            if (it.id == "sled-1") it.copy(checked = false) else it
+        }
+        assertEquals(20, com.chadgeist.frontierfieldhouse.util.FieldhouseV310Logic.computeSledScore25(missingFirstAid))
+
+        // 3. Outing Cost & Grubmaster Splitter (12 youth + 4 adults = 16 headcount)
+        val budget = com.chadgeist.frontierfieldhouse.util.FieldhouseV310Logic.computeOutingBudget(base.outingCalculator)
+        assertEquals(16, budget.totalHeadcount)
+        assertEquals(16 * 18, budget.grubTotal)
+        assertTrue(budget.recommendedPerScoutFee >= 31)
+
+        // 4. Interactive 2027 Policy Scenario Decision Wizard
+        val daytimeFemaleNoFemaleAdult = com.chadgeist.frontierfieldhouse.util.FieldhouseV310Logic.evaluate2027Wizard(
+            com.chadgeist.frontierfieldhouse.util.WizardInputsKt(
+                scenario = "leadership",
+                isOvernight = false,
+                hasFemaleYouth = true,
+                reg21LeadersNonMbc = 2,
+                regFemale21Leaders = 0
+            )
+        )
+        assertTrue(daytimeFemaleNoFemaleAdult.compliant)
+
+        val overnightFemaleNoFemaleAdult = com.chadgeist.frontierfieldhouse.util.FieldhouseV310Logic.evaluate2027Wizard(
+            com.chadgeist.frontierfieldhouse.util.WizardInputsKt(
+                scenario = "leadership",
+                isOvernight = true,
+                hasFemaleYouth = true,
+                reg21LeadersNonMbc = 2,
+                regFemale21Leaders = 0
+            )
+        )
+        assertFalse(overnightFemaleNoFemaleAdult.compliant)
+
+        val mbcCode42Only = com.chadgeist.frontierfieldhouse.util.FieldhouseV310Logic.evaluate2027Wizard(
+            com.chadgeist.frontierfieldhouse.util.WizardInputsKt(
+                scenario = "leadership",
+                reg21LeadersNonMbc = 1,
+                countingMbcOnlyCode42 = true
+            )
+        )
+        assertFalse(mbcCode42Only.compliant)
+
+        val graceExpired2027 = com.chadgeist.frontierfieldhouse.util.FieldhouseV310Logic.evaluate2027Wizard(
+            com.chadgeist.frontierfieldhouse.util.WizardInputsKt(
+                scenario = "advancement",
+                registrationInGraceWindow2027 = true
+            )
+        )
+        assertFalse(graceExpired2027.compliant)
+
+        // 5. Codec Round-Trip for v3.1.0 State
+        val modified = base.copy(
+            privacyBlurMode = true,
+            units = base.units.map { if (it.id == "pack-358") it.copy(health = boostedHealth, healthHistory = updatedHist) else it },
+            stationJudge = base.stationJudge.copy(sledInspectionItems = missingFirstAid)
+        )
+        val roundTripped = FieldhouseSeedAndCodec.decodeFromJson(FieldhouseSeedAndCodec.encodeToJson(modified))
+        assertTrue(roundTripped.privacyBlurMode)
+        assertEquals(4, roundTripped.aolCrossover.packs.size)
+        assertEquals(4, roundTripped.aolCrossover.troopDirectory.size)
+        assertEquals(4, roundTripped.units.first { it.id == "pack-358" }.healthHistory.size)
+        assertFalse(roundTripped.stationJudge.sledInspectionItems.first { it.id == "sled-1" }.checked)
+    }
 }
+
 

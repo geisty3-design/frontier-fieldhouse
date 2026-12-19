@@ -41,6 +41,18 @@ Built for **Chad D. Geist** (`BSA ID: 14690091`) • **Frontier District, Hawk M
 
 ---
 
+## What's New in v3.1.0 — 90-Day Momentum, AOL Crossover Pipeline, Sled Inspection, Outing Budget & 2027 Wizard
+
+1. **90-Day Unit Health Trend Sparklines & Momentum Deltas (`My 6 Units`):** Automatic historical health snapshots (`UnitHealthSnapshot`) recorded whenever a unit's 1–5 Health Pulse changes, pre-seeded with 90-day Oct–Dec baseline momentum, inline SVG/Canvas trend sparklines + `▲ +0.4` / `▼ -0.2` badges on every unit row and `Pulse` dossier tab, and 90-day momentum lines in the Monthly Frontier District Report.
+2. **AOL-to-Troop Crossover Pipeline & Frontier Troop Open-House Directory (`My 6 Units` → `Outreach`):** Aggregate-only Arrow of Light bridging tracker across **Packs 307, 333, 358, and 585** (AOL den count, Troop visit completion toggle, target crossover event/date, bridged count) paired with a shareable **Frontier Troop Open-House Directory** (Troops 358, 585, 377 + linked option, inline `+ Troop` builder, and 1-tap Copy/Share for Cubmasters & Den Leaders).
+3. **Klondike / First Aid Meet "Sled & Kit Inspection" (25 Pts) + Expected Patrol Dispatch (`Frontier RT` → `Station Judge`):** 1-tap `En Route` → `On Clock` (auto-starts the problem stopwatch) → `Scored` patrol rotation pills + `+ Expect Patrol` input, plus a collapsible 7-item 25-point Klondike Sled & First-Aid Kit checklist with 1-tap **Apply `<Score>/25` to Patrol Gear Score**.
+4. **Troop 377 Outing Fee, Carpool Gas & Patrol Grubmaster Splitter (`Troop 377` → `Outing & Safety`):** Synced live to the Outing Rule Checker headcount and vehicle fleet, calculating recommended **Per-Participant Trip Fee (`$`)**, **Per-Patrol Grubmaster Grocery Envelope (`$`)**, and **Per-Vehicle Fuel Share (`$`)**, with 1-tap **Copy Parent Outing Sign-Up Brief**.
+5. **Interactive "Is This Legal in 2027?" 3-Tap Scenario Decision Wizard (`2027 Policy`):** Segmented decision tree covering 4 gray-area field scenarios (`Two-Deep & Overnight Female 21+` incl. Code 42 MBC exclusion, `Carpool & 1-on-1`, `Tenting & 3-Scout Truddy`, and `Jan 1 GTA 7.0.4.3 Grandfathering & Grace Sunset`) with live `PASS` / `STOP` verdicts, citations, and 1-tap Copy Verdict.
+6. **Adult Key-3 Training Matrix & "New Leader Welcome Kit" (`My 6 Units` → `Roster`):** 1-tap `✓ YPT Current`, `✓ Position Trained`, and `✓ Weather SCO_800` readiness chips on assigned unit leaders + 1-tap **Welcome Kit** button generating a warm Frontier onboarding note (`my.scouting.org` essentials, 2nd Wed 7:00 PM Roundtable invite, Andy Rimby & Abby Wertman intros).
+7. **1-Tap "Tabletop Privacy Shield" (`👁️`) & Rolling 5-Slot Offline Snapshot Vault (`Header & Settings`):** Top-bar eye toggle masking confidential Commissioner coaching notes, contact log goals, and 6:15 PM private staff notes when handing a device across a table, plus a 5-slot offline checkpoint vault (`+ Save Slot` + 30-minute auto-checkpoints + 1-tap `Restore`).
+
+---
+
 ## What's New in v3.0.0 — Pro Flagship Design & Architecture Overhaul
 
 1. **Progressive Disclosure & Single-Screen 6-Unit Roster (`My 6 Units`, `Frontier RT`, `Troop 377`):** Eliminates vertical wall-of-cards scroll fatigue. View all 6 Frontier units (**Packs 307, 333, 358, 585 & Troops 358, 585**) on one scannable screen with radial Health Rings, status dots, and touch swipe gestures (swipe right to `+ Log Visit`, swipe left for `Maps`). Tap any unit to open a focused 4-tab **Unit Dossier** (`Pulse` · `Roster & COR` · `Coaching` · `Logs`), plus segmented sub-views across `My 6 Units`, `Frontier RT`, and `Troop 377`.

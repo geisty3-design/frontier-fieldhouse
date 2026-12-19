@@ -14,7 +14,10 @@ data class UnitLeader(
     val id: String,
     val role: String,
     val name: String,
-    val contactNote: String
+    val contactNote: String,
+    val yptCurrent: Boolean = true,
+    val positionTrained: Boolean = true,
+    val hazardousWeatherTrained: Boolean = false
 )
 
 data class HealthPulse(
@@ -27,6 +30,12 @@ data class HealthPulse(
     val average: Double
         get() = (membership + leadership + program + advancement + renewalReadiness) / 5.0
 }
+
+data class UnitHealthSnapshot(
+    val date: String,
+    val average: Double,
+    val health: HealthPulse
+)
 
 data class UnitContactEntry(
     val id: String,
@@ -63,7 +72,8 @@ data class FrontierUnit(
     val facilityStatus: String = "Strong",
     val calendarShared: Boolean = true,
     val budgetPlanReady: Boolean = true,
-    val updatedAt: String = ""
+    val updatedAt: String = "",
+    val healthHistory: List<UnitHealthSnapshot> = emptyList()
 )
 
 data class DroppedYouthOutreachState(
@@ -77,6 +87,40 @@ data class DroppedYouthOutreachState(
     val totalContacted: Int
         get() = activePaidRenewalNeedsSync + confirmedSteppingBackOrMoved + bouncedEmailsForPhoneText + awaitingReply
 }
+
+data class AolPackBridgeCard(
+    val unitId: String,
+    val packName: String,
+    val aolDenCount: Int,
+    val troopVisitCompleted: Boolean,
+    val crossoverDateLabel: String,
+    val bridgedCount: Int,
+    val targetTroopsNote: String
+)
+
+data class FrontierTroopDirectoryEntry(
+    val id: String,
+    val troopName: String,
+    val meetingNight: String,
+    val location: String,
+    val unitModel: String,
+    val outdoorHighlight: String
+)
+
+data class AolCrossoverPipelineState(
+    val packs: List<AolPackBridgeCard> = listOf(
+        AolPackBridgeCard("pack-307", "Pack 307", 5, false, "Feb 2027 Blue & Gold", 0, "Visiting Frontier Troops on Mon/Tue nights"),
+        AolPackBridgeCard("pack-333", "Pack 333", 6, true, "Feb 21, 2027 Crossover", 0, "Campout guest invite & open-house options shared"),
+        AolPackBridgeCard("pack-358", "Pack 358", 8, true, "Feb 22, 2027 Crossover", 2, "Primary bridge with Troop 358 + alternate night options"),
+        AolPackBridgeCard("pack-585", "Pack 585", 5, false, "Mar 2027 Crossover", 0, "Coordinating joint Troop 585 outdoor skills night")
+    ),
+    val troopDirectory: List<FrontierTroopDirectoryEntry> = listOf(
+        FrontierTroopDirectoryEntry("dir-358", "Troop 358", "Mondays · 7:00 PM", "Birdsboro / Daniel Boone Area", "Scouts BSA Troop", "Monthly campouts, Klondike sled team & HMSR summer camp"),
+        FrontierTroopDirectoryEntry("dir-585", "Troop 585", "Tuesdays · 7:00 PM", "Frontier South / Exeter Area", "Scouts BSA Troop", "Trailcraft, weekend cabin/tent outings & patrol cooking"),
+        FrontierTroopDirectoryEntry("dir-377", "Troop 377", "Weeknights · 7:00 PM", "Frontier District (Birdsboro / Exeter)", "Scouts BSA Troop", "HMSR Summer Camp, high-adventure prep & youth-led patrols"),
+        FrontierTroopDirectoryEntry("dir-frontier-linked", "Frontier Linked Girl & Boy Troop Option", "Wednesdays / Thursdays · 7:00 PM", "Frontier District Partner Charter", "Linked Boy & Girl Troops", "Welcoming open-house visits for families needing mid-week nights")
+    )
+)
 
 data class ChecklistItem(
     val id: String,
@@ -174,7 +218,12 @@ data class OutingCalculatorState(
     val registered21PlusLeaders: Int,
     val registeredFemale21PlusLeaders: Int,
     val additionalAdultDrivers: Int,
-    val vehicles: List<OutingVehicle>
+    val vehicles: List<OutingVehicle>,
+    val campsiteFeeTotal: Int = 120,
+    val grubmasterPerPersonBudget: Int = 18,
+    val gasAndPropaneTotal: Int = 65,
+    val programSuppliesTotal: Int = 25,
+    val patrolCountForGrub: Int = 3
 )
 
 data class OutingComplianceReport(
@@ -234,6 +283,19 @@ data class ScouterProfileOverride(
     val council: String = "Hawk Mountain Council"
 )
 
+data class StationPatrolDispatchItem(
+    val id: String,
+    val unitAndPatrolName: String,
+    val status: String = "En Route" // "En Route" | "On Clock" | "Scored"
+)
+
+data class SledInspectionItem(
+    val id: String,
+    val label: String,
+    val points: Int,
+    val checked: Boolean = true
+)
+
 data class StationJudgeEntry(
     val id: String,
     val unitAndPatrolName: String,
@@ -279,7 +341,23 @@ data class StationJudgeState(
             judgeNote = "Great Scout Spirit and clear communication under clock pressure."
         )
     ),
-    val multiStationScores: Map<String, List<StationJudgeEntry>> = emptyMap()
+    val multiStationScores: Map<String, List<StationJudgeEntry>> = emptyMap(),
+    val expectedPatrols: List<StationPatrolDispatchItem> = listOf(
+        StationPatrolDispatchItem("disp-358-wolf", "Troop 358 • Timberwolf Patrol", "Scored"),
+        StationPatrolDispatchItem("disp-377-raven", "Troop 377 • Raven Patrol", "Scored"),
+        StationPatrolDispatchItem("disp-585-hawk", "Troop 585 • Pine Hawk Patrol", "Scored"),
+        StationPatrolDispatchItem("disp-358-eagle", "Troop 358 • Eagle Patrol", "En Route"),
+        StationPatrolDispatchItem("disp-377-cobra", "Troop 377 • Cobra Patrol", "En Route")
+    ),
+    val sledInspectionItems: List<SledInspectionItem> = listOf(
+        SledInspectionItem("sled-1", "Patrol First-Aid Kit, Gloves & Cravats/SAM Splint", 5, true),
+        SledInspectionItem("sled-2", "Emergency Tarp, Ground Cloth & Hypothermia Blanket", 4, true),
+        SledInspectionItem("sled-3", "Scout Basic Essentials (Compass, Flashlight, Trail Food, Fire)", 4, true),
+        SledInspectionItem("sled-4", "Filled Water Bottles & Hot Drink Pot / Safe Stove", 4, true),
+        SledInspectionItem("sled-5", "Cold-Weather Footwear, Dry Gloves & Knit Hats Checked", 3, true),
+        SledInspectionItem("sled-6", "Patrol Flag, Totem & Sled Lashing Integrity", 3, true),
+        SledInspectionItem("sled-7", "Patrol Headcount Tag & Notepad/Pencil (No Youth PII)", 2, true)
+    )
 )
 
 data class MultiStationStandingKt(
@@ -344,7 +422,9 @@ data class FieldhouseState(
     val stationJudge: StationJudgeState = StationJudgeState(),
     val fieldSafety: FieldSafetyState = FieldSafetyState(),
     val quartermasterDuty: QuartermasterDutyState = QuartermasterDutyState(),
-    val focusLens: String = "all"
+    val focusLens: String = "all",
+    val privacyBlurMode: Boolean = false,
+    val aolCrossover: AolCrossoverPipelineState = AolCrossoverPipelineState()
 )
 
 object FieldhouseDomainLogic {

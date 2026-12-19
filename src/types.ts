@@ -11,6 +11,9 @@ export interface UnitLeader {
   role: string;
   name: string;
   contactNote: string;
+  yptCurrent?: boolean;
+  positionTrained?: boolean;
+  hazardousWeatherTrained?: boolean;
 }
 
 export interface HealthPulse {
@@ -19,6 +22,12 @@ export interface HealthPulse {
   program: number; // 1-5
   advancement: number; // 1-5
   renewalReadiness: number; // 1-5
+}
+
+export interface UnitHealthSnapshot {
+  date: string; // YYYY-MM or YYYY-MM-DD
+  average: number;
+  health: HealthPulse;
 }
 
 export type ContactFormat =
@@ -61,6 +70,7 @@ export interface FrontierUnit {
   budgetPlanReady?: boolean;
   annualTargetContacts: number; // default 5
   health: HealthPulse;
+  healthHistory?: UnitHealthSnapshot[];
   confidentialCoachingNote: string;
   leaders: UnitLeader[];
   updatedAt?: string;
@@ -73,6 +83,30 @@ export interface DroppedYouthOutreachState {
   awaitingReply: number;
   lastUpdated: string;
   initialsAndUnitNotes: string; // Strictly aggregate & initials only — no youth PII
+}
+
+export interface AolPackBridgeCard {
+  unitId: string;
+  packName: string;
+  aolDenCount: number; // Aggregate count only — zero youth PII
+  troopVisitCompleted: boolean;
+  crossoverDateLabel: string;
+  bridgedCount: number;
+  targetTroopsNote: string;
+}
+
+export interface FrontierTroopDirectoryEntry {
+  id: string;
+  troopName: string;
+  meetingNight: string;
+  location: string;
+  unitModel: string; // e.g. "Boy Troop", "Linked Boy & Girl Troops"
+  outdoorHighlight: string;
+}
+
+export interface AolCrossoverPipelineState {
+  packs: AolPackBridgeCard[];
+  troopDirectory: FrontierTroopDirectoryEntry[];
 }
 
 export interface ChecklistItem {
@@ -158,7 +192,6 @@ export interface HmsrSummerCampState {
   meritBadgePrepNotes: string;
   depositMilestones: ChecklistItem[];
   adultCoverageRoster: AdultCoverageSlot[];
-  // Aggregate counts only — NO youth PII
   youthAttendingCount: number;
   youthPartsABCount: number;
   youthPartCPhysicalCount: number;
@@ -182,11 +215,16 @@ export interface OutingCalculatorState {
   registeredFemale21PlusLeaders: number;
   additionalAdultDrivers: number;
   vehicles: OutingVehicle[];
-  // Tenting & Truddy Planner (Aggregate counts only)
   maleYouthUnder14?: number;
   maleYouth14Plus?: number;
   femaleYouthUnder14?: number;
   femaleYouth14Plus?: number;
+  // v3.1.0 Outing Cost, Gas & Patrol Grubmaster Splitter
+  campsiteFeeTotal?: number;
+  grubmasterPerPersonBudget?: number;
+  gasAndPropaneTotal?: number;
+  programSuppliesTotal?: number;
+  patrolCountForGrub?: number;
 }
 
 export type PolicyCategory =
@@ -211,7 +249,7 @@ export interface CommissionerRecognitionState {
   basicTrainingCompletedDate: string; // YYYY-MM-DD
   continuingEdDate: string; // YYYY-MM-DD (Annual CED / CCS)
   roundtablesAttendedThisYear: number; // Target 9+
-  unitServicePlanCheckins: Record<string, number>; // unitId -> 0, 1, or 2 (Target 2x/year collaborative goal reviews)
+  unitServicePlanCheckins: Record<string, number>;
 }
 
 export interface FundraiserBoxCalculatorState {
@@ -230,6 +268,21 @@ export interface ScouterProfileOverride {
   council: string;
 }
 
+export type PatrolDispatchStatus = 'En Route' | 'On Clock' | 'Scored';
+
+export interface StationPatrolDispatchItem {
+  id: string;
+  unitAndPatrolName: string; // Strictly Unit # & Patrol Name only — zero youth PII
+  status: PatrolDispatchStatus;
+}
+
+export interface SledInspectionItem {
+  id: string;
+  label: string;
+  points: number;
+  checked: boolean;
+}
+
 export interface StationJudgeEntry {
   id: string;
   unitAndPatrolName: string; // Strictly Unit # & Patrol Name only — zero youth PII
@@ -245,6 +298,8 @@ export interface StationJudgeState {
   timerMinutesDefault: number;
   entries: StationJudgeEntry[];
   multiStationScores?: Record<string, StationJudgeEntry[]>;
+  expectedPatrols?: StationPatrolDispatchItem[];
+  sledInspectionItems?: SledInspectionItem[];
 }
 
 export interface FieldSafetyState {
@@ -284,12 +339,14 @@ export interface FieldhouseState {
   schemaVersion: number;
   themeMode?: FieldhouseThemeMode;
   focusLens?: FocusLensId;
+  privacyBlurMode?: boolean;
   profileOverride?: ScouterProfileOverride;
   frontierOnlyFilter: boolean;
   units: FrontierUnit[];
   contacts: UnitContactEntry[];
   commissionerRecognition?: CommissionerRecognitionState;
   droppedYouthOutreach: DroppedYouthOutreachState;
+  aolCrossover?: AolCrossoverPipelineState;
   renewalBridgingChecklist: ChecklistItem[];
   milestones: DistrictMilestone[];
   roundtable: RoundtableCadenceState;
@@ -304,5 +361,3 @@ export interface FieldhouseState {
   policies: PolicyReferenceCard[];
   updatedAt: string;
 }
-
-

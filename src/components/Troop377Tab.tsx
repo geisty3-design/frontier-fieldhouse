@@ -30,6 +30,7 @@ import {
 import { FieldSafetyToolkitCard } from './FieldSafetyAndLanternModal';
 import { QuartermasterAndDutyCard } from './QuartermasterAndDutyCard';
 import { ActionOverflowMenu, SegmentedSubNav } from './ProUiPrimitives';
+import { OutingCostAndGrubmasterCard } from './FieldhouseV310Widgets';
 
 interface Troop377TabProps {
   campaigns: TroopEventCampaign[];
@@ -430,6 +431,14 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
               ))}
             </div>
           </section>
+
+          <div className="lg:col-span-12">
+            <OutingCostAndGrubmasterCard
+              calculator={calculator}
+              onUpdateCalculator={onUpdateCalculator}
+              onToast={onToast}
+            />
+          </div>
         </div>
       )}
 

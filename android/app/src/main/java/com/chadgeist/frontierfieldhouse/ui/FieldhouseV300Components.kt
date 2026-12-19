@@ -464,6 +464,7 @@ fun SwipeableCompactUnitRow(
                                 fontFamily = FontFamily.Monospace,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            UnitHealthSparklineCanvas(unit = unit)
                         }
                         Text(
                             text = "${FieldhouseSeedAndCodec.cleanMeetingNight(unit.meetingNight)} · $annualCount/${unit.annualTargetContacts} yr",
@@ -637,9 +638,25 @@ fun UnitDossierContent(
         when (dossierTab) {
             "pulse" -> {
                 TonalListTile {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "90-Day Health Momentum",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        UnitHealthSparklineCanvas(unit = unit)
+                    }
                     UnitHealthRadarEditor(
                         health = unit.health,
-                        onUpdateHealth = { saveUnit(unit.copy(health = it)) }
+                        onUpdateHealth = { nextHealth ->
+                            val nextHist = com.chadgeist.frontierfieldhouse.util.FieldhouseV310Logic
+                                .recordHealthSnapshot(unit, nextHealth)
+                            saveUnit(unit.copy(health = nextHealth, healthHistory = nextHist))
+                        }
                     )
                 }
                 Row(
@@ -677,10 +694,29 @@ fun UnitDossierContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f)
                     )
-                    SmallActionPill(
-                        text = if (editingRoster) "Done" else "Edit",
-                        onClick = { editingRoster = !editingRoster }
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        SmallActionPill(
+                            text = "Welcome Kit",
+                            icon = Icons.Rounded.ContentCopy,
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            onClick = {
+                                val kit = com.chadgeist.frontierfieldhouse.util.FieldhouseV310Logic
+                                    .buildKey3WelcomeKitText(
+                                        unit = unit,
+                                        roundtableDate = state.roundtable.nextMeetingDate,
+                                        roundtableLocation = state.roundtable.location,
+                                        profile = state.profileOverride
+                                    )
+                                v300Copy(context, "${unit.name} Key 3 Welcome Kit", kit)
+                                onToast("Copied ${unit.name} Key 3 Welcome Kit!")
+                            }
+                        )
+                        SmallActionPill(
+                            text = if (editingRoster) "Done" else "Edit",
+                            onClick = { editingRoster = !editingRoster }
+                        )
+                    }
                 }
 
                 if (!editingRoster) {
@@ -699,6 +735,41 @@ fun UnitDossierContent(
                                     ldr.name,
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                SmallActionPill(
+                                    text = if (ldr.yptCurrent) "✓ YPT Current" else "YPT Check",
+                                    containerColor = if (ldr.yptCurrent) Color(0xFF14532D) else Color(0xFF7F1D1D),
+                                    contentColor = Color.White,
+                                    onClick = {
+                                        saveUnit(unit.copy(leaders = unit.leaders.map {
+                                            if (it.id == ldr.id) it.copy(yptCurrent = !it.yptCurrent) else it
+                                        }))
+                                    }
+                                )
+                                SmallActionPill(
+                                    text = if (ldr.positionTrained) "✓ Position Trained" else "Pos Modules",
+                                    containerColor = if (ldr.positionTrained) Color(0xFF14532D) else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    contentColor = if (ldr.positionTrained) Color(0xFF86EFAC) else MaterialTheme.colorScheme.onSurface,
+                                    onClick = {
+                                        saveUnit(unit.copy(leaders = unit.leaders.map {
+                                            if (it.id == ldr.id) it.copy(positionTrained = !it.positionTrained) else it
+                                        }))
+                                    }
+                                )
+                                SmallActionPill(
+                                    text = if (ldr.hazardousWeatherTrained) "✓ Weather SCO_800" else "Weather",
+                                    containerColor = if (ldr.hazardousWeatherTrained) Color(0xFF14532D) else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    contentColor = if (ldr.hazardousWeatherTrained) Color(0xFF86EFAC) else MaterialTheme.colorScheme.onSurface,
+                                    onClick = {
+                                        saveUnit(unit.copy(leaders = unit.leaders.map {
+                                            if (it.id == ldr.id) it.copy(hazardousWeatherTrained = !it.hazardousWeatherTrained) else it
+                                        }))
+                                    }
                                 )
                             }
                         }
@@ -803,14 +874,27 @@ fun UnitDossierContent(
             }
 
             "coaching" -> {
-                ModernTextField(
-                    value = unit.confidentialCoachingNote,
-                    onValueChange = { saveUnit(unit.copy(confidentialCoachingNote = it)) },
-                    label = "Private Coaching Focus",
-                    singleLine = false,
-                    minLines = 2,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                if (state.privacyBlurMode) {
+                    TonalListTile {
+                        Text(
+                            com.chadgeist.frontierfieldhouse.util.FieldhouseV310Logic.maskConfidentialText(
+                                unit.confidentialCoachingNote,
+                                true
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                } else {
+                    ModernTextField(
+                        value = unit.confidentialCoachingNote,
+                        onValueChange = { saveUnit(unit.copy(confidentialCoachingNote = it)) },
+                        label = "Private Coaching Focus",
+                        singleLine = false,
+                        minLines = 2,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
                 FieldhouseCoachingAndReport.PLAYBOOKS.forEach { pb ->
                     TonalListTile {
                         Row(
@@ -912,7 +996,10 @@ fun UnitDossierContent(
                             }
                             Text("With: ${log.leadersSpokenWith}", style = MaterialTheme.typography.bodySmall)
                             Text(
-                                log.collaborativeGoals,
+                                com.chadgeist.frontierfieldhouse.util.FieldhouseV310Logic.maskConfidentialText(
+                                    log.collaborativeGoals,
+                                    state.privacyBlurMode
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

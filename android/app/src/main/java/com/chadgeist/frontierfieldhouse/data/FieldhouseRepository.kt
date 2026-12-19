@@ -558,9 +558,29 @@ object FieldhouseSeedAndCodec {
                                 put("role", l.role)
                                 put("name", l.name)
                                 put("contactNote", l.contactNote)
+                                put("yptCurrent", l.yptCurrent)
+                                put("positionTrained", l.positionTrained)
+                                put("hazardousWeatherTrained", l.hazardousWeatherTrained)
                             })
                         }
                     })
+                    if (u.healthHistory.isNotEmpty()) {
+                        put("healthHistory", JSONArray().apply {
+                            u.healthHistory.forEach { snap ->
+                                put(JSONObject().apply {
+                                    put("date", snap.date)
+                                    put("average", snap.average)
+                                    put("health", JSONObject().apply {
+                                        put("membership", snap.health.membership)
+                                        put("leadership", snap.health.leadership)
+                                        put("program", snap.health.program)
+                                        put("advancement", snap.health.advancement)
+                                        put("renewalReadiness", snap.health.renewalReadiness)
+                                    })
+                                })
+                            }
+                        })
+                    }
                 })
             }
         })
@@ -690,6 +710,11 @@ object FieldhouseSeedAndCodec {
             put("registered21PlusLeaders", state.outingCalculator.registered21PlusLeaders)
             put("registeredFemale21PlusLeaders", state.outingCalculator.registeredFemale21PlusLeaders)
             put("additionalAdultDrivers", state.outingCalculator.additionalAdultDrivers)
+            put("campsiteFeeTotal", state.outingCalculator.campsiteFeeTotal)
+            put("grubmasterPerPersonBudget", state.outingCalculator.grubmasterPerPersonBudget)
+            put("gasAndPropaneTotal", state.outingCalculator.gasAndPropaneTotal)
+            put("programSuppliesTotal", state.outingCalculator.programSuppliesTotal)
+            put("patrolCountForGrub", state.outingCalculator.patrolCountForGrub)
             put("vehicles", JSONArray().apply {
                 state.outingCalculator.vehicles.forEach { v ->
                     put(JSONObject().apply {
@@ -746,6 +771,35 @@ object FieldhouseSeedAndCodec {
         })
 
         root.put("focusLens", state.focusLens)
+        root.put("privacyBlurMode", state.privacyBlurMode)
+
+        root.put("aolCrossover", JSONObject().apply {
+            put("packs", JSONArray().apply {
+                state.aolCrossover.packs.forEach { pk ->
+                    put(JSONObject().apply {
+                        put("unitId", pk.unitId)
+                        put("packName", pk.packName)
+                        put("aolDenCount", pk.aolDenCount)
+                        put("troopVisitCompleted", pk.troopVisitCompleted)
+                        put("crossoverDateLabel", pk.crossoverDateLabel)
+                        put("bridgedCount", pk.bridgedCount)
+                        put("targetTroopsNote", pk.targetTroopsNote)
+                    })
+                }
+            })
+            put("troopDirectory", JSONArray().apply {
+                state.aolCrossover.troopDirectory.forEach { td ->
+                    put(JSONObject().apply {
+                        put("id", td.id)
+                        put("troopName", td.troopName)
+                        put("meetingNight", td.meetingNight)
+                        put("location", td.location)
+                        put("unitModel", td.unitModel)
+                        put("outdoorHighlight", td.outdoorHighlight)
+                    })
+                }
+            })
+        })
 
         root.put("stationJudge", JSONObject().apply {
             val sj = state.stationJudge
@@ -783,6 +837,25 @@ object FieldhouseSeedAndCodec {
                     }
                 })
             }
+            put("expectedPatrols", JSONArray().apply {
+                sj.expectedPatrols.forEach { ep ->
+                    put(JSONObject().apply {
+                        put("id", ep.id)
+                        put("unitAndPatrolName", ep.unitAndPatrolName)
+                        put("status", ep.status)
+                    })
+                }
+            })
+            put("sledInspectionItems", JSONArray().apply {
+                sj.sledInspectionItems.forEach { si ->
+                    put(JSONObject().apply {
+                        put("id", si.id)
+                        put("label", si.label)
+                        put("points", si.points)
+                        put("checked", si.checked)
+                    })
+                }
+            })
         })
 
         root.put("fieldSafety", JSONObject().apply {
@@ -863,6 +936,7 @@ object FieldhouseSeedAndCodec {
                 val u = unitsArr.getJSONObject(i)
                 val h = u.optJSONObject("health")
                 val lArr = u.optJSONArray("leaders")
+                val hhArr = u.optJSONArray("healthHistory")
                 FrontierUnit(
                     id = u.optString("id"),
                     name = u.optString("name"),
@@ -888,7 +962,10 @@ object FieldhouseSeedAndCodec {
                                 id = lo.optString("id", "ldr-$li"),
                                 role = lo.optString("role"),
                                 name = lo.optString("name"),
-                                contactNote = lo.optString("contactNote")
+                                contactNote = lo.optString("contactNote"),
+                                yptCurrent = lo.optBoolean("yptCurrent", true),
+                                positionTrained = lo.optBoolean("positionTrained", true),
+                                hazardousWeatherTrained = lo.optBoolean("hazardousWeatherTrained", false)
                             )
                         }
                     } else emptyList(),
@@ -898,7 +975,25 @@ object FieldhouseSeedAndCodec {
                     facilityStatus = u.optString("facilityStatus", "Strong"),
                     calendarShared = u.optBoolean("calendarShared", true),
                     budgetPlanReady = u.optBoolean("budgetPlanReady", true),
-                    updatedAt = u.optString("updatedAt", "")
+                    updatedAt = u.optString("updatedAt", ""),
+                    healthHistory = if (hhArr != null) {
+                        (0 until hhArr.length()).map { hi ->
+                            val ho = hhArr.getJSONObject(hi)
+                            val sh = ho.optJSONObject("health")
+                            val pulse = HealthPulse(
+                                membership = sh?.optInt("membership", 4) ?: 4,
+                                leadership = sh?.optInt("leadership", 4) ?: 4,
+                                program = sh?.optInt("program", 4) ?: 4,
+                                advancement = sh?.optInt("advancement", 4) ?: 4,
+                                renewalReadiness = sh?.optInt("renewalReadiness", 4) ?: 4
+                            )
+                            UnitHealthSnapshot(
+                                date = ho.optString("date", ""),
+                                average = ho.optDouble("average", pulse.average),
+                                health = pulse
+                            )
+                        }
+                    } else emptyList()
                 )
             }
         } else seed.units
@@ -1045,7 +1140,12 @@ object FieldhouseSeedAndCodec {
                             parentOnlyOwnChild = vo.optBoolean("parentOnlyOwnChild", false)
                         )
                     }
-                } else seed.outingCalculator.vehicles
+                } else seed.outingCalculator.vehicles,
+                campsiteFeeTotal = calcObj.optInt("campsiteFeeTotal", 120),
+                grubmasterPerPersonBudget = calcObj.optInt("grubmasterPerPersonBudget", 18),
+                gasAndPropaneTotal = calcObj.optInt("gasAndPropaneTotal", 65),
+                programSuppliesTotal = calcObj.optInt("programSuppliesTotal", 25),
+                patrolCountForGrub = calcObj.optInt("patrolCountForGrub", 3).coerceAtLeast(1)
             )
         } else seed.outingCalculator
 
@@ -1113,9 +1213,46 @@ object FieldhouseSeedAndCodec {
             )
         } else seed.profileOverride
 
+        val aolObj = root.optJSONObject("aolCrossover")
+        val aolCrossover = if (aolObj != null) {
+            val pkArr = aolObj.optJSONArray("packs")
+            val tdArr = aolObj.optJSONArray("troopDirectory")
+            AolCrossoverPipelineState(
+                packs = if (pkArr != null && pkArr.length() > 0) {
+                    (0 until pkArr.length()).map { idx ->
+                        val po = pkArr.getJSONObject(idx)
+                        AolPackBridgeCard(
+                            unitId = po.optString("unitId", "pack-$idx"),
+                            packName = po.optString("packName", "Pack"),
+                            aolDenCount = po.optInt("aolDenCount", 0),
+                            troopVisitCompleted = po.optBoolean("troopVisitCompleted", false),
+                            crossoverDateLabel = po.optString("crossoverDateLabel", "Feb 2027 Crossover"),
+                            bridgedCount = po.optInt("bridgedCount", 0),
+                            targetTroopsNote = po.optString("targetTroopsNote", "")
+                        )
+                    }
+                } else seed.aolCrossover.packs,
+                troopDirectory = if (tdArr != null && tdArr.length() > 0) {
+                    (0 until tdArr.length()).map { idx ->
+                        val to = tdArr.getJSONObject(idx)
+                        FrontierTroopDirectoryEntry(
+                            id = to.optString("id", "dir-$idx"),
+                            troopName = to.optString("troopName", "Frontier Troop"),
+                            meetingNight = to.optString("meetingNight", "Weeknights · 7:00 PM"),
+                            location = to.optString("location", "Frontier District"),
+                            unitModel = to.optString("unitModel", "Scouts BSA Troop"),
+                            outdoorHighlight = to.optString("outdoorHighlight", "")
+                        )
+                    }
+                } else seed.aolCrossover.troopDirectory
+            )
+        } else seed.aolCrossover
+
         val sjObj = root.optJSONObject("stationJudge")
         val stationJudge = if (sjObj != null) {
             val entArr = sjObj.optJSONArray("entries")
+            val expArr = sjObj.optJSONArray("expectedPatrols")
+            val sledArr = sjObj.optJSONArray("sledInspectionItems")
             val multiObj = sjObj.optJSONObject("multiStationScores")
             val multiMap = LinkedHashMap<String, List<StationJudgeEntry>>()
             if (multiObj != null) {
@@ -1156,7 +1293,28 @@ object FieldhouseSeedAndCodec {
                         )
                     }
                 } else seed.stationJudge.entries,
-                multiStationScores = multiMap
+                multiStationScores = multiMap,
+                expectedPatrols = if (expArr != null && expArr.length() > 0) {
+                    (0 until expArr.length()).map { idx ->
+                        val eo = expArr.getJSONObject(idx)
+                        StationPatrolDispatchItem(
+                            id = eo.optString("id", "disp-$idx"),
+                            unitAndPatrolName = eo.optString("unitAndPatrolName", "Patrol ${idx + 1}"),
+                            status = eo.optString("status", "En Route")
+                        )
+                    }
+                } else seed.stationJudge.expectedPatrols,
+                sledInspectionItems = if (sledArr != null && sledArr.length() > 0) {
+                    (0 until sledArr.length()).map { idx ->
+                        val so = sledArr.getJSONObject(idx)
+                        SledInspectionItem(
+                            id = so.optString("id", "sled-$idx"),
+                            label = so.optString("label", "Sled Item ${idx + 1}"),
+                            points = so.optInt("points", 3),
+                            checked = so.optBoolean("checked", true)
+                        )
+                    }
+                } else seed.stationJudge.sledInspectionItems
             )
         } else seed.stationJudge
 
@@ -1225,7 +1383,9 @@ object FieldhouseSeedAndCodec {
                 stationJudge = stationJudge,
                 fieldSafety = fieldSafety,
                 quartermasterDuty = quartermasterDuty,
-                focusLens = root.optString("focusLens", "all").ifBlank { "all" }
+                focusLens = root.optString("focusLens", "all").ifBlank { "all" },
+                privacyBlurMode = root.optBoolean("privacyBlurMode", false),
+                aolCrossover = aolCrossover
             )
         )
     }
@@ -1335,7 +1495,9 @@ object FieldhouseSeedAndCodec {
             activeStationName = primary.stationJudge.activeStationName,
             timerMinutesDefault = primary.stationJudge.timerMinutesDefault,
             entries = mergeStationList(local.stationJudge.entries, remote.stationJudge.entries, remoteNewer),
-            multiStationScores = mergedMulti
+            multiStationScores = mergedMulti,
+            expectedPatrols = primary.stationJudge.expectedPatrols,
+            sledInspectionItems = primary.stationJudge.sledInspectionItems
         )
 
         return normalizeLegacyBoilerplate(
@@ -1344,6 +1506,7 @@ object FieldhouseSeedAndCodec {
                 contacts = contactMap.values.sortedByDescending { it.contactDate },
                 renewalBridgingChecklist = chkMap.values.toList(),
                 stationJudge = mergedJudge,
+                aolCrossover = primary.aolCrossover,
                 updatedAt = maxOf(local.updatedAt, remote.updatedAt)
             )
         )

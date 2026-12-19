@@ -182,6 +182,14 @@ export function mergeFieldhouseStates(
     timerMinutesDefault: primary.stationJudge?.timerMinutesDefault || localSj.timerMinutesDefault,
     entries: mergeStationEntries(localSj.entries, remoteSj.entries, remoteIsNewer),
     multiStationScores: mergedMultiStation,
+    expectedPatrols:
+      primary.stationJudge?.expectedPatrols ||
+      localSj.expectedPatrols ||
+      remoteSj.expectedPatrols,
+    sledInspectionItems:
+      primary.stationJudge?.sledInspectionItems ||
+      localSj.sledInspectionItems ||
+      remoteSj.sledInspectionItems,
   };
 
   return normalizeLegacyBoilerplate({
@@ -190,6 +198,7 @@ export function mergeFieldhouseStates(
     contacts: mergedContacts,
     districtActivities: mergedActivities,
     troopCampaigns: mergedCampaigns,
+    aolCrossover: primary.aolCrossover || local.aolCrossover || remote.aolCrossover,
     renewalBridgingChecklist: mergeChecklistItems(
       local.renewalBridgingChecklist,
       remote.renewalBridgingChecklist,

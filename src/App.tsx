@@ -61,6 +61,7 @@ import {
   mergeFieldhouseStates,
   normalizeLegacyBoilerplate,
 } from './utils/workspaceMergeAndClean';
+import { saveSnapshotToVault } from './utils/v310Helpers';
 
 const STORAGE_KEY = 'frontier_fieldhouse_state_v1';
 
@@ -247,6 +248,9 @@ export const App: React.FC = () => {
         };
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+          if (recordUndo) {
+            saveSnapshotToVault(next, 'Auto-Checkpoint', 30);
+          }
         } catch {
           // Ignore quota errors
         }
@@ -643,6 +647,16 @@ export const App: React.FC = () => {
           profileOverride={state.profileOverride}
           focusLens={focusLens}
           onSelectFocusLens={handleSelectFocusLens}
+          privacyBlurMode={Boolean(state.privacyBlurMode)}
+          onTogglePrivacyBlur={() => {
+            const nextVal = !state.privacyBlurMode;
+            commitState((prev) => ({ ...prev, privacyBlurMode: nextVal }), false);
+            showToast(
+              nextVal
+                ? 'Tabletop Privacy Shield ON — coaching notes hidden'
+                : 'Tabletop Privacy Shield OFF'
+            );
+          }}
           frontierOnly={state.frontierOnlyFilter}
           themeMode={themeMode}
           onCycleThemeMode={cycleThemeMode}
@@ -728,7 +742,14 @@ export const App: React.FC = () => {
               contacts={state.contacts}
               recognition={state.commissionerRecognition}
               profileOverride={state.profileOverride}
+              privacyBlurMode={Boolean(state.privacyBlurMode)}
+              nextRoundtableDate={state.roundtable.nextMeetingDate}
+              nextRoundtableLocation={state.roundtable.location}
               outreach={state.droppedYouthOutreach}
+              aolCrossover={state.aolCrossover}
+              onUpdateAolCrossover={(updatedAol) =>
+                commitState((prev) => ({ ...prev, aolCrossover: updatedAol }))
+              }
               renewalChecklist={state.renewalBridgingChecklist}
               selectedUnitId={selectedUnitId}
               onSelectUnitId={setSelectedUnitId}
@@ -785,6 +806,7 @@ export const App: React.FC = () => {
           {activeTab === 'roundtable' && (
             <FrontierRoundtableTab
               frontierOnly={state.frontierOnlyFilter}
+              privacyBlurMode={Boolean(state.privacyBlurMode)}
               onToggleFrontierOnly={() =>
                 commitState((prev) => ({ ...prev, frontierOnlyFilter: !prev.frontierOnlyFilter }))
               }

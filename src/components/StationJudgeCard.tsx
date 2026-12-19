@@ -21,6 +21,7 @@ import {
 import { triggerHaptic } from './HeaderMilestones';
 import { QrSheetPayload } from './QrAndReportModal';
 import { ActionOverflowMenu } from './ProUiPrimitives';
+import { SledInspectionAndDispatchStrip } from './FieldhouseV310Widgets';
 
 interface StationJudgeCardProps {
   stationJudge?: StationJudgeState;
@@ -279,6 +280,17 @@ export const StationJudgeCard: React.FC<StationJudgeCardProps> = ({
           </div>
         </div>
       )}
+
+      {/* Klondike / First Aid Meet Patrol Check-In & 25-Pt Sled/Kit Gear Inspection */}
+      <SledInspectionAndDispatchStrip
+        stationJudge={judge}
+        onUpdateStationJudge={onUpdateStationJudge}
+        onStartClockForPatrol={() => {
+          setSecondsRemaining((judge.timerMinutesDefault || 12) * 60);
+          setTimerRunning(true);
+        }}
+        onToast={onToast}
+      />
 
       {/* Problem Countdown Stopwatch */}
       <div

@@ -226,6 +226,20 @@ fun StationJudgeBentoCard(
             modifier = Modifier.fillMaxWidth()
         )
 
+        SledInspectionAndDispatchCard(
+            stationJudge = stationJudge,
+            onUpdateStationJudge = onUpdateStationJudge,
+            onStartClockForPatrol = { patrolName ->
+                patrolNameDraft = patrolName
+                remainingSec = stationJudge.timerMinutesDefault * 60
+                timerRunning = true
+            },
+            onApplyGearScore = { sled25 ->
+                gearScore = sled25
+            },
+            onToast = onToast
+        )
+
         // Problem Stopwatch Strip
         TonalListTile(
             containerColor = when {
@@ -356,7 +370,15 @@ fun StationJudgeBentoCard(
                             safetyGearScore = gearScore,
                             judgeNote = noteDraft.trim()
                         )
-                        onUpdateStationJudge(stationJudge.copy(entries = listOf(entry) + stationJudge.entries))
+                        val updatedExpected = stationJudge.expectedPatrols.map {
+                            if (it.unitAndPatrolName.equals(clean, ignoreCase = true)) it.copy(status = "Scored") else it
+                        }
+                        onUpdateStationJudge(
+                            stationJudge.copy(
+                                entries = listOf(entry) + stationJudge.entries,
+                                expectedPatrols = updatedExpected
+                            )
+                        )
                         patrolNameDraft = ""
                         noteDraft = ""
                         onToast("Logged $clean ($previewTotal/100)")

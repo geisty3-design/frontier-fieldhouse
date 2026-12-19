@@ -378,12 +378,18 @@ fun FrontierFieldhouseScreen(
                 units = state.units,
                 profile = state.profileOverride,
                 frontierOnly = state.frontierOnlyFilter,
+                privacyBlurMode = state.privacyBlurMode,
                 themeMode = themeMode,
                 dynamicColor = dynamicColor,
                 cloudAccount = cloudAccount,
                 latestRelease = latestRelease,
                 canUndo = canUndo,
                 onUndo = onUndo,
+                onTogglePrivacyBlur = {
+                    val next = !state.privacyBlurMode
+                    onUpdateState(state.copy(privacyBlurMode = next))
+                    toast(if (next) "Tabletop Privacy Shield ON — confidential notes masked" else "Tabletop Privacy Shield OFF")
+                },
                 onCycleThemeMode = onCycleThemeMode,
                 onToggleDynamicColor = onToggleDynamicColor,
                 onToggleFrontierOnly = {
@@ -720,12 +726,14 @@ private fun SpatialTopHeader(
     units: List<FrontierUnit>,
     profile: ScouterProfileOverride,
     frontierOnly: Boolean,
+    privacyBlurMode: Boolean,
     themeMode: String,
     dynamicColor: Boolean,
     cloudAccount: CloudSyncAccount?,
     latestRelease: ReleaseUpdateInfo?,
     canUndo: Boolean,
     onUndo: () -> Unit,
+    onTogglePrivacyBlur: () -> Unit,
     onCycleThemeMode: () -> Unit,
     onToggleDynamicColor: () -> Unit,
     onToggleFrontierOnly: () -> Unit,
@@ -835,6 +843,13 @@ private fun SpatialTopHeader(
                     icon = Icons.Rounded.Search,
                     contentDescription = "Quick Jump Search",
                     onClick = onOpenQuickJump
+                )
+
+                HeaderCircleButton(
+                    icon = if (privacyBlurMode) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                    contentDescription = "Tabletop Privacy Shield",
+                    active = privacyBlurMode,
+                    onClick = onTogglePrivacyBlur
                 )
 
                 SmallActionPill(
@@ -1589,6 +1604,17 @@ private fun UnitsHubContent(
                         }
 
                         item {
+                            AolCrossoverAndTroopDirectoryBentoCard(
+                                aolCrossover = state.aolCrossover,
+                                profile = state.profileOverride,
+                                onUpdateAolCrossover = { nextAol ->
+                                    onUpdateState(state.copy(aolCrossover = nextAol))
+                                },
+                                onToast = onToast
+                            )
+                        }
+
+                        item {
                             BentoCard {
                                 Text(
                                     "2027 Renewal, AOL Bridging & SAFEguarding",
@@ -1913,6 +1939,27 @@ private fun RoundtableHubContent(
                                             )
                                         )
                                     }
+                                )
+                            }
+                            if (state.privacyBlurMode) {
+                                Text(
+                                    com.chadgeist.frontierfieldhouse.util.FieldhouseV310Logic.maskConfidentialText(
+                                        rt.commissionerPrivateNotes,
+                                        true
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            } else {
+                                ModernTextField(
+                                    value = rt.commissionerPrivateNotes,
+                                    onValueChange = { next ->
+                                        onUpdateState(state.copy(roundtable = rt.copy(commissionerPrivateNotes = next)))
+                                    },
+                                    label = "6:15 PM Private Staff Notes (Andy & Abby)",
+                                    singleLine = false,
+                                    minLines = 2,
+                                    modifier = Modifier.fillMaxWidth()
                                 )
                             }
                         }
@@ -2751,6 +2798,15 @@ private fun Troop377Content(
                 )
             }
         }
+        item {
+            OutingCostAndGrubmasterBentoCard(
+                calculator = calc,
+                onUpdateCalculator = { updatedCalc ->
+                    onUpdateState(state.copy(outingCalculator = updatedCalc))
+                },
+                onToast = onToast
+            )
+        }
         }
     }
 }
@@ -2763,6 +2819,7 @@ private fun Policy2027Content(
     onToast: (String) -> Unit
 ) {
     val context = LocalContext.current
+    var subView by remember { mutableStateOf("cards") }
     var search by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("All") }
     var openVerdictId by remember { mutableStateOf<String?>(null) }
@@ -2808,141 +2865,160 @@ private fun Policy2027Content(
                     style = MaterialTheme.typography.headlineMedium,
                     color = Color.White
                 )
-                ModernTextField(
-                    value = search,
-                    onValueChange = { search = it },
-                    label = "Search e-scooter, two-deep, truddy, 7.0.4.3...",
-                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    categories.forEach { cat ->
-                        val active = category == cat
-                        SmallActionPill(
-                            text = cat,
-                            onClick = { category = cat },
-                            containerColor = if (active) Gold400 else Color.Black.copy(alpha = 0.25f),
-                            contentColor = if (active) Pine950 else Color.White
-                        )
-                    }
-                }
-            }
-        }
-
-        // Rapid Roundtable "Can We...?" Quick Verdicts
-        if (search.isBlank() && category == "All") {
-            item {
-                BentoCard {
-                    Text(
-                        "Rapid Roundtable 'Can We...?' Verdicts",
-                        style = MaterialTheme.typography.titleLarge
+                if (subView == "cards") {
+                    ModernTextField(
+                        value = search,
+                        onValueChange = { search = it },
+                        label = "Search e-scooter, two-deep, truddy, 7.0.4.3...",
+                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                        modifier = Modifier.fillMaxWidth()
                     )
-                    QUICK_VERDICTS.forEach { item ->
-                        val open = openVerdictId == item.id
-                        TonalListTile(
-                            onClick = { openVerdictId = if (open) null else item.id }
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    item.question,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Icon(
-                                    if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                                    contentDescription = null
-                                )
-                            }
-                            if (open) {
-                                Spacer(Modifier.height(6.dp))
-                                StatusCapsule(text = item.verdict)
-                                Spacer(Modifier.height(4.dp))
-                                Text(
-                                    item.answer,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                SmallActionPill(
-                                    text = "Copy Verdict",
-                                    icon = Icons.Rounded.ContentCopy,
-                                    onClick = {
-                                        copyToClipboard(context, item.verdict, "Q: ${item.question}\nVerdict: ${item.verdict}\n${item.answer}")
-                                        onToast("Copied 2027 quick verdict!")
-                                    }
-                                )
-                            }
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        categories.forEach { cat ->
+                            val active = category == cat
+                            SmallActionPill(
+                                text = cat,
+                                onClick = { category = cat },
+                                containerColor = if (active) Gold400 else Color.Black.copy(alpha = 0.25f),
+                                contentColor = if (active) Pine950 else Color.White
+                            )
                         }
                     }
                 }
             }
         }
 
-        items(filtered, key = { it.id }) { card ->
-            BentoCard {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    StatusCapsule(
-                        text = "${card.category} · ${card.effectiveBadge}",
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SmallActionPill(
-                            text = if (card.pinned) "Pinned ★" else "Pin ☆",
-                            onClick = {
-                                onUpdateState(
-                                    state.copy(
-                                        policies = state.policies.map {
-                                            if (it.id == card.id) it.copy(pinned = !it.pinned) else it
+        item {
+            SegmentedSubViewBar(
+                items = listOf(
+                    "cards" to "2027 Rules & Redlines",
+                    "wizard" to "Interactive 2027 Wizard"
+                ),
+                selectedId = subView,
+                onSelect = { subView = it }
+            )
+        }
+
+        if (subView == "wizard") {
+            item {
+                Interactive2027ScenarioWizardCard(onToast = onToast)
+            }
+        } else {
+            // Rapid Roundtable "Can We...?" Quick Verdicts
+            if (search.isBlank() && category == "All") {
+                item {
+                    BentoCard {
+                        Text(
+                            "Rapid Roundtable 'Can We...?' Verdicts",
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                        QUICK_VERDICTS.forEach { item ->
+                            val open = openVerdictId == item.id
+                            TonalListTile(
+                                onClick = { openVerdictId = if (open) null else item.id }
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        item.question,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Icon(
+                                        if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                                        contentDescription = null
+                                    )
+                                }
+                                if (open) {
+                                    Spacer(Modifier.height(6.dp))
+                                    StatusCapsule(text = item.verdict)
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        item.answer,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    SmallActionPill(
+                                        text = "Copy Verdict",
+                                        icon = Icons.Rounded.ContentCopy,
+                                        onClick = {
+                                            copyToClipboard(context, item.verdict, "Q: ${item.question}\nVerdict: ${item.verdict}\n${item.answer}")
+                                            onToast("Copied 2027 quick verdict!")
                                         }
                                     )
-                                )
-                            }
-                        )
-                        SmallActionPill(
-                            text = "Cite",
-                            icon = Icons.Rounded.ContentCopy,
-                            onClick = {
-                                val text = buildString {
-                                    appendLine("${card.title} [${card.effectiveBadge}]")
-                                    appendLine(card.summary)
-                                    card.bullets.forEach { appendLine("• $it") }
-                                    append("Ref: ${card.citation}")
                                 }
-                                copyToClipboard(context, card.title, text)
-                                onToast("Copied policy citation!")
                             }
+                        }
+                    }
+                }
+            }
+
+            items(filtered, key = { it.id }) { card ->
+                BentoCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        StatusCapsule(
+                            text = "${card.category} · ${card.effectiveBadge}",
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                         )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            SmallActionPill(
+                                text = if (card.pinned) "Pinned ★" else "Pin ☆",
+                                onClick = {
+                                    onUpdateState(
+                                        state.copy(
+                                            policies = state.policies.map {
+                                                if (it.id == card.id) it.copy(pinned = !it.pinned) else it
+                                            }
+                                        )
+                                    )
+                                }
+                            )
+                            SmallActionPill(
+                                text = "Cite",
+                                icon = Icons.Rounded.ContentCopy,
+                                onClick = {
+                                    val text = buildString {
+                                        appendLine("${card.title} [${card.effectiveBadge}]")
+                                        appendLine(card.summary)
+                                        card.bullets.forEach { appendLine("• $it") }
+                                        append("Ref: ${card.citation}")
+                                    }
+                                    copyToClipboard(context, card.title, text)
+                                    onToast("Copied policy citation!")
+                                }
+                            )
+                        }
                     }
-                }
-                Text(card.title, style = MaterialTheme.typography.titleLarge)
-                Text(card.summary, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                TonalListTile {
-                    card.bullets.forEach { b ->
-                        Text("• $b", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(card.title, style = MaterialTheme.typography.titleLarge)
+                    Text(card.summary, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                    TonalListTile {
+                        card.bullets.forEach { b ->
+                            Text("• $b", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
+                    PolicyRedlineAndPngStrip(
+                        card = card,
+                        onToast = onToast
+                    )
+                    Text(
+                        card.citation,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.secondary,
+                        fontFamily = FontFamily.Monospace
+                    )
                 }
-                PolicyRedlineAndPngStrip(
-                    card = card,
-                    onToast = onToast
-                )
-                Text(
-                    card.citation,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.secondary,
-                    fontFamily = FontFamily.Monospace
-                )
             }
         }
     }
@@ -3405,6 +3481,14 @@ private fun SettingsBackupDialog(
                         onUpdateState(state.copy(profileOverride = updatedProfile))
                     },
                     onExportSanitizedTemplate = onExportSanitizedTemplate,
+                    onToast = onToast
+                )
+
+                SnapshotVaultSettingsSection(
+                    state = state,
+                    onRestoreState = { restored ->
+                        onUpdateState(restored)
+                    },
                     onToast = onToast
                 )
 

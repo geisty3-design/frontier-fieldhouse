@@ -22,8 +22,9 @@ import {
   buildSanitizedStarterTemplate,
   resolveActiveProfile,
 } from '../utils/v220DefaultsAndHelpers';
+import { SnapshotVaultSection } from './FieldhouseV310Widgets';
 
-const APP_VERSION = '3.0.0';
+const APP_VERSION = '3.1.0';
 const DEFAULT_GITHUB_REPO = 'geisty3-design/frontier-fieldhouse';
 
 interface SettingsModalProps {
@@ -416,6 +417,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         {/* One-Tap Monthly Report, Sanitized Fellow-Scouter Template & JSON Backup */}
+        {/* 5-Slot Offline Snapshot Vault */}
+        <SnapshotVaultSection
+          state={state}
+          onRestoreState={onImportState}
+          onToast={onToast}
+        />
+
         <div className="fieldhouse-subcard p-4 space-y-3">
           <h3 className="text-xs font-extrabold uppercase tracking-wider">
             Reports, Fellow-Scouter Template &amp; JSON Backup

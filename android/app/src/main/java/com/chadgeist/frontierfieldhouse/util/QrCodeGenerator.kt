@@ -421,12 +421,18 @@ object FieldhouseCoachingAndReport {
                 val u = ins.unit
                 val totalLogs = state.contacts.count { it.unitId == u.id }
                 val usp = rec.unitServicePlanCheckins[u.id] ?: 0
+                val delta = FieldhouseV310Logic.computeHealthTrendDelta(u)
+                val deltaTag = when {
+                    delta > 0.0 -> "+${"%.1f".format(delta)}"
+                    delta < 0.0 -> "%.1f".format(delta)
+                    else -> "0.0"
+                }
                 val status = when {
                     ins.daysSinceContact == null -> "No log"
                     ins.daysSinceContact < 25L -> "Current (${ins.daysSinceContact}d)"
                     else -> "Due (${ins.daysSinceContact}d)"
                 }
-                appendLine("  - ${u.name} (${u.meetingNight}): $status | Contacts: $totalLogs/${u.annualTargetContacts} | Pulse: ${"%.1f".format(u.health.average)}/5 | USP: $usp/2")
+                appendLine("  - ${u.name} (${u.meetingNight}): $status | Contacts: $totalLogs/${u.annualTargetContacts} | Pulse: ${"%.1f".format(u.health.average)}/5 (90d $deltaTag) | USP: $usp/2")
             }
             appendLine()
             appendLine("## 2. Commissioner Award of Excellence & Arrowhead Progress")
@@ -434,12 +440,15 @@ object FieldhouseCoachingAndReport {
             appendLine("• Bi-Annual Unit Service Plan Reviews: $uspDone / ${state.units.size * 2}")
             appendLine("• SAFEguarding / YPT Valid Through: ${rec.yptExpirationDate} | Latest CED: ${rec.continuingEdDate}")
             appendLine()
-            appendLine("## 3. Frontier Dropped-Youth Outreach (Packs 307, 333, 358 & 585)")
+            appendLine("## 3. Frontier Dropped-Youth Outreach & AOL Bridging (Packs 307, 333, 358 & 585)")
             appendLine("• Total Families Contacted: ${out.totalContacted} (Aggregate Only — No Youth PII)")
             appendLine("• Active Paid Renewal Needing Council Sync: ${out.activePaidRenewalNeedsSync}")
             appendLine("• Bounced Emails Queued for Phone/Text: ${out.bouncedEmailsForPhoneText}")
             appendLine("• Confirmed Stepping Back / Moved: ${out.confirmedSteppingBackOrMoved}")
             appendLine("• Awaiting Family Reply: ${out.awaitingReply}")
+            val totalAol = state.aolCrossover.packs.sumOf { it.aolDenCount }
+            val visitsDone = state.aolCrossover.packs.count { it.troopVisitCompleted }
+            appendLine("• AOL Crossover Pipeline: $totalAol AOL Scouts across 4 Packs ($visitsDone/4 Troop Visits Completed)")
             appendLine()
             appendLine("## 4. Frontier Roundtable & District Activities")
             appendLine("• Next 2nd Wednesday: ${state.roundtable.nextMeetingDate} @ ${state.roundtable.location}")

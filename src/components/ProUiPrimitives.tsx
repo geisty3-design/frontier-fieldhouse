@@ -60,6 +60,67 @@ export const HealthRing: React.FC<{ health: HealthPulse; size?: number }> = ({
 };
 
 // ============================================================================
+// 1B. 90-DAY INLINE HEALTH TREND SPARKLINE & MOMENTUM DELTA BADGE
+// ============================================================================
+export const HealthTrendSparkline: React.FC<{
+  averages: number[];
+  delta: number;
+  width?: number;
+  height?: number;
+}> = ({ averages, delta, width = 54, height = 20 }) => {
+  const pts = averages.length >= 2 ? averages : [3.8, 4.0];
+  const minVal = Math.min(1, ...pts);
+  const maxVal = Math.max(5, ...pts);
+  const span = Math.max(0.5, maxVal - minVal);
+  const padX = 3;
+  const padY = 3;
+
+  const coords = pts.map((val, idx) => {
+    const x = padX + (idx / (pts.length - 1)) * (width - padX * 2);
+    const y = height - padY - ((val - minVal) / span) * (height - padY * 2);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+
+  const strokeColor =
+    delta > 0.05 ? '#34d399' : delta < -0.05 ? '#fb7185' : 'var(--fh-primary)';
+  const badgeText =
+    delta > 0.05
+      ? `▲ +${delta.toFixed(1)}`
+      : delta < -0.05
+        ? `▼ ${delta.toFixed(1)}`
+        : '● 0.0';
+
+  return (
+    <span
+      className="inline-flex items-center gap-1.5 tabular-nums"
+      title={`90-day health momentum: ${badgeText}`}
+    >
+      <svg width={width} height={height} className="shrink-0 overflow-visible">
+        <polyline
+          fill="none"
+          stroke={strokeColor}
+          strokeWidth={1.8}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          points={coords.join(' ')}
+        />
+      </svg>
+      <span
+        className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-extrabold ${
+          delta > 0.05
+            ? 'bg-emerald-500/15 text-emerald-300'
+            : delta < -0.05
+              ? 'bg-rose-500/15 text-rose-300'
+              : 'bg-white/10 opacity-75'
+        }`}
+      >
+        {badgeText}
+      </span>
+    </span>
+  );
+};
+
+// ============================================================================
 // 2. 5-SPOKE INSTRUMENT SVG RADAR CHART (INSIDE UNIT DOSSIER)
 // ============================================================================
 const AXES: { key: keyof HealthPulse; short: string; full: string }[] = [
