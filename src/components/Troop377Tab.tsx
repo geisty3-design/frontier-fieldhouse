@@ -20,9 +20,11 @@ import {
   Users,
 } from 'lucide-react';
 import {
+  FieldSafetyState,
   FundraiserBoxCalculatorState,
   HmsrSummerCampState,
   OutingCalculatorState,
+  QuartermasterDutyState,
   TroopCollaborator,
   TroopEventCampaign,
 } from '../types';
@@ -33,32 +35,44 @@ import {
   buildGoogleMapsSearchUrl,
   DEFAULT_FUNDRAISER_CALCULATOR,
 } from '../utils/coachingAndSchedule';
+import { FieldSafetyToolkitCard } from './FieldSafetyAndLanternModal';
+import { QuartermasterAndDutyCard } from './QuartermasterAndDutyCard';
 
 interface Troop377TabProps {
   campaigns: TroopEventCampaign[];
   fundraiserCalculator?: FundraiserBoxCalculatorState;
+  fieldSafety?: FieldSafetyState;
+  quartermasterDuty?: QuartermasterDutyState;
   hmsrCamp: HmsrSummerCampState;
   calculator: OutingCalculatorState;
   onUpdateCampaign: (updated: TroopEventCampaign) => void;
   onAddCampaign: (created: TroopEventCampaign) => void;
   onUpdateFundraiserCalculator: (updated: FundraiserBoxCalculatorState) => void;
+  onUpdateFieldSafety: (updated: FieldSafetyState) => void;
+  onUpdateQuartermasterDuty: (updated: QuartermasterDutyState) => void;
   onUpdateHmsrCamp: (updated: HmsrSummerCampState) => void;
   onUpdateCalculator: (updated: OutingCalculatorState) => void;
   onOpenQrSheet: (payload: QrSheetPayload) => void;
+  onOpenRedLantern: () => void;
   onToast: (msg: string) => void;
 }
 
 export const Troop377Tab: React.FC<Troop377TabProps> = ({
   campaigns,
   fundraiserCalculator,
+  fieldSafety,
+  quartermasterDuty,
   hmsrCamp,
   calculator,
   onUpdateCampaign,
   onAddCampaign,
   onUpdateFundraiserCalculator,
+  onUpdateFieldSafety,
+  onUpdateQuartermasterDuty,
   onUpdateHmsrCamp,
   onUpdateCalculator,
   onOpenQrSheet,
+  onOpenRedLantern,
   onToast,
 }) => {
   const boxCalc = fundraiserCalculator || DEFAULT_FUNDRAISER_CALCULATOR;
@@ -1646,6 +1660,22 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
           </div>
         )}
       </section>
+
+      {/* Scouting America SAFE Pre-Flight, 30-Min Lightning Clock & Tent Red Lantern */}
+      <FieldSafetyToolkitCard
+        safety={fieldSafety}
+        onUpdateSafety={onUpdateFieldSafety}
+        onOpenRedLantern={onOpenRedLantern}
+        onToast={onToast}
+      />
+
+      {/* Troop 377 Quartermaster Trailer Loadout & 1-Page Patrol Duty Roster Matrix */}
+      <QuartermasterAndDutyCard
+        qmDuty={quartermasterDuty}
+        onUpdateQmDuty={onUpdateQuartermasterDuty}
+        onOpenQrSheet={onOpenQrSheet}
+        onToast={onToast}
+      />
     </div>
   );
 };

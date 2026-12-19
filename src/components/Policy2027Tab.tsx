@@ -6,12 +6,17 @@ import {
   ChevronUp,
   ClipboardCopy,
   HelpCircle,
+  ImageDown,
   Search,
   ShieldCheck,
   X,
 } from 'lucide-react';
 import { PolicyCategory, PolicyReferenceCard } from '../types';
 import { triggerHaptic } from './HeaderMilestones';
+import {
+  generateAndShareRumorBusterPng,
+  getPolicyRedlineComparison,
+} from '../utils/v220DefaultsAndHelpers';
 
 interface Policy2027TabProps {
   policies: PolicyReferenceCard[];
@@ -96,18 +101,20 @@ export const Policy2027Tab: React.FC<Policy2027TabProps> = ({
 
   const handleCopyPolicyCard = async (card: PolicyReferenceCard) => {
     triggerHaptic(8);
+    const redline = getPolicyRedlineComparison(card);
     const formatted = [
-      `${card.title} [${card.effectiveBadge}]`,
-      `${card.summary}`,
+      `2027 SCOUTING AMERICA RUMOR-BUSTER — ${card.title.toUpperCase()} [${card.effectiveBadge}]`,
+      `Prior Rule / Rumor: ${redline.before2027}`,
+      `Official 2027 Rule: ${redline.starting2027}`,
       ``,
       ...card.bullets.map((b) => `• ${b}`),
       ``,
-      `Reference: ${card.citation}`,
+      `Official Citation: ${card.citation}`,
     ].join('\n');
 
     try {
       await navigator.clipboard.writeText(formatted);
-      onToast(`Copied "${card.title}" reference to clipboard`);
+      onToast(`Copied "${card.title}" Rumor-Buster reference!`);
     } catch {
       onToast('Clipboard unavailable.');
     }
@@ -127,7 +134,7 @@ export const Policy2027Tab: React.FC<Policy2027TabProps> = ({
               Pocket Policy &amp; 2027 Redlines
             </h2>
             <p className="text-xs sm:text-sm text-emerald-100/80">
-              Instant field reference for campfires, Roundtables &amp; Boards of Review.
+              Instant field reference + shareable 2026 → 2027 Rumor-Buster graphic cards.
             </p>
           </div>
         </div>
@@ -175,7 +182,7 @@ export const Policy2027Tab: React.FC<Policy2027TabProps> = ({
         </div>
       </section>
 
-      {/* NEW Power Tool: Interactive 2027 Quick Field Verdict Q&A */}
+      {/* Interactive 2027 Quick Field Verdict Q&A */}
       {!queryText && activeCategory === 'All' && (
         <section
           aria-label="2027 Quick Field Verdicts"
@@ -249,7 +256,7 @@ export const Policy2027Tab: React.FC<Policy2027TabProps> = ({
         </section>
       )}
 
-      {/* Policy Reference Cards */}
+      {/* Policy Reference Cards with 2026 -> 2027 Redlines & Rumor-Buster PNG Export */}
       <section className="space-y-5">
         {filteredPolicies.length === 0 ? (
           <div className="fieldhouse-card p-8 text-center">
@@ -260,74 +267,108 @@ export const Policy2027Tab: React.FC<Policy2027TabProps> = ({
             </p>
           </div>
         ) : (
-          filteredPolicies.map((card) => (
-            <article key={card.id} className="fieldhouse-card p-5 sm:p-6 space-y-3.5">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className="rounded-full px-3 py-1 text-[10px] font-extrabold uppercase tracking-wide"
-                    style={{
-                      backgroundColor: 'var(--fh-secondary-container)',
-                      color: 'var(--fh-on-secondary-container)',
-                    }}
-                  >
-                    {card.category}
-                  </span>
-                  <span className="rounded-full bg-amber-500/20 px-3 py-1 font-mono text-[10px] font-bold text-amber-400">
-                    {card.effectiveBadge}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      triggerHaptic(6);
-                      onTogglePin(card.id);
-                    }}
-                    aria-label={card.pinned ? 'Unpin policy card' : 'Pin policy card'}
-                    className="fh-btn-tonal flex h-9 w-9 items-center justify-center"
-                    style={card.pinned ? { color: 'var(--fh-primary)' } : undefined}
-                  >
-                    <Bookmark className="h-4 w-4" fill={card.pinned ? 'currentColor' : 'none'} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleCopyPolicyCard(card)}
-                    className="fh-btn-tonal inline-flex h-9 items-center gap-1.5 px-3.5 text-xs"
-                  >
-                    <ClipboardCopy className="h-3.5 w-3.5" style={{ color: 'var(--fh-primary)' }} />
-                    Cite
-                  </button>
-                </div>
-              </div>
-
-              <h3 className="text-lg font-extrabold tracking-tight">{card.title}</h3>
-              <p className="text-xs sm:text-sm font-semibold leading-relaxed">{card.summary}</p>
-
-              <ul className="fieldhouse-subcard space-y-2.5 p-4 text-xs leading-relaxed">
-                {card.bullets.map((bullet, idx) => (
-                  <li
-                    key={idx}
-                    className="flex items-start gap-2.5"
-                    style={{ color: 'var(--fh-ink-muted)' }}
-                  >
+          filteredPolicies.map((card) => {
+            const redline = getPolicyRedlineComparison(card);
+            return (
+              <article key={card.id} className="fieldhouse-card p-5 sm:p-6 space-y-3.5">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
-                      style={{ backgroundColor: 'var(--fh-primary)' }}
-                    />
-                    <span>{bullet}</span>
-                  </li>
-                ))}
-              </ul>
+                      className="rounded-full px-3 py-1 text-[10px] font-extrabold uppercase tracking-wide"
+                      style={{
+                        backgroundColor: 'var(--fh-secondary-container)',
+                        color: 'var(--fh-on-secondary-container)',
+                      }}
+                    >
+                      {card.category}
+                    </span>
+                    <span className="rounded-full bg-amber-500/20 px-3 py-1 font-mono text-[10px] font-bold text-amber-400">
+                      {card.effectiveBadge}
+                    </span>
+                  </div>
 
-              <p className="font-mono text-[11px]" style={{ color: 'var(--fh-secondary)' }}>
-                {card.citation}
-              </p>
-            </article>
-          ))
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic(6);
+                        onTogglePin(card.id);
+                      }}
+                      aria-label={card.pinned ? 'Unpin policy card' : 'Pin policy card'}
+                      className="fh-btn-tonal flex h-9 w-9 items-center justify-center"
+                      style={card.pinned ? { color: 'var(--fh-primary)' } : undefined}
+                    >
+                      <Bookmark className="h-4 w-4" fill={card.pinned ? 'currentColor' : 'none'} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic(8);
+                        void generateAndShareRumorBusterPng(card, onToast);
+                      }}
+                      className="fh-btn-primary inline-flex h-9 items-center gap-1.5 px-3.5 text-xs"
+                      title="Download or share a branded 1080x1080 Rumor-Buster PNG graphic card"
+                    >
+                      <ImageDown className="h-3.5 w-3.5" />
+                      PNG Card
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyPolicyCard(card)}
+                      className="fh-btn-tonal inline-flex h-9 items-center gap-1.5 px-3.5 text-xs"
+                    >
+                      <ClipboardCopy className="h-3.5 w-3.5" style={{ color: 'var(--fh-primary)' }} />
+                      Cite
+                    </button>
+                  </div>
+                </div>
+
+                <h3 className="text-lg font-extrabold tracking-tight">{card.title}</h3>
+                <p className="text-xs sm:text-sm font-semibold leading-relaxed">{card.summary}</p>
+
+                {/* Before vs. 2027 Redline Comparison Strip */}
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <div className="rounded-2xl bg-rose-500/10 border border-rose-500/20 p-3.5 text-xs space-y-1">
+                    <span className="block text-[10px] font-extrabold uppercase tracking-wider text-rose-300">
+                      Prior Rule / Common Rumor
+                    </span>
+                    <p className="leading-relaxed" style={{ color: 'var(--fh-ink-muted)' }}>
+                      {redline.before2027}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl bg-emerald-500/12 border border-emerald-500/25 p-3.5 text-xs space-y-1">
+                    <span className="block text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
+                      2027 Official Redline
+                    </span>
+                    <p className="font-semibold leading-relaxed">{redline.starting2027}</p>
+                  </div>
+                </div>
+
+                <ul className="fieldhouse-subcard space-y-2.5 p-4 text-xs leading-relaxed">
+                  {card.bullets.map((bullet, idx) => (
+                    <li
+                      key={idx}
+                      className="flex items-start gap-2.5"
+                      style={{ color: 'var(--fh-ink-muted)' }}
+                    >
+                      <span
+                        className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
+                        style={{ backgroundColor: 'var(--fh-primary)' }}
+                      />
+                      <span>{bullet}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <p className="font-mono text-[11px]" style={{ color: 'var(--fh-secondary)' }}>
+                  {card.citation}
+                </p>
+              </article>
+            );
+          })
         )}
       </section>
     </div>
   );
 };
+

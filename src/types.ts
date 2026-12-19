@@ -52,6 +52,11 @@ export interface FrontierUnit {
   meetingNight: string;
   meetingLocation: string;
   meetingAddress?: string;
+  corName?: string;
+  lastCorCheckIn?: string;
+  facilityStatus?: 'Strong' | 'Needs Check-In';
+  calendarShared?: boolean;
+  budgetPlanReady?: boolean;
   annualTargetContacts: number; // default 5
   health: HealthPulse;
   confidentialCoachingNote: string;
@@ -215,9 +220,66 @@ export interface FundraiserBoxCalculatorState {
   sortingTableNotes: string;
 }
 
+export interface ScouterProfileOverride {
+  name: string;
+  bsaId: string;
+  district: string;
+  council: string;
+}
+
+export interface StationJudgeEntry {
+  id: string;
+  unitAndPatrolName: string; // Strictly Unit # & Patrol Name only — zero youth PII
+  patrolMethodScore: number; // 0-25
+  technicalSkillScore: number; // 0-25
+  scoutSpiritScore: number; // 0-25
+  safetyGearScore: number; // 0-25
+  judgeNote: string;
+}
+
+export interface StationJudgeState {
+  activeStationName: string;
+  timerMinutesDefault: number;
+  entries: StationJudgeEntry[];
+}
+
+export interface FieldSafetyState {
+  lastThunderEpochMs: number | null;
+  safeSupervision: boolean;
+  safeAssessment: boolean;
+  safeFitnessSkill: boolean;
+  safeEquipmentEnv: boolean;
+  hazardousWeatherCurrent: boolean;
+  nearestMedicalFacility: string;
+  councilEmergencyContact: string;
+  annualCampoutNights: number;
+  annualServiceHours: number;
+  lastGoodTurnProject: string;
+}
+
+export type QuartermasterItemStatus =
+  | 'Packed Ready'
+  | 'Checked Out'
+  | 'Returned Dry'
+  | 'Needs Repair / Wet';
+
+export interface QuartermasterGearItem {
+  id: string;
+  label: string;
+  category: string;
+  status: QuartermasterItemStatus;
+}
+
+export interface QuartermasterDutyState {
+  patrolNames: string[]; // Patrol names only — zero youth PII
+  rotationOffset: number;
+  gearItems: QuartermasterGearItem[];
+}
+
 export interface FieldhouseState {
   schemaVersion: number;
   themeMode?: FieldhouseThemeMode;
+  profileOverride?: ScouterProfileOverride;
   frontierOnlyFilter: boolean;
   units: FrontierUnit[];
   contacts: UnitContactEntry[];
@@ -227,11 +289,15 @@ export interface FieldhouseState {
   milestones: DistrictMilestone[];
   roundtable: RoundtableCadenceState;
   districtActivities: DistrictActivityCard[];
+  stationJudge?: StationJudgeState;
   troopCampaigns: TroopEventCampaign[];
   fundraiserCalculator?: FundraiserBoxCalculatorState;
+  quartermasterDuty?: QuartermasterDutyState;
+  fieldSafety?: FieldSafetyState;
   hmsrCamp: HmsrSummerCampState;
   outingCalculator: OutingCalculatorState;
   policies: PolicyReferenceCard[];
   updatedAt: string;
 }
+
 

@@ -536,6 +536,11 @@ object FieldhouseSeedAndCodec {
                     put("meetingNight", u.meetingNight)
                     put("meetingLocation", u.meetingLocation)
                     if (u.meetingAddress.isNotBlank()) put("meetingAddress", u.meetingAddress)
+                    if (u.corName.isNotBlank()) put("corName", u.corName)
+                    if (u.lastCorCheckIn.isNotBlank()) put("lastCorCheckIn", u.lastCorCheckIn)
+                    put("facilityStatus", u.facilityStatus)
+                    put("calendarShared", u.calendarShared)
+                    put("budgetPlanReady", u.budgetPlanReady)
                     put("annualTargetContacts", u.annualTargetContacts)
                     put("confidentialCoachingNote", u.confidentialCoachingNote)
                     put("health", JSONObject().apply {
@@ -732,6 +737,67 @@ object FieldhouseSeedAndCodec {
             put("sortingTableNotes", fc.sortingTableNotes)
         })
 
+        root.put("profileOverride", JSONObject().apply {
+            put("name", state.profileOverride.name)
+            put("bsaId", state.profileOverride.bsaId)
+            put("district", state.profileOverride.district)
+            put("council", state.profileOverride.council)
+        })
+
+        root.put("stationJudge", JSONObject().apply {
+            val sj = state.stationJudge
+            put("activeStationName", sj.activeStationName)
+            put("timerMinutesDefault", sj.timerMinutesDefault)
+            put("entries", JSONArray().apply {
+                sj.entries.forEach { e ->
+                    put(JSONObject().apply {
+                        put("id", e.id)
+                        put("unitAndPatrolName", e.unitAndPatrolName)
+                        put("patrolMethodScore", e.patrolMethodScore)
+                        put("technicalSkillScore", e.technicalSkillScore)
+                        put("scoutSpiritScore", e.scoutSpiritScore)
+                        put("safetyGearScore", e.safetyGearScore)
+                        put("judgeNote", e.judgeNote)
+                    })
+                }
+            })
+        })
+
+        root.put("fieldSafety", JSONObject().apply {
+            val fs = state.fieldSafety
+            if (fs.lastThunderEpochMs != null) {
+                put("lastThunderEpochMs", fs.lastThunderEpochMs)
+            } else {
+                put("lastThunderEpochMs", JSONObject.NULL)
+            }
+            put("safeSupervision", fs.safeSupervision)
+            put("safeAssessment", fs.safeAssessment)
+            put("safeFitnessSkill", fs.safeFitnessSkill)
+            put("safeEquipmentEnv", fs.safeEquipmentEnv)
+            put("hazardousWeatherCurrent", fs.hazardousWeatherCurrent)
+            put("nearestMedicalFacility", fs.nearestMedicalFacility)
+            put("councilEmergencyContact", fs.councilEmergencyContact)
+            put("annualCampoutNights", fs.annualCampoutNights)
+            put("annualServiceHours", fs.annualServiceHours)
+            put("lastGoodTurnProject", fs.lastGoodTurnProject)
+        })
+
+        root.put("quartermasterDuty", JSONObject().apply {
+            val qm = state.quartermasterDuty
+            put("patrolNames", JSONArray(qm.patrolNames))
+            put("rotationOffset", qm.rotationOffset)
+            put("gearItems", JSONArray().apply {
+                qm.gearItems.forEach { g ->
+                    put(JSONObject().apply {
+                        put("id", g.id)
+                        put("label", g.label)
+                        put("category", g.category)
+                        put("status", g.status)
+                    })
+                }
+            })
+        })
+
         return root.toString(2)
     }
 
@@ -804,7 +870,12 @@ object FieldhouseSeedAndCodec {
                             )
                         }
                     } else emptyList(),
-                    meetingAddress = u.optString("meetingAddress", "")
+                    meetingAddress = u.optString("meetingAddress", ""),
+                    corName = u.optString("corName", ""),
+                    lastCorCheckIn = u.optString("lastCorCheckIn", ""),
+                    facilityStatus = u.optString("facilityStatus", "Strong"),
+                    calendarShared = u.optBoolean("calendarShared", true),
+                    budgetPlanReady = u.optBoolean("budgetPlanReady", true)
                 )
             }
         } else seed.units
@@ -1009,6 +1080,82 @@ object FieldhouseSeedAndCodec {
             )
         } else seed.fundraiserCalculator
 
+        val profObj = root.optJSONObject("profileOverride")
+        val profileOverride = if (profObj != null) {
+            ScouterProfileOverride(
+                name = profObj.optString("name", seed.profileOverride.name).ifBlank { seed.profileOverride.name },
+                bsaId = profObj.optString("bsaId", seed.profileOverride.bsaId).ifBlank { seed.profileOverride.bsaId },
+                district = profObj.optString("district", seed.profileOverride.district).ifBlank { seed.profileOverride.district },
+                council = profObj.optString("council", seed.profileOverride.council).ifBlank { seed.profileOverride.council }
+            )
+        } else seed.profileOverride
+
+        val sjObj = root.optJSONObject("stationJudge")
+        val stationJudge = if (sjObj != null) {
+            val entArr = sjObj.optJSONArray("entries")
+            StationJudgeState(
+                activeStationName = sjObj.optString("activeStationName", seed.stationJudge.activeStationName),
+                timerMinutesDefault = sjObj.optInt("timerMinutesDefault", 12).coerceIn(1, 60),
+                entries = if (entArr != null) {
+                    (0 until entArr.length()).map { idx ->
+                        val eo = entArr.getJSONObject(idx)
+                        StationJudgeEntry(
+                            id = eo.optString("id", "st-$idx"),
+                            unitAndPatrolName = eo.optString("unitAndPatrolName", "Patrol ${idx + 1}"),
+                            patrolMethodScore = eo.optInt("patrolMethodScore", 20).coerceIn(0, 25),
+                            technicalSkillScore = eo.optInt("technicalSkillScore", 20).coerceIn(0, 25),
+                            scoutSpiritScore = eo.optInt("scoutSpiritScore", 20).coerceIn(0, 25),
+                            safetyGearScore = eo.optInt("safetyGearScore", 20).coerceIn(0, 25),
+                            judgeNote = eo.optString("judgeNote", "")
+                        )
+                    }
+                } else seed.stationJudge.entries
+            )
+        } else seed.stationJudge
+
+        val fsObj = root.optJSONObject("fieldSafety")
+        val fieldSafety = if (fsObj != null) {
+            val rawEpoch = if (fsObj.has("lastThunderEpochMs") && !fsObj.isNull("lastThunderEpochMs")) {
+                fsObj.optLong("lastThunderEpochMs", 0L).takeIf { it > 0L }
+            } else null
+            FieldSafetyState(
+                lastThunderEpochMs = rawEpoch,
+                safeSupervision = fsObj.optBoolean("safeSupervision", true),
+                safeAssessment = fsObj.optBoolean("safeAssessment", true),
+                safeFitnessSkill = fsObj.optBoolean("safeFitnessSkill", true),
+                safeEquipmentEnv = fsObj.optBoolean("safeEquipmentEnv", true),
+                hazardousWeatherCurrent = fsObj.optBoolean("hazardousWeatherCurrent", true),
+                nearestMedicalFacility = fsObj.optString("nearestMedicalFacility", seed.fieldSafety.nearestMedicalFacility),
+                councilEmergencyContact = fsObj.optString("councilEmergencyContact", seed.fieldSafety.councilEmergencyContact),
+                annualCampoutNights = fsObj.optInt("annualCampoutNights", 18),
+                annualServiceHours = fsObj.optInt("annualServiceHours", 142),
+                lastGoodTurnProject = fsObj.optString("lastGoodTurnProject", seed.fieldSafety.lastGoodTurnProject)
+            )
+        } else seed.fieldSafety
+
+        val qmObj = root.optJSONObject("quartermasterDuty")
+        val quartermasterDuty = if (qmObj != null) {
+            val pArr = qmObj.optJSONArray("patrolNames")
+            val gArr = qmObj.optJSONArray("gearItems")
+            QuartermasterDutyState(
+                patrolNames = if (pArr != null && pArr.length() > 0) {
+                    (0 until pArr.length()).map { pArr.optString(it, "Patrol ${it + 1}") }
+                } else seed.quartermasterDuty.patrolNames,
+                rotationOffset = qmObj.optInt("rotationOffset", 0),
+                gearItems = if (gArr != null && gArr.length() > 0) {
+                    (0 until gArr.length()).map { idx ->
+                        val go = gArr.getJSONObject(idx)
+                        QuartermasterGearItem(
+                            id = go.optString("id", "qm-$idx"),
+                            label = go.optString("label", "Gear Item ${idx + 1}"),
+                            category = go.optString("category", "Gear"),
+                            status = go.optString("status", "Packed Ready")
+                        )
+                    }
+                } else seed.quartermasterDuty.gearItems
+            )
+        } else seed.quartermasterDuty
+
         return FieldhouseState(
             schemaVersion = root.optInt("schemaVersion", 1),
             frontierOnlyFilter = root.optBoolean("frontierOnlyFilter", true),
@@ -1025,7 +1172,11 @@ object FieldhouseSeedAndCodec {
             policies = policies,
             updatedAt = root.optString("updatedAt", Instant.now().toString()),
             commissionerRecognition = recognition,
-            fundraiserCalculator = fundraiserCalc
+            fundraiserCalculator = fundraiserCalc,
+            profileOverride = profileOverride,
+            stationJudge = stationJudge,
+            fieldSafety = fieldSafety,
+            quartermasterDuty = quartermasterDuty
         )
     }
 }

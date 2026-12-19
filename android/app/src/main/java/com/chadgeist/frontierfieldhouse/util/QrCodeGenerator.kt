@@ -4,15 +4,29 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Typeface
 import android.net.Uri
 import android.print.PrintAttributes
 import android.print.PrintManager
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.core.content.FileProvider
+import com.chadgeist.frontierfieldhouse.model.DroppedYouthOutreachState
 import com.chadgeist.frontierfieldhouse.model.FieldhouseDomainLogic
 import com.chadgeist.frontierfieldhouse.model.FieldhouseState
 import com.chadgeist.frontierfieldhouse.model.FrontierUnit
+import com.chadgeist.frontierfieldhouse.model.PolicyReferenceCard
+import com.chadgeist.frontierfieldhouse.model.ScouterProfileOverride
 import com.chadgeist.frontierfieldhouse.model.UnitContactEntry
+import com.chadgeist.frontierfieldhouse.model.UnitLeader
+import java.io.File
+import java.io.FileOutputStream
+import java.time.Instant
 import java.time.LocalDate
 
 /**
@@ -390,10 +404,12 @@ object FieldhouseCoachingAndReport {
         val uspDone = rec.unitServicePlanCheckins.values.sumOf { it.coerceIn(0, 2) }
         val out = state.droppedYouthOutreach
 
+        val prof = state.profileOverride
+
         return buildString {
             appendLine("# FRONTIER DISTRICT MONTHLY FIELD OPERATIONS REPORT")
-            appendLine("Prepared By: Chad D. Geist (BSA ID: 14690091)")
-            appendLine("District / Council: Frontier District • Hawk Mountain Council")
+            appendLine("Prepared By: ${prof.name} (BSA ID: ${prof.bsaId})")
+            appendLine("District / Council: ${prof.district} • ${prof.council}")
             appendLine("Report Date: $today")
             appendLine("Privacy Guardrail: Non-MBC Frontier District rollup. Zero youth PII and zero confidential unit struggles included.")
             appendLine("------------------------------------------------------------")
@@ -433,6 +449,261 @@ object FieldhouseCoachingAndReport {
                 val pct = if (act.checklist.isNotEmpty()) (done * 100) / act.checklist.size else 100
                 appendLine("  - ${act.title} (${act.dateLabel}): ${act.stage} | ${act.patrolCount} Patrols | $pct% Ready")
             }
+        }
+    }
+
+    data class PolicyRedlineComparisonKt(
+        val before2027: String,
+        val starting2027: String
+    )
+
+    fun getPolicyRedlineComparison(card: PolicyReferenceCard): PolicyRedlineComparisonKt {
+        val t = "${card.id} ${card.title}".lowercase()
+        return when {
+            t.contains("female") || t.contains("two-deep") || t.contains("twodeep") -> PolicyRedlineComparisonKt(
+                before2027 = "Female adult 21+ leader required on ALL activities with female youth (including daytime-only hikes); ambiguity around MBC Code 42 counting for two-deep.",
+                starting2027 = "Registered female 21+ leader required specifically on OVERNIGHT activities with female youth. Two-deep 21+ applies to the activity as a whole; MBC-only (Code 42) never counts."
+            )
+            t.contains("scooter") || t.contains("prohibited") -> PolicyRedlineComparisonKt(
+                before2027 = "E-bikes prohibited in Scouting activities; motorized e-scooters frequently asked about at campouts.",
+                starting2027 = "Motorized e-scooters are explicitly added to the GTSS Prohibited Activities list alongside e-bikes."
+            )
+            t.contains("tent") || t.contains("transport") || t.contains("truddy") -> PolicyRedlineComparisonKt(
+                before2027 = "Frequent parent confusion over tenting with own child in Scouts BSA vs. Cub Scouts or driving single non-family Scouts.",
+                starting2027 = "In Scouts BSA, ALL adults (including parents) tent separately from youth. Youth tent same-gender within 2-yr age gap; no 1-on-1 in vehicles; mixed-gender 'truddy' of 3 permitted."
+            )
+            t.contains("short-term") || t.contains("stca") -> PolicyRedlineComparisonKt(
+                before2027 = "Short-Term Camp Administrator (STCA) certification required more frequent renewal cycles.",
+                starting2027 = "Starting Jan 2027, STCA recertification moves to a 5-year certificate validity window."
+            )
+            t.contains("grandfather") || t.contains("7.0.4.3") || t.contains("advancement") -> PolicyRedlineComparisonKt(
+                before2027 = "Confusion at Jan 1 requirement updates over whether underway Scouts must restart badges or ranks.",
+                starting2027 = "Under GTA 4.0.0.1 & 7.0.4.3, Scouts already underway before Jan 1, 2027 may finish that current rank or badge under prior rules; new starts on/after Jan 1 use 2027 rules."
+            )
+            else -> PolicyRedlineComparisonKt(
+                before2027 = "Legacy 60-day post-expiration membership grace periods and staggered charter renewal confusion.",
+                starting2027 = "Grace periods ended Dec 31, 2026 — active unexpired registration required Jan 1, 2027, transitioning toward common February 2028 unit renewal cycle."
+            )
+        }
+    }
+
+    fun buildDetailedUnitAssessmentText(
+        unit: FrontierUnit,
+        annualContacts: Int,
+        profile: ScouterProfileOverride
+    ): String {
+        val avg = "%.1f".format(unit.health.average)
+        val corLabel = unit.corName.ifBlank { "Chartered Organization Representative (Verify name)" }
+        val corDate = unit.lastCorCheckIn.ifBlank { "Due this quarter" }
+        val cal = if (unit.calendarShared) "Shared with families" else "Drafting with committee"
+        val bud = if (unit.budgetPlanReady) "Ready" else "In committee review"
+        val today = LocalDate.now().toString()
+
+        return buildString {
+            appendLine("MY.SCOUTING DETAILED UNIT ASSESSMENT & 30/60/90-DAY COLLABORATIVE PLAN")
+            appendLine("Unit: ${unit.name} (${unit.charteredOrg})")
+            appendLine("Unit Commissioner: ${profile.name} (BSA ID: ${profile.bsaId}) — ${profile.district}, ${profile.council}")
+            appendLine("Assessment Date: $today | Annual Logged Contacts: $annualContacts/${unit.annualTargetContacts}+")
+            appendLine("------------------------------------------------------------------")
+            appendLine("1. COLLABORATIVE UNIT HEALTH SCORECARD (Avg $avg/5.0):")
+            appendLine("   • Membership & Retention: ${unit.health.membership}/5")
+            appendLine("   • Volunteer Leadership & Two-Deep Depth: ${unit.health.leadership}/5")
+            appendLine("   • Hands-On Outdoor & Meeting Program: ${unit.health.program}/5")
+            appendLine("   • Youth Advancement & Recognition Pace: ${unit.health.advancement}/5")
+            appendLine("   • Active Registration & Renewal Readiness: ${unit.health.renewalReadiness}/5")
+            appendLine()
+            appendLine("2. CHARTER PARTNER & GOVERNANCE RELATIONSHIP:")
+            appendLine("   • COR / Partner Contact: $corLabel (Last Check-In: $corDate)")
+            appendLine("   • Meeting Facility Relationship: ${unit.facilityStatus} (${unit.meetingLocation})")
+            appendLine("   • Annual Program Calendar: $cal | Unit Budget Plan: $bud")
+            appendLine()
+            appendLine("3. COLLABORATIVE 30 / 60 / 90-DAY UNIT SERVICE PLAN:")
+            appendLine("   • 30-Day Focus: Confirm 100% active youth & adult registrations (post-Dec 31 grace sunset) and current SAFEguarding/YPT.")
+            if (unit.unitType == "Pack") {
+                appendLine("   • 60-Day Focus: Support Arrow of Light den troop visit / crossover coordination and spring Bring-a-Buddy night.")
+            } else {
+                appendLine("   • 60-Day Focus: Support youth-led PLC outing prep (Klondike / HMSR) and Jan 1, 2027 GTA 7.0.4.3 rank/MB transition clarity.")
+            }
+            append("   • 90-Day Focus: Touch base with Charter Partner ($corLabel) to celebrate unit service impact and recruit 1–2 parent committee helpers.")
+        }
+    }
+
+    fun buildSanitizedStarterTemplate(state: FieldhouseState): FieldhouseState {
+        val nowIso = Instant.now().toString()
+        val today = LocalDate.now().toString()
+        return state.copy(
+            profileOverride = ScouterProfileOverride(
+                name = "Frontier Scouter (Edit Profile in Settings)",
+                bsaId = "00000000",
+                district = "Frontier District",
+                council = "Hawk Mountain Council"
+            ),
+            units = state.units.mapIndexed { idx, u ->
+                u.copy(
+                    name = if (u.unitType == "Pack") "Pack 10${idx + 1}" else "Troop 10${idx + 1}",
+                    number = "10${idx + 1}",
+                    charteredOrg = "Charter Partner Organization (Editable)",
+                    meetingAddress = "",
+                    corName = "",
+                    lastCorCheckIn = "",
+                    confidentialCoachingNote = "Add collaborative coaching goals after your next unit visit.",
+                    leaders = listOf(
+                        UnitLeader(
+                            id = "tpl-ldr-$idx-1",
+                            role = if (u.unitType == "Pack") "Cubmaster" else "Scoutmaster",
+                            name = "Unit Leader (Tap Roster to edit)",
+                            contactNote = ""
+                        ),
+                        UnitLeader(
+                            id = "tpl-ldr-$idx-2",
+                            role = "Committee Chair",
+                            name = "Committee Chair (Tap Roster to edit)",
+                            contactNote = ""
+                        )
+                    )
+                )
+            },
+            contacts = emptyList(),
+            droppedYouthOutreach = DroppedYouthOutreachState(
+                activePaidRenewalNeedsSync = 0,
+                confirmedSteppingBackOrMoved = 0,
+                bouncedEmailsForPhoneText = 0,
+                awaitingReply = 0,
+                lastUpdated = today,
+                initialsAndUnitNotes = "Aggregate outreach rollup only — strictly zero youth PII."
+            ),
+            roundtable = state.roundtable.copy(commissionerPrivateNotes = ""),
+            updatedAt = nowIso
+        )
+    }
+
+    private fun wrapPaintLines(paint: Paint, text: String, maxWidth: Float): List<String> {
+        val words = text.trim().split(Regex("\\s+"))
+        val lines = mutableListOf<String>()
+        var current = ""
+        for (w in words) {
+            val test = if (current.isEmpty()) w else "$current $w"
+            if (paint.measureText(test) > maxWidth && current.isNotEmpty()) {
+                lines.add(current)
+                current = w
+            } else {
+                current = test
+            }
+        }
+        if (current.isNotEmpty()) lines.add(current)
+        return lines
+    }
+
+    fun shareRumorBusterPngCard(context: Context, card: PolicyReferenceCard): Boolean {
+        return try {
+            val cmp = getPolicyRedlineComparison(card)
+            val bmp = Bitmap.createBitmap(1080, 1080, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bmp)
+
+            val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#0B1B14") }
+            canvas.drawRect(0f, 0f, 1080f, 1080f, bgPaint)
+
+            val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.parseColor("#F3BE58")
+                style = Paint.Style.STROKE
+                strokeWidth = 6f
+            }
+            canvas.drawRoundRect(RectF(36f, 36f, 1044f, 1044f), 42f, 42f, borderPaint)
+
+            val badgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.parseColor("#F3BE58")
+                textSize = 26f
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            }
+            canvas.drawText("SCOUTING AMERICA 2027 RUMOR-BUSTER • ${card.effectiveBadge.uppercase()}", 76f, 112f, badgePaint)
+
+            val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.parseColor("#ECFDF5")
+                textSize = 42f
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            }
+            var y = 178f
+            wrapPaintLines(titlePaint, card.title, 920f).take(2).forEach { line ->
+                canvas.drawText(line, 76f, y, titlePaint)
+                y += 52f
+            }
+
+            // Prior / Common Rumor Box
+            val beforeTop = y + 16f
+            val beforeBoxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#1B2B23") }
+            canvas.drawRoundRect(RectF(72f, beforeTop, 1008f, beforeTop + 215f), 28f, 28f, beforeBoxPaint)
+
+            val labelMuted = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.parseColor("#FBBF24")
+                textSize = 23f
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            }
+            canvas.drawText("PRIOR RULE / COMMON RUMOR:", 104f, beforeTop + 44f, labelMuted)
+
+            val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.parseColor("#D1FAE5")
+                textSize = 27f
+            }
+            var by = beforeTop + 88f
+            wrapPaintLines(bodyPaint, cmp.before2027, 870f).take(3).forEach { line ->
+                canvas.drawText(line, 104f, by, bodyPaint)
+                by += 37f
+            }
+
+            // Official 2027 Redline Box
+            val nowTop = beforeTop + 240f
+            val nowBoxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#133829") }
+            canvas.drawRoundRect(RectF(72f, nowTop, 1008f, nowTop + 295f), 28f, 28f, nowBoxPaint)
+
+            val labelGreen = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.parseColor("#34D399")
+                textSize = 24f
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            }
+            canvas.drawText("OFFICIAL 2027 SCOUTING AMERICA REDLINE:", 104f, nowTop + 46f, labelGreen)
+
+            val strongPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+                textSize = 28f
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            }
+            var ny = nowTop + 92f
+            wrapPaintLines(strongPaint, cmp.starting2027, 870f).take(5).forEach { line ->
+                canvas.drawText(line, 104f, ny, strongPaint)
+                ny += 39f
+            }
+
+            val citePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.parseColor("#A7F3D0")
+                textSize = 23f
+            }
+            canvas.drawText("Citation: ${card.citation}", 76f, 945f, citePaint)
+            canvas.drawText("Frontier Fieldhouse • Frontier District, Hawk Mountain Council", 76f, 988f, badgePaint)
+
+            val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
+            val outFile = File(exportDir, "rumor-buster-${card.id}.png")
+            FileOutputStream(outFile).use { fos ->
+                bmp.compress(Bitmap.CompressFormat.PNG, 100, fos)
+            }
+
+            val uri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                outFile
+            )
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "image/png"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_TEXT, "${card.title} — ${card.citation}")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            val chooser = Intent.createChooser(sendIntent, "Share 2027 Rumor-Buster PNG Card").apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(chooser)
+            true
+        } catch (_: Exception) {
+            false
         }
     }
 

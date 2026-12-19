@@ -16,10 +16,14 @@ import {
   X,
 } from 'lucide-react';
 import { USER_PROFILE } from '../seedData';
-import { FieldhouseState, FieldhouseThemeMode } from '../types';
+import { FieldhouseState, FieldhouseThemeMode, ScouterProfileOverride } from '../types';
 import { triggerHaptic } from './HeaderMilestones';
+import {
+  buildSanitizedStarterTemplate,
+  resolveActiveProfile,
+} from '../utils/v220DefaultsAndHelpers';
 
-const APP_VERSION = '2.1.0';
+const APP_VERSION = '2.2.0';
 const DEFAULT_GITHUB_REPO = 'geisty3-design/frontier-fieldhouse';
 
 interface SettingsModalProps {
@@ -27,6 +31,7 @@ interface SettingsModalProps {
   state: FieldhouseState;
   themeMode: FieldhouseThemeMode;
   onSelectThemeMode: (mode: FieldhouseThemeMode) => void;
+  onUpdateProfile: (profile: ScouterProfileOverride) => void;
   userEmail: string | null;
   authFallbackNeeded: boolean;
   onSignInGoogle: () => Promise<void>;
@@ -45,6 +50,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   state,
   themeMode,
   onSelectThemeMode,
+  onUpdateProfile,
   userEmail,
   authFallbackNeeded,
   onSignInGoogle,
@@ -59,7 +65,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 }) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [editingProfile, setEditingProfile] = useState(false);
   const [checkingPwaUpdate, setCheckingPwaUpdate] = useState(false);
+  const activeProfile = resolveActiveProfile(state);
   const [latestGithubTag, setLatestGithubTag] = useState<string | null>(null);
   const [latestApkUrl, setLatestApkUrl] = useState<string>(
     `https://github.com/${DEFAULT_GITHUB_REPO}/releases/latest`
@@ -223,23 +231,66 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
         </div>
 
-        {/* User Profile & Guardrails */}
+        {/* User Profile & Guardrails (Editable for Fellow Commissioners/ASMs) */}
         <div className="fieldhouse-subcard p-4 space-y-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-extrabold">{USER_PROFILE.name}</span>
-            <span
-              className="rounded-full px-3 py-0.5 font-mono text-xs font-bold"
-              style={{
-                backgroundColor: 'var(--fh-secondary-container)',
-                color: 'var(--fh-on-secondary-container)',
-              }}
-            >
-              BSA ID: {USER_PROFILE.bsaId}
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm font-extrabold">{activeProfile.name}</span>
+            <div className="flex items-center gap-2">
+              <span
+                className="rounded-full px-3 py-0.5 font-mono text-xs font-bold"
+                style={{
+                  backgroundColor: 'var(--fh-secondary-container)',
+                  color: 'var(--fh-on-secondary-container)',
+                }}
+              >
+                BSA ID: {activeProfile.bsaId}
+              </span>
+              <button
+                type="button"
+                onClick={() => setEditingProfile((p) => !p)}
+                className="fh-btn-tonal px-2.5 py-1 text-[11px]"
+              >
+                {editingProfile ? 'Done' : 'Edit Profile'}
+              </button>
+            </div>
           </div>
           <p className="text-xs font-bold" style={{ color: 'var(--fh-secondary)' }}>
-            {USER_PROFILE.district} · {USER_PROFILE.council}
+            {activeProfile.district} · {activeProfile.council}
           </p>
+
+          {editingProfile && (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 pt-1">
+              <input
+                type="text"
+                placeholder="Scouter Name"
+                value={activeProfile.name}
+                onChange={(e) => onUpdateProfile({ ...activeProfile, name: e.target.value })}
+                className="fh-input text-xs"
+              />
+              <input
+                type="text"
+                placeholder="BSA Member ID"
+                value={activeProfile.bsaId}
+                onChange={(e) => onUpdateProfile({ ...activeProfile, bsaId: e.target.value })}
+                className="fh-input font-mono text-xs"
+              />
+              <input
+                type="text"
+                placeholder="District"
+                value={activeProfile.district}
+                onChange={(e) => onUpdateProfile({ ...activeProfile, district: e.target.value })}
+                className="fh-input text-xs"
+              />
+              <input
+                type="text"
+                placeholder="Council"
+                value={activeProfile.council}
+                onChange={(e) => onUpdateProfile({ ...activeProfile, council: e.target.value })}
+                className="fh-input text-xs"
+              />
+            </div>
+          )}
+
           <ul className="space-y-1.5 text-xs" style={{ color: 'var(--fh-ink-muted)' }}>
             {USER_PROFILE.roles.map((r, i) => (
               <li key={i} className="flex items-start gap-2">
@@ -364,10 +415,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           )}
         </div>
 
-        {/* One-Tap Monthly Report & JSON Backup */}
+        {/* One-Tap Monthly Report, Sanitized Fellow-Scouter Template & JSON Backup */}
         <div className="fieldhouse-subcard p-4 space-y-3">
           <h3 className="text-xs font-extrabold uppercase tracking-wider">
-            Reports &amp; JSON Backup
+            Reports, Fellow-Scouter Template &amp; JSON Backup
           </h3>
           {onOpenMonthlyReport && (
             <button
@@ -386,7 +437,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               className="fh-btn-tonal inline-flex min-h-[44px] items-center justify-center gap-2 px-4 text-xs"
             >
               <Download className="h-4 w-4" style={{ color: 'var(--fh-primary)' }} />
-              Export JSON Backup
+              Export My Backup
             </button>
 
             <button
@@ -406,6 +457,30 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               className="hidden"
             />
           </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic(8);
+              const sanitized = buildSanitizedStarterTemplate(state);
+              const blob = new Blob([JSON.stringify(sanitized, null, 2)], {
+                type: 'application/json',
+              });
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = 'frontier-fieldhouse-blank-scouter-template.json';
+              document.body.appendChild(link);
+              link.click();
+              link.remove();
+              URL.revokeObjectURL(url);
+              onToast('Exported sanitized starter template (zero private unit notes)!');
+            }}
+            className="fh-btn-tonal inline-flex w-full min-h-[42px] items-center justify-center gap-2 px-4 text-xs"
+          >
+            <ShieldCheck className="h-4 w-4 text-emerald-400" />
+            Export Sanitized Starter Template (Share w/ Fellow Commissioner or ASM)
+          </button>
         </div>
 
         {/* Reset Demo Data */}

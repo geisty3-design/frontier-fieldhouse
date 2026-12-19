@@ -41,6 +41,18 @@ Built for **Chad D. Geist** (`BSA ID: 14690091`) • **Frontier District, Hawk M
 
 ---
 
+## What's New in v2.2.0 — Event Judge, GTSS Lightning Command, Quartermaster & Rumor-Busters
+
+1. **Live Klondike Derby & First Aid Meet "Station Judge & Stopwatch Mode" (`Frontier RT`):** Built-in problem countdown clock with 2-minute warning & haptic alerts, patrol-level 100-point rubric (`Patrol Method`, `Technical Skill`, `Scout Spirit`, `Safety & Gear`), live auto-ranked leaderboard, offline QR/1-page print sheet, and CSV export — strictly Unit # & Patrol Name only (zero youth PII).
+2. **Scouting America `SAFE` Pre-Flight, 30-Minute GTSS Lightning Reset Clock & Emergency Card (`Troop 377`):** 1-tap **`⚡ Thunder Heard — Reset 30:00`** shelter timer calculating exact All-Clear time, interactive `SAFE` + Hazardous Weather checklist, editable nearest ER/Urgent Care (`Maps` link) & Hawk Mountain Council emergency escalation card, and Incident vs. Near-Miss vs. Youth Protection reporting protocol.
+3. **`my.scouting` Detailed Unit Assessment Wizard & Charter Partner (COR) Relationship Tracker (`My 6 Units`):** Track COR name, last check-in date, facility status, shared annual calendar, and unit budget readiness on all 6 Frontier units, plus generate a 1-tap **Detailed Unit Assessment & Collaborative 30/60/90-Day Action Plan**.
+4. **Troop 377 Quartermaster Trailer/Chuckbox Check-Out & 1-Page Patrol Duty Roster Matrix (`Troop 377`):** Tap any gear group (`Tents #1–#8`, `Chuckboxes & 3-Tub Wash`, `Propane Stoves`, `First-Aid & AHMR Lockbox`, `Water Coolers & Dining Flies`) to cycle `Packed Ready → Checked Out → Returned Dry → Needs Repair / Wet`, paired with a 1-tap rotating weekend Patrol Duty Matrix (by Patrol Name only) and dining-fly QR/print sheet.
+5. **"2026 → 2027 What Changed" Rumor-Buster Rule Cards & `1080x1080` PNG Share (`2027 Policy`):** Side-by-side `Prior Rule / Common Rumor` vs. `Official 2027 Scouting America Redline` comparison on every policy card, plus 1-tap **`PNG Card`** rendering to download/share a crisp branded `1080x1080` graphic card in leader chats or slides.
+6. **Tent-Safe Full-Screen Zero-Blue-Light Red Map Lantern & Aggregate Camping/Service Log:** Dimmable `15%–100%` pure crimson `#D20C0C` on `#000000` OLED map light accessible in 1 tap from the top header or `Troop 377`, plus aggregate annual Troop 377 campout nights and Good Turn service hours counters.
+7. **Editable Scouter Profile & "Export Sanitized Starter Template" (`Settings`):** Defaults to Chad D. Geist (`#14690091`), editable inline, with a 1-tap sanitized `.json` starter template exporter (stripping all private visit logs and unit notes) so fellow Frontier Commissioners or ASMs can adopt the app in seconds.
+
+---
+
 ## What's New in v2.1.0 — Full Field Command Suite
 
 1. **Live Two-Way Google Cloud Sync Inside Native Android (`CloudSyncManager`):** Link Google Sign-In once via deep-link bridge (`frontierfieldhouse://auth`) so parking-lot voice visit logs and outreach counts sync automatically between your Pixel APK and desktop web app.

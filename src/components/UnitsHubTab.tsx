@@ -30,6 +30,7 @@ import {
   DroppedYouthOutreachState,
   FrontierUnit,
   HealthPulse,
+  ScouterProfileOverride,
   UnitContactEntry,
   UnitLeader,
 } from '../types';
@@ -38,17 +39,21 @@ import {
   formatContactForCommissionerTools,
 } from './ContactLoggerModal';
 import { buildIcsAndDownload, getDaysUntil, triggerHaptic } from './HeaderMilestones';
+import { QrSheetPayload } from './QrAndReportModal';
 import {
   buildGoogleMapsSearchUrl,
   COLLABORATIVE_COACHING_PLAYBOOKS,
   computeUnitScheduleInsights,
   DEFAULT_COMMISSIONER_RECOGNITION,
 } from '../utils/coachingAndSchedule';
+import { buildDetailedUnitAssessmentText } from '../utils/v220DefaultsAndHelpers';
+import { USER_PROFILE } from '../seedData';
 
 interface UnitsHubTabProps {
   units: FrontierUnit[];
   contacts: UnitContactEntry[];
   recognition?: CommissionerRecognitionState;
+  profileOverride?: ScouterProfileOverride;
   outreach: DroppedYouthOutreachState;
   renewalChecklist: ChecklistItem[];
   onOpenContactLogger: (unitTarget: string, prefill?: ContactLoggerPrefill) => void;
@@ -59,6 +64,7 @@ interface UnitsHubTabProps {
   onUpdateOutreach: (updated: DroppedYouthOutreachState) => void;
   onToggleRenewalItem: (itemId: string) => void;
   onAddRenewalItem: (label: string, dueDate: string) => void;
+  onOpenQrSheet: (payload: QrSheetPayload) => void;
   onOpenMonthlyReport: () => void;
   onToast: (msg: string) => void;
 }
@@ -86,6 +92,7 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
   units,
   contacts,
   recognition,
+  profileOverride,
   outreach,
   renewalChecklist,
   onOpenContactLogger,
@@ -96,6 +103,7 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
   onUpdateOutreach,
   onToggleRenewalItem,
   onAddRenewalItem,
+  onOpenQrSheet,
   onOpenMonthlyReport,
   onToast,
 }) => {
@@ -1132,6 +1140,39 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                     />
                   </div>
 
+                  {/* Charter Partner (COR) Relationship Fields */}
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label
+                        className="block text-[11px] font-bold mb-1"
+                        style={{ color: 'var(--fh-ink-muted)' }}
+                      >
+                        Chartered Org Rep (COR) / Partner Contact
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="COR Name"
+                        value={unit.corName || ''}
+                        onChange={(e) => onUpdateUnit({ ...unit, corName: e.target.value })}
+                        className="fh-input w-full"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        className="block text-[11px] font-bold mb-1"
+                        style={{ color: 'var(--fh-ink-muted)' }}
+                      >
+                        Last Charter Partner Check-In Date
+                      </label>
+                      <input
+                        type="date"
+                        value={unit.lastCorCheckIn || ''}
+                        onChange={(e) => onUpdateUnit({ ...unit, lastCorCheckIn: e.target.value })}
+                        className="fh-input w-full font-mono text-xs"
+                      />
+                    </div>
+                  </div>
+
                   <div>
                     <label
                       className="block text-[11px] font-bold mb-1"
@@ -1210,6 +1251,81 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                   </div>
                 </div>
               )}
+
+              {/* Charter Partner (COR) Readiness & 1-Tap my.scouting Detailed Unit Assessment */}
+              <div className="fieldhouse-subcard p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span className="font-extrabold" style={{ color: 'var(--fh-primary)' }}>
+                    Charter Partner:
+                  </span>
+                  <span style={{ color: 'var(--fh-ink-muted)' }}>
+                    {unit.corName?.trim() || 'COR (Edit in Roster)'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic(6);
+                      onUpdateUnit({
+                        ...unit,
+                        calendarShared: unit.calendarShared === false,
+                      });
+                    }}
+                    className={`rounded-full px-2.5 py-0.5 font-bold ${
+                      unit.calendarShared !== false
+                        ? 'bg-emerald-500/20 text-emerald-300'
+                        : 'bg-amber-500/20 text-amber-300'
+                    }`}
+                  >
+                    {unit.calendarShared !== false ? 'Calendar ✓' : 'Calendar Draft'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic(6);
+                      onUpdateUnit({
+                        ...unit,
+                        budgetPlanReady: unit.budgetPlanReady === false,
+                      });
+                    }}
+                    className={`rounded-full px-2.5 py-0.5 font-bold ${
+                      unit.budgetPlanReady !== false
+                        ? 'bg-emerald-500/20 text-emerald-300'
+                        : 'bg-amber-500/20 text-amber-300'
+                    }`}
+                  >
+                    {unit.budgetPlanReady !== false ? 'Budget ✓' : 'Budget Review'}
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic(8);
+                    const activeProf = profileOverride || {
+                      name: USER_PROFILE.name,
+                      bsaId: USER_PROFILE.bsaId,
+                      district: USER_PROFILE.district,
+                      council: USER_PROFILE.council,
+                    };
+                    const narrative = buildDetailedUnitAssessmentText(
+                      unit,
+                      annualCount,
+                      activeProf
+                    );
+                    onOpenQrSheet({
+                      mode: 'report',
+                      title: `${unit.name} — Detailed Assessment & 30/60/90 Plan`,
+                      subtitle: `Ready to paste into my.scouting Commissioner Tools or share with Key 3`,
+                      qrText: `${unit.name} Collaborative 30/60/90 Plan (${new Date().toISOString().slice(0, 10)})`,
+                      fullText: narrative,
+                    });
+                  }}
+                  className="fh-btn-tonal inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+                >
+                  <Sparkles className="h-3.5 w-3.5" style={{ color: 'var(--fh-primary)' }} />
+                  Detailed Assessment &amp; 30/60/90 Plan
+                </button>
+              </div>
 
               {/* 1-Tap Collaborative Unit Service Plan (USP) Coaching Playbooks */}
               <div className="pt-1" style={{ borderTop: '1px solid var(--fh-outline)' }}>

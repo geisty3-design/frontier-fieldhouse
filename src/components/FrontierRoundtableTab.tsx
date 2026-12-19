@@ -15,19 +15,27 @@ import {
   Tent,
   Users,
 } from 'lucide-react';
-import { ActivityStage, DistrictActivityCard, RoundtableCadenceState } from '../types';
+import {
+  ActivityStage,
+  DistrictActivityCard,
+  RoundtableCadenceState,
+  StationJudgeState,
+} from '../types';
 import { triggerHaptic } from './HeaderMilestones';
 import { QrSheetPayload } from './QrAndReportModal';
 import { buildGoogleMapsSearchUrl } from '../utils/coachingAndSchedule';
+import { StationJudgeCard } from './StationJudgeCard';
 
 interface FrontierRoundtableTabProps {
   frontierOnly: boolean;
   onToggleFrontierOnly: () => void;
   roundtable: RoundtableCadenceState;
   activities: DistrictActivityCard[];
+  stationJudge?: StationJudgeState;
   onUpdateRoundtable: (updated: RoundtableCadenceState) => void;
   onUpdateActivity: (updated: DistrictActivityCard) => void;
   onAddActivity: (card: DistrictActivityCard) => void;
+  onUpdateStationJudge: (updated: StationJudgeState) => void;
   onOpenQrSheet: (payload: QrSheetPayload) => void;
   onOpenMonthlyReport: () => void;
   onToast: (msg: string) => void;
@@ -58,9 +66,11 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
   onToggleFrontierOnly,
   roundtable,
   activities,
+  stationJudge,
   onUpdateRoundtable,
   onUpdateActivity,
   onAddActivity,
+  onUpdateStationJudge,
   onOpenQrSheet,
   onOpenMonthlyReport,
   onToast,
@@ -568,6 +578,14 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
           </form>
         </div>
       </section>
+
+      {/* Live Klondike Derby & First Aid Meet Station Judge & Stopwatch */}
+      <StationJudgeCard
+        stationJudge={stationJudge}
+        onUpdateStationJudge={onUpdateStationJudge}
+        onOpenQrSheet={onOpenQrSheet}
+        onToast={onToast}
+      />
 
       {/* District Activities Board */}
       <section aria-label="District Activities Board" className="space-y-5">

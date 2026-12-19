@@ -13,15 +13,22 @@ import {
   Plus,
   Settings,
   Sun,
+  SunDim,
   WifiOff,
 } from 'lucide-react';
-import { DistrictMilestone, FieldhouseThemeMode, FrontierUnit } from '../types';
-import { USER_PROFILE } from '../seedData';
+import {
+  DistrictMilestone,
+  FieldhouseThemeMode,
+  FrontierUnit,
+  ScouterProfileOverride,
+} from '../types';
 import { buildGoogleMapsSearchUrl, inferMeetingDayIndex } from '../utils/coachingAndSchedule';
+import { resolveActiveProfile } from '../utils/v220DefaultsAndHelpers';
 
 interface HeaderMilestonesProps {
   milestones: DistrictMilestone[];
   units?: FrontierUnit[];
+  profileOverride?: ScouterProfileOverride;
   frontierOnly: boolean;
   themeMode: FieldhouseThemeMode;
   onCycleThemeMode: () => void;
@@ -29,6 +36,7 @@ interface HeaderMilestonesProps {
   onOpenQuickContact: () => void;
   onOpenUnitContact?: (unitId: string) => void;
   onOpenMonthlyReport?: () => void;
+  onOpenRedLantern?: () => void;
   onOpenSettings: () => void;
   isOnline: boolean;
   cloudSyncedUserEmail: string | null;
@@ -83,6 +91,7 @@ export function buildIcsAndDownload(title: string, dateStr: string, details: str
 export const HeaderMilestones: React.FC<HeaderMilestonesProps> = ({
   milestones,
   units = [],
+  profileOverride,
   frontierOnly,
   themeMode,
   onCycleThemeMode,
@@ -90,11 +99,13 @@ export const HeaderMilestones: React.FC<HeaderMilestonesProps> = ({
   onOpenQuickContact,
   onOpenUnitContact,
   onOpenMonthlyReport,
+  onOpenRedLantern,
   onOpenSettings,
   isOnline,
   cloudSyncedUserEmail,
 }) => {
   const [expanded, setExpanded] = useState(false);
+  const activeProfile = resolveActiveProfile(profileOverride);
 
   const todayDow = new Date().getDay();
   const tonightUnits = units.filter((u) => inferMeetingDayIndex(u.meetingNight) === todayDow);
@@ -185,8 +196,8 @@ export const HeaderMilestones: React.FC<HeaderMilestonesProps> = ({
                 className="truncate text-xs font-medium"
                 style={{ color: 'var(--fh-ink-muted)' }}
               >
-                {USER_PROFILE.name} · <span className="font-mono">#{USER_PROFILE.bsaId}</span> ·{' '}
-                {USER_PROFILE.district}
+                {activeProfile.name} · <span className="font-mono">#{activeProfile.bsaId}</span> ·{' '}
+                {activeProfile.district}
               </p>
             </div>
           </div>
@@ -219,6 +230,22 @@ export const HeaderMilestones: React.FC<HeaderMilestonesProps> = ({
                 className="fh-btn-tonal inline-flex h-10 w-10 items-center justify-center"
               >
                 <FileText className="h-4 w-4" />
+              </button>
+            )}
+
+            {onOpenRedLantern && (
+              <button
+                id="header-red-lantern-btn"
+                type="button"
+                onClick={() => {
+                  triggerHaptic(8);
+                  onOpenRedLantern();
+                }}
+                title="Tent-Safe Full-Screen Zero-Blue-Light Red Map Lantern"
+                aria-label="Open Red Map Lantern"
+                className="fh-btn-tonal inline-flex h-10 w-10 items-center justify-center text-red-400"
+              >
+                <SunDim className="h-4 w-4" />
               </button>
             )}
 

@@ -139,6 +139,23 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            val templateExportLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.CreateDocument("application/json")
+            ) { uri ->
+                if (uri != null) {
+                    try {
+                        val sanitized = com.chadgeist.frontierfieldhouse.util.FieldhouseCoachingAndReport
+                            .buildSanitizedStarterTemplate(appState)
+                        contentResolver.openOutputStream(uri)?.use { out ->
+                            out.write(FieldhouseSeedAndCodec.encodeToJson(sanitized).toByteArray())
+                        }
+                        statusBanner = "Exported sanitized Frontier Fieldhouse starter template!"
+                    } catch (_: Exception) {
+                        statusBanner = "Could not write starter template file"
+                    }
+                }
+            }
+
             FrontierFieldhouseTheme(
                 themeMode = themeMode,
                 dynamicColor = dynamicColor,
@@ -202,6 +219,9 @@ class MainActivity : ComponentActivity() {
                     },
                     onExportBackup = {
                         exportLauncher.launch("frontier-fieldhouse-backup-${LocalDate.now()}.json")
+                    },
+                    onExportSanitizedTemplate = {
+                        templateExportLauncher.launch("frontier-fieldhouse-starter-template.json")
                     },
                     onImportBackup = {
                         importLauncher.launch(arrayOf("application/json", "*/*"))

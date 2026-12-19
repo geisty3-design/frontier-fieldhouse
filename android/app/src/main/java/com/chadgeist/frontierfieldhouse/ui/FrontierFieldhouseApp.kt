@@ -198,6 +198,7 @@ fun FrontierFieldhouseScreen(
     onConsumeShortcutAction: () -> Unit,
     onUpdateState: (FieldhouseState) -> Unit,
     onExportBackup: () -> Unit,
+    onExportSanitizedTemplate: () -> Unit = {},
     onImportBackup: () -> Unit,
     onResetDemoData: () -> Unit,
     externalToast: String?,
@@ -215,6 +216,7 @@ fun FrontierFieldhouseScreen(
     var contactLoggerTarget by remember { mutableStateOf("pack-358") }
     var contactLoggerPrefill by remember { mutableStateOf<ContactPrefillKt?>(null) }
     var qrSheetPayload by remember { mutableStateOf<AndroidQrSheetPayload?>(null) }
+    var showRedLantern by remember { mutableStateOf(false) }
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showOtaUpdateDialog by remember { mutableStateOf(false) }
 
@@ -359,6 +361,7 @@ fun FrontierFieldhouseScreen(
             SpatialTopHeader(
                 milestones = state.milestones,
                 units = state.units,
+                profile = state.profileOverride,
                 frontierOnly = state.frontierOnlyFilter,
                 themeMode = themeMode,
                 dynamicColor = dynamicColor,
@@ -375,6 +378,7 @@ fun FrontierFieldhouseScreen(
                     showContactLogger = true
                 },
                 onOpenMonthlyReport = ::openMonthlyDistrictReport,
+                onOpenRedLantern = { showRedLantern = true },
                 onOpenOtaUpdater = { showOtaUpdateDialog = true },
                 onOpenSettings = { showSettingsDialog = true }
             )
@@ -394,6 +398,7 @@ fun FrontierFieldhouseScreen(
                             contactLoggerPrefill = prefill
                             showContactLogger = true
                         },
+                        onOpenQrSheet = { qrSheetPayload = it },
                         onOpenMonthlyReport = ::openMonthlyDistrictReport,
                         onToast = ::toast
                     )
@@ -411,6 +416,7 @@ fun FrontierFieldhouseScreen(
                         listState = troopListState,
                         onUpdateState = onUpdateState,
                         onOpenQrSheet = { qrSheetPayload = it },
+                        onOpenRedLantern = { showRedLantern = true },
                         onToast = ::toast
                     )
                     FieldhouseTab.POLICY_2027 -> Policy2027Content(
@@ -514,6 +520,11 @@ fun FrontierFieldhouseScreen(
         }
     }
 
+    RedMapLanternFullScreenDialog(
+        isOpen = showRedLantern,
+        onDismiss = { showRedLantern = false }
+    )
+
     if (showContactLogger) {
         ContactLoggerDialog(
             initialTarget = contactLoggerTarget,
@@ -561,12 +572,14 @@ fun FrontierFieldhouseScreen(
                 openMonthlyDistrictReport()
             },
             onCycleThemeMode = onCycleThemeMode,
+            onUpdateState = onUpdateState,
             onDismiss = { showSettingsDialog = false },
             onOpenOtaDialog = {
                 showSettingsDialog = false
                 showOtaUpdateDialog = true
             },
             onExportBackup = onExportBackup,
+            onExportSanitizedTemplate = onExportSanitizedTemplate,
             onImportBackup = onImportBackup,
             onResetDemoData = {
                 onResetDemoData()
@@ -618,6 +631,7 @@ fun FrontierFieldhouseScreen(
 private fun SpatialTopHeader(
     milestones: List<DistrictMilestone>,
     units: List<FrontierUnit>,
+    profile: ScouterProfileOverride,
     frontierOnly: Boolean,
     themeMode: String,
     dynamicColor: Boolean,
@@ -628,6 +642,7 @@ private fun SpatialTopHeader(
     onToggleFrontierOnly: () -> Unit,
     onOpenQuickLog: (String) -> Unit,
     onOpenMonthlyReport: () -> Unit,
+    onOpenRedLantern: () -> Unit,
     onOpenOtaUpdater: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
@@ -705,9 +720,11 @@ private fun SpatialTopHeader(
                         }
                     }
                     Text(
-                        text = "Fieldhouse · v${BuildConfig.VERSION_NAME}",
+                        text = "${profile.name} · v${BuildConfig.VERSION_NAME}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -728,6 +745,12 @@ private fun SpatialTopHeader(
                     icon = Icons.Rounded.Description,
                     contentDescription = "Monthly Frontier District Report",
                     onClick = onOpenMonthlyReport
+                )
+
+                HeaderCircleButton(
+                    icon = Icons.Rounded.WbTwilight,
+                    contentDescription = "Tent-Safe Zero-Blue-Light Red Map Lantern",
+                    onClick = onOpenRedLantern
                 )
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -985,6 +1008,7 @@ private fun UnitsHubContent(
     isCampfire: Boolean,
     onUpdateState: (FieldhouseState) -> Unit,
     onOpenContactLogger: (String, ContactPrefillKt?) -> Unit,
+    onOpenQrSheet: (AndroidQrSheetPayload) -> Unit,
     onOpenMonthlyReport: () -> Unit,
     onToast: (String) -> Unit
 ) {
@@ -1702,6 +1726,22 @@ private fun UnitsHubContent(
                     }
                 }
 
+                UnitCorAndAssessmentSection(
+                    unit = unit,
+                    annualContactsCount = logs.size,
+                    profile = state.profileOverride,
+                    isEditing = isEditing,
+                    onUpdateUnit = { updatedUnit ->
+                        onUpdateState(
+                            state.copy(
+                                units = state.units.map { if (it.id == unit.id) updatedUnit else it }
+                            )
+                        )
+                    },
+                    onOpenQrSheet = onOpenQrSheet,
+                    onToast = onToast
+                )
+
                 // 1-Tap Collaborative USP Coaching Playbooks + Contact History Row
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -2080,6 +2120,18 @@ private fun RoundtableHubContent(
             }
         }
 
+        // Live Klondike Derby & First Aid Meet Station Judge & Stopwatch
+        item {
+            StationJudgeBentoCard(
+                stationJudge = state.stationJudge,
+                onUpdateStationJudge = { updatedJudge ->
+                    onUpdateState(state.copy(stationJudge = updatedJudge))
+                },
+                onOpenQrSheet = onOpenQrSheet,
+                onToast = onToast
+            )
+        }
+
         // 2nd Wednesday Dual-Block Cadence Hub + Smart Auto-Rollover
         item {
             BentoCard {
@@ -2339,6 +2391,7 @@ private fun Troop377Content(
     listState: androidx.compose.foundation.lazy.LazyListState,
     onUpdateState: (FieldhouseState) -> Unit,
     onOpenQrSheet: (AndroidQrSheetPayload) -> Unit,
+    onOpenRedLantern: () -> Unit,
     onToast: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -2393,6 +2446,30 @@ private fun Troop377Content(
                     }
                 }
             }
+        }
+
+        // GTSS 30-Min Lightning Clock, SAFE Checklist, Emergency ER/Council & Camping/Service Log
+        item {
+            FieldSafetyAndLightningBentoCard(
+                safety = state.fieldSafety,
+                onUpdateSafety = { updatedSafety ->
+                    onUpdateState(state.copy(fieldSafety = updatedSafety))
+                },
+                onOpenRedLantern = onOpenRedLantern,
+                onToast = onToast
+            )
+        }
+
+        // Troop 377 Quartermaster Gear Check-Out & Patrol Duty Matrix
+        item {
+            QuartermasterAndDutyBentoCard(
+                qm = state.quartermasterDuty,
+                onUpdateQm = { updatedQm ->
+                    onUpdateState(state.copy(quartermasterDuty = updatedQm))
+                },
+                onOpenQrSheet = onOpenQrSheet,
+                onToast = onToast
+            )
         }
 
         items(visibleCampaigns, key = { it.id }) { camp ->
@@ -3089,6 +3166,10 @@ private fun Policy2027Content(
                         Text("• $b", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
+                PolicyRedlineAndPngStrip(
+                    card = card,
+                    onToast = onToast
+                )
                 Text(
                     card.citation,
                     style = MaterialTheme.typography.labelSmall,
@@ -3500,9 +3581,11 @@ private fun SettingsBackupDialog(
     onDisconnectCloudSync: () -> Unit,
     onOpenMonthlyReport: () -> Unit,
     onCycleThemeMode: () -> Unit,
+    onUpdateState: (FieldhouseState) -> Unit,
     onDismiss: () -> Unit,
     onOpenOtaDialog: () -> Unit,
     onExportBackup: () -> Unit,
+    onExportSanitizedTemplate: () -> Unit,
     onImportBackup: () -> Unit,
     onResetDemoData: () -> Unit,
     onToast: (String) -> Unit
@@ -3544,9 +3627,18 @@ private fun SettingsBackupDialog(
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                 )
                 Text(
-                    "Chad D. Geist (BSA ID: 14690091) · Frontier District, HMC\nNon-MBC Scouting roles only. Strictly no youth PII.",
+                    "${state.profileOverride.name} (BSA ID: ${state.profileOverride.bsaId}) · ${state.profileOverride.district}\nNon-MBC Scouting roles only. Strictly no youth PII.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                ProfileAndTemplateSettingsSection(
+                    profile = state.profileOverride,
+                    onUpdateProfile = { updatedProfile ->
+                        onUpdateState(state.copy(profileOverride = updatedProfile))
+                    },
+                    onExportSanitizedTemplate = onExportSanitizedTemplate,
+                    onToast = onToast
                 )
 
                 // 1. Live Two-Way Google Cloud Sync Card

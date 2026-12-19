@@ -91,5 +91,47 @@ class FieldhouseLogicTest {
         val pack358 = insights.first { it.unit.id == "pack-358" }
         assertEquals(0, pack358.daysUntilMeeting)
     }
+
+    @Test
+    fun v220ModulesAndSanitizedTemplateRoundTripCleanly() {
+        val seed = FieldhouseSeedAndCodec.createSeedState()
+        val thunderTs = 1797724800000L
+        val modified = seed.copy(
+            profileOverride = seed.profileOverride.copy(name = "Andy Rimby", bsaId = "88888888"),
+            units = seed.units.map {
+                if (it.id == "pack-358") it.copy(corName = "Rev. Miller", calendarShared = false) else it
+            },
+            fieldSafety = seed.fieldSafety.copy(
+                lastThunderEpochMs = thunderTs,
+                annualCampoutNights = 22,
+                annualServiceHours = 165
+            ),
+            quartermasterDuty = seed.quartermasterDuty.copy(rotationOffset = 2)
+        )
+
+        val decoded = FieldhouseSeedAndCodec.decodeFromJson(FieldhouseSeedAndCodec.encodeToJson(modified))
+        assertEquals("Andy Rimby", decoded.profileOverride.name)
+        assertEquals(thunderTs, decoded.fieldSafety.lastThunderEpochMs)
+        assertEquals(22, decoded.fieldSafety.annualCampoutNights)
+        assertEquals(165, decoded.fieldSafety.annualServiceHours)
+        assertEquals(2, decoded.quartermasterDuty.rotationOffset)
+        val p358 = decoded.units.first { it.id == "pack-358" }
+        assertEquals("Rev. Miller", p358.corName)
+        assertFalse(p358.calendarShared)
+        assertEquals(3, decoded.stationJudge.entries.size)
+        assertEquals(95, decoded.stationJudge.entries.maxOf { it.totalScore })
+
+        val sanitized = com.chadgeist.frontierfieldhouse.util.FieldhouseCoachingAndReport
+            .buildSanitizedStarterTemplate(decoded)
+        assertTrue(sanitized.contacts.isEmpty())
+        assertEquals(0, sanitized.droppedYouthOutreach.totalContacted)
+        assertTrue(sanitized.roundtable.commissionerPrivateNotes.isEmpty())
+        assertTrue(sanitized.units.all { it.corName.isEmpty() })
+
+        val assessment = com.chadgeist.frontierfieldhouse.util.FieldhouseCoachingAndReport
+            .buildDetailedUnitAssessmentText(p358, 5, decoded.profileOverride)
+        assertTrue(assessment.contains("30 / 60 / 90-DAY"))
+        assertTrue(assessment.contains("Rev. Miller"))
+    }
 }
 

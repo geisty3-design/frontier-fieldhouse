@@ -57,7 +57,12 @@ data class FrontierUnit(
     val health: HealthPulse,
     val confidentialCoachingNote: String,
     val leaders: List<UnitLeader>,
-    val meetingAddress: String = ""
+    val meetingAddress: String = "",
+    val corName: String = "",
+    val lastCorCheckIn: String = "",
+    val facilityStatus: String = "Strong",
+    val calendarShared: Boolean = true,
+    val budgetPlanReady: Boolean = true
 )
 
 data class DroppedYouthOutreachState(
@@ -221,6 +226,93 @@ data class FundraiserBoxCalculatorState(
     val sortingTableNotes: String = "Sort tables by Scout family pickup slot; verify cold-weather Staging Hall access 7:00 AM Feb 8, 2027."
 )
 
+data class ScouterProfileOverride(
+    val name: String = "Chad D. Geist",
+    val bsaId: String = "14690091",
+    val district: String = "Frontier District",
+    val council: String = "Hawk Mountain Council"
+)
+
+data class StationJudgeEntry(
+    val id: String,
+    val unitAndPatrolName: String,
+    val patrolMethodScore: Int,
+    val technicalSkillScore: Int,
+    val scoutSpiritScore: Int,
+    val safetyGearScore: Int,
+    val judgeNote: String = ""
+) {
+    val totalScore: Int
+        get() = patrolMethodScore + technicalSkillScore + scoutSpiritScore + safetyGearScore
+}
+
+data class StationJudgeState(
+    val activeStationName: String = "Frontier Klondike Station #3 — Hypothermia & Splint Rescue",
+    val timerMinutesDefault: Int = 12,
+    val entries: List<StationJudgeEntry> = listOf(
+        StationJudgeEntry(
+            id = "st-358-wolf",
+            unitAndPatrolName = "Troop 358 • Timberwolf Patrol",
+            patrolMethodScore = 23,
+            technicalSkillScore = 22,
+            scoutSpiritScore = 25,
+            safetyGearScore = 24,
+            judgeNote = "Patrol Leader delegated scene safety & tarp shelter cleanly."
+        ),
+        StationJudgeEntry(
+            id = "st-377-raven",
+            unitAndPatrolName = "Troop 377 • Raven Patrol",
+            patrolMethodScore = 24,
+            technicalSkillScore = 23,
+            scoutSpiritScore = 24,
+            safetyGearScore = 24,
+            judgeNote = "Strong buddy checks, SAM splint padding, and warm drink prep."
+        ),
+        StationJudgeEntry(
+            id = "st-585-hawk",
+            unitAndPatrolName = "Troop 585 • Pine Hawk Patrol",
+            patrolMethodScore = 21,
+            technicalSkillScore = 22,
+            scoutSpiritScore = 24,
+            safetyGearScore = 22,
+            judgeNote = "Great Scout Spirit and clear communication under clock pressure."
+        )
+    )
+)
+
+data class FieldSafetyState(
+    val lastThunderEpochMs: Long? = null,
+    val safeSupervision: Boolean = true,
+    val safeAssessment: Boolean = true,
+    val safeFitnessSkill: Boolean = true,
+    val safeEquipmentEnv: Boolean = true,
+    val hazardousWeatherCurrent: Boolean = true,
+    val nearestMedicalFacility: String = "Lehigh Valley Hospital–Schuylkill (Pottsville, PA — near HMSR)",
+    val councilEmergencyContact: String = "Hawk Mountain Council Campmaster / Council Service Center (610-926-3406)",
+    val annualCampoutNights: Int = 18,
+    val annualServiceHours: Int = 142,
+    val lastGoodTurnProject: String = "Frontier Community Food Pantry & Trail Conservation Day"
+)
+
+data class QuartermasterGearItem(
+    val id: String,
+    val label: String,
+    val category: String,
+    val status: String = "Packed Ready"
+)
+
+data class QuartermasterDutyState(
+    val patrolNames: List<String> = listOf("Raven Patrol", "Timberwolf Patrol", "Hawk Patrol", "Cobra Patrol"),
+    val rotationOffset: Int = 0,
+    val gearItems: List<QuartermasterGearItem> = listOf(
+        QuartermasterGearItem("qm-tents", "Troop Tents #1–#8 (Canvas, Rainflies, Stakes & Poles)", "Shelter", "Packed Ready"),
+        QuartermasterGearItem("qm-chuck", "Patrol Chuckboxes & 3-Tub Hot Wash Station", "Commissary", "Packed Ready"),
+        QuartermasterGearItem("qm-stoves", "2-Burner Propane Stoves, Hoses & Fuel Cylinders", "Cooking", "Packed Ready"),
+        QuartermasterGearItem("qm-med", "Troop First-Aid Kit, SAM Splint & AHMR Binder Lockbox", "Safety", "Packed Ready"),
+        QuartermasterGearItem("qm-water", "5-Gal Igloo Water Coolers, Dining Flies & Bear Ropes", "Campcraft", "Packed Ready")
+    )
+)
+
 data class FieldhouseState(
     val schemaVersion: Int,
     val frontierOnlyFilter: Boolean,
@@ -237,7 +329,11 @@ data class FieldhouseState(
     val policies: List<PolicyReferenceCard>,
     val updatedAt: String,
     val commissionerRecognition: CommissionerRecognitionState = CommissionerRecognitionState(),
-    val fundraiserCalculator: FundraiserBoxCalculatorState = FundraiserBoxCalculatorState()
+    val fundraiserCalculator: FundraiserBoxCalculatorState = FundraiserBoxCalculatorState(),
+    val profileOverride: ScouterProfileOverride = ScouterProfileOverride(),
+    val stationJudge: StationJudgeState = StationJudgeState(),
+    val fieldSafety: FieldSafetyState = FieldSafetyState(),
+    val quartermasterDuty: QuartermasterDutyState = QuartermasterDutyState()
 )
 
 object FieldhouseDomainLogic {

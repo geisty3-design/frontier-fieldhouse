@@ -27,6 +27,7 @@ import { Policy2027Tab } from './components/Policy2027Tab';
 import { ContactLoggerModal, ContactLoggerPrefill } from './components/ContactLoggerModal';
 import { SettingsModal } from './components/SettingsModal';
 import { QrAndReportModal, QrSheetPayload } from './components/QrAndReportModal';
+import { RedMapLanternModal } from './components/FieldSafetyAndLanternModal';
 import { buildMonthlyFrontierReport } from './utils/coachingAndSchedule';
 
 const STORAGE_KEY = 'frontier_fieldhouse_state_v1';
@@ -64,6 +65,7 @@ export const App: React.FC = () => {
   const [contactTargetUnit, setContactTargetUnit] = useState<string>('pack-358');
   const [contactPrefill, setContactPrefill] = useState<ContactLoggerPrefill | null>(null);
   const [qrModalPayload, setQrModalPayload] = useState<QrSheetPayload | null>(null);
+  const [redLanternOpen, setRedLanternOpen] = useState(false);
   const [nativeAuthMode, setNativeAuthMode] = useState<boolean>(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -449,6 +451,7 @@ export const App: React.FC = () => {
       <HeaderMilestones
         milestones={state.milestones}
         units={state.units}
+        profileOverride={state.profileOverride}
         frontierOnly={state.frontierOnlyFilter}
         themeMode={themeMode}
         onCycleThemeMode={cycleThemeMode}
@@ -466,6 +469,7 @@ export const App: React.FC = () => {
           setContactModalOpen(true);
         }}
         onOpenMonthlyReport={openMonthlyDistrictReport}
+        onOpenRedLantern={() => setRedLanternOpen(true)}
         onOpenSettings={() => setSettingsOpen(true)}
         isOnline={isOnline}
         cloudSyncedUserEmail={currentUser?.email ?? null}
@@ -526,6 +530,7 @@ export const App: React.FC = () => {
             units={state.units}
             contacts={state.contacts}
             recognition={state.commissionerRecognition}
+            profileOverride={state.profileOverride}
             outreach={state.droppedYouthOutreach}
             renewalChecklist={state.renewalBridgingChecklist}
             onOpenContactLogger={(unitTarget, prefill) => {
@@ -572,6 +577,7 @@ export const App: React.FC = () => {
                 ],
               }))
             }
+            onOpenQrSheet={(payload) => setQrModalPayload(payload)}
             onOpenMonthlyReport={openMonthlyDistrictReport}
             onToast={showToast}
           />
@@ -585,6 +591,7 @@ export const App: React.FC = () => {
             }
             roundtable={state.roundtable}
             activities={state.districtActivities}
+            stationJudge={state.stationJudge}
             onUpdateRoundtable={(updatedRt) =>
               commitState((prev) => ({ ...prev, roundtable: updatedRt }))
             }
@@ -602,6 +609,12 @@ export const App: React.FC = () => {
                 districtActivities: [createdAct, ...prev.districtActivities],
               }))
             }
+            onUpdateStationJudge={(updatedStationJudge) =>
+              commitState((prev) => ({
+                ...prev,
+                stationJudge: updatedStationJudge,
+              }))
+            }
             onOpenQrSheet={(payload) => setQrModalPayload(payload)}
             onOpenMonthlyReport={openMonthlyDistrictReport}
             onToast={showToast}
@@ -612,6 +625,8 @@ export const App: React.FC = () => {
           <Troop377Tab
             campaigns={state.troopCampaigns}
             fundraiserCalculator={state.fundraiserCalculator}
+            fieldSafety={state.fieldSafety}
+            quartermasterDuty={state.quartermasterDuty}
             hmsrCamp={state.hmsrCamp}
             calculator={state.outingCalculator}
             onUpdateCampaign={(updatedCamp) =>
@@ -634,6 +649,18 @@ export const App: React.FC = () => {
                 fundraiserCalculator: updatedBoxCalc,
               }))
             }
+            onUpdateFieldSafety={(updatedSafety) =>
+              commitState((prev) => ({
+                ...prev,
+                fieldSafety: updatedSafety,
+              }))
+            }
+            onUpdateQuartermasterDuty={(updatedQm) =>
+              commitState((prev) => ({
+                ...prev,
+                quartermasterDuty: updatedQm,
+              }))
+            }
             onUpdateHmsrCamp={(updatedHmsr) =>
               commitState((prev) => ({ ...prev, hmsrCamp: updatedHmsr }))
             }
@@ -641,6 +668,7 @@ export const App: React.FC = () => {
               commitState((prev) => ({ ...prev, outingCalculator: updatedCalc }))
             }
             onOpenQrSheet={(payload) => setQrModalPayload(payload)}
+            onOpenRedLantern={() => setRedLanternOpen(true)}
             onToast={showToast}
           />
         )}
@@ -728,11 +756,22 @@ export const App: React.FC = () => {
         onToast={showToast}
       />
 
+      <RedMapLanternModal
+        isOpen={redLanternOpen}
+        onClose={() => setRedLanternOpen(false)}
+      />
+
       <SettingsModal
         isOpen={settingsOpen}
         state={state}
         themeMode={themeMode}
         onSelectThemeMode={(mode) => commitState((prev) => ({ ...prev, themeMode: mode }))}
+        onUpdateProfile={(profile) =>
+          commitState((prev) => ({
+            ...prev,
+            profileOverride: profile,
+          }))
+        }
         userEmail={currentUser?.email ?? null}
         authFallbackNeeded={authFallbackNeeded}
         onSignInGoogle={handleSignInGoogle}
