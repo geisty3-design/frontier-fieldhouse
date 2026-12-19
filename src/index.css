@@ -78,7 +78,7 @@
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     background-color: var(--fh-canvas);
     color: var(--fh-ink);
-    line-height: 1.55;
+    line-height: 1.62;
     -webkit-tap-highlight-color: transparent;
     transition: background-color 220ms ease, color 220ms ease;
   }
@@ -104,7 +104,7 @@
 .fieldhouse-card {
   background-color: var(--fh-surface-low);
   border: 1px solid var(--fh-outline);
-  border-radius: 26px;
+  border-radius: 28px;
   box-shadow: var(--fh-shadow);
   overflow: hidden;
 }
@@ -112,10 +112,10 @@
 /* Full-Bleed Photographic Stage Hero */
 .fh-photo-stage {
   position: relative;
-  border-radius: 28px;
+  border-radius: 30px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 20px 44px -14px rgba(2, 8, 6, 0.72);
+  box-shadow: 0 22px 48px -14px rgba(2, 8, 6, 0.74);
   background-color: #09130f;
 }
 
@@ -130,8 +130,8 @@
 .fh-photo-scrim {
   background: linear-gradient(
     180deg,
-    rgba(6, 14, 11, 0.18) 0%,
-    rgba(6, 14, 11, 0.48) 46%,
+    rgba(6, 14, 11, 0.16) 0%,
+    rgba(6, 14, 11, 0.46) 48%,
     rgba(6, 14, 11, 0.92) 100%
   );
 }
@@ -140,14 +140,14 @@
   background: linear-gradient(
     180deg,
     rgba(16, 10, 6, 0.22) 0%,
-    rgba(16, 10, 6, 0.55) 46%,
+    rgba(16, 10, 6, 0.55) 48%,
     rgba(12, 8, 5, 0.94) 100%
   );
 }
 
 /* Frosted Glass Telemetry Pill Overlaid on Photography */
 .fh-glass-pill {
-  background: rgba(11, 23, 18, 0.62);
+  background: rgba(11, 23, 18, 0.64);
   border: 1px solid rgba(255, 255, 255, 0.16);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -159,7 +159,7 @@
   background-color: var(--fh-hero-from);
   background-image: linear-gradient(135deg, var(--fh-hero-from) 0%, var(--fh-hero-via) 55%, var(--fh-hero-to) 100%);
   border: 1px solid rgba(255, 255, 255, 0.10);
-  border-radius: 26px;
+  border-radius: 28px;
   color: #f3f7f4;
   box-shadow: 0 14px 34px -12px rgba(4, 14, 10, 0.52);
 }
@@ -167,13 +167,13 @@
 /* Tonal List Tile — clean surface without heavy borders */
 .fieldhouse-subcard {
   background-color: var(--fh-surface);
-  border-radius: 18px;
+  border-radius: 20px;
   border: 1px solid transparent;
 }
 
 .fieldhouse-tile-high {
   background-color: var(--fh-surface-high);
-  border-radius: 16px;
+  border-radius: 18px;
 }
 
 /* Hairline list divider — replaces triple-nested boxes */
@@ -189,7 +189,7 @@
   background-color: var(--fh-surface-low);
   border: 1px solid var(--fh-outline);
   border-radius: 9999px;
-  padding: 0.25rem;
+  padding: 0.35rem;
 }
 
 /* Android 18 Filled Tonal Input */
@@ -197,10 +197,10 @@
   background-color: var(--fh-surface);
   color: var(--fh-ink);
   border: 1.5px solid transparent;
-  border-radius: 16px;
-  padding: 0.65rem 0.9rem;
+  border-radius: 18px;
+  padding: 0.78rem 1rem;
   font-size: 0.85rem;
-  line-height: 1.35;
+  line-height: 1.4;
   transition: border-color 160ms ease, background-color 160ms ease;
 }
 

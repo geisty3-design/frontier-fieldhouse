@@ -142,7 +142,7 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
     totalSeatbelts > 0 ? Math.min(100, Math.round((totalPassengers / totalSeatbelts) * 100)) : 100;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-7">
       {/* Full-Bleed Twilight Pine Camp Photographic Stage */}
       <PhotoStageHero
         imageSrc="./images/hmsr-camp.jpg"
@@ -189,7 +189,7 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
 
       {/* SUB-VIEW 1: OUTING RATIOS, SEATBELTS, LIGHTNING CLOCK & TRIP BUDGET */}
       {section === 'safety' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-7 items-start">
           <div className="lg:col-span-6">
             <FieldSafetyToolkitCard
               safety={fieldSafety}
@@ -201,7 +201,7 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
 
           <section
             id="outing-rule-checker"
-            className="lg:col-span-6 fieldhouse-card p-5 space-y-4"
+            className="lg:col-span-6 fieldhouse-card p-6 sm:p-7 space-y-5"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">

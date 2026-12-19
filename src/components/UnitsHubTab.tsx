@@ -290,89 +290,88 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
     };
 
     return (
-      <div className="space-y-4">
-        {/* Photographic Dossier Cover */}
-        <div className="-mx-5 -mt-5">
-          <PhotoBannerStrip
-            imageSrc={unitPhotoFor(unit)}
-            imageAlt={`${unit.name} outdoor backdrop`}
-            badge={daysSince === null ? 'FIRST VISIT' : `${daysSince}D AGO · ${annualCount}/${unit.annualTargetContacts} YR`}
-            title={unit.name}
-            subtitle={`${cleanMeetingNight(unit.meetingNight)} · ${unit.meetingLocation}`}
-            heightClass="h-36 sm:h-40"
-            rightSlot={
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => onOpenContactLogger(unit.id)}
-                  className="fh-btn-primary inline-flex h-8 items-center gap-1 px-3 text-xs shadow"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  Log Visit
-                </button>
-                <ActionOverflowMenu
-                  ariaLabel={`${unit.name} actions`}
-                  items={[
-                    {
-                      id: 'maps',
-                      label: 'Navigate in Google Maps',
-                      icon: <Navigation className="h-3.5 w-3.5" />,
-                      onSelect: () =>
-                        window.open(
-                          buildGoogleMapsSearchUrl(unit.meetingAddress || unit.meetingLocation),
-                          '_blank',
-                          'noopener,noreferrer'
-                        ),
+      <div>
+        {/* Photographic Dossier Cover — Flush Full-Bleed */}
+        <PhotoBannerStrip
+          imageSrc={unitPhotoFor(unit)}
+          imageAlt={`${unit.name} outdoor backdrop`}
+          badge={daysSince === null ? 'FIRST VISIT' : `${daysSince}D AGO · ${annualCount}/${unit.annualTargetContacts} YR`}
+          title={unit.name}
+          subtitle={`${cleanMeetingNight(unit.meetingNight)} · ${unit.meetingLocation}`}
+          heightClass="h-40 sm:h-44"
+          rightSlot={
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onOpenContactLogger(unit.id)}
+                className="fh-btn-primary inline-flex h-9 items-center gap-1.5 px-3.5 text-xs shadow"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Log Visit
+              </button>
+              <ActionOverflowMenu
+                ariaLabel={`${unit.name} actions`}
+                items={[
+                  {
+                    id: 'maps',
+                    label: 'Navigate in Google Maps',
+                    icon: <Navigation className="h-3.5 w-3.5" />,
+                    onSelect: () =>
+                      window.open(
+                        buildGoogleMapsSearchUrl(unit.meetingAddress || unit.meetingLocation),
+                        '_blank',
+                        'noopener,noreferrer'
+                      ),
+                  },
+                  ...(unit.pairedGroup
+                    ? [
+                        {
+                          id: 'paired',
+                          label: `Log Paired ${unit.pairedGroup} Visit`,
+                          icon: <Layers className="h-3.5 w-3.5" />,
+                          onSelect: () => onOpenContactLogger(`paired-${unit.pairedGroup}`),
+                        },
+                      ]
+                    : []),
+                  {
+                    id: 'assess',
+                    label: '30/60/90 Assessment & QR',
+                    icon: <FileText className="h-3.5 w-3.5" />,
+                    onSelect: openDetailedAssessment,
+                  },
+                  {
+                    id: 'ics',
+                    label: 'Add Visit to Calendar (.ics)',
+                    icon: <CalendarPlus className="h-3.5 w-3.5" />,
+                    onSelect: () => {
+                      const nextWeek = new Date(Date.now() + 7 * 86400000)
+                        .toISOString()
+                        .slice(0, 10);
+                      buildIcsAndDownload(
+                        `Unit Visit — ${unit.name}`,
+                        nextWeek,
+                        `${cleanMeetingNight(unit.meetingNight)} @ ${unit.meetingLocation}`,
+                        unit.meetingAddress || unit.meetingLocation
+                      );
+                      onToast(`Downloaded ${unit.name} .ics`);
                     },
-                    ...(unit.pairedGroup
-                      ? [
-                          {
-                            id: 'paired',
-                            label: `Log Paired ${unit.pairedGroup} Visit`,
-                            icon: <Layers className="h-3.5 w-3.5" />,
-                            onSelect: () => onOpenContactLogger(`paired-${unit.pairedGroup}`),
-                          },
-                        ]
-                      : []),
-                    {
-                      id: 'assess',
-                      label: '30/60/90 Assessment & QR',
-                      icon: <FileText className="h-3.5 w-3.5" />,
-                      onSelect: openDetailedAssessment,
+                  },
+                  {
+                    id: 'edit',
+                    label: 'Edit Roster, Venue & COR',
+                    icon: <Edit3 className="h-3.5 w-3.5" />,
+                    onSelect: () => {
+                      setDossierTab('roster');
+                      setEditingRoster(true);
                     },
-                    {
-                      id: 'ics',
-                      label: 'Add Visit to Calendar (.ics)',
-                      icon: <CalendarPlus className="h-3.5 w-3.5" />,
-                      onSelect: () => {
-                        const nextWeek = new Date(Date.now() + 7 * 86400000)
-                          .toISOString()
-                          .slice(0, 10);
-                        buildIcsAndDownload(
-                          `Unit Visit — ${unit.name}`,
-                          nextWeek,
-                          `${cleanMeetingNight(unit.meetingNight)} @ ${unit.meetingLocation}`,
-                          unit.meetingAddress || unit.meetingLocation
-                        );
-                        onToast(`Downloaded ${unit.name} .ics`);
-                      },
-                    },
-                    {
-                      id: 'edit',
-                      label: 'Edit Roster, Venue & COR',
-                      icon: <Edit3 className="h-3.5 w-3.5" />,
-                      onSelect: () => {
-                        setDossierTab('roster');
-                        setEditingRoster(true);
-                      },
-                    },
-                  ]}
-                />
-              </div>
-            }
-          />
-        </div>
+                  },
+                ]}
+              />
+            </div>
+          }
+        />
 
+        <div className="p-6 sm:p-7 space-y-5">
         {/* Focused 4-Tab Dossier Switcher */}
         <SegmentedSubNav<DossierTabId>
           active={dossierTab}
@@ -896,12 +895,13 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
             )}
           </div>
         )}
+        </div>
       </div>
     );
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-7">
       {/* Full-Bleed Appalachian Dawn Photographic Stage */}
       <PhotoStageHero
         imageSrc="./images/frontier-ridge.jpg"
@@ -941,12 +941,12 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
       />
 
       {section === 'portfolio' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-7 items-start">
           {/* LEFT PANE: Photographic Single-Screen Unit Gallery */}
-          <div className="lg:col-span-6 space-y-3">
-            <div className="fieldhouse-card p-4 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <div className="lg:col-span-6 space-y-4">
+            <div className="fieldhouse-card p-5 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
                   {(
                     [
                       { id: 'all', label: `All (${units.length})` },
@@ -959,7 +959,7 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                       key={pill.id}
                       type="button"
                       onClick={() => setFilter(pill.id)}
-                      className={`rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap transition ${
+                      className={`rounded-full px-3.5 py-2 text-xs font-bold whitespace-nowrap transition ${
                         filter === pill.id ? 'fh-btn-primary' : 'fh-btn-tonal opacity-80'
                       }`}
                     >
@@ -994,23 +994,23 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
               </div>
 
               {unsyncedContacts.length > 0 && (
-                <div className="fieldhouse-subcard flex items-center justify-between gap-2 px-3.5 py-2 text-xs">
+                <div className="fieldhouse-subcard flex items-center justify-between gap-3 px-4 py-3 text-xs">
                   <span className="font-bold">
                     <span className="font-mono text-amber-300">{unsyncedContacts.length}</span>{' '}
                     queued for my.scouting
                   </span>
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={handleBatchCopyUnsynced}
-                      className="fh-btn-primary px-3 py-1 text-[11px]"
+                      className="fh-btn-primary px-3.5 py-1.5 text-[11px]"
                     >
                       Copy All
                     </button>
                     <button
                       type="button"
                       onClick={onMarkAllContactsSynced}
-                      className="fh-btn-tonal px-2.5 py-1 text-[11px]"
+                      className="fh-btn-tonal px-3 py-1.5 text-[11px]"
                     >
                       Done
                     </button>
@@ -1019,7 +1019,7 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
               )}
 
               {/* All 6 Units with Photographic Avatars & Clean Telemetry */}
-              <div className="space-y-2">
+              <div className="space-y-3">
                 {filteredUnits.map((m) => {
                   const { unit, daysSince, annualCount } = m;
                   const isSelected = unit.id === activeDossierMetric?.unit.id;
@@ -1044,9 +1044,9 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                         )
                       }
                     >
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-white/15">
+                      <div className="flex items-center justify-between gap-3.5">
+                        <div className="flex items-center gap-3.5 min-w-0">
+                          <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-2xl border border-white/15">
                             <img
                               src={unitPhotoFor(unit)}
                               alt={unit.unitType}
@@ -1058,7 +1058,7 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                             </span>
                           </div>
 
-                          <div className="min-w-0">
+                          <div className="min-w-0 space-y-0.5">
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="text-sm font-extrabold truncate">
                                 {unit.name}
@@ -1085,7 +1085,7 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
-                          <HealthRing health={unit.health} size={38} />
+                          <HealthRing health={unit.health} size={40} />
                         </div>
                       </div>
                     </SwipeableUnitRow>
@@ -1094,7 +1094,7 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
               </div>
 
               {recommendedNext && (
-                <div className="flex items-center justify-between gap-2 pt-1 text-xs px-1">
+                <div className="flex items-center justify-between gap-2 pt-1.5 text-xs px-1">
                   <span style={{ color: 'var(--fh-ink-muted)' }}>
                     <Sparkles className="inline h-3.5 w-3.5 mr-1 text-amber-400" />
                     Suggested: <strong style={{ color: 'var(--fh-ink)' }}>{recommendedNext.unit.name}</strong>
@@ -1116,16 +1116,16 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
             </div>
           </div>
 
-          {/* RIGHT PANE (Desktop Pinned Photographic Dossier) */}
+          {/* RIGHT PANE (Desktop Pinned Photographic Dossier — p-0 so banner is flush) */}
           {activeDossierMetric && (
-            <aside className="hidden lg:block lg:col-span-6 sticky top-20 fieldhouse-card p-5">
+            <aside className="hidden lg:block lg:col-span-6 sticky top-24 fieldhouse-card">
               {renderDossierBody(activeDossierMetric)}
             </aside>
           )}
         </div>
       )}
 
-      {/* MOBILE SLIDE-UP DOSSIER SHEET (<1024px) */}
+      {/* MOBILE SLIDE-UP DOSSIER SHEET (<1024px) — Dedicated top bar prevents X overlap */}
       {mobileDrawerOpen && activeDossierMetric && (
         <div
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm lg:hidden"
@@ -1136,16 +1136,28 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="fieldhouse-card relative max-h-[88vh] w-full overflow-y-auto rounded-b-none p-5 pb-10 space-y-3"
+            className="fieldhouse-card relative max-h-[90vh] w-full overflow-y-auto rounded-b-none pb-12"
           >
-            <button
-              type="button"
-              onClick={() => setMobileDrawerOpen(false)}
-              className="fh-glass-pill absolute right-3 top-3 z-20 inline-flex h-8 w-8 items-center justify-center rounded-full"
-              aria-label="Close dossier"
+            <div
+              className="sticky top-0 z-20 flex items-center justify-between px-5 py-3 backdrop-blur-xl"
+              style={{
+                backgroundColor: 'color-mix(in srgb, var(--fh-surface-low) 90%, transparent)',
+                borderBottom: '1px solid var(--fh-outline)',
+              }}
             >
-              <X className="h-4 w-4" />
-            </button>
+              <span className="text-xs font-extrabold uppercase tracking-wider opacity-70">
+                Unit Dossier
+              </span>
+              <button
+                type="button"
+                onClick={() => setMobileDrawerOpen(false)}
+                className="fh-btn-tonal inline-flex h-8 items-center gap-1 px-3 text-xs"
+                aria-label="Close dossier"
+              >
+                <X className="h-3.5 w-3.5" />
+                Close
+              </button>
+            </div>
             {renderDossierBody(activeDossierMetric)}
           </div>
         </div>
@@ -1153,7 +1165,7 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
 
       {/* SUB-VIEW 2: OUTREACH, RENEWALS & AOL CROSSOVER */}
       {section === 'outreach' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-7">
           <section className="lg:col-span-6 fieldhouse-card">
             <PhotoBannerStrip
               imageSrc="./images/trail-bridge.jpg"

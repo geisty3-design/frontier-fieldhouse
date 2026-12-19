@@ -162,7 +162,7 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-7">
       {/* Winter Klondike Sled & Lantern Photographic Stage */}
       <PhotoStageHero
         imageSrc="./images/klondike-sled.jpg"
@@ -179,7 +179,7 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
           <button
             type="button"
             onClick={onToggleFrontierOnly}
-            className="fh-glass-pill inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-bold"
+            className="fh-glass-pill inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold"
           >
             <Filter className="h-3 w-3 text-emerald-300" />
             {frontierOnly ? 'Frontier Only' : 'All Council'}
@@ -208,9 +208,9 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
 
       {/* SUB-VIEW 1: CLEAN EDITORIAL TIMELINE & BREAKOUT */}
       {section === 'cadence' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-7 items-start">
           {/* Left: 6:15 PM & 7:00 PM Dual-Block Timeline */}
-          <section className="lg:col-span-7 fieldhouse-card p-5 space-y-4">
+          <section className="lg:col-span-7 fieldhouse-card p-6 sm:p-7 space-y-5">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <span

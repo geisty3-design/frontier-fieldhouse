@@ -41,6 +41,13 @@ Built for **Chad D. Geist** (`BSA ID: 14690091`) • **Frontier District, Hawk M
 
 ---
 
+## What's New in v3.3.0 — Breathable 24pt/28pt Editorial Spatial Grid & Uncluttered Top Chrome
+
+1. **Slim 1-Row Top Bar & Scroll-Away Chrome (Reclaiming 35%+ of Screen Height):** Eliminated multi-row sticky header stacking on both Mobile Web and Native Android (`SpatialTopHeader`). Consolidated secondary toggles (`Role Focus Lens`, `Tabletop Privacy Shield`, `Red Map Lantern`, `Lighting Theme`, and `District Scope`) into a sleek **`Field Tools`** popover so the top bar stays airy and uncrowded (`Search`, `Field Tools`, `Settings`), while 14-Day Milestones and Sub-Navigation scroll naturally inside the main canvas.
+2. **Generous 24pt–28pt Section Rhythm & Card Breathing Room:** Upgraded page gutters (`20px–32px` / `20.dp`), section vertical gaps (`28px` / `18.dp`), `TonalListTile` internal row spacing (`13.dp` instead of `6.dp`), taller full-bleed `PhotoStageHero` / `PhotographicStageCard` headers (`244–278px` / `240.dp`), taller `PhotoBannerStrip` covers (`160–176px`), larger `68px` / `64.dp` circular ring gauges, and dedicated non-overlapping close headers on mobile slide-up sheets.
+
+---
+
 ## What's New in v3.2.0 — Photographic Outdoor Editorial & Developer Craft Overhaul
 
 1. **Full-Bleed Appalachian Outdoor Photography Across Every Tab (PWA & Native Android):** Custom offline-cached outdoor photography (`frontier-ridge.jpg`, `klondike-sled.jpg`, `hmsr-camp.jpg`, `compass-topo.jpg`, `trail-bridge.jpg`, and `camp-coffee.jpg`) embedded directly into both the PWA service worker (`sw.js`) and Android `res/drawable-nodpi/` resources—featuring full-bleed `PhotoStageHero` / `PhotographicStageCard` headers with multi-stop gradient scrims, frosted glass telemetry pills, photographic cover banners on Unit Dossiers, Klondike/First Aid cards, Fundraisers, Quartermaster, and HMSR 2027, plus photographic thumbnails on all 6 unit rows.

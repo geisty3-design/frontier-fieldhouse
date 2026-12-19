@@ -378,6 +378,7 @@ fun FrontierFieldhouseScreen(
                 milestones = state.milestones,
                 units = state.units,
                 profile = state.profileOverride,
+                focusLens = state.focusLens,
                 frontierOnly = state.frontierOnlyFilter,
                 privacyBlurMode = state.privacyBlurMode,
                 themeMode = themeMode,
@@ -386,6 +387,14 @@ fun FrontierFieldhouseScreen(
                 latestRelease = latestRelease,
                 canUndo = canUndo,
                 onUndo = onUndo,
+                onSelectFocusLens = { lens ->
+                    onUpdateState(state.copy(focusLens = lens))
+                    when (lens) {
+                        "commissioner" -> activeTab = FieldhouseTab.UNITS
+                        "roundtable" -> activeTab = FieldhouseTab.ROUNDTABLE
+                        "campout" -> activeTab = FieldhouseTab.TROOP_377
+                    }
+                },
                 onTogglePrivacyBlur = {
                     val next = !state.privacyBlurMode
                     onUpdateState(state.copy(privacyBlurMode = next))
@@ -407,31 +416,29 @@ fun FrontierFieldhouseScreen(
                 onOpenSettings = { showSettingsDialog = true }
             )
 
-            Box(
-                modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp)
-            ) {
-                FocusLensStripAndCockpit(
-                    focusLens = state.focusLens,
-                    state = state,
-                    isCampfire = themeMode == "campfire",
-                    onSelectLens = { lens ->
-                        onUpdateState(state.copy(focusLens = lens))
-                        when (lens) {
-                            "commissioner" -> activeTab = FieldhouseTab.UNITS
-                            "roundtable" -> activeTab = FieldhouseTab.ROUNDTABLE
-                            "campout" -> activeTab = FieldhouseTab.TROOP_377
-                        }
-                    },
-                    onNavigateTab = { activeTab = it },
-                    onOpenContactLogger = { target ->
-                        contactLoggerTarget = target
-                        contactLoggerPrefill = null
-                        showContactLogger = true
-                    },
-                    onTriggerThunderReset = ::triggerThunderHoldReset,
-                    onOpenRedLantern = { showRedLantern = true },
-                    onOpenQrScanner = { showQrScanner = true }
-                )
+            if (state.focusLens != "all") {
+                Box(
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
+                ) {
+                    FocusLensStripAndCockpit(
+                        focusLens = state.focusLens,
+                        state = state,
+                        isCampfire = themeMode == "campfire",
+                        showLensBar = false,
+                        onSelectLens = { lens ->
+                            onUpdateState(state.copy(focusLens = lens))
+                        },
+                        onNavigateTab = { activeTab = it },
+                        onOpenContactLogger = { target ->
+                            contactLoggerTarget = target
+                            contactLoggerPrefill = null
+                            showContactLogger = true
+                        },
+                        onTriggerThunderReset = ::triggerThunderHoldReset,
+                        onOpenRedLantern = { showRedLantern = true },
+                        onOpenQrScanner = { showQrScanner = true }
+                    )
+                }
             }
 
             Box(
@@ -726,17 +733,19 @@ private fun SpatialTopHeader(
     milestones: List<DistrictMilestone>,
     units: List<FrontierUnit>,
     profile: ScouterProfileOverride,
+    focusLens: String,
     frontierOnly: Boolean,
     privacyBlurMode: Boolean,
     themeMode: String,
-    dynamicColor: Boolean,
+    @Suppress("UNUSED_PARAMETER") dynamicColor: Boolean,
     cloudAccount: CloudSyncAccount?,
     latestRelease: ReleaseUpdateInfo?,
     canUndo: Boolean,
     onUndo: () -> Unit,
+    onSelectFocusLens: (String) -> Unit,
     onTogglePrivacyBlur: () -> Unit,
     onCycleThemeMode: () -> Unit,
-    onToggleDynamicColor: () -> Unit,
+    @Suppress("UNUSED_PARAMETER") onToggleDynamicColor: () -> Unit,
     onToggleFrontierOnly: () -> Unit,
     onOpenQuickLog: (String) -> Unit,
     onOpenQuickJump: () -> Unit,
@@ -747,6 +756,7 @@ private fun SpatialTopHeader(
     val context = LocalContext.current
     val tap = rememberHapticTap()
     var expanded by remember { mutableStateOf(false) }
+    var toolsMenuOpen by remember { mutableStateOf(false) }
 
     val todayIsoDow = LocalDate.now().dayOfWeek.value
     val tonightUnits = remember(units, todayIsoDow) {
@@ -761,18 +771,18 @@ private fun SpatialTopHeader(
     }
     val nextUp = filtered.firstOrNull()
 
-    val themeIcon = when (themeMode) {
-        "campfire" -> Icons.Rounded.LocalFireDepartment
-        "daylight" -> Icons.Rounded.LightMode
-        else -> Icons.Rounded.DarkMode
+    val themeLabel = when (themeMode) {
+        "campfire" -> "Campfire Tent"
+        "daylight" -> "Daylight Trail"
+        else -> "Pine Slate"
     }
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = 18.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -781,33 +791,35 @@ private fun SpatialTopHeader(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.weight(1f)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(15.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.size(38.dp)
+                    modifier = Modifier.size(42.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             Icons.Rounded.Explore,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(21.dp)
                         )
                     }
                 }
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = "Frontier",
-                            style = MaterialTheme.typography.titleLarge,
+                            text = "Frontier Fieldhouse",
+                            style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.ExtraBold,
                             color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                         if (cloudAccount != null) {
                             Icon(
@@ -828,8 +840,9 @@ private fun SpatialTopHeader(
                 }
             }
 
+            // Spacious 3-to-4 Icon Cluster (Replaces 7 cramped header buttons)
             Row(
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (canUndo) {
@@ -846,32 +859,104 @@ private fun SpatialTopHeader(
                     onClick = onOpenQuickJump
                 )
 
-                HeaderCircleButton(
-                    icon = if (privacyBlurMode) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                    contentDescription = "Tabletop Privacy Shield",
-                    active = privacyBlurMode,
-                    onClick = onTogglePrivacyBlur
-                )
+                Box {
+                    HeaderCircleButton(
+                        icon = Icons.Rounded.Tune,
+                        contentDescription = "Field Tools & Role Focus",
+                        active = privacyBlurMode || focusLens != "all",
+                        onClick = { toolsMenuOpen = true }
+                    )
 
-                SmallActionPill(
-                    text = "+ Log",
-                    onClick = { onOpenQuickLog("pack-358") },
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                )
-
-                HeaderCircleButton(
-                    icon = Icons.Rounded.WbTwilight,
-                    contentDescription = "Red Map Lantern",
-                    onClick = onOpenRedLantern
-                )
-
-                HeaderCircleButton(
-                    icon = themeIcon,
-                    contentDescription = "Cycle Lighting Mode",
-                    active = themeMode == "campfire",
-                    onClick = onCycleThemeMode
-                )
+                    DropdownMenu(
+                        expanded = toolsMenuOpen,
+                        onDismissRequest = { toolsMenuOpen = false },
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shape = RoundedCornerShape(22.dp)
+                    ) {
+                        listOf(
+                            "all" to "Focus: All Roles",
+                            "commissioner" to "Focus: Commissioner",
+                            "roundtable" to "Focus: Roundtable",
+                            "campout" to "Focus: Campout"
+                        ).forEach { (lensId, lbl) ->
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        text = if (focusLens == lensId) "✓ $lbl" else lbl,
+                                        fontWeight = if (focusLens == lensId) FontWeight.ExtraBold else FontWeight.Medium,
+                                        color = if (focusLens == lensId) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                    )
+                                },
+                                onClick = {
+                                    tap()
+                                    toolsMenuOpen = false
+                                    onSelectFocusLens(lensId)
+                                }
+                            )
+                        }
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                        DropdownMenuItem(
+                            text = { Text("Privacy Shield (${if (privacyBlurMode) "ON" else "OFF"})") },
+                            leadingIcon = {
+                                Icon(
+                                    if (privacyBlurMode) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            },
+                            onClick = {
+                                tap()
+                                toolsMenuOpen = false
+                                onTogglePrivacyBlur()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Tent Red Map Lantern") },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Rounded.WbTwilight,
+                                    contentDescription = null,
+                                    tint = Color(0xFFF87171)
+                                )
+                            },
+                            onClick = {
+                                tap()
+                                toolsMenuOpen = false
+                                onOpenRedLantern()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Theme: $themeLabel") },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Rounded.Palette,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            },
+                            onClick = {
+                                tap()
+                                toolsMenuOpen = false
+                                onCycleThemeMode()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Scope: ${if (frontierOnly) "Frontier Only" else "All Council"}") },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Rounded.FilterAlt,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            },
+                            onClick = {
+                                tap()
+                                toolsMenuOpen = false
+                                onToggleFrontierOnly()
+                            }
+                        )
+                    }
+                }
 
                 HeaderCircleButton(
                     icon = Icons.Rounded.Settings,
@@ -1171,8 +1256,8 @@ private fun UnitsHubContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Compact Top Scorecard + Segmented Sub-View Bar + `⋯` Overflow
             Row(
@@ -1351,8 +1436,8 @@ private fun UnitsHubContent(
                         // Phone Photographic Hero + Single-Screen 6-Unit Roster + Slide-Up Dossier Sheet
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(bottom = 112.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            contentPadding = PaddingValues(bottom = 132.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
                             item {
                                 PhotographicStageCard(
@@ -1843,8 +1928,8 @@ private fun RoundtableHubContent(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 112.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 132.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
             PhotographicStageCard(
@@ -2257,8 +2342,8 @@ private fun Troop377Content(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 112.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 132.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
             PhotographicStageCard(
@@ -2918,8 +3003,8 @@ private fun Policy2027Content(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 112.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 132.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
             PhotographicStageCard(

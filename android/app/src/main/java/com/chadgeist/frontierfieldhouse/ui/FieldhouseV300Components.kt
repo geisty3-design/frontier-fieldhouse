@@ -165,8 +165,8 @@ fun SegmentedSubViewBar(
         Row(
             modifier = Modifier
                 .horizontalScroll(rememberScrollState())
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                .padding(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             items.forEach { (id, label) ->
                 val active = id == selectedId
@@ -182,7 +182,7 @@ fun SegmentedSubViewBar(
                 ) {
                     Text(
                         text = label,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold,
                         color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -435,13 +435,13 @@ fun SwipeableCompactUnitRow(
                 }
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.weight(1f)
                 ) {
                     Image(
@@ -451,11 +451,14 @@ fun SwipeableCompactUnitRow(
                         contentDescription = unit.name,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(14.dp))
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(16.dp))
                     )
-                    UnitHealthRingCanvas(health = unit.health, size = 38.dp)
-                    Column(modifier = Modifier.weight(1f)) {
+                    UnitHealthRingCanvas(health = unit.health, size = 40.dp)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(7.dp)
@@ -554,14 +557,14 @@ fun UnitDossierContent(
         onToast("Generated ${unit.name} Detailed Assessment")
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         // Photographic Cover Banner + 1 Primary CTA + `⋯` Overflow
         PhotographicCardBanner(
             photoResId = if (unit.unitType == "Pack") R.drawable.photo_trail_bridge else R.drawable.photo_hmsr_camp,
             badge = daysSince?.let { "${it}D AGO · ${logs.size}/${unit.annualTargetContacts} YR" } ?: "FIRST VISIT · ${logs.size}/${unit.annualTargetContacts} YR",
             title = unit.name,
             subtitle = "${FieldhouseSeedAndCodec.cleanMeetingNight(unit.meetingNight)} · ${unit.meetingLocation}",
-            height = 148.dp,
+            height = 164.dp,
             trailing = {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     SmallActionPill(
@@ -1034,6 +1037,7 @@ fun FocusLensStripAndCockpit(
     focusLens: String,
     state: FieldhouseState,
     isCampfire: Boolean,
+    showLensBar: Boolean = true,
     onSelectLens: (String) -> Unit,
     onNavigateTab: (FieldhouseTab) -> Unit,
     onOpenContactLogger: (String) -> Unit,
@@ -1041,17 +1045,21 @@ fun FocusLensStripAndCockpit(
     onOpenRedLantern: () -> Unit,
     onOpenQrScanner: () -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SegmentedSubViewBar(
-            items = listOf(
-                "all" to "All Roles",
-                "commissioner" to "Commissioner",
-                "roundtable" to "Roundtable",
-                "campout" to "Campout"
-            ),
-            selectedId = focusLens,
-            onSelect = onSelectLens
-        )
+    if (!showLensBar && focusLens == "all") return
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (showLensBar) {
+            SegmentedSubViewBar(
+                items = listOf(
+                    "all" to "All Roles",
+                    "commissioner" to "Commissioner",
+                    "roundtable" to "Roundtable",
+                    "campout" to "Campout"
+                ),
+                selectedId = focusLens,
+                onSelect = onSelectLens
+            )
+        }
 
         when (focusLens) {
             "campout" -> {

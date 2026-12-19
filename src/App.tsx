@@ -37,7 +37,11 @@ import {
   TabId,
   UnitContactEntry,
 } from './types';
-import { HeaderMilestones, triggerHaptic } from './components/HeaderMilestones';
+import {
+  HeaderMilestones,
+  MilestoneAndTonightStrip,
+  triggerHaptic,
+} from './components/HeaderMilestones';
 import { UnitsHubTab } from './components/UnitsHubTab';
 import { FrontierRoundtableTab } from './components/FrontierRoundtableTab';
 import { Troop377Tab } from './components/Troop377Tab';
@@ -684,10 +688,10 @@ export const App: React.FC = () => {
           cloudSyncedUserEmail={currentUser?.email ?? null}
         />
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6 pt-4 pb-28 lg:pb-12 space-y-4">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-5 sm:px-8 pt-6 pb-36 lg:pb-16 space-y-7">
           {/* Native Pixel App Cloud Sync Handoff Banner (?nativeAuth=1) */}
           {nativeAuthMode && (
-            <section className="fieldhouse-card p-4 space-y-2.5 border border-amber-400/40">
+            <section className="fieldhouse-card p-5 sm:p-6 space-y-3 border border-amber-400/40">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-extrabold text-amber-300">
                   Pixel App Cloud Sync Bridge
@@ -704,7 +708,7 @@ export const App: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleSignInGoogle}
-                  className="fh-btn-primary inline-flex h-10 w-full items-center justify-center text-xs"
+                  className="fh-btn-primary inline-flex h-11 w-full items-center justify-center text-xs"
                 >
                   Sign in with Google to Link Pixel App
                 </button>
@@ -712,7 +716,7 @@ export const App: React.FC = () => {
                 pixelDeepLink && (
                   <a
                     href={pixelDeepLink}
-                    className="fh-btn-primary inline-flex h-10 w-full items-center justify-center text-xs"
+                    className="fh-btn-primary inline-flex h-11 w-full items-center justify-center text-xs"
                   >
                     Return to Frontier Fieldhouse Pixel App ({currentUser.email})
                   </a>
@@ -720,6 +724,24 @@ export const App: React.FC = () => {
               )}
             </section>
           )}
+
+          {/* Scroll-Away 14-Day Milestones & Tonight Radar Strip */}
+          <MilestoneAndTonightStrip
+            milestones={state.milestones}
+            units={state.units}
+            frontierOnly={state.frontierOnlyFilter}
+            onToggleFrontierOnly={() =>
+              commitState(
+                (prev) => ({ ...prev, frontierOnlyFilter: !prev.frontierOnlyFilter }),
+                false
+              )
+            }
+            onOpenUnitContact={(unitTarget) => {
+              setContactTargetUnit(unitTarget);
+              setContactPrefill(null);
+              setContactModalOpen(true);
+            }}
+          />
 
           {/* Context-Aware Role Focus Lens Cockpit */}
           <FocusLensCockpitCard
@@ -916,7 +938,7 @@ export const App: React.FC = () => {
       {toastMessage && (
         <div
           role="status"
-          className="fixed bottom-24 lg:bottom-8 left-1/2 z-50 flex max-w-md -translate-x-1/2 items-center gap-3 rounded-full px-5 py-2.5 text-xs font-extrabold shadow-2xl"
+          className="fixed bottom-28 lg:bottom-8 left-1/2 z-50 flex max-w-md -translate-x-1/2 items-center gap-3 rounded-full px-5 py-3 text-xs font-extrabold shadow-2xl"
           style={{
             backgroundColor: 'var(--fh-surface-highest)',
             color: 'var(--fh-ink)',
@@ -942,10 +964,10 @@ export const App: React.FC = () => {
       )}
 
       {/* MOBILE FLOATING NAVIGATION DOCK (<1024px) */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-dock-safe lg:hidden">
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-5 pb-dock-safe lg:hidden">
         <nav
           aria-label="Primary Fieldhouse Tabs"
-          className="fh-floating-dock pointer-events-auto flex items-center gap-1 rounded-full px-2 py-1.5"
+          className="fh-floating-dock pointer-events-auto flex items-center gap-1.5 rounded-full px-2.5 py-2"
         >
           {navItems.map((tab) => {
             const active = activeTab === tab.id;
@@ -959,8 +981,8 @@ export const App: React.FC = () => {
                   setActiveTab(tab.id);
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className={`flex h-11 items-center justify-center gap-2 rounded-full transition-all duration-200 ${
-                  active ? 'fh-btn-primary px-4 shadow-sm' : 'px-3.5 opacity-75 hover:opacity-100'
+                className={`flex h-12 items-center justify-center gap-2 rounded-full transition-all duration-200 ${
+                  active ? 'fh-btn-primary px-5 shadow-sm' : 'px-4 opacity-75 hover:opacity-100'
                 }`}
                 style={!active ? { color: 'var(--fh-ink-muted)' } : undefined}
               >

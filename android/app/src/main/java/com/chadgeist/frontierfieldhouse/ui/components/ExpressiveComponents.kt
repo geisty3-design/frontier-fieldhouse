@@ -54,7 +54,7 @@ fun BentoCard(
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     cornerRadius: Dp = 28.dp,
-    contentPadding: PaddingValues = PaddingValues(20.dp),
+    contentPadding: PaddingValues = PaddingValues(22.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(
@@ -65,7 +65,7 @@ fun BentoCard(
     ) {
         Column(
             modifier = Modifier.padding(contentPadding),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
             content = content,
         )
     }
@@ -83,16 +83,16 @@ fun PhotographicStageCard(
 ) {
     val scrim = Brush.verticalGradient(
         colors = listOf(
-            Color(0x33060E0B),
-            Color(0x88060E0B),
+            Color(0x2E060E0B),
+            Color(0x82060E0B),
             Color(0xEB060E0B)
         )
     )
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 204.dp),
-        shape = RoundedCornerShape(28.dp),
+            .heightIn(min = 240.dp),
+        shape = RoundedCornerShape(30.dp),
         color = Pine950,
         shadowElevation = 8.dp,
     ) {
@@ -111,7 +111,7 @@ fun PhotographicStageCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(18.dp),
+                    .padding(22.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
@@ -121,12 +121,12 @@ fun PhotographicStageCard(
                 ) {
                     Surface(
                         shape = CircleShape,
-                        color = Color(0x9E0B1712),
+                        color = Color(0xA60B1712),
                         modifier = Modifier.border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
                     ) {
                         Text(
                             text = eyebrow.uppercase(),
-                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                             style = MaterialTheme.typography.labelSmall,
                             color = Gold400,
                             fontWeight = FontWeight.ExtraBold,
@@ -138,10 +138,10 @@ fun PhotographicStageCard(
                     }
                 }
 
-                Spacer(Modifier.height(26.dp))
+                Spacer(Modifier.height(40.dp))
 
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
                             text = title,
                             style = MaterialTheme.typography.headlineSmall,
@@ -155,7 +155,7 @@ fun PhotographicStageCard(
                             Text(
                                 text = subtitle,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color.White.copy(alpha = 0.84f),
+                                color = Color.White.copy(alpha = 0.85f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -165,26 +165,27 @@ fun PhotographicStageCard(
                     if (stats.isNotEmpty()) {
                         Row(
                             modifier = Modifier.horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             stats.forEach { (k, v) ->
                                 Surface(
-                                    shape = RoundedCornerShape(16.dp),
+                                    shape = RoundedCornerShape(18.dp),
                                     color = Color(0xA60B1712),
                                     modifier = Modifier.border(
                                         1.dp,
                                         Color.White.copy(alpha = 0.14f),
-                                        RoundedCornerShape(16.dp)
+                                        RoundedCornerShape(18.dp)
                                     )
                                 ) {
                                     Column(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
                                     ) {
                                         Text(
                                             text = k.uppercase(),
                                             fontSize = 9.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color.White.copy(alpha = 0.68f)
+                                            color = Color.White.copy(alpha = 0.70f)
                                         )
                                         Text(
                                             text = v,
@@ -210,7 +211,7 @@ fun PhotographicCardBanner(
     badge: String,
     title: String,
     subtitle: String = "",
-    height: Dp = 138.dp,
+    height: Dp = 158.dp,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val scrim = Brush.verticalGradient(
@@ -240,7 +241,7 @@ fun PhotographicCardBanner(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(14.dp),
+                .padding(18.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
@@ -255,7 +256,7 @@ fun PhotographicCardBanner(
                 ) {
                     Text(
                         text = badge.uppercase(),
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
                         fontSize = 10.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = Gold400,
@@ -267,7 +268,7 @@ fun PhotographicCardBanner(
                 }
             }
 
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleLarge,
@@ -281,7 +282,7 @@ fun PhotographicCardBanner(
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.82f),
+                        color = Color.White.copy(alpha = 0.84f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -308,18 +309,18 @@ fun VisualRingGaugeStat(
     val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
 
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = modifier
     ) {
         Column(
-            modifier = Modifier.padding(10.dp),
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 15.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
-            Box(modifier = Modifier.size(56.dp), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.size(64.dp), contentAlignment = Alignment.Center) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    val strokePx = 4.5.dp.toPx()
+                    val strokePx = 4.8.dp.toPx()
                     val d = size.minDimension - strokePx
                     val tl = Offset(strokePx / 2f, strokePx / 2f)
                     drawArc(
@@ -355,7 +356,7 @@ fun VisualRingGaugeStat(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 SmallActionPill(text = "−", onClick = { onDelta(-1) })
                 SmallActionPill(
                     text = "+",
@@ -484,8 +485,8 @@ fun <T> SegmentedPillRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
         ) {
             options.forEach { (key, label) ->
                 val isActive = key == selected
@@ -508,7 +509,7 @@ fun <T> SegmentedPillRow(
                             tap()
                             onSelect(key)
                         }
-                        .padding(horizontal = 8.dp, vertical = 10.dp),
+                        .padding(horizontal = 10.dp, vertical = 11.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -547,12 +548,12 @@ fun ExpressivePrimaryButton(
             containerColor = containerColor,
             contentColor = contentColor,
         ),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
-        modifier = modifier.height(46.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 13.dp),
+        modifier = modifier.height(48.dp),
     ) {
         if (icon != null) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(7.dp))
+            Spacer(Modifier.width(8.dp))
         }
         Text(
             text = text,
@@ -586,9 +587,9 @@ fun SmallActionPill(
         color = if (enabled) containerColor else containerColor.copy(alpha = 0.45f),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             if (icon != null) {
                 Icon(
@@ -631,8 +632,8 @@ fun TonalListTile(
         color = containerColor,
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(13.dp),
             content = content,
         )
     }
