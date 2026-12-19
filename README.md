@@ -41,6 +41,17 @@ Built for **Chad D. Geist** (`BSA ID: 14690091`) • **Frontier District, Hawk M
 
 ---
 
+## What's New in v3.4.0 — Competitive Scouting Suite (Woggle + GearLog + Troop Campfire + OnX + MyScouting Upgrades)
+
+- **Woggle-Style Two-Leg Carpool Split (`⇄ Both` · `→ Fri` · `← Sun`):** Independent Friday Outbound and Sunday Return seatbelt, driver, and no-1-on-1 GTSS compliance gauges catch split parent drop-off/pickup shortfalls before camp breakdown.
+- **`.ics` Calendar Feed Importer (Scoutbook Plus / TroopWebHost / HMC):** 1-tap `.ics` file picker or clipboard importer unfolds RFC 5545 feeds, auto-classifies Frontier District & Troop 377 events, and strips `ATTENDEE`/`ORGANIZER` lines for strictly zero youth PII.
+- **National Scouting-Year (`Jun 1 – May 31`) vs. Calendar-Year (`Jan 1 – Dec 31`) Toggle:** Instant 1-tap year-window toggle on Commissioner 5+ Contact Goal tracking (#1 MyScouting Commissioner Tools forum request).
+- **GearLog-Style Printable QR Chuckbox & Tent Tags (`FFH1|GEAR|...`) + Camera Scan-to-Checkout:** 1-tap Patrol assignment pills, printable multi-crate QR label sheets, and camera QR scan-to-checkout / dry check-in.
+- **OnX / AllTrails-Style Live NWS Trail Weather, Wind-Chill & Offline NOAA Sunset Strip:** Live `api.weather.gov` forecast, wind-chill (`Feels X°F`), active NWS severe weather alerts, and 100% offline NOAA astronomical sunset time for **HMSR (`40.6350, -76.0280`)** and **Frontier District (`40.2640, -75.8840`)**.
+- **Troop Campfire-Style 1-Page Branded PDF Handouts + Pixel Exclusive Widget & Shade Tiles:** Magazine-clean 1-page editorial PDFs with embedded scannable QR codes (native `PdfDocument` `.pdf` share sheet on Android), upgraded Pixel Home-Screen Widget (`+ Log`, `⚡ 30m`, `Red Light`), and two new Android Quick Settings notification-shade tiles (**`Red Map Lantern`** and **`30m Thunder Hold`**).
+
+---
+
 ## What's New in v3.3.0 — Breathable 24pt/28pt Editorial Spatial Grid & Uncluttered Top Chrome
 
 1. **Slim 1-Row Top Bar & Scroll-Away Chrome (Reclaiming 35%+ of Screen Height):** Eliminated multi-row sticky header stacking on both Mobile Web and Native Android (`SpatialTopHeader`). Consolidated secondary toggles (`Role Focus Lens`, `Tabletop Privacy Shield`, `Red Map Lantern`, `Lighting Theme`, and `District Scope`) into a sleek **`Field Tools`** popover so the top bar stays airy and uncrowded (`Search`, `Field Tools`, `Settings`), while 14-Day Milestones and Sub-Navigation scroll naturally inside the main canvas.

@@ -64,6 +64,10 @@ import {
   SwipeableUnitRow,
 } from './ProUiPrimitives';
 import { AolCrossoverAndTroopDirectoryCard } from './FieldhouseV310Widgets';
+import {
+  getActiveYearWindow,
+  isContactInActiveWindow,
+} from '../utils/v340Features';
 
 interface UnitsHubTabProps {
   units: FrontierUnit[];
@@ -164,10 +168,10 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
   const activeProfile = resolveActiveProfile(profileOverride);
   const rec = recognition || DEFAULT_COMMISSIONER_RECOGNITION;
 
-  const currentYear = useMemo(() => {
-    const years = contacts.map((c) => Number(c.contactDate.slice(0, 4))).filter(Boolean);
-    return years.length > 0 ? Math.max(...years) : new Date().getFullYear();
-  }, [contacts]);
+  const activeYearWindow = useMemo(
+    () => getActiveYearWindow(contacts, Boolean(rec.useScoutingYear)),
+    [contacts, rec.useScoutingYear]
+  );
 
   const unitMetrics = useMemo(() => {
     return units.map((u) => {
@@ -177,7 +181,7 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
       const latest = unitContacts[0] ?? null;
       const daysSince = computeDaysSince(latest?.contactDate ?? null);
       const annualCount = unitContacts.filter((c) =>
-        c.contactDate.startsWith(String(currentYear))
+        isContactInActiveWindow(c.contactDate, activeYearWindow)
       ).length;
       return {
         unit: u,
@@ -188,7 +192,7 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
         needsVisit: daysSince === null || daysSince >= 25,
       };
     });
-  }, [units, contacts, currentYear]);
+  }, [units, contacts, activeYearWindow]);
 
   const filteredUnits = useMemo(() => {
     return unitMetrics.filter((m) => {
@@ -968,29 +972,56 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                   ))}
                 </div>
 
-                <ActionOverflowMenu
-                  ariaLabel="Portfolio actions"
-                  items={[
-                    {
-                      id: 'pair-358',
-                      label: 'Log Paired 358 Visit',
-                      icon: <Layers className="h-3.5 w-3.5" />,
-                      onSelect: () => onOpenContactLogger('paired-358'),
-                    },
-                    {
-                      id: 'pair-585',
-                      label: 'Log Paired 585 Visit',
-                      icon: <Layers className="h-3.5 w-3.5" />,
-                      onSelect: () => onOpenContactLogger('paired-585'),
-                    },
-                    {
-                      id: 'report',
-                      label: 'Monthly Frontier Report',
-                      icon: <FileText className="h-3.5 w-3.5" />,
-                      onSelect: onOpenMonthlyReport,
-                    },
-                  ]}
-                />
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic(6);
+                      const nextMode = !rec.useScoutingYear;
+                      onUpdateRecognition({
+                        ...rec,
+                        useScoutingYear: nextMode,
+                      });
+                      onToast(
+                        nextMode
+                          ? 'Switched 5+ Contact Goal to National Scouting Year (Jun 1 – May 31)'
+                          : 'Switched 5+ Contact Goal to Calendar Year (Jan 1 – Dec 31)'
+                      );
+                    }}
+                    title="Toggle National Scouting Year (Jun 1 – May 31) vs. Calendar Year"
+                    className={`rounded-full px-3 py-1.5 text-[11px] font-extrabold whitespace-nowrap transition ${
+                      rec.useScoutingYear
+                        ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/40'
+                        : 'fh-btn-tonal opacity-85'
+                    }`}
+                  >
+                    {activeYearWindow.modePillLabel}
+                  </button>
+
+                  <ActionOverflowMenu
+                    ariaLabel="Portfolio actions"
+                    items={[
+                      {
+                        id: 'pair-358',
+                        label: 'Log Paired 358 Visit',
+                        icon: <Layers className="h-3.5 w-3.5" />,
+                        onSelect: () => onOpenContactLogger('paired-358'),
+                      },
+                      {
+                        id: 'pair-585',
+                        label: 'Log Paired 585 Visit',
+                        icon: <Layers className="h-3.5 w-3.5" />,
+                        onSelect: () => onOpenContactLogger('paired-585'),
+                      },
+                      {
+                        id: 'report',
+                        label: 'Monthly Frontier Report',
+                        icon: <FileText className="h-3.5 w-3.5" />,
+                        onSelect: onOpenMonthlyReport,
+                      },
+                    ]}
+                  />
+                </div>
               </div>
 
               {unsyncedContacts.length > 0 && (

@@ -5,7 +5,7 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg_squircle"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:padding="14dp">
 
     <TextView
         android:id="@+id/widget_eyebrow"
@@ -20,12 +20,12 @@
         android:id="@+id/widget_headline"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="3dp"
+        android:layout_marginTop="2dp"
         android:ellipsize="end"
         android:maxLines="1"
         android:text="6-Unit Portfolio Pulse"
         android:textColor="#EDF5F0"
-        android:textSize="16sp"
+        android:textSize="15sp"
         android:textStyle="bold" />
 
     <TextView
@@ -36,9 +36,9 @@
         android:layout_weight="1"
         android:ellipsize="end"
         android:maxLines="2"
-        android:text="Tap below to log a unit visit or check 2027 outing ratios."
+        android:text="Frontier District &amp; Troop 377 Ready"
         android:textColor="#B8D4C5"
-        android:textSize="12sp" />
+        android:textSize="11.5sp" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -50,27 +50,41 @@
         <TextView
             android:id="@+id/widget_btn_log"
             android:layout_width="0dp"
-            android:layout_height="36dp"
-            android:layout_marginEnd="6dp"
-            android:layout_weight="1"
+            android:layout_height="34dp"
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1.1"
             android:background="@drawable/widget_pill_gold"
             android:gravity="center"
-            android:text="+ Log Visit"
+            android:text="+ Log"
             android:textColor="#0A1A13"
-            android:textSize="12sp"
+            android:textSize="11.5sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_btn_thunder"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_pill_tonal"
+            android:gravity="center"
+            android:text="⚡ 30m"
+            android:textColor="#F3BE58"
+            android:textSize="11.5sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/widget_btn_rules"
             android:layout_width="0dp"
-            android:layout_height="36dp"
-            android:layout_marginStart="6dp"
-            android:layout_weight="1"
+            android:layout_height="34dp"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1.1"
             android:background="@drawable/widget_pill_tonal"
             android:gravity="center"
-            android:text="Rule Checker"
-            android:textColor="#EDF5F0"
-            android:textSize="12sp"
+            android:text="Red Light"
+            android:textColor="#FCA5A5"
+            android:textSize="11.5sp"
             android:textStyle="bold" />
     </LinearLayout>
 

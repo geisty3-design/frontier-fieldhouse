@@ -10,7 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { encodeQrMatrix } from '../utils/qrCode';
-import { openPrintableOnePageSheet } from '../utils/coachingAndSchedule';
+import { openBrandedPdfHandout } from '../utils/v340Features';
 import { triggerHaptic } from './HeaderMilestones';
 
 export interface QrSheetPayload {
@@ -84,9 +84,14 @@ export const QrAndReportModal: React.FC<QrAndReportModalProps> = ({
 
   const handlePrintPdf = () => {
     triggerHaptic(8);
-    const ok = openPrintableOnePageSheet(payload.title, payload.subtitle, payload.fullText);
+    const ok = openBrandedPdfHandout(
+      payload.title,
+      payload.subtitle,
+      payload.qrText,
+      payload.fullText
+    );
     if (!ok) {
-      onToast('Pop-up blocked — allow pop-ups to print 1-page PDF.');
+      onToast('Pop-up blocked — allow pop-ups to open 1-page branded PDF.');
     }
   };
 

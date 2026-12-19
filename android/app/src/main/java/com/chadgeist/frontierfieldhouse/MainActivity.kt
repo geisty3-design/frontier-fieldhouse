@@ -34,6 +34,7 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val ACTION_LOG_CONTACT = "com.chadgeist.frontierfieldhouse.ACTION_LOG_CONTACT"
         const val ACTION_RULE_CHECKER = "com.chadgeist.frontierfieldhouse.ACTION_RULE_CHECKER"
+        const val ACTION_RED_LANTERN = "com.chadgeist.frontierfieldhouse.ACTION_RED_LANTERN"
         private const val UI_PREFS = "frontier_fieldhouse_ui_prefs"
     }
 
@@ -192,6 +193,7 @@ class MainActivity : ComponentActivity() {
                         statusBanner = "Disconnected Cloud Sync — local data preserved"
                     },
                     onResumeCloudPull = {
+                        appState = repository.loadState()
                         runCloudSync(forcePushLocal = false, announceResult = false)
                     },
                     onCycleThemeMode = {
@@ -268,6 +270,7 @@ class MainActivity : ComponentActivity() {
         return when (intent?.action) {
             ACTION_LOG_CONTACT -> ACTION_LOG_CONTACT
             ACTION_RULE_CHECKER -> ACTION_RULE_CHECKER
+            ACTION_RED_LANTERN -> ACTION_RED_LANTERN
             else -> null
         }
     }

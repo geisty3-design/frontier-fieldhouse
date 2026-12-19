@@ -330,6 +330,120 @@ class FieldhouseLogicTest {
         assertEquals(4, roundTripped.units.first { it.id == "pack-358" }.healthHistory.size)
         assertFalse(roundTripped.stationJudge.sledInspectionItems.first { it.id == "sled-1" }.checked)
     }
+
+    @Test
+    fun v340TwoLegCarpoolIcsScoutingYearGearQrAndWeatherWork() {
+        val base = FieldhouseSeedAndCodec.createSeedState()
+
+        // 1. Woggle-Style Two-Leg Carpool Split (Friday Outbound OK, Sunday Return Shortfall Caught!)
+        val splitCarpool = OutingCalculatorState(
+            outingName = "Klondike Weekend",
+            isOvernight = true,
+            youthCount = 6,
+            femaleYouthAttending = false,
+            registered21PlusLeaders = 2,
+            registeredFemale21PlusLeaders = 0,
+            additionalAdultDrivers = 0,
+            vehicles = listOf(
+                OutingVehicle("v1", "Chad Truck", 5, false, leg = "both"),
+                OutingVehicle("v2", "Ryan SUV (Fri Drop-Off Only)", 5, false, leg = "outbound")
+            )
+        )
+        val splitReport = FieldhouseDomainLogic.evaluateOutingCompliance(splitCarpool)
+        assertTrue(splitReport.outboundCompliant)
+        assertEquals(10, splitReport.outboundSeatbelts)
+        assertFalse(splitReport.returnCompliant)
+        assertEquals(5, splitReport.returnSeatbelts)
+        assertFalse(splitReport.allCompliant)
+
+        // Adding a Sunday Return pickup vehicle resolves the Sunday shortfall
+        val balancedCarpool = splitCarpool.copy(
+            vehicles = splitCarpool.vehicles + OutingVehicle("v3", "Jenna Van (Sun Pickup)", 5, false, leg = "return")
+        )
+        val balancedReport = FieldhouseDomainLogic.evaluateOutingCompliance(balancedCarpool)
+        assertTrue(balancedReport.outboundCompliant)
+        assertTrue(balancedReport.returnCompliant)
+        assertTrue(balancedReport.allCompliant)
+
+        // 2. .ics Calendar Feed Importer (Unfolds lines, classifies Frontier/Troop 377, strips ATTENDEE PII)
+        val sampleIcs = """
+            BEGIN:VCALENDAR
+            VERSION:2.0
+            BEGIN:VEVENT
+            DTSTART:20270123T080000Z
+            SUMMARY:Frontier District Klondike
+              Derby 2027
+            LOCATION:Hawk Mountain Scout Reservation
+            ATTENDEE;CN=Youth Name:mailto:private@example.com
+            END:VEVENT
+            BEGIN:VEVENT
+            DTSTART;VALUE=DATE:20270208
+            SUMMARY:Troop 377 Krispy Kreme Sorting Morning
+            LOCATION:Birdsboro Staging Hall
+            END:VEVENT
+            END:VCALENDAR
+        """.trimIndent()
+
+        val parsedIcs = com.chadgeist.frontierfieldhouse.util.FieldhouseV340Logic.parseIcsCalendarEvents(sampleIcs)
+        assertEquals(2, parsedIcs.size)
+        assertEquals("2027-01-23", parsedIcs[0].date)
+        assertEquals("Frontier District Klondike Derby 2027", parsedIcs[0].title)
+        assertTrue(parsedIcs[0].isFrontier)
+        assertEquals("Troop 377", parsedIcs[1].category)
+
+        val (mergedMs, addedCount) = com.chadgeist.frontierfieldhouse.util.FieldhouseV340Logic
+            .mergeImportedMilestones(base.milestones, parsedIcs)
+        assertTrue(addedCount >= 1)
+        // Re-importing the exact same .ics deduplicates cleanly
+        val (_, secondAdded) = com.chadgeist.frontierfieldhouse.util.FieldhouseV340Logic
+            .mergeImportedMilestones(mergedMs, parsedIcs)
+        assertEquals(0, secondAdded)
+
+        // 3. National Scouting-Year (Jun 1 – May 31) vs. Calendar-Year Contact Window
+        val contactsSample = listOf(
+            base.contacts.first().copy(id = "c-may", contactDate = "2026-05-15"),
+            base.contacts.first().copy(id = "c-oct", contactDate = "2026-10-12"),
+            base.contacts.first().copy(id = "c-feb27", contactDate = "2027-02-10")
+        )
+        val scoutingWin = com.chadgeist.frontierfieldhouse.util.FieldhouseV340Logic
+            .getActiveYearWindow(contactsSample, useScoutingYear = true)
+        assertEquals("2026-06-01", scoutingWin.startDate)
+        assertEquals("2027-05-31", scoutingWin.endDate)
+        assertFalse(com.chadgeist.frontierfieldhouse.util.FieldhouseV340Logic.isContactInActiveWindow("2026-05-15", scoutingWin))
+        assertTrue(com.chadgeist.frontierfieldhouse.util.FieldhouseV340Logic.isContactInActiveWindow("2026-10-12", scoutingWin))
+        assertTrue(com.chadgeist.frontierfieldhouse.util.FieldhouseV340Logic.isContactInActiveWindow("2027-02-10", scoutingWin))
+
+        // 4. GearLog-Style QR Chuckbox/Tent Tag Codec Round-Trip + JSON Persistence
+        val chuckbox = base.quartermasterDuty.gearItems.first().copy(assignedPatrol = "Raven Patrol")
+        val gearQr = com.chadgeist.frontierfieldhouse.util.FieldhouseV340Logic.encodeGearQrPayload(chuckbox)
+        assertTrue(gearQr.startsWith("FFH1|GEAR|"))
+        val decodedGear = com.chadgeist.frontierfieldhouse.util.FieldhouseV340Logic.parseScannedGearQr(gearQr)
+        assertTrue(decodedGear != null)
+        assertEquals(chuckbox.id, decodedGear!!.id)
+
+        // 5. Wind-Chill & Offline NOAA Astronomical Sunset Sanity Check + Full Codec Round-Trip
+        assertTrue(com.chadgeist.frontierfieldhouse.util.FieldhouseV340Logic.computeWindChillF(24, 18) < 20)
+        val hmsrSunset = com.chadgeist.frontierfieldhouse.util.FieldhouseV340Logic.computeLocalSunsetLabel(
+            40.6350, -76.0280, LocalDate.of(2026, 12, 19)
+        )
+        assertTrue(hmsrSunset.isNotBlank())
+
+        val v340State = base.copy(
+            milestones = mergedMs,
+            outingCalculator = balancedCarpool,
+            commissionerRecognition = base.commissionerRecognition.copy(useScoutingYear = true),
+            quartermasterDuty = base.quartermasterDuty.copy(
+                gearItems = listOf(chuckbox) + base.quartermasterDuty.gearItems.drop(1)
+            )
+        )
+        val roundTripped = FieldhouseSeedAndCodec.decodeFromJson(FieldhouseSeedAndCodec.encodeToJson(v340State))
+        assertTrue(roundTripped.commissionerRecognition.useScoutingYear)
+        assertEquals("outbound", roundTripped.outingCalculator.vehicles[1].leg)
+        assertEquals("return", roundTripped.outingCalculator.vehicles[2].leg)
+        assertEquals("Raven Patrol", roundTripped.quartermasterDuty.gearItems.first().assignedPatrol)
+        assertEquals(mergedMs.size, roundTripped.milestones.size)
+    }
 }
+
 
 

@@ -219,6 +219,7 @@ fun FrontierFieldhouseScreen(
     var openDossierOnPhone by remember { mutableStateOf(false) }
     var showQuickJump by remember { mutableStateOf(false) }
     var showQrScanner by remember { mutableStateOf(false) }
+    var showIcsImporter by remember { mutableStateOf(false) }
     var showContactLogger by remember { mutableStateOf(false) }
     var contactLoggerTarget by remember { mutableStateOf("pack-358") }
     var contactLoggerPrefill by remember { mutableStateOf<ContactPrefillKt?>(null) }
@@ -329,9 +330,7 @@ fun FrontierFieldhouseScreen(
     DisposableEffect(lifecycleOwner, autoCheckUpdates, githubRepo, cloudAccount) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                if (cloudAccount != null) {
-                    onResumeCloudPull()
-                }
+                onResumeCloudPull()
                 if (autoCheckUpdates) {
                     val now = System.currentTimeMillis()
                     if (now - lastAutoCheckEpochMs >= 60_000L) {
@@ -364,6 +363,10 @@ fun FrontierFieldhouseScreen(
                 activeTab = FieldhouseTab.TROOP_377
                 onConsumeShortcutAction()
                 troopListState.animateScrollToItem(4)
+            }
+            MainActivity.ACTION_RED_LANTERN -> {
+                showRedLantern = true
+                onConsumeShortcutAction()
             }
         }
     }
@@ -463,6 +466,7 @@ fun FrontierFieldhouseScreen(
                             showContactLogger = true
                         },
                         onOpenQrSheet = { qrSheetPayload = it },
+                        onOpenIcsImporter = { showIcsImporter = true },
                         onOpenMonthlyReport = ::openMonthlyDistrictReport,
                         onToast = ::toast
                     )
@@ -472,6 +476,7 @@ fun FrontierFieldhouseScreen(
                         onUpdateState = onUpdateState,
                         onOpenQrSheet = { qrSheetPayload = it },
                         onOpenQrScanner = { showQrScanner = true },
+                        onOpenIcsImporter = { showIcsImporter = true },
                         onOpenMonthlyReport = ::openMonthlyDistrictReport,
                         onToast = ::toast
                     )
@@ -481,6 +486,7 @@ fun FrontierFieldhouseScreen(
                         listState = troopListState,
                         onUpdateState = onUpdateState,
                         onOpenQrSheet = { qrSheetPayload = it },
+                        onOpenQrScanner = { showQrScanner = true },
                         onOpenRedLantern = { showRedLantern = true },
                         onToast = ::toast
                     )
@@ -617,6 +623,54 @@ fun FrontierFieldhouseScreen(
                 state.copy(stationJudge = state.stationJudge.copy(multiStationScores = nextMulti))
             )
             activeTab = FieldhouseTab.ROUNDTABLE
+        },
+        onScanGearTag = { gearId, gearLabel, gearCat ->
+            val statusCycle = listOf("Packed Ready", "Checked Out", "Returned Dry", "Needs Repair / Wet")
+            val qm = state.quartermasterDuty
+            val existing = qm.gearItems.firstOrNull {
+                it.id == gearId || it.label.equals(gearLabel, ignoreCase = true)
+            }
+            if (existing != null) {
+                val nextStatus = statusCycle[(statusCycle.indexOf(existing.status) + 1) % statusCycle.size]
+                onUpdateState(
+                    state.copy(
+                        quartermasterDuty = qm.copy(
+                            gearItems = qm.gearItems.map {
+                                if (it.id == existing.id) it.copy(status = nextStatus) else it
+                            }
+                        )
+                    )
+                )
+                activeTab = FieldhouseTab.TROOP_377
+                toast("${existing.label} → $nextStatus")
+            } else {
+                val added = QuartermasterGearItem(
+                    id = gearId.ifBlank { "qm-${System.currentTimeMillis()}" },
+                    label = gearLabel,
+                    category = gearCat,
+                    status = "Checked Out"
+                )
+                onUpdateState(
+                    state.copy(quartermasterDuty = qm.copy(gearItems = qm.gearItems + added))
+                )
+                activeTab = FieldhouseTab.TROOP_377
+                toast("Added & Checked Out: $gearLabel")
+            }
+        },
+        onToast = ::toast
+    )
+
+    IcsCalendarImportDialog(
+        isOpen = showIcsImporter,
+        onDismiss = { showIcsImporter = false },
+        onImportEvents = { incoming ->
+            val (merged, addedCount) = com.chadgeist.frontierfieldhouse.util.FieldhouseV340Logic
+                .mergeImportedMilestones(state.milestones, incoming)
+            onUpdateState(state.copy(milestones = merged))
+            toast(
+                if (addedCount > 0) "Imported $addedCount new calendar event(s) (.ics)"
+                else "All .ics calendar events were already on your schedule"
+            )
         },
         onToast = ::toast
     )
@@ -1202,6 +1256,7 @@ private fun UnitsHubContent(
     onUpdateState: (FieldhouseState) -> Unit,
     onOpenContactLogger: (String, ContactPrefillKt?) -> Unit,
     onOpenQrSheet: (AndroidQrSheetPayload) -> Unit,
+    onOpenIcsImporter: () -> Unit,
     onOpenMonthlyReport: () -> Unit,
     onToast: (String) -> Unit
 ) {
@@ -1209,6 +1264,13 @@ private fun UnitsHubContent(
     var subView by remember { mutableStateOf("portfolio") }
     var filter by remember { mutableStateOf("all") }
     var newRenewalDraft by remember { mutableStateOf("") }
+
+    val activeYearWindow = remember(state.contacts, state.commissionerRecognition.useScoutingYear) {
+        com.chadgeist.frontierfieldhouse.util.FieldhouseV340Logic.getActiveYearWindow(
+            contacts = state.contacts,
+            useScoutingYear = state.commissionerRecognition.useScoutingYear
+        )
+    }
 
     val enriched = remember(state.units, state.contacts) {
         state.units.map { u ->
@@ -1218,9 +1280,32 @@ private fun UnitsHubContent(
         }
     }
 
+    val annualCountsById = remember(state.units, state.contacts, activeYearWindow) {
+        state.units.associate { u ->
+            u.id to state.contacts.count {
+                it.unitId == u.id &&
+                    com.chadgeist.frontierfieldhouse.util.FieldhouseV340Logic
+                        .isContactInActiveWindow(it.contactDate, activeYearWindow)
+            }
+        }
+    }
+
+    fun toggleYearWindowMode() {
+        val next = !state.commissionerRecognition.useScoutingYear
+        onUpdateState(
+            state.copy(
+                commissionerRecognition = state.commissionerRecognition.copy(useScoutingYear = next)
+            )
+        )
+        onToast(
+            if (next) "Switched 5+ Goal to National Scouting Year (Jun 1 – May 31)"
+            else "Switched 5+ Goal to Calendar Year (Jan 1 – Dec 31)"
+        )
+    }
+
     val currentUnder25 = enriched.count { it.third != null && it.third!! < 25L }
     val needsVisitCount = enriched.count { it.third == null || it.third!! >= 25L }
-    val fivePlusMet = enriched.count { it.second.size >= it.first.annualTargetContacts }
+    val fivePlusMet = state.units.count { (annualCountsById[it.id] ?: 0) >= it.annualTargetContacts }
     val portfolioAvgPulse = if (state.units.isNotEmpty()) {
         "%.1f".format(state.units.map { it.health.average }.average())
     } else "0.0"
@@ -1284,6 +1369,16 @@ private fun UnitsHubContent(
                         OverflowMenuOption("Log Paired 585 Visit", Icons.Rounded.Layers) {
                             onOpenContactLogger("paired-585", null)
                         },
+                        OverflowMenuOption(
+                            if (state.commissionerRecognition.useScoutingYear) "Switch to Calendar Year (Jan–Dec)"
+                            else "Switch to Scouting Year (Jun–May)",
+                            Icons.Rounded.DateRange
+                        ) {
+                            toggleYearWindowMode()
+                        },
+                        OverflowMenuOption("Import .ics Calendar Feed", Icons.Rounded.EventAvailable) {
+                            onOpenIcsImporter()
+                        },
                         OverflowMenuOption("Monthly Frontier Report", Icons.Rounded.Description) {
                             onOpenMonthlyReport()
                         }
@@ -1331,16 +1426,31 @@ private fun UnitsHubContent(
                                 }
 
                                 item {
-                                    SegmentedPillRow(
-                                        options = listOf(
-                                            "all" to "All (${state.units.size})",
-                                            "packs" to "Packs (4)",
-                                            "troops" to "Troops (2)",
-                                            "needs" to "25+d ($needsVisitCount)"
-                                        ),
-                                        selected = filter,
-                                        onSelect = { filter = it }
-                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Box(modifier = Modifier.weight(1f)) {
+                                            SegmentedPillRow(
+                                                options = listOf(
+                                                    "all" to "All (${state.units.size})",
+                                                    "packs" to "Packs (4)",
+                                                    "troops" to "Troops (2)",
+                                                    "needs" to "25+d ($needsVisitCount)"
+                                                ),
+                                                selected = filter,
+                                                onSelect = { filter = it }
+                                            )
+                                        }
+                                        Spacer(Modifier.width(8.dp))
+                                        SmallActionPill(
+                                            text = activeYearWindow.pillLabel,
+                                            containerColor = if (state.commissionerRecognition.useScoutingYear) Color(0xFF14532D) else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                            contentColor = if (state.commissionerRecognition.useScoutingYear) Color(0xFF86EFAC) else MaterialTheme.colorScheme.onSurface,
+                                            onClick = ::toggleYearWindowMode
+                                        )
+                                    }
                                 }
 
                                 if (unsyncedContacts.isNotEmpty()) {
@@ -1393,11 +1503,11 @@ private fun UnitsHubContent(
                                     }
                                 }
 
-                                items(visibleUnits, key = { it.first.id }) { (unit, logs, daysSince) ->
+                                items(visibleUnits, key = { it.first.id }) { (unit, _, daysSince) ->
                                     SwipeableCompactUnitRow(
                                         unit = unit,
                                         daysSince = daysSince,
-                                        annualCount = logs.size,
+                                        annualCount = annualCountsById[unit.id] ?: 0,
                                         selected = activeTriple?.first?.id == unit.id,
                                         onSelect = { onSelectUnit(unit.id, false) },
                                         onLogVisit = { onOpenContactLogger(unit.id, null) },
@@ -1462,16 +1572,31 @@ private fun UnitsHubContent(
                             }
 
                             item {
-                                SegmentedPillRow(
-                                    options = listOf(
-                                        "all" to "All (${state.units.size})",
-                                        "packs" to "Packs (4)",
-                                        "troops" to "Troops (2)",
-                                        "needs" to "25+d ($needsVisitCount)"
-                                    ),
-                                    selected = filter,
-                                    onSelect = { filter = it }
-                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(modifier = Modifier.weight(1f)) {
+                                        SegmentedPillRow(
+                                            options = listOf(
+                                                "all" to "All (${state.units.size})",
+                                                "packs" to "Packs (4)",
+                                                "troops" to "Troops (2)",
+                                                "needs" to "25+d ($needsVisitCount)"
+                                            ),
+                                            selected = filter,
+                                            onSelect = { filter = it }
+                                        )
+                                    }
+                                    Spacer(Modifier.width(8.dp))
+                                    SmallActionPill(
+                                        text = activeYearWindow.pillLabel,
+                                        containerColor = if (state.commissionerRecognition.useScoutingYear) Color(0xFF14532D) else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        contentColor = if (state.commissionerRecognition.useScoutingYear) Color(0xFF86EFAC) else MaterialTheme.colorScheme.onSurface,
+                                        onClick = ::toggleYearWindowMode
+                                    )
+                                }
                             }
 
                             if (unsyncedContacts.isNotEmpty()) {
@@ -1524,11 +1649,11 @@ private fun UnitsHubContent(
                                 }
                             }
 
-                            items(visibleUnits, key = { it.first.id }) { (unit, logs, daysSince) ->
+                            items(visibleUnits, key = { it.first.id }) { (unit, _, daysSince) ->
                                 SwipeableCompactUnitRow(
                                     unit = unit,
                                     daysSince = daysSince,
-                                    annualCount = logs.size,
+                                    annualCount = annualCountsById[unit.id] ?: 0,
                                     selected = openMobileSheet && activeTriple?.first?.id == unit.id,
                                     onSelect = { onSelectUnit(unit.id, true) },
                                     onLogVisit = { onOpenContactLogger(unit.id, null) },
@@ -1901,6 +2026,7 @@ private fun RoundtableHubContent(
     onUpdateState: (FieldhouseState) -> Unit,
     onOpenQrSheet: (AndroidQrSheetPayload) -> Unit,
     onOpenQrScanner: () -> Unit,
+    onOpenIcsImporter: () -> Unit,
     onOpenMonthlyReport: () -> Unit,
     onToast: (String) -> Unit
 ) {
@@ -1948,8 +2074,11 @@ private fun RoundtableHubContent(
                             OverflowMenuOption("Monthly Frontier Report", Icons.Rounded.Description) {
                                 onOpenMonthlyReport()
                             },
-                            OverflowMenuOption("Scan Station QR Scores", Icons.Rounded.QrCodeScanner) {
+                            OverflowMenuOption("Scan Station or Crate QR", Icons.Rounded.QrCodeScanner) {
                                 onOpenQrScanner()
+                            },
+                            OverflowMenuOption("Import .ics Calendar Feed", Icons.Rounded.EventAvailable) {
+                                onOpenIcsImporter()
                             },
                             OverflowMenuOption(
                                 if (state.frontierOnlyFilter) "Show Council-Wide ($hiddenCount hidden)" else "Enable Frontier Only Filter",
@@ -1961,6 +2090,10 @@ private fun RoundtableHubContent(
                     )
                 }
             )
+        }
+
+        item {
+            TrailWeatherAndSunsetStrip(defaultLocationId = "frontier")
         }
 
         item {
@@ -2316,6 +2449,7 @@ private fun Troop377Content(
     listState: androidx.compose.foundation.lazy.LazyListState,
     onUpdateState: (FieldhouseState) -> Unit,
     onOpenQrSheet: (AndroidQrSheetPayload) -> Unit,
+    onOpenQrScanner: () -> Unit,
     onOpenRedLantern: () -> Unit,
     onToast: (String) -> Unit
 ) {
@@ -2360,6 +2494,10 @@ private fun Troop377Content(
         }
 
         item {
+            TrailWeatherAndSunsetStrip(defaultLocationId = "hmsr")
+        }
+
+        item {
             SegmentedSubViewBar(
                 items = listOf(
                     "safety" to "Outing & Safety",
@@ -2395,6 +2533,7 @@ private fun Troop377Content(
                         onUpdateState(state.copy(quartermasterDuty = updatedQm))
                     },
                     onOpenQrSheet = onOpenQrSheet,
+                    onOpenQrScanner = onOpenQrScanner,
                     onToast = onToast
                 )
             }
@@ -2776,11 +2915,19 @@ private fun Troop377Content(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            "Fleet (${report.totalSeatbelts} belts / ${report.totalPassengers} riders)",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary
-                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                "Two-Leg Carpool (${report.totalPassengers} riders)",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                "→ Fri Out: ${report.outboundSeatbelts}b · ← Sun Back: ${report.returnSeatbelts}b",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontFamily = FontFamily.Monospace,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                         SmallActionPill(
                             text = "+ Add Car",
                             onClick = {
@@ -2788,7 +2935,8 @@ private fun Troop377Content(
                                     "veh-${System.currentTimeMillis()}",
                                     "Vehicle ${calc.vehicles.size + 1}",
                                     5,
-                                    false
+                                    false,
+                                    leg = "both"
                                 )
                                 onUpdateState(state.copy(outingCalculator = calc.copy(vehicles = nextVeh)))
                             }
@@ -2802,7 +2950,29 @@ private fun Troop377Content(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(v.label, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(v.label, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                                    SmallActionPill(
+                                        text = com.chadgeist.frontierfieldhouse.util.FieldhouseV340Logic.formatVehicleLegLabel(v.leg),
+                                        containerColor = if (v.leg != "both" && v.leg.isNotBlank()) Color(0xFF0C4A6E) else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                        contentColor = if (v.leg != "both" && v.leg.isNotBlank()) Color(0xFFBAE6FD) else MaterialTheme.colorScheme.onSurface,
+                                        onClick = {
+                                            val nextLeg = com.chadgeist.frontierfieldhouse.util.FieldhouseV340Logic.cycleVehicleLeg(v.leg)
+                                            onUpdateState(
+                                                state.copy(
+                                                    outingCalculator = calc.copy(
+                                                        vehicles = calc.vehicles.map {
+                                                            if (it.id == v.id) it.copy(leg = nextLeg) else it
+                                                        }
+                                                    )
+                                                )
+                                            )
+                                        }
+                                    )
+                                }
                                 Text(
                                     if (v.parentOnlyOwnChild) "[x] Parent + own child ONLY" else "[ ] Shared carpool (tap to toggle)",
                                     style = MaterialTheme.typography.labelSmall,
@@ -2873,16 +3043,16 @@ private fun Troop377Content(
                     }
                 }
 
-                // Compact 4-Tile Visual GTSS Status Bar
+                // Compact 4-Tile Visual GTSS Status Bar (Two-Deep, Female 21+, Fri Outbound, Sun Return)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     listOf(
-                        "Seatbelts" to report.enoughDriversAndBelts,
                         "2-Deep 21+" to report.hasTwoDeep21Plus,
                         "Female 21+" to report.femaleLeaderSatisfied,
-                        "No 1-on-1" to report.noOneOnOnePass
+                        "Fri Out" to report.outboundCompliant,
+                        "Sun Back" to report.returnCompliant
                     ).forEach { (lbl, ok) ->
                         Surface(
                             shape = RoundedCornerShape(14.dp),
@@ -3518,17 +3688,27 @@ private fun QrAndReportDialog(
                     )
                     OutlinedButton(
                         onClick = {
-                            FieldhouseCoachingAndReport.printOnePageSheet(
-                                context,
-                                payload.title,
-                                payload.subtitle,
-                                payload.fullText
-                            )
+                            val ok = com.chadgeist.frontierfieldhouse.util.FieldhouseV340Logic
+                                .exportAndShareOnePagePdf(
+                                    context = context,
+                                    title = payload.title,
+                                    subtitle = payload.subtitle,
+                                    qrText = payload.qrText,
+                                    fullText = payload.fullText
+                                )
+                            if (!ok) {
+                                FieldhouseCoachingAndReport.printOnePageSheet(
+                                    context,
+                                    payload.title,
+                                    payload.subtitle,
+                                    payload.fullText
+                                )
+                            }
                         },
                         shape = CircleShape,
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("Print / PDF", fontWeight = FontWeight.Bold)
+                        Text("Export 1-Page PDF", fontWeight = FontWeight.Bold)
                     }
                 }
 

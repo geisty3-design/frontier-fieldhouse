@@ -30,9 +30,11 @@ import {
 } from './firebase';
 import { createInitialSeedState } from './seedData';
 import {
+  DistrictMilestone,
   FieldhouseState,
   FieldhouseThemeMode,
   FocusLensId,
+  QuartermasterItemStatus,
   StationJudgeEntry,
   TabId,
   UnitContactEntry,
@@ -55,9 +57,11 @@ import {
   FocusLensCockpitCard,
   QrCameraScannerModal,
 } from './components/CommandPaletteAndScannerModal';
+import { IcsCalendarImportModal } from './components/TrailWeatherAndIcsWidgets';
 import { buildMonthlyFrontierReport } from './utils/coachingAndSchedule';
 import {
   DEFAULT_FIELD_SAFETY,
+  DEFAULT_QUARTERMASTER_DUTY,
   DEFAULT_STATION_JUDGE,
   resolveActiveProfile,
 } from './utils/v220DefaultsAndHelpers';
@@ -66,6 +70,7 @@ import {
   normalizeLegacyBoilerplate,
 } from './utils/workspaceMergeAndClean';
 import { saveSnapshotToVault } from './utils/v310Helpers';
+import { mergeImportedMilestones } from './utils/v340Features';
 
 const STORAGE_KEY = 'frontier_fieldhouse_state_v1';
 
@@ -104,6 +109,7 @@ export const App: React.FC = () => {
   const [contactPrefill, setContactPrefill] = useState<ContactLoggerPrefill | null>(null);
   const [qrModalPayload, setQrModalPayload] = useState<QrSheetPayload | null>(null);
   const [qrScannerOpen, setQrScannerOpen] = useState(false);
+  const [icsImportOpen, setIcsImportOpen] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [redLanternOpen, setRedLanternOpen] = useState(false);
   const [nativeAuthMode, setNativeAuthMode] = useState<boolean>(false);
@@ -504,6 +510,71 @@ export const App: React.FC = () => {
     setActiveTab('roundtable');
   };
 
+  const handleScanGearItem = (gearId: string, gearLabel: string, gearCategory: string) => {
+    const statusOrder: QuartermasterItemStatus[] = [
+      'Packed Ready',
+      'Checked Out',
+      'Returned Dry',
+      'Needs Repair / Wet',
+    ];
+    let outcomeLabel = '';
+    commitState((prev) => {
+      const qm = prev.quartermasterDuty || DEFAULT_QUARTERMASTER_DUTY;
+      const existing = qm.gearItems.find(
+        (g) => g.id === gearId || g.label.toLowerCase() === gearLabel.toLowerCase()
+      );
+      if (existing) {
+        const nextStatus =
+          statusOrder[(statusOrder.indexOf(existing.status) + 1) % statusOrder.length];
+        outcomeLabel = `${existing.label} → ${nextStatus}`;
+        return {
+          ...prev,
+          quartermasterDuty: {
+            ...qm,
+            gearItems: qm.gearItems.map((g) =>
+              g.id === existing.id ? { ...g, status: nextStatus } : g
+            ),
+          },
+        };
+      }
+      outcomeLabel = `Added & Checked Out: ${gearLabel}`;
+      return {
+        ...prev,
+        quartermasterDuty: {
+          ...qm,
+          gearItems: [
+            ...qm.gearItems,
+            {
+              id: gearId || `qm-${Date.now()}`,
+              label: gearLabel,
+              category: gearCategory || 'Campcraft',
+              status: 'Checked Out',
+            },
+          ],
+        },
+      };
+    });
+    setActiveTab('troop377');
+    if (outcomeLabel) showToast(outcomeLabel);
+  };
+
+  const handleImportIcsEvents = (incoming: DistrictMilestone[]) => {
+    let added = 0;
+    commitState((prev) => {
+      const res = mergeImportedMilestones(prev.milestones, incoming);
+      added = res.addedCount;
+      return {
+        ...prev,
+        milestones: res.merged,
+      };
+    });
+    showToast(
+      added > 0
+        ? `Imported ${added} new calendar event${added === 1 ? '' : 's'} (.ics)`
+        : 'All .ics calendar events were already on your schedule'
+    );
+  };
+
   const handleTriggerThunderReset = () => {
     commitState((prev) => ({
       ...prev,
@@ -741,6 +812,7 @@ export const App: React.FC = () => {
               setContactPrefill(null);
               setContactModalOpen(true);
             }}
+            onOpenIcsImport={() => setIcsImportOpen(true)}
           />
 
           {/* Context-Aware Role Focus Lens Cockpit */}
@@ -912,6 +984,7 @@ export const App: React.FC = () => {
                 commitState((prev) => ({ ...prev, outingCalculator: updatedCalc }))
               }
               onOpenQrSheet={(payload) => setQrModalPayload(payload)}
+              onOpenQrScanner={() => setQrScannerOpen(true)}
               onOpenRedLantern={() => setRedLanternOpen(true)}
               onToast={showToast}
             />
@@ -1022,6 +1095,14 @@ export const App: React.FC = () => {
         isOpen={qrScannerOpen}
         onClose={() => setQrScannerOpen(false)}
         onImportStationScores={handleImportScannedStation}
+        onScanGearItem={handleScanGearItem}
+        onToast={showToast}
+      />
+
+      <IcsCalendarImportModal
+        isOpen={icsImportOpen}
+        onClose={() => setIcsImportOpen(false)}
+        onImportEvents={handleImportIcsEvents}
         onToast={showToast}
       />
 

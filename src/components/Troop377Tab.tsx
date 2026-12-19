@@ -38,6 +38,12 @@ import {
   VisualRingMetric,
 } from './ProUiPrimitives';
 import { OutingCostAndGrubmasterCard } from './FieldhouseV310Widgets';
+import { TrailWeatherStrip } from './TrailWeatherAndIcsWidgets';
+import {
+  cycleVehicleLeg,
+  evaluateTwoLegCarpool,
+  formatVehicleLegLabel,
+} from '../utils/v340Features';
 
 interface Troop377TabProps {
   campaigns: TroopEventCampaign[];
@@ -54,6 +60,7 @@ interface Troop377TabProps {
   onUpdateHmsrCamp: (updated: HmsrSummerCampState) => void;
   onUpdateCalculator: (updated: OutingCalculatorState) => void;
   onOpenQrSheet: (payload: QrSheetPayload) => void;
+  onOpenQrScanner?: () => void;
   onOpenRedLantern: () => void;
   onToast: (msg: string) => void;
 }
@@ -74,6 +81,7 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
   onUpdateHmsrCamp,
   onUpdateCalculator,
   onOpenQrSheet,
+  onOpenQrScanner,
   onOpenRedLantern,
   onToast,
 }) => {
@@ -98,48 +106,21 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
     return true;
   });
 
-  // Outing Seatbelt & Ratio Calculator Logic (Early 2027 GTSS compliant)
-  const totalAdults =
-    calculator.registered21PlusLeaders + calculator.additionalAdultDrivers;
-  const totalPassengers = calculator.youthCount + totalAdults;
-  const totalSeatbelts = calculator.vehicles.reduce(
-    (sum, v) => sum + Math.max(0, v.seatbelts),
-    0
-  );
-  const seatbeltDelta = totalSeatbelts - totalPassengers;
-  const enoughBeltsAndDrivers =
-    seatbeltDelta >= 0 && calculator.vehicles.length <= totalAdults;
-  const hasTwoDeep21Plus = calculator.registered21PlusLeaders >= 2;
-  const femaleLeaderRequired =
-    calculator.isOvernight && calculator.femaleYouthAttending;
-  const femaleLeaderSatisfied =
-    !femaleLeaderRequired || calculator.registeredFemale21PlusLeaders >= 1;
-
-  const standardVehicles = calculator.vehicles.filter((v) => !v.parentOnlyOwnChild);
-  const parentOwnChildVehicles = calculator.vehicles.filter((v) => v.parentOnlyOwnChild);
-  const remainingYouth = Math.max(0, calculator.youthCount - parentOwnChildVehicles.length);
-  const remainingAdults = Math.max(0, totalAdults - parentOwnChildVehicles.length);
-
-  const twoSeatConflict = standardVehicles.some((v) => v.seatbelts <= 2);
-  const singleYouthConflict = remainingYouth === 1 && remainingAdults < 2;
-  const carsNeedingMultiYouth = Math.max(
-    0,
-    standardVehicles.length - Math.max(0, remainingAdults - standardVehicles.length)
-  );
-  const splitWarning =
-    standardVehicles.length > 0 &&
-    remainingYouth > 0 &&
-    remainingYouth < carsNeedingMultiYouth * 2 &&
-    !(remainingYouth === 1 && remainingAdults >= 2 && standardVehicles.length === 1);
-  const noOneOnOnePass = !twoSeatConflict && !singleYouthConflict && !splitWarning;
-  const allOutingCompliant =
-    enoughBeltsAndDrivers && hasTwoDeep21Plus && femaleLeaderSatisfied && noOneOnOnePass;
+  // Woggle-Style Two-Leg Carpool & Early 2027 GTSS Evaluation
+  const twoLeg = evaluateTwoLegCarpool(calculator);
+  const {
+    totalPassengers,
+    hasTwoDeep21Plus,
+    femaleLeaderSatisfied,
+    outbound,
+    returnLeg,
+    allCompliant: allOutingCompliant,
+  } = twoLeg;
+  const minLegSeatbelts = Math.min(outbound.seatbelts, returnLeg.seatbelts);
 
   const totalDozens = boxCalc.originalGlazedDozens + boxCalc.specialtyAssortedDozens;
   const donutCases = Math.ceil(totalDozens / 12);
   const coffeeCases = Math.ceil(boxCalc.givingBeanBags / 16);
-  const beltFillPct =
-    totalSeatbelts > 0 ? Math.min(100, Math.round((totalPassengers / totalSeatbelts) * 100)) : 100;
 
   return (
     <div className="space-y-7">
@@ -167,13 +148,15 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
         stats={[
           {
             label: 'Fleet',
-            value: `${totalSeatbelts}b / ${totalPassengers}`,
+            value: `${minLegSeatbelts}b / ${totalPassengers}`,
             accent: allOutingCompliant ? 'emerald' : 'rose',
           },
           { label: 'HMSR 2027', value: `${hmsrCamp.youthAttendingCount} Scouts` },
           { label: 'Feb 8 Cases', value: `${donutCases + coffeeCases}`, accent: 'amber' },
         ]}
       />
+
+      <TrailWeatherStrip defaultLocation="hmsr" />
 
       {/* Focused 4-Section Switcher */}
       <SegmentedSubNav<TroopSectionId>
@@ -187,7 +170,7 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
         ]}
       />
 
-      {/* SUB-VIEW 1: OUTING RATIOS, SEATBELTS, LIGHTNING CLOCK & TRIP BUDGET */}
+      {/* SUB-VIEW 1: OUTING RATIOS, TWO-LEG CARPOOL, LIGHTNING CLOCK & TRIP BUDGET */}
       {section === 'safety' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-7 items-start">
           <div className="lg:col-span-6">
@@ -209,7 +192,7 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                   className="text-[10px] font-extrabold uppercase tracking-wider"
                   style={{ color: 'var(--fh-primary)' }}
                 >
-                  2027 GTSS Fleet &amp; Leadership
+                  2027 GTSS Two-Leg Carpool &amp; Leadership
                 </span>
                 {editingOutingTitle ? (
                   <div className="mt-1 flex items-center gap-1.5">
@@ -293,25 +276,38 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
               </button>
             </div>
 
-            {/* Visual Seatbelt Gauge */}
-            <div className="fieldhouse-subcard p-3.5 space-y-2 tabular-nums">
-              <div className="flex items-center justify-between text-xs">
-                <span className="inline-flex items-center gap-1.5 font-bold">
-                  <Car className="h-3.5 w-3.5" style={{ color: 'var(--fh-primary)' }} />
-                  Seatbelt Capacity
-                </span>
-                <strong className="font-mono">
-                  {totalPassengers} riders / {totalSeatbelts} belts
-                </strong>
-              </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-black/25">
-                <div
-                  className={`h-full rounded-full transition-all ${
-                    enoughBeltsAndDrivers ? 'bg-emerald-400' : 'bg-rose-400'
-                  }`}
-                  style={{ width: `${beltFillPct}%` }}
-                />
-              </div>
+            {/* Dual Friday Outbound vs. Sunday Return Seatbelt Gauges */}
+            <div className="grid grid-cols-2 gap-2.5 tabular-nums">
+              {[
+                { title: '→ Fri Outbound', res: outbound },
+                { title: '← Sun Return', res: returnLeg },
+              ].map(({ title, res }) => {
+                const pct =
+                  res.seatbelts > 0
+                    ? Math.min(100, Math.round((totalPassengers / res.seatbelts) * 100))
+                    : 100;
+                return (
+                  <div key={title} className="fieldhouse-subcard p-3.5 space-y-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="inline-flex items-center gap-1 font-bold">
+                        <Car className="h-3.5 w-3.5" style={{ color: 'var(--fh-primary)' }} />
+                        {title}
+                      </span>
+                      <strong className="font-mono text-[11px]">
+                        {totalPassengers}/{res.seatbelts}b
+                      </strong>
+                    </div>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-black/25">
+                      <div
+                        className={`h-full rounded-full transition-all ${
+                          res.compliant ? 'bg-emerald-400' : 'bg-rose-400'
+                        }`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 text-xs tabular-nums">
@@ -358,10 +354,12 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
               ))}
             </div>
 
-            {/* Clean Vehicle Chips */}
+            {/* Clean Vehicle Chips with 1-Tap Leg Switcher (⇄ Both / → Fri / ← Sun) */}
             <div className="space-y-2 tabular-nums">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-bold opacity-80">Vehicles ({calculator.vehicles.length})</span>
+                <span className="font-bold opacity-80">
+                  Vehicles ({calculator.vehicles.length}) · Tap leg pill to split carpool
+                </span>
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
@@ -382,6 +380,7 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                             label: `Car ${calculator.vehicles.length + 1}`,
                             seatbelts: 5,
                             parentOnlyOwnChild: false,
+                            leg: 'both',
                           },
                         ],
                       })
@@ -417,6 +416,26 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                   )}
 
                   <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onUpdateCalculator({
+                          ...calculator,
+                          vehicles: calculator.vehicles.map((v) =>
+                            v.id === veh.id ? { ...v, leg: cycleVehicleLeg(v.leg) } : v
+                          ),
+                        })
+                      }
+                      title="Cycle carpool leg: Both Ways / Fri Outbound / Sun Return"
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                        veh.leg && veh.leg !== 'both'
+                          ? 'bg-sky-500/25 text-sky-200'
+                          : 'fh-btn-tonal'
+                      }`}
+                    >
+                      {formatVehicleLegLabel(veh.leg)}
+                    </button>
+
                     <button
                       type="button"
                       onClick={() =>
@@ -490,13 +509,13 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
               ))}
             </div>
 
-            {/* 4 Compact Visual Rule Chips */}
+            {/* 4 Compact Visual Rule Chips (Checking Both Legs!) */}
             <div className="grid grid-cols-2 gap-2 text-[11px] font-bold">
               {[
                 { ok: hasTwoDeep21Plus, label: '21+ Two-Deep' },
                 { ok: femaleLeaderSatisfied, label: 'Female 21+ Rule' },
-                { ok: enoughBeltsAndDrivers, label: 'Seatbelts & Drivers' },
-                { ok: noOneOnOnePass, label: 'No 1-on-1 Cars' },
+                { ok: outbound.compliant, label: 'Fri Outbound OK' },
+                { ok: returnLeg.compliant, label: 'Sun Return OK' },
               ].map((chk, idx) => (
                 <div
                   key={idx}
@@ -1079,6 +1098,7 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
           qmDuty={quartermasterDuty}
           onUpdateQmDuty={onUpdateQuartermasterDuty}
           onOpenQrSheet={onOpenQrSheet}
+          onOpenQrScanner={onOpenQrScanner}
           onToast={onToast}
         />
       )}

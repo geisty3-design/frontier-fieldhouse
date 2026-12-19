@@ -59,13 +59,38 @@
             </intent-filter>
         </service>
 
-        <!-- Native Android 18 Pixel Home-Screen Portfolio & Quick-Log Widget -->
+        <!-- Android 18 Pull-Down Quick Settings Tile: "Red Map Lantern" -->
+        <service
+            android:name=".service.RedLanternTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_qs_lantern"
+            android:label="Red Map Lantern"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- Android 18 Pull-Down Quick Settings Tile: "30m Thunder Hold" -->
+        <service
+            android:name=".service.ThunderHoldTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_qs_thunder"
+            android:label="30m Thunder Hold"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- Native Android 18 Pixel Home-Screen Portfolio, Thunder Hold & Lantern Widget -->
         <receiver
             android:name=".widget.FieldhouseWidgetProvider"
             android:exported="true"
             android:label="Frontier Fieldhouse Pulse">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.chadgeist.frontierfieldhouse.ACTION_WIDGET_THUNDER_HOLD" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"

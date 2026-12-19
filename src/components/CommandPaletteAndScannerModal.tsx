@@ -325,8 +325,9 @@ export const QrCameraScannerModal: React.FC<{
   isOpen: boolean;
   onClose: () => void;
   onImportStationScores: (stationName: string, entries: StationJudgeEntry[]) => void;
+  onScanGearItem?: (gearId: string, gearLabel: string, gearCategory: string) => void;
   onToast: (msg: string) => void;
-}> = ({ isOpen, onClose, onImportStationScores, onToast }) => {
+}> = ({ isOpen, onClose, onImportStationScores, onScanGearItem, onToast }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [cameraError, setCameraError] = useState<string | null>(null);
@@ -335,7 +336,15 @@ export const QrCameraScannerModal: React.FC<{
 
   const handleRawDecoded = (rawText: string) => {
     const parsed = parseScannedQrPayload(rawText);
-    if (parsed.kind === 'station' && parsed.stationName && parsed.entries) {
+    if (parsed.kind === 'gear' && onScanGearItem) {
+      triggerHaptic(18);
+      onScanGearItem(
+        parsed.gearId || '',
+        parsed.gearLabel || 'Quartermaster Crate',
+        parsed.gearCategory || 'Gear'
+      );
+      onClose();
+    } else if (parsed.kind === 'station' && parsed.stationName && parsed.entries) {
       triggerHaptic(18);
       onImportStationScores(parsed.stationName, parsed.entries);
       onToast(

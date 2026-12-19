@@ -722,6 +722,7 @@ object FieldhouseSeedAndCodec {
                         put("label", v.label)
                         put("seatbelts", v.seatbelts)
                         put("parentOnlyOwnChild", v.parentOnlyOwnChild)
+                        put("leg", v.leg.ifBlank { "both" })
                     })
                 }
             })
@@ -748,6 +749,7 @@ object FieldhouseSeedAndCodec {
             put("basicTrainingCompletedDate", rec.basicTrainingCompletedDate)
             put("continuingEdDate", rec.continuingEdDate)
             put("roundtablesAttendedThisYear", rec.roundtablesAttendedThisYear)
+            put("useScoutingYear", rec.useScoutingYear)
             put("unitServicePlanCheckins", JSONObject().apply {
                 rec.unitServicePlanCheckins.forEach { (k, v) -> put(k, v) }
             })
@@ -888,6 +890,7 @@ object FieldhouseSeedAndCodec {
                         put("label", g.label)
                         put("category", g.category)
                         put("status", g.status)
+                        if (g.assignedPatrol.isNotBlank()) put("assignedPatrol", g.assignedPatrol)
                     })
                 }
             })
@@ -1137,7 +1140,8 @@ object FieldhouseSeedAndCodec {
                             id = vo.optString("id", "veh-$idx"),
                             label = vo.optString("label", "Vehicle ${idx + 1}"),
                             seatbelts = vo.optInt("seatbelts", 5),
-                            parentOnlyOwnChild = vo.optBoolean("parentOnlyOwnChild", false)
+                            parentOnlyOwnChild = vo.optBoolean("parentOnlyOwnChild", false),
+                            leg = vo.optString("leg", "both").ifBlank { "both" }
                         )
                     }
                 } else seed.outingCalculator.vehicles,
@@ -1184,7 +1188,8 @@ object FieldhouseSeedAndCodec {
                 basicTrainingCompletedDate = recObj.optString("basicTrainingCompletedDate", "2025-04-12"),
                 continuingEdDate = recObj.optString("continuingEdDate", "2026-10-17"),
                 roundtablesAttendedThisYear = recObj.optInt("roundtablesAttendedThisYear", 9),
-                unitServicePlanCheckins = uspMap
+                unitServicePlanCheckins = uspMap,
+                useScoutingYear = recObj.optBoolean("useScoutingYear", false)
             )
         } else seed.commissionerRecognition
 
@@ -1354,12 +1359,28 @@ object FieldhouseSeedAndCodec {
                             id = go.optString("id", "qm-$idx"),
                             label = go.optString("label", "Gear Item ${idx + 1}"),
                             category = go.optString("category", "Gear"),
-                            status = go.optString("status", "Packed Ready")
+                            status = go.optString("status", "Packed Ready"),
+                            assignedPatrol = go.optString("assignedPatrol", "")
                         )
                     }
                 } else seed.quartermasterDuty.gearItems
             )
         } else seed.quartermasterDuty
+
+        val msArr = root.optJSONArray("milestones")
+        val decodedMilestones = if (msArr != null && msArr.length() > 0) {
+            (0 until msArr.length()).map { idx ->
+                val mo = msArr.getJSONObject(idx)
+                DistrictMilestone(
+                    id = mo.optString("id", "ms-$idx"),
+                    title = mo.optString("title", ""),
+                    date = mo.optString("date", ""),
+                    category = mo.optString("category", "Commissioner"),
+                    isFrontier = mo.optBoolean("isFrontier", true),
+                    location = mo.optString("location", "")
+                )
+            }
+        } else seed.milestones
 
         return normalizeLegacyBoilerplate(
             FieldhouseState(
@@ -1369,7 +1390,7 @@ object FieldhouseSeedAndCodec {
                 contacts = contacts,
                 droppedYouthOutreach = outreach,
                 renewalBridgingChecklist = decodeChecklist(root.optJSONArray("renewalBridgingChecklist")).ifEmpty { seed.renewalBridgingChecklist },
-                milestones = seed.milestones,
+                milestones = decodedMilestones,
                 roundtable = roundtable,
                 districtActivities = activities,
                 troopCampaigns = campaigns,

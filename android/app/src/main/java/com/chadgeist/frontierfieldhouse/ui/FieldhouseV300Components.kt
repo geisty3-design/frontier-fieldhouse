@@ -1276,6 +1276,7 @@ fun StationQrScannerImportDialog(
     isOpen: Boolean,
     onDismiss: () -> Unit,
     onImportStation: (String, List<StationJudgeEntry>) -> Unit,
+    onScanGearTag: ((String, String, String) -> Unit)? = null,
     onToast: (String) -> Unit
 ) {
     if (!isOpen) return
@@ -1286,11 +1287,11 @@ fun StationQrScannerImportDialog(
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(28.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        title = { Text("Scan or Import Station QR", fontWeight = FontWeight.ExtraBold) },
+        title = { Text("Scan Station or Gear Crate QR", fontWeight = FontWeight.ExtraBold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "Scan another Station Mayor's QR code with your Pixel Camera / Google Lens and paste or tap Import from Clipboard to merge patrol scores into Overall District Standings.",
+                    "Scan a Klondike Station Mayor QR (FFH1|STATION|...) or Troop 377 Chuckbox/Tent QR tag (FFH1|GEAR|...) with Pixel Camera / Google Lens, then tap Paste Clipboard.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1328,7 +1329,7 @@ fun StationQrScannerImportDialog(
                 ModernTextField(
                     value = rawInput,
                     onValueChange = { rawInput = it },
-                    label = "FFH1|STATION|... QR payload",
+                    label = "FFH1|STATION|... or FFH1|GEAR|... payload",
                     singleLine = false,
                     minLines = 3,
                     modifier = Modifier.fillMaxWidth()
@@ -1338,18 +1339,25 @@ fun StationQrScannerImportDialog(
         confirmButton = {
             Button(
                 onClick = {
+                    val gear = com.chadgeist.frontierfieldhouse.util.FieldhouseV340Logic
+                        .parseScannedGearQr(rawInput)
+                    if (gear != null && onScanGearTag != null) {
+                        onScanGearTag(gear.id, gear.label, gear.category)
+                        onDismiss()
+                        return@Button
+                    }
                     val parsed = FieldhouseSeedAndCodec.parseScannedStationQr(rawInput)
                     if (parsed != null) {
                         onImportStation(parsed.first, parsed.second)
                         onToast("Imported ${parsed.second.size} patrol(s) from ${parsed.first}")
                         onDismiss()
                     } else {
-                        onToast("Paste a valid FFH1|STATION|... QR payload")
+                        onToast("Paste a valid FFH1|STATION|... or FFH1|GEAR|... QR payload")
                     }
                 },
                 shape = CircleShape
             ) {
-                Text("Import Standings", fontWeight = FontWeight.Bold)
+                Text("Process QR", fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {

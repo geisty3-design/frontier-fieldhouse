@@ -199,11 +199,14 @@ export interface HmsrSummerCampState {
   adultsPartsABCCount: number;
 }
 
+export type VehicleLeg = 'both' | 'outbound' | 'return';
+
 export interface OutingVehicle {
   id: string;
   label: string;
   seatbelts: number;
   parentOnlyOwnChild: boolean;
+  leg?: VehicleLeg;
 }
 
 export interface OutingCalculatorState {
@@ -250,6 +253,7 @@ export interface CommissionerRecognitionState {
   continuingEdDate: string; // YYYY-MM-DD (Annual CED / CCS)
   roundtablesAttendedThisYear: number; // Target 9+
   unitServicePlanCheckins: Record<string, number>;
+  useScoutingYear?: boolean; // true = National Scouting Year (Jun 1 – May 31)
 }
 
 export interface FundraiserBoxCalculatorState {
@@ -327,6 +331,7 @@ export interface QuartermasterGearItem {
   label: string;
   category: string;
   status: QuartermasterItemStatus;
+  assignedPatrol?: string; // Patrol name only — zero youth PII
 }
 
 export interface QuartermasterDutyState {

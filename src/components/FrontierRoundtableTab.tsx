@@ -29,6 +29,7 @@ import {
   PhotoStageHero,
   SegmentedSubNav,
 } from './ProUiPrimitives';
+import { TrailWeatherStrip } from './TrailWeatherAndIcsWidgets';
 
 interface FrontierRoundtableTabProps {
   frontierOnly: boolean;
@@ -191,6 +192,8 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
           { label: 'Patrols', value: `${totalPatrols}`, accent: 'amber' },
         ]}
       />
+
+      <TrailWeatherStrip defaultLocation="frontier" />
 
       <SegmentedSubNav<RtSectionId>
         active={section}

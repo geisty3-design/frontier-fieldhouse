@@ -227,14 +227,32 @@ export function encodeStationQrPayload(
 }
 
 export interface ParsedScannedQr {
-  kind: 'station' | 'text';
+  kind: 'station' | 'gear' | 'text';
   stationName?: string;
   entries?: StationJudgeEntry[];
+  gearId?: string;
+  gearLabel?: string;
+  gearCategory?: string;
   rawText: string;
 }
 
 export function parseScannedQrPayload(raw: string): ParsedScannedQr {
   const trimmed = (raw || '').trim();
+  if (trimmed.startsWith('FFH1|GEAR|')) {
+    const parts = trimmed.split('|');
+    const gearId = (parts[2] || '').trim();
+    const gearLabel = (parts[3] || 'Quartermaster Crate').trim();
+    const gearCategory = (parts[4] || 'Gear').trim();
+    if (gearId || gearLabel) {
+      return {
+        kind: 'gear',
+        gearId,
+        gearLabel,
+        gearCategory,
+        rawText: trimmed,
+      };
+    }
+  }
   if (trimmed.startsWith('FFH1|STATION|')) {
     const parts = trimmed.split('|');
     const stationName = (parts[2] || 'Scanned Frontier Station').trim();

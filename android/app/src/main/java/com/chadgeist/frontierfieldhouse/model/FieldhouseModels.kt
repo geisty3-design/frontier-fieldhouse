@@ -207,7 +207,8 @@ data class OutingVehicle(
     val id: String,
     val label: String,
     val seatbelts: Int,
-    val parentOnlyOwnChild: Boolean
+    val parentOnlyOwnChild: Boolean,
+    val leg: String = "both" // "both" | "outbound" | "return"
 )
 
 data class OutingCalculatorState(
@@ -235,10 +236,14 @@ data class OutingComplianceReport(
     val femaleLeaderRequired: Boolean,
     val femaleLeaderSatisfied: Boolean,
     val noOneOnOnePass: Boolean,
-    val noOneOnOneDetail: String
+    val noOneOnOneDetail: String,
+    val outboundSeatbelts: Int = totalSeatbelts,
+    val returnSeatbelts: Int = totalSeatbelts,
+    val outboundCompliant: Boolean = enoughDriversAndBelts && noOneOnOnePass,
+    val returnCompliant: Boolean = enoughDriversAndBelts && noOneOnOnePass
 ) {
     val allCompliant: Boolean
-        get() = enoughDriversAndBelts && hasTwoDeep21Plus && femaleLeaderSatisfied && noOneOnOnePass
+        get() = hasTwoDeep21Plus && femaleLeaderSatisfied && outboundCompliant && returnCompliant
 }
 
 data class PolicyReferenceCard(
@@ -264,7 +269,8 @@ data class CommissionerRecognitionState(
         "troop-358" to 2,
         "pack-585" to 1,
         "troop-585" to 1
-    )
+    ),
+    val useScoutingYear: Boolean = false
 )
 
 data class FundraiserBoxCalculatorState(
@@ -386,7 +392,8 @@ data class QuartermasterGearItem(
     val id: String,
     val label: String,
     val category: String,
-    val status: String = "Packed Ready"
+    val status: String = "Packed Ready",
+    val assignedPatrol: String = ""
 )
 
 data class QuartermasterDutyState(
@@ -457,20 +464,26 @@ object FieldhouseDomainLogic {
         return 0
     }
 
-    fun evaluateOutingCompliance(calc: OutingCalculatorState): OutingComplianceReport {
-        val totalAdults = calc.registered21PlusLeaders + calc.additionalAdultDrivers
-        val totalPassengers = calc.youthCount + totalAdults
-        val totalSeatbelts = calc.vehicles.sumOf { maxOf(0, it.seatbelts) }
-        val delta = totalSeatbelts - totalPassengers
-        val enoughDriversAndBelts = delta >= 0 && calc.vehicles.size <= totalAdults
+    private data class SingleLegResult(
+        val seatbelts: Int,
+        val enoughBeltsAndDrivers: Boolean,
+        val no1on1Pass: Boolean,
+        val detail: String
+    ) {
+        val compliant: Boolean get() = enoughBeltsAndDrivers && no1on1Pass
+    }
 
-        val hasTwoDeep = calc.registered21PlusLeaders >= 2
-        val femaleReq = calc.isOvernight && calc.femaleYouthAttending
-        val femaleOk = !femaleReq || calc.registeredFemale21PlusLeaders >= 1
-
-        val standardVehicles = calc.vehicles.filter { !it.parentOnlyOwnChild }
-        val parentOnlyVehicles = calc.vehicles.filter { it.parentOnlyOwnChild }
-        val remainingYouth = maxOf(0, calc.youthCount - parentOnlyVehicles.size)
+    private fun evalSingleLeg(
+        legVehicles: List<OutingVehicle>,
+        youthCount: Int,
+        totalAdults: Int
+    ): SingleLegResult {
+        val totalPassengers = youthCount + totalAdults
+        val belts = legVehicles.sumOf { maxOf(0, it.seatbelts) }
+        val enough = belts >= totalPassengers && legVehicles.isNotEmpty() && legVehicles.size <= totalAdults
+        val standardVehicles = legVehicles.filter { !it.parentOnlyOwnChild }
+        val parentOnlyVehicles = legVehicles.filter { it.parentOnlyOwnChild }
+        val remainingYouth = maxOf(0, youthCount - parentOnlyVehicles.size)
         val remainingAdults = maxOf(0, totalAdults - parentOnlyVehicles.size)
 
         val twoSeatNonParent = standardVehicles.any { it.seatbelts <= 2 }
@@ -484,25 +497,55 @@ object FieldhouseDomainLogic {
                 remainingYouth > 0 &&
                 remainingYouth < carsNeedingMultiYouth * 2 &&
                 !(remainingYouth == 1 && remainingAdults >= 2 && standardVehicles.size == 1)
-
-        val no1on1Pass = !twoSeatNonParent && !singleYouthConflict && !splitWarning
+        val no1on1 = !twoSeatNonParent && !singleYouthConflict && !splitWarning
         val detail = when {
             twoSeatNonParent -> "Conflict: 2-seat non-parent vehicle risks 1-on-1 adult/youth transport."
             singleYouthConflict -> "Conflict: 1 youth in shared pool must ride with 2+ adults."
             splitWarning -> "Watch vehicle assignments: keep >=2 youth per single-adult car (or 2+ adults)."
             else -> "Fleet ratios allow every shared vehicle to avoid 1-on-1 conflicts."
         }
+        return SingleLegResult(belts, enough, no1on1, detail)
+    }
+
+    fun evaluateOutingCompliance(calc: OutingCalculatorState): OutingComplianceReport {
+        val totalAdults = calc.registered21PlusLeaders + calc.additionalAdultDrivers
+        val totalPassengers = calc.youthCount + totalAdults
+
+        val outboundVehicles = calc.vehicles.filter { it.leg == "both" || it.leg == "outbound" || it.leg.isBlank() }
+        val returnVehicles = calc.vehicles.filter { it.leg == "both" || it.leg == "return" || it.leg.isBlank() }
+
+        val outboundRes = evalSingleLeg(outboundVehicles, calc.youthCount, totalAdults)
+        val returnRes = evalSingleLeg(returnVehicles, calc.youthCount, totalAdults)
+
+        val minSeatbelts = minOf(outboundRes.seatbelts, returnRes.seatbelts)
+        val delta = minSeatbelts - totalPassengers
+        val enoughDriversAndBelts = outboundRes.enoughBeltsAndDrivers && returnRes.enoughBeltsAndDrivers
+        val no1on1Pass = outboundRes.no1on1Pass && returnRes.no1on1Pass
+
+        val hasTwoDeep = calc.registered21PlusLeaders >= 2
+        val femaleReq = calc.isOvernight && calc.femaleYouthAttending
+        val femaleOk = !femaleReq || calc.registeredFemale21PlusLeaders >= 1
+
+        val detail = when {
+            !outboundRes.compliant -> "Fri Outbound: ${outboundRes.detail}"
+            !returnRes.compliant -> "Sun Return: ${returnRes.detail}"
+            else -> outboundRes.detail
+        }
 
         return OutingComplianceReport(
             totalPassengers = totalPassengers,
-            totalSeatbelts = totalSeatbelts,
+            totalSeatbelts = minSeatbelts,
             seatbeltDelta = delta,
             enoughDriversAndBelts = enoughDriversAndBelts,
             hasTwoDeep21Plus = hasTwoDeep,
             femaleLeaderRequired = femaleReq,
             femaleLeaderSatisfied = femaleOk,
             noOneOnOnePass = no1on1Pass,
-            noOneOnOneDetail = detail
+            noOneOnOneDetail = detail,
+            outboundSeatbelts = outboundRes.seatbelts,
+            returnSeatbelts = returnRes.seatbelts,
+            outboundCompliant = outboundRes.compliant,
+            returnCompliant = returnRes.compliant
         )
     }
 

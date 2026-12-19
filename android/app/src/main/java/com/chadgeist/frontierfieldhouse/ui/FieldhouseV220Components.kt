@@ -842,11 +842,15 @@ fun QuartermasterAndDutyBentoCard(
     qm: QuartermasterDutyState,
     onUpdateQm: (QuartermasterDutyState) -> Unit,
     onOpenQrSheet: (AndroidQrSheetPayload) -> Unit,
+    onOpenQrScanner: (() -> Unit)? = null,
     onToast: (String) -> Unit
 ) {
+    val context = LocalContext.current
+    var addingGear by remember { mutableStateOf(false) }
     var newGearDraft by remember { mutableStateOf("") }
     var editingPatrols by remember { mutableStateOf(false) }
     val patrols = qm.patrolNames.ifEmpty { listOf("Patrol A", "Patrol B", "Patrol C", "Patrol D") }
+    val patrolPool = listOf("") + patrols
     val needsRepairCount = qm.gearItems.count { it.status == "Needs Repair / Wet" }
 
     fun patrolFor(shiftIdx: Int, roleIdx: Int): String {
@@ -865,7 +869,8 @@ fun QuartermasterAndDutyBentoCard(
         appendLine()
         appendLine("QUARTERMASTER TRAILER & CHUCKBOX LOADOUT:")
         qm.gearItems.forEach { item ->
-            appendLine("• [${item.status}] ${item.label} (${item.category})")
+            val who = if (item.assignedPatrol.isNotBlank()) " · ${item.assignedPatrol}" else ""
+            appendLine("• [${item.status}] ${item.label} (${item.category}$who)")
         }
     }
 
@@ -876,29 +881,98 @@ fun QuartermasterAndDutyBentoCard(
             title = "Trailer Loadout & Patrol Duty",
             subtitle = "${qm.gearItems.size} chuckbox/tent items · ${patrols.size} patrols",
             trailing = {
-                SmallActionPill(
-                    text = "Duty QR",
-                    icon = Icons.Rounded.QrCode2,
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    onClick = {
-                        val txt = buildDutyAndGearSheet()
-                        onOpenQrSheet(
-                            AndroidQrSheetPayload(
-                                isReport = false,
-                                title = "Troop 377 Patrol Duty & Quartermaster Sheet",
-                                subtitle = "Dining-Fly 1-Page Roster • Patrol Names Only (Zero Youth PII)",
-                                qrText = txt.take(430),
-                                fullText = txt
-                            )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (onOpenQrScanner != null) {
+                        SmallActionPill(
+                            text = "Scan",
+                            icon = Icons.Rounded.QrCodeScanner,
+                            onClick = onOpenQrScanner
                         )
                     }
-                )
+                    SmallActionPill(
+                        text = "Duty PDF",
+                        icon = Icons.Rounded.QrCode2,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        onClick = {
+                            val txt = buildDutyAndGearSheet()
+                            onOpenQrSheet(
+                                AndroidQrSheetPayload(
+                                    isReport = false,
+                                    title = "Troop 377 Patrol Duty & Quartermaster Sheet",
+                                    subtitle = "Dining-Fly 1-Page Roster • Patrol Names Only (Zero Youth PII)",
+                                    qrText = txt.take(430),
+                                    fullText = txt
+                                )
+                            )
+                        }
+                    )
+                }
             }
         )
 
-        // Quartermaster Gear List (Tap to cycle status)
+        // Quartermaster Gear List (Tap to cycle status + Patrol Assignment + QR Tag)
         TonalListTile {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "CHUCKBOXES & TENTS (${qm.gearItems.size})",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SmallActionPill(
+                        text = "Print QR Tags",
+                        icon = Icons.Rounded.Print,
+                        onClick = {
+                            com.chadgeist.frontierfieldhouse.util.FieldhouseV340Logic
+                                .printAllGearQrLabels(context, qm.gearItems)
+                        }
+                    )
+                    SmallActionPill(
+                        text = if (addingGear) "Close" else "+ Gear",
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        onClick = { addingGear = !addingGear }
+                    )
+                }
+            }
+
+            if (addingGear) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ModernTextField(
+                        value = newGearDraft,
+                        onValueChange = { newGearDraft = it },
+                        label = "Add tent, stove, or chuckbox item",
+                        modifier = Modifier.weight(1f)
+                    )
+                    SmallActionPill(
+                        text = "Save",
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        onClick = {
+                            if (newGearDraft.isNotBlank()) {
+                                val item = QuartermasterGearItem(
+                                    id = "qm-${System.currentTimeMillis()}",
+                                    label = newGearDraft.trim(),
+                                    category = "Gear"
+                                )
+                                onUpdateQm(qm.copy(gearItems = qm.gearItems + item))
+                                newGearDraft = ""
+                                addingGear = false
+                            }
+                        }
+                    )
+                }
+            }
+
             qm.gearItems.forEach { item ->
                 val badgeColors = when (item.status) {
                     "Packed Ready" -> Color(0xFF14532D) to Color(0xFF86EFAC)
@@ -909,61 +983,77 @@ fun QuartermasterAndDutyBentoCard(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable {
-                            val nextIdx = (QM_STATUS_CYCLE.indexOf(item.status) + 1) % QM_STATUS_CYCLE.size
-                            val nextStatus = QM_STATUS_CYCLE[nextIdx]
-                            onUpdateQm(
-                                qm.copy(
-                                    gearItems = qm.gearItems.map {
-                                        if (it.id == item.id) it.copy(status = nextStatus) else it
-                                    }
-                                )
-                            )
-                        }
-                        .padding(vertical = 6.dp),
+                        .padding(vertical = 4.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        item.label,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f).padding(end = 8.dp)
-                    )
-                    StatusCapsule(
-                        text = item.status.uppercase(),
-                        containerColor = badgeColors.first,
-                        contentColor = badgeColors.second
-                    )
-                }
-            }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ModernTextField(
-                    value = newGearDraft,
-                    onValueChange = { newGearDraft = it },
-                    label = "Add tent, stove, or chuckbox item",
-                    modifier = Modifier.weight(1f)
-                )
-                SmallActionPill(
-                    text = "+ Add",
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    onClick = {
-                        if (newGearDraft.isNotBlank()) {
-                            val item = QuartermasterGearItem(
-                                id = "qm-${System.currentTimeMillis()}",
-                                label = newGearDraft.trim(),
-                                category = "Gear"
-                            )
-                            onUpdateQm(qm.copy(gearItems = qm.gearItems + item))
-                            newGearDraft = ""
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable {
+                                val nextIdx = (QM_STATUS_CYCLE.indexOf(item.status) + 1) % QM_STATUS_CYCLE.size
+                                val nextStatus = QM_STATUS_CYCLE[nextIdx]
+                                onUpdateQm(
+                                    qm.copy(
+                                        gearItems = qm.gearItems.map {
+                                            if (it.id == item.id) it.copy(status = nextStatus) else it
+                                        }
+                                    )
+                                )
+                            }
+                            .padding(end = 6.dp)
+                    ) {
+                        Text(
+                            item.label,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        StatusCapsule(
+                            text = item.status.uppercase(),
+                            containerColor = badgeColors.first,
+                            contentColor = badgeColors.second
+                        )
+                    }
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        SmallActionPill(
+                            text = item.assignedPatrol.ifBlank { "Pool" }.replace(" Patrol", ""),
+                            onClick = {
+                                val idx = patrolPool.indexOf(item.assignedPatrol)
+                                val nextPatrol = patrolPool[(idx + 1 + patrolPool.size) % patrolPool.size]
+                                onUpdateQm(
+                                    qm.copy(
+                                        gearItems = qm.gearItems.map {
+                                            if (it.id == item.id) it.copy(assignedPatrol = nextPatrol) else it
+                                        }
+                                    )
+                                )
+                            }
+                        )
+                        IconButton(
+                            onClick = {
+                                val payload = com.chadgeist.frontierfieldhouse.util.FieldhouseV340Logic
+                                    .encodeGearQrPayload(item)
+                                onOpenQrSheet(
+                                    AndroidQrSheetPayload(
+                                        isReport = false,
+                                        title = item.label,
+                                        subtitle = "Troop 377 ${item.category} · ${item.assignedPatrol.ifBlank { "Trailer Pool" }}",
+                                        qrText = payload,
+                                        fullText = "TROOP 377 QUARTERMASTER CRATE TAG\nItem: ${item.label}\nCategory: ${item.category}\nStatus: ${item.status}\nPatrol: ${item.assignedPatrol.ifBlank { "Trailer Pool" }}\nQR: $payload"
+                                    )
+                                )
+                            },
+                            modifier = Modifier.size(30.dp)
+                        ) {
+                            Icon(Icons.Rounded.QrCode2, contentDescription = "QR Crate Tag", modifier = Modifier.size(17.dp))
                         }
                     }
-                )
+                }
             }
         }
 

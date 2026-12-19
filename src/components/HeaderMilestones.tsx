@@ -449,12 +449,14 @@ export const MilestoneAndTonightStrip: React.FC<{
   frontierOnly: boolean;
   onToggleFrontierOnly: () => void;
   onOpenUnitContact?: (unitId: string) => void;
+  onOpenIcsImport?: () => void;
 }> = ({
   milestones,
   units = [],
   frontierOnly,
   onToggleFrontierOnly,
   onOpenUnitContact,
+  onOpenIcsImport,
 }) => {
   const [expanded, setExpanded] = useState(false);
 
@@ -516,7 +518,7 @@ export const MilestoneAndTonightStrip: React.FC<{
         )}
 
         <div
-          className="flex flex-1 items-center justify-between gap-3 rounded-full px-4 py-2.5"
+          className="flex flex-1 items-center justify-between gap-2.5 rounded-full px-4 py-2.5"
           style={{
             backgroundColor: 'var(--fh-surface-low)',
             border: '1px solid var(--fh-outline)',
@@ -547,14 +549,30 @@ export const MilestoneAndTonightStrip: React.FC<{
             )}
           </button>
 
-          <button
-            type="button"
-            onClick={onToggleFrontierOnly}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold fh-btn-tonal"
-          >
-            <Filter className="h-3 w-3" />
-            {frontierOnly ? 'Frontier Only' : 'All Council'}
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {onOpenIcsImport && (
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic(6);
+                  onOpenIcsImport();
+                }}
+                title="Import Scoutbook Plus / TroopWebHost / HMC .ics calendar"
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold fh-btn-tonal"
+              >
+                <Plus className="h-3 w-3" />
+                .ics
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onToggleFrontierOnly}
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold fh-btn-tonal"
+            >
+              <Filter className="h-3 w-3" />
+              {frontierOnly ? 'Frontier Only' : 'All Council'}
+            </button>
+          </div>
         </div>
       </div>
 
