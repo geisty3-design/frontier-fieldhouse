@@ -136,8 +136,7 @@ export const Policy2027Tab: React.FC<Policy2027TabProps> = ({
               type="button"
               onClick={async () => {
                 triggerHaptic(10);
-                const msg = await generateAndShareRumorBusterPng(card);
-                onToast(msg);
+                await generateAndShareRumorBusterPng(card, onToast);
               }}
               className="fh-btn-primary inline-flex h-9 items-center gap-1.5 px-3.5 text-xs"
             >

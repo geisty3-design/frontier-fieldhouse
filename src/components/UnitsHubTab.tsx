@@ -681,9 +681,9 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                         type="button"
                         onClick={() =>
                           onOpenContactLogger(unit.id, {
-                            strengthsObserved: pb.strengthsPrompt,
-                            collaborativeGoals: pb.goalPrompt,
-                            followUpAction: pb.followUpPrompt,
+                            strengths: pb.strengthsPrompt,
+                            goals: pb.collaborativeGoalPrompt,
+                            followUp: pb.followUpPrompt,
                           })
                         }
                         className="fh-btn-primary px-3 py-1.5 text-[11px]"
@@ -693,7 +693,7 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                       <button
                         type="button"
                         onClick={async () => {
-                          const txt = pb.leaderTextTemplate(unit);
+                          const txt = pb.buildLeaderNote(unit);
                           if (navigator.share) {
                             try {
                               await navigator.share({ title: unit.name, text: txt });
@@ -713,7 +713,7 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                     </div>
                   </div>
                   <p className="text-xs leading-relaxed" style={{ color: 'var(--fh-ink-muted)' }}>
-                    {pb.goalPrompt}
+                    {pb.collaborativeGoalPrompt}
                   </p>
                 </div>
               ))}
