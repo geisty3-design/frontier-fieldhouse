@@ -96,7 +96,7 @@ export const QuartermasterAndDutyCard: React.FC<QuartermasterAndDutyCardProps> =
             }}
           >
             <Backpack className="h-3.5 w-3.5" />
-            Quartermaster &amp; Dining-Fly Duty Matrix · Zero Youth PII
+            Quartermaster &amp; Dining-Fly Duty Matrix
           </span>
           <h3 className="text-lg sm:text-xl font-extrabold tracking-tight">
             Troop 377 Trailer Loadout &amp; Patrol Duty Roster

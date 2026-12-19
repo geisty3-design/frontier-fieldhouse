@@ -133,5 +133,120 @@ class FieldhouseLogicTest {
         assertTrue(assessment.contains("30 / 60 / 90-DAY"))
         assertTrue(assessment.contains("Rev. Miller"))
     }
+
+    @Test
+    fun v300MergeBoilerplateAndStationQrTabulatorWork() {
+        val base = FieldhouseSeedAndCodec.createSeedState()
+        // Seed state has zero parenthetical boilerplate placeholders
+        assertTrue(base.units.all { u ->
+            !u.meetingNight.contains("Editable", ignoreCase = true) &&
+                u.leaders.all { !it.name.contains("Placeholder", ignoreCase = true) && !it.name.contains("Tap Edit", ignoreCase = true) }
+        })
+
+        // Verify legacy saved JSON normalization strips old placeholder strings without touching real leader names
+        val legacyDirty = base.copy(
+            units = base.units.map { u ->
+                when (u.id) {
+                    "pack-307" -> u.copy(
+                        meetingNight = "Weeknight Evening (Editable after check-in)",
+                        leaders = u.leaders.map {
+                            if (it.id == "p307-cm") it.copy(name = "Cubmaster Slot (Tap Edit to set name)") else it
+                        }
+                    )
+                    else -> u
+                }
+            }
+        )
+        val normalized = FieldhouseSeedAndCodec.normalizeLegacyBoilerplate(legacyDirty)
+        val p307 = normalized.units.first { it.id == "pack-307" }
+        assertEquals("Weeknight Evening", p307.meetingNight)
+        assertEquals("", p307.leaders.first { it.id == "p307-cm" }.name)
+        // Terence Wade in Pack 358 remains untouched
+        val p358 = normalized.units.first { it.id == "pack-358" }
+        assertTrue(p358.leaders.any { it.name == "Terence Wade" })
+
+        // Verify conflict-free per-entity cloud merge across two offline devices
+        val deviceA = normalized.copy(
+            lastSavedAt = "2026-12-19T01:00:00Z",
+            units = normalized.units.map {
+                if (it.id == "pack-307") it.copy(corName = "Pastor Dan", updatedAt = "2026-12-19T01:00:00Z") else it
+            },
+            contacts = listOf(
+                com.chadgeist.frontierfieldhouse.model.UnitContactEntry(
+                    id = "cnt-device-a",
+                    unitId = "pack-307",
+                    unitName = "Pack 307",
+                    contactDate = "2026-12-19",
+                    contactFormat = "In-Person Visit",
+                    leadersSpokenWith = "Pastor Dan",
+                    strengthsObserved = "Strong pack meeting",
+                    collaborativeGoals = "Pinewood Derby prep",
+                    followUpAction = "Send derby rules",
+                    followUpDueDate = "2026-12-28",
+                    syncedToMyScouting = false,
+                    createdAt = "2026-12-19T01:00:00Z",
+                    updatedAt = "2026-12-19T01:00:00Z"
+                )
+            ) + normalized.contacts
+        )
+        val deviceB = normalized.copy(
+            lastSavedAt = "2026-12-19T02:00:00Z",
+            units = normalized.units.map {
+                if (it.id == "pack-333") it.copy(corName = "Chair Sarah", updatedAt = "2026-12-19T02:00:00Z") else it
+            },
+            contacts = listOf(
+                com.chadgeist.frontierfieldhouse.model.UnitContactEntry(
+                    id = "cnt-device-b",
+                    unitId = "pack-333",
+                    unitName = "Pack 333",
+                    contactDate = "2026-12-19",
+                    contactFormat = "Phone/Text",
+                    leadersSpokenWith = "Chair Sarah",
+                    strengthsObserved = "Blue & Gold planned",
+                    collaborativeGoals = "AOL crossover",
+                    followUpAction = "Confirm Troop visit",
+                    followUpDueDate = "2026-12-30",
+                    syncedToMyScouting = false,
+                    createdAt = "2026-12-19T02:00:00Z",
+                    updatedAt = "2026-12-19T02:00:00Z"
+                )
+            ) + normalized.contacts
+        )
+
+        val merged = FieldhouseSeedAndCodec.mergeWorkspaces(deviceA, deviceB)
+        assertEquals("Pastor Dan", merged.units.first { it.id == "pack-307" }.corName)
+        assertEquals("Chair Sarah", merged.units.first { it.id == "pack-333" }.corName)
+        assertTrue(merged.contacts.any { it.id == "cnt-device-a" })
+        assertTrue(merged.contacts.any { it.id == "cnt-device-b" })
+
+        // Verify structured FFH1|STATION QR payload round-trip and Mayor multi-station standings
+        val qrPayload = FieldhouseSeedAndCodec.encodeStationQrPayload(base.stationJudge)
+        assertTrue(qrPayload.startsWith("FFH1|STATION|"))
+        val parsed = FieldhouseSeedAndCodec.parseScannedStationQr(qrPayload)
+        assertTrue(parsed != null)
+        assertEquals(base.stationJudge.stationName, parsed!!.first)
+        assertEquals(base.stationJudge.entries.size, parsed.second.size)
+
+        val multiJudge = base.stationJudge.copy(
+            multiStationScores = mapOf(
+                "Station 2 — Ice Rescue" to listOf(
+                    com.chadgeist.frontierfieldhouse.model.StationPatrolScore(
+                        id = "s2-1",
+                        unitAndPatrol = "Troop 377 — Raven Patrol",
+                        elapsedSeconds = 180,
+                        skillScore = 40,
+                        teamworkScore = 29,
+                        scoutSpiritScore = 19,
+                        notes = "Fast throw bag",
+                        scoredAt = "2026-12-19T02:00:00Z"
+                    )
+                )
+            )
+        )
+        val overall = FieldhouseSeedAndCodec.computeOverallDistrictStandings(multiJudge)
+        val raven = overall.first { it.unitAndPatrol.contains("Raven") }
+        assertEquals(2, raven.stationsCompleted)
+        assertEquals(95 + 88, raven.totalPoints)
+    }
 }
 

@@ -41,6 +41,17 @@ Built for **Chad D. Geist** (`BSA ID: 14690091`) • **Frontier District, Hawk M
 
 ---
 
+## What's New in v3.0.0 — Pro Flagship Design & Architecture Overhaul
+
+1. **Progressive Disclosure & Single-Screen 6-Unit Roster (`My 6 Units`, `Frontier RT`, `Troop 377`):** Eliminates vertical wall-of-cards scroll fatigue. View all 6 Frontier units (**Packs 307, 333, 358, 585 & Troops 358, 585**) on one scannable screen with radial Health Rings, status dots, and touch swipe gestures (swipe right to `+ Log Visit`, swipe left for `Maps`). Tap any unit to open a focused 4-tab **Unit Dossier** (`Pulse` · `Roster & COR` · `Coaching` · `Logs`), plus segmented sub-views across `My 6 Units`, `Frontier RT`, and `Troop 377`.
+2. **True Adaptive 2-Pane Desktop & Tablet Cockpit:** Responsive Left Navigation Rail + wide `12-column` master-detail grids on Web/Desktop and `BoxWithConstraints` (`840dp+`) split master-detail layout on Android tablets/foldables alongside mobile slide-up bottom sheets.
+3. **"1 Primary CTA + `⋯` Overflow" Diet & Crisp Microcopy:** Replaces multi-row pill clutter with a single primary action + `⋯` overflow menu, strips parenthetical spec-sheet/placeholder microcopy, renders unassigned leader slots as `+ Assign Cubmaster` / `+ Assign Committee Chair` action chips, and automatically normalizes legacy saved JSON states.
+4. **Role "Focus Lens" Switcher & Today Cockpit:** One-tap `All Roles` · `Commissioner` · `Roundtable` · `Campout` lens bar highlighting tonight's unit meetings, active GTSS lightning holds, or 2nd Wednesday Roundtable prep.
+5. **5-Spoke Instrument Radar Chart, 8-Step Undo (`Ctrl/Cmd+Z`) & Global `⌘K` Quick-Jump Palette:** Replaces raw 25-button `1–5` grids with a custom 5-spoke SVG/Canvas pentagon Radar Chart + tactile sliders, adds topographic pine-contour hero headers and `tabular-nums`, provides an 8-step Undo history stack, and adds instant global `⌘K` search across units, policies, and tools.
+6. **Conflict-Free Entity-Level Cloud Merge & In-App Camera QR Scanner / Mayor Tabulator:** Upgrades Google Cloud Firestore sync from whole-blob last-write-wins to per-entity timestamp merging (`units`, `contacts`, `checklists`, `stationJudge`), and adds structured `FFH1|STATION|...` QR encoding + live Camera QR Scanner (`BarcodeDetector` + clipboard/photo import) to aggregate multiple Klondike/First Aid station QR sheets into **District Overall Multi-Station Standings**.
+
+---
+
 ## What's New in v2.2.0 — Event Judge, GTSS Lightning Command, Quartermaster & Rumor-Busters
 
 1. **Live Klondike Derby & First Aid Meet "Station Judge & Stopwatch Mode" (`Frontier RT`):** Built-in problem countdown clock with 2-minute warning & haptic alerts, patrol-level 100-point rubric (`Patrol Method`, `Technical Skill`, `Scout Spirit`, `Safety & Gear`), live auto-ranked leaderboard, offline QR/1-page print sheet, and CSV export — strictly Unit # & Patrol Name only (zero youth PII).

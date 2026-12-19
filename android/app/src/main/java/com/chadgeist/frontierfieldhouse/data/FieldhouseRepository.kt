@@ -30,14 +30,14 @@ object FieldhouseSeedAndCodec {
                     number = "307",
                     pairedGroup = null,
                     charteredOrg = "Frontier Community Charter Partner",
-                    meetingNight = "Tuesdays • 6:30 PM (Editable)",
+                    meetingNight = "Tuesdays • 6:30 PM",
                     meetingLocation = "Fellowship Hall — Frontier District",
                     annualTargetContacts = 5,
                     health = HealthPulse(3, 4, 4, 4, 3),
                     confidentialCoachingNote = "Support Cubmaster & Committee Chair on pre-Dec 31 grace-period renewals and spring AOL bridging visits.",
                     leaders = listOf(
-                        UnitLeader("p307-cm", "Cubmaster", "Cubmaster (Tap Edit to set name)", "Primary program lead"),
-                        UnitLeader("p307-cc", "Committee Chair", "Committee Chair (Tap Edit to set name)", "Roster & my.scouting renewals")
+                        UnitLeader("p307-cm", "Cubmaster", "", "Primary program lead"),
+                        UnitLeader("p307-cc", "Committee Chair", "", "Roster & my.scouting renewals")
                     )
                 ),
                 FrontierUnit(
@@ -47,14 +47,14 @@ object FieldhouseSeedAndCodec {
                     number = "333",
                     pairedGroup = null,
                     charteredOrg = "Frontier Valley Charter Partner",
-                    meetingNight = "Wednesdays • 6:30 PM (Editable)",
+                    meetingNight = "Wednesdays • 6:30 PM",
                     meetingLocation = "Parish Activity Basement — Frontier District",
                     annualTargetContacts = 5,
                     health = HealthPulse(3, 3, 4, 3, 3),
                     confidentialCoachingNote = "Due for warm in-person pack night visit; review Jan 1 active-registration cutoff and AOL crossover plans.",
                     leaders = listOf(
-                        UnitLeader("p333-cm", "Cubmaster", "Cubmaster (Tap Edit to set name)", "Den leader coordination"),
-                        UnitLeader("p333-cc", "Committee Chair", "Committee Chair (Tap Edit to set name)", "SAFEguarding & renewal check")
+                        UnitLeader("p333-cm", "Cubmaster", "", "Den leader coordination"),
+                        UnitLeader("p333-cc", "Committee Chair", "", "SAFEguarding & renewal check")
                     )
                 ),
                 FrontierUnit(
@@ -102,15 +102,15 @@ object FieldhouseSeedAndCodec {
                     number = "585",
                     pairedGroup = "585",
                     charteredOrg = "585 Shared Charter Partner",
-                    meetingNight = "Thursdays • 6:30 PM (Verify on visit)",
+                    meetingNight = "Thursdays • 6:30 PM",
                     meetingLocation = "585 Meeting Hall — Frontier District",
                     annualTargetContacts = 5,
                     health = HealthPulse(3, 3, 4, 3, 3),
-                    confidentialCoachingNote = "Coordinate with Devin on winter pack visit, fill in updated den/committee names, and review AOL bridging.",
+                    confidentialCoachingNote = "Coordinate with Devin on winter pack visit, capture den/committee names, and review AOL bridging.",
                     leaders = listOf(
                         UnitLeader("p585-1", "Key Unit Contact", "Devin", "585 primary contact"),
-                        UnitLeader("p585-2", "Cubmaster Slot", "Unit Leader Placeholder (Edit after visit)", "Update after visit"),
-                        UnitLeader("p585-3", "Committee Chair Slot", "Committee Chair Placeholder (Edit after visit)", "Update after visit")
+                        UnitLeader("p585-2", "Cubmaster", "", ""),
+                        UnitLeader("p585-3", "Committee Chair", "", "")
                     )
                 ),
                 FrontierUnit(
@@ -120,15 +120,15 @@ object FieldhouseSeedAndCodec {
                     number = "585",
                     pairedGroup = "585",
                     charteredOrg = "585 Shared Charter Partner",
-                    meetingNight = "Thursdays • 7:00 PM (Verify on visit)",
+                    meetingNight = "Thursdays • 7:00 PM",
                     meetingLocation = "585 Meeting Hall — Frontier District",
                     annualTargetContacts = 5,
                     health = HealthPulse(4, 4, 4, 4, 4),
                     confidentialCoachingNote = "Share Jan 1, 2027 GTA 7.0.4.3 advancement grandfathering summary and confirm First Aid Meet / Klondike patrol count.",
                     leaders = listOf(
                         UnitLeader("t585-1", "Key Unit Contact", "Devin", "585 primary contact"),
-                        UnitLeader("t585-2", "Scoutmaster Slot", "Scoutmaster Placeholder (Edit after visit)", "Update after visit"),
-                        UnitLeader("t585-3", "Committee Chair Slot", "Committee Chair Placeholder (Edit after visit)", "Update after visit")
+                        UnitLeader("t585-2", "Scoutmaster", "", ""),
+                        UnitLeader("t585-3", "Committee Chair", "", "")
                     )
                 )
             ),
@@ -541,6 +541,7 @@ object FieldhouseSeedAndCodec {
                     put("facilityStatus", u.facilityStatus)
                     put("calendarShared", u.calendarShared)
                     put("budgetPlanReady", u.budgetPlanReady)
+                    if (u.updatedAt.isNotBlank()) put("updatedAt", u.updatedAt)
                     put("annualTargetContacts", u.annualTargetContacts)
                     put("confidentialCoachingNote", u.confidentialCoachingNote)
                     put("health", JSONObject().apply {
@@ -744,6 +745,8 @@ object FieldhouseSeedAndCodec {
             put("council", state.profileOverride.council)
         })
 
+        root.put("focusLens", state.focusLens)
+
         root.put("stationJudge", JSONObject().apply {
             val sj = state.stationJudge
             put("activeStationName", sj.activeStationName)
@@ -761,6 +764,25 @@ object FieldhouseSeedAndCodec {
                     })
                 }
             })
+            if (sj.multiStationScores.isNotEmpty()) {
+                put("multiStationScores", JSONObject().apply {
+                    sj.multiStationScores.forEach { (stName, list) ->
+                        put(stName, JSONArray().apply {
+                            list.forEach { e ->
+                                put(JSONObject().apply {
+                                    put("id", e.id)
+                                    put("unitAndPatrolName", e.unitAndPatrolName)
+                                    put("patrolMethodScore", e.patrolMethodScore)
+                                    put("technicalSkillScore", e.technicalSkillScore)
+                                    put("scoutSpiritScore", e.scoutSpiritScore)
+                                    put("safetyGearScore", e.safetyGearScore)
+                                    put("judgeNote", e.judgeNote)
+                                })
+                            }
+                        })
+                    }
+                })
+            }
         })
 
         root.put("fieldSafety", JSONObject().apply {
@@ -875,7 +897,8 @@ object FieldhouseSeedAndCodec {
                     lastCorCheckIn = u.optString("lastCorCheckIn", ""),
                     facilityStatus = u.optString("facilityStatus", "Strong"),
                     calendarShared = u.optBoolean("calendarShared", true),
-                    budgetPlanReady = u.optBoolean("budgetPlanReady", true)
+                    budgetPlanReady = u.optBoolean("budgetPlanReady", true),
+                    updatedAt = u.optString("updatedAt", "")
                 )
             }
         } else seed.units
@@ -1093,6 +1116,29 @@ object FieldhouseSeedAndCodec {
         val sjObj = root.optJSONObject("stationJudge")
         val stationJudge = if (sjObj != null) {
             val entArr = sjObj.optJSONArray("entries")
+            val multiObj = sjObj.optJSONObject("multiStationScores")
+            val multiMap = LinkedHashMap<String, List<StationJudgeEntry>>()
+            if (multiObj != null) {
+                val keys = multiObj.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    val arr = multiObj.optJSONArray(k)
+                    if (arr != null) {
+                        multiMap[k] = (0 until arr.length()).map { idx ->
+                            val eo = arr.getJSONObject(idx)
+                            StationJudgeEntry(
+                                id = eo.optString("id", "scan-$idx"),
+                                unitAndPatrolName = eo.optString("unitAndPatrolName", "Patrol ${idx + 1}"),
+                                patrolMethodScore = eo.optInt("patrolMethodScore", 20).coerceIn(0, 25),
+                                technicalSkillScore = eo.optInt("technicalSkillScore", 20).coerceIn(0, 25),
+                                scoutSpiritScore = eo.optInt("scoutSpiritScore", 20).coerceIn(0, 25),
+                                safetyGearScore = eo.optInt("safetyGearScore", 20).coerceIn(0, 25),
+                                judgeNote = eo.optString("judgeNote", "")
+                            )
+                        }
+                    }
+                }
+            }
             StationJudgeState(
                 activeStationName = sjObj.optString("activeStationName", seed.stationJudge.activeStationName),
                 timerMinutesDefault = sjObj.optInt("timerMinutesDefault", 12).coerceIn(1, 60),
@@ -1109,7 +1155,8 @@ object FieldhouseSeedAndCodec {
                             judgeNote = eo.optString("judgeNote", "")
                         )
                     }
-                } else seed.stationJudge.entries
+                } else seed.stationJudge.entries,
+                multiStationScores = multiMap
             )
         } else seed.stationJudge
 
@@ -1156,27 +1203,223 @@ object FieldhouseSeedAndCodec {
             )
         } else seed.quartermasterDuty
 
-        return FieldhouseState(
-            schemaVersion = root.optInt("schemaVersion", 1),
-            frontierOnlyFilter = root.optBoolean("frontierOnlyFilter", true),
-            units = units,
-            contacts = contacts,
-            droppedYouthOutreach = outreach,
-            renewalBridgingChecklist = decodeChecklist(root.optJSONArray("renewalBridgingChecklist")).ifEmpty { seed.renewalBridgingChecklist },
-            milestones = seed.milestones,
-            roundtable = roundtable,
-            districtActivities = activities,
-            troopCampaigns = campaigns,
-            hmsrCamp = hmsr,
-            outingCalculator = calc,
-            policies = policies,
-            updatedAt = root.optString("updatedAt", Instant.now().toString()),
-            commissionerRecognition = recognition,
-            fundraiserCalculator = fundraiserCalc,
-            profileOverride = profileOverride,
-            stationJudge = stationJudge,
-            fieldSafety = fieldSafety,
-            quartermasterDuty = quartermasterDuty
+        return normalizeLegacyBoilerplate(
+            FieldhouseState(
+                schemaVersion = root.optInt("schemaVersion", 1),
+                frontierOnlyFilter = root.optBoolean("frontierOnlyFilter", true),
+                units = units,
+                contacts = contacts,
+                droppedYouthOutreach = outreach,
+                renewalBridgingChecklist = decodeChecklist(root.optJSONArray("renewalBridgingChecklist")).ifEmpty { seed.renewalBridgingChecklist },
+                milestones = seed.milestones,
+                roundtable = roundtable,
+                districtActivities = activities,
+                troopCampaigns = campaigns,
+                hmsrCamp = hmsr,
+                outingCalculator = calc,
+                policies = policies,
+                updatedAt = root.optString("updatedAt", Instant.now().toString()),
+                commissionerRecognition = recognition,
+                fundraiserCalculator = fundraiserCalc,
+                profileOverride = profileOverride,
+                stationJudge = stationJudge,
+                fieldSafety = fieldSafety,
+                quartermasterDuty = quartermasterDuty,
+                focusLens = root.optString("focusLens", "all").ifBlank { "all" }
+            )
+        )
+    }
+
+    fun isUnassignedLeaderName(name: String?): Boolean {
+        if (name.isNullOrBlank()) return true
+        val lower = name.trim().lowercase()
+        return lower.contains("tap edit") ||
+            lower.contains("placeholder") ||
+            lower.contains("edit after visit") ||
+            lower.contains("tap roster")
+    }
+
+    fun cleanLeaderRole(role: String): String {
+        return role.replace(Regex("\\s*/\\s*Key 3 Slot$", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("\\s+Slot$", RegexOption.IGNORE_CASE), "")
+            .trim()
+    }
+
+    fun cleanMeetingNight(meetingNight: String): String {
+        return meetingNight
+            .replace(Regex("\\s*\\(editable[^)]*\\)", RegexOption.IGNORE_CASE), "")
+            .replace(Regex("\\s*\\(verify[^)]*\\)", RegexOption.IGNORE_CASE), "")
+            .trim()
+    }
+
+    fun normalizeLegacyBoilerplate(state: FieldhouseState): FieldhouseState {
+        return state.copy(
+            units = state.units.map { u ->
+                u.copy(
+                    meetingNight = cleanMeetingNight(u.meetingNight),
+                    leaders = u.leaders.map { l ->
+                        l.copy(
+                            role = cleanLeaderRole(l.role),
+                            name = if (isUnassignedLeaderName(l.name)) "" else l.name
+                        )
+                    }
+                )
+            }
+        )
+    }
+
+    private fun mergeStationList(
+        local: List<StationJudgeEntry>,
+        remote: List<StationJudgeEntry>,
+        preferRemote: Boolean
+    ): List<StationJudgeEntry> {
+        val byPatrol = LinkedHashMap<String, StationJudgeEntry>()
+        local.forEach { byPatrol[it.unitAndPatrolName.trim().lowercase()] = it }
+        remote.forEach { re ->
+            val key = re.unitAndPatrolName.trim().lowercase()
+            if (!byPatrol.containsKey(key) || preferRemote) {
+                byPatrol[key] = re
+            }
+        }
+        return byPatrol.values.toList()
+    }
+
+    /**
+     * Conflict-free entity-level merge across units, contacts, checklists, and station scores.
+     */
+    fun mergeWorkspaces(local: FieldhouseState, remote: FieldhouseState): FieldhouseState {
+        val remoteNewer = remote.updatedAt >= local.updatedAt
+        val primary = if (remoteNewer) remote else local
+
+        // Merge units per unit.updatedAt
+        val unitMap = LinkedHashMap<String, FrontierUnit>()
+        local.units.forEach { unitMap[it.id] = it }
+        remote.units.forEach { ru ->
+            val lu = unitMap[ru.id]
+            if (lu == null || ru.updatedAt > lu.updatedAt || (ru.updatedAt == lu.updatedAt && remoteNewer)) {
+                unitMap[ru.id] = ru
+            }
+        }
+
+        // Merge contacts per contact.updatedAt
+        val contactMap = LinkedHashMap<String, UnitContactEntry>()
+        local.contacts.forEach { contactMap[it.id] = it }
+        remote.contacts.forEach { rc ->
+            val lc = contactMap[rc.id]
+            if (lc == null || rc.updatedAt > lc.updatedAt || (rc.updatedAt == lc.updatedAt && remoteNewer)) {
+                contactMap[rc.id] = rc
+            }
+        }
+
+        // Merge renewal checklist
+        val chkMap = LinkedHashMap<String, ChecklistItem>()
+        local.renewalBridgingChecklist.forEach { chkMap[it.id] = it }
+        remote.renewalBridgingChecklist.forEach { rItem ->
+            val existing = chkMap[rItem.id]
+            if (existing == null) {
+                chkMap[rItem.id] = rItem
+            } else {
+                val base = if (remoteNewer) rItem else existing
+                chkMap[rItem.id] = base.copy(completed = existing.completed || rItem.completed)
+            }
+        }
+
+        // Merge active & multi-station scores
+        val mergedMulti = LinkedHashMap<String, List<StationJudgeEntry>>()
+        local.stationJudge.multiStationScores.forEach { (k, v) -> mergedMulti[k] = v }
+        remote.stationJudge.multiStationScores.forEach { (k, v) ->
+            mergedMulti[k] = mergeStationList(mergedMulti[k] ?: emptyList(), v, remoteNewer)
+        }
+
+        val mergedJudge = StationJudgeState(
+            activeStationName = primary.stationJudge.activeStationName,
+            timerMinutesDefault = primary.stationJudge.timerMinutesDefault,
+            entries = mergeStationList(local.stationJudge.entries, remote.stationJudge.entries, remoteNewer),
+            multiStationScores = mergedMulti
+        )
+
+        return normalizeLegacyBoilerplate(
+            primary.copy(
+                units = unitMap.values.toList(),
+                contacts = contactMap.values.sortedByDescending { it.contactDate },
+                renewalBridgingChecklist = chkMap.values.toList(),
+                stationJudge = mergedJudge,
+                updatedAt = maxOf(local.updatedAt, remote.updatedAt)
+            )
+        )
+    }
+
+    fun encodeStationQrPayload(stationName: String, entries: List<StationJudgeEntry>): String {
+        val cleanSt = stationName.replace(Regex("[|;\\n]"), " ").trim().take(64)
+        val rows = entries.take(10).joinToString(";") { e ->
+            val p = e.unitAndPatrolName.replace(Regex("[|;,\\n]"), " ").trim().take(32)
+            "$p,${e.patrolMethodScore},${e.technicalSkillScore},${e.scoutSpiritScore},${e.safetyGearScore}"
+        }
+        return "FFH1|STATION|$cleanSt|$rows"
+    }
+
+    fun parseScannedStationQr(raw: String): Pair<String, List<StationJudgeEntry>>? {
+        val trimmed = raw.trim()
+        if (trimmed.startsWith("FFH1|STATION|")) {
+            val parts = trimmed.split("|")
+            if (parts.size >= 4) {
+                val stName = parts[2].trim().ifBlank { "Scanned Frontier Station" }
+                val rowsRaw = parts.drop(3).joinToString("|")
+                val entries = rowsRaw.split(";").mapNotNull { row ->
+                    val cols = row.trim().split(",")
+                    if (cols.size >= 5 && cols[0].isNotBlank()) {
+                        StationJudgeEntry(
+                            id = "scan-${System.currentTimeMillis()}-${cols[0].hashCode()}",
+                            unitAndPatrolName = cols[0].trim(),
+                            patrolMethodScore = (cols[1].toIntOrNull() ?: 0).coerceIn(0, 25),
+                            technicalSkillScore = (cols[2].toIntOrNull() ?: 0).coerceIn(0, 25),
+                            scoutSpiritScore = (cols[3].toIntOrNull() ?: 0).coerceIn(0, 25),
+                            safetyGearScore = (cols[4].toIntOrNull() ?: 0).coerceIn(0, 25),
+                            judgeNote = "Imported via QR ($stName)"
+                        )
+                    } else null
+                }
+                if (entries.isNotEmpty()) return stName to entries
+            }
+        }
+        return null
+    }
+
+    fun computeOverallDistrictStandings(sj: StationJudgeState): List<MultiStationStandingKt> {
+        val allMap = LinkedHashMap<String, List<StationJudgeEntry>>()
+        sj.multiStationScores.forEach { (k, v) -> allMap[k] = v }
+        allMap[sj.activeStationName.ifBlank { "Active Station" }] = sj.entries
+
+        val agg = LinkedHashMap<String, MultiStationStandingKt>()
+        allMap.values.forEach { list ->
+            list.forEach { e ->
+                val key = e.unitAndPatrolName.trim().lowercase()
+                if (key.isNotEmpty()) {
+                    val prev = agg[key]
+                    if (prev == null) {
+                        agg[key] = MultiStationStandingKt(
+                            unitAndPatrolName = e.unitAndPatrolName.trim(),
+                            stationsCompleted = 1,
+                            totalPoints = e.totalScore,
+                            averagePerStation = e.totalScore.toDouble(),
+                            spiritPoints = e.scoutSpiritScore
+                        )
+                    } else {
+                        val nextCount = prev.stationsCompleted + 1
+                        val nextTotal = prev.totalPoints + e.totalScore
+                        agg[key] = prev.copy(
+                            stationsCompleted = nextCount,
+                            totalPoints = nextTotal,
+                            averagePerStation = ((nextTotal.toDouble() / nextCount) * 10.0).toInt() / 10.0,
+                            spiritPoints = prev.spiritPoints + e.scoutSpiritScore
+                        )
+                    }
+                }
+            }
+        }
+        return agg.values.sortedWith(
+            compareByDescending<MultiStationStandingKt> { it.totalPoints }
+                .thenByDescending { it.spiritPoints }
         )
     }
 }

@@ -62,7 +62,8 @@ data class FrontierUnit(
     val lastCorCheckIn: String = "",
     val facilityStatus: String = "Strong",
     val calendarShared: Boolean = true,
-    val budgetPlanReady: Boolean = true
+    val budgetPlanReady: Boolean = true,
+    val updatedAt: String = ""
 )
 
 data class DroppedYouthOutreachState(
@@ -277,7 +278,16 @@ data class StationJudgeState(
             safetyGearScore = 22,
             judgeNote = "Great Scout Spirit and clear communication under clock pressure."
         )
-    )
+    ),
+    val multiStationScores: Map<String, List<StationJudgeEntry>> = emptyMap()
+)
+
+data class MultiStationStandingKt(
+    val unitAndPatrolName: String,
+    val stationsCompleted: Int,
+    val totalPoints: Int,
+    val averagePerStation: Double,
+    val spiritPoints: Int
 )
 
 data class FieldSafetyState(
@@ -333,7 +343,8 @@ data class FieldhouseState(
     val profileOverride: ScouterProfileOverride = ScouterProfileOverride(),
     val stationJudge: StationJudgeState = StationJudgeState(),
     val fieldSafety: FieldSafetyState = FieldSafetyState(),
-    val quartermasterDuty: QuartermasterDutyState = QuartermasterDutyState()
+    val quartermasterDuty: QuartermasterDutyState = QuartermasterDutyState(),
+    val focusLens: String = "all"
 )
 
 object FieldhouseDomainLogic {

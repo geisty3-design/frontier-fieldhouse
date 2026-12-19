@@ -188,6 +188,8 @@ fun FrontierFieldhouseScreen(
     dynamicColor: Boolean,
     cloudAccount: CloudSyncAccount?,
     cloudSyncBusy: Boolean,
+    canUndo: Boolean = false,
+    onUndo: () -> Unit = {},
     onConnectCloudSync: () -> Unit,
     onSyncCloudNow: () -> Unit,
     onDisconnectCloudSync: () -> Unit,
@@ -212,6 +214,10 @@ fun FrontierFieldhouseScreen(
     val troopListState = rememberLazyListState()
 
     var activeTab by remember { mutableStateOf(FieldhouseTab.UNITS) }
+    var selectedUnitId by remember { mutableStateOf("pack-358") }
+    var openDossierOnPhone by remember { mutableStateOf(false) }
+    var showQuickJump by remember { mutableStateOf(false) }
+    var showQrScanner by remember { mutableStateOf(false) }
     var showContactLogger by remember { mutableStateOf(false) }
     var contactLoggerTarget by remember { mutableStateOf("pack-358") }
     var contactLoggerPrefill by remember { mutableStateOf<ContactPrefillKt?>(null) }
@@ -245,10 +251,19 @@ fun FrontierFieldhouseScreen(
         qrSheetPayload = AndroidQrSheetPayload(
             isReport = true,
             title = "Frontier Monthly District Report ($today)",
-            subtitle = "6-Unit Portfolio • Award of Excellence • Outreach • Roundtable",
+            subtitle = "${state.profileOverride.name} • ${state.profileOverride.district}",
             qrText = "Frontier Fieldhouse Report ($today)\nhttps://frontier-fieldhouse.cloud.run",
             fullText = full
         )
+    }
+
+    fun triggerThunderHoldReset() {
+        onUpdateState(
+            state.copy(
+                fieldSafety = state.fieldSafety.copy(lastThunderEpochMs = System.currentTimeMillis())
+            )
+        )
+        toast("Started 30:00 GTSS lightning hold")
     }
 
     fun triggerApkDownloadAndInstall(downloadUrl: String, tagName: String) {
@@ -367,6 +382,8 @@ fun FrontierFieldhouseScreen(
                 dynamicColor = dynamicColor,
                 cloudAccount = cloudAccount,
                 latestRelease = latestRelease,
+                canUndo = canUndo,
+                onUndo = onUndo,
                 onCycleThemeMode = onCycleThemeMode,
                 onToggleDynamicColor = onToggleDynamicColor,
                 onToggleFrontierOnly = {
@@ -377,11 +394,38 @@ fun FrontierFieldhouseScreen(
                     contactLoggerPrefill = null
                     showContactLogger = true
                 },
-                onOpenMonthlyReport = ::openMonthlyDistrictReport,
+                onOpenQuickJump = { showQuickJump = true },
                 onOpenRedLantern = { showRedLantern = true },
                 onOpenOtaUpdater = { showOtaUpdateDialog = true },
                 onOpenSettings = { showSettingsDialog = true }
             )
+
+            Box(
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp)
+            ) {
+                FocusLensStripAndCockpit(
+                    focusLens = state.focusLens,
+                    state = state,
+                    isCampfire = themeMode == "campfire",
+                    onSelectLens = { lens ->
+                        onUpdateState(state.copy(focusLens = lens))
+                        when (lens) {
+                            "commissioner" -> activeTab = FieldhouseTab.UNITS
+                            "roundtable" -> activeTab = FieldhouseTab.ROUNDTABLE
+                            "campout" -> activeTab = FieldhouseTab.TROOP_377
+                        }
+                    },
+                    onNavigateTab = { activeTab = it },
+                    onOpenContactLogger = { target ->
+                        contactLoggerTarget = target
+                        contactLoggerPrefill = null
+                        showContactLogger = true
+                    },
+                    onTriggerThunderReset = ::triggerThunderHoldReset,
+                    onOpenRedLantern = { showRedLantern = true },
+                    onOpenQrScanner = { showQrScanner = true }
+                )
+            }
 
             Box(
                 modifier = Modifier
@@ -391,7 +435,13 @@ fun FrontierFieldhouseScreen(
                 when (activeTab) {
                     FieldhouseTab.UNITS -> UnitsHubContent(
                         state = state,
-                        isCampfire = themeMode == "campfire",
+                        selectedUnitId = selectedUnitId,
+                        openMobileSheet = openDossierOnPhone,
+                        onSelectUnit = { id, openSheet ->
+                            selectedUnitId = id
+                            openDossierOnPhone = openSheet
+                        },
+                        onDismissMobileSheet = { openDossierOnPhone = false },
                         onUpdateState = onUpdateState,
                         onOpenContactLogger = { target, prefill ->
                             contactLoggerTarget = target
@@ -407,6 +457,7 @@ fun FrontierFieldhouseScreen(
                         isCampfire = themeMode == "campfire",
                         onUpdateState = onUpdateState,
                         onOpenQrSheet = { qrSheetPayload = it },
+                        onOpenQrScanner = { showQrScanner = true },
                         onOpenMonthlyReport = ::openMonthlyDistrictReport,
                         onToast = ::toast
                     )
@@ -519,6 +570,42 @@ fun FrontierFieldhouseScreen(
             }
         }
     }
+
+    QuickJumpCommandDialog(
+        isOpen = showQuickJump,
+        state = state,
+        onDismiss = { showQuickJump = false },
+        onSelectUnit = { uid ->
+            selectedUnitId = uid
+            activeTab = FieldhouseTab.UNITS
+            openDossierOnPhone = true
+        },
+        onNavigateTab = { activeTab = it },
+        onOpenContactLogger = { target ->
+            contactLoggerTarget = target
+            contactLoggerPrefill = null
+            showContactLogger = true
+        },
+        onTriggerThunderReset = ::triggerThunderHoldReset,
+        onOpenRedLantern = { showRedLantern = true },
+        onOpenQrScanner = { showQrScanner = true },
+        onOpenMonthlyReport = ::openMonthlyDistrictReport
+    )
+
+    StationQrScannerImportDialog(
+        isOpen = showQrScanner,
+        onDismiss = { showQrScanner = false },
+        onImportStation = { stName, entries ->
+            val nextMulti = state.stationJudge.multiStationScores.toMutableMap().apply {
+                put(stName, entries)
+            }
+            onUpdateState(
+                state.copy(stationJudge = state.stationJudge.copy(multiStationScores = nextMulti))
+            )
+            activeTab = FieldhouseTab.ROUNDTABLE
+        },
+        onToast = ::toast
+    )
 
     RedMapLanternFullScreenDialog(
         isOpen = showRedLantern,
@@ -637,11 +724,13 @@ private fun SpatialTopHeader(
     dynamicColor: Boolean,
     cloudAccount: CloudSyncAccount?,
     latestRelease: ReleaseUpdateInfo?,
+    canUndo: Boolean,
+    onUndo: () -> Unit,
     onCycleThemeMode: () -> Unit,
     onToggleDynamicColor: () -> Unit,
     onToggleFrontierOnly: () -> Unit,
     onOpenQuickLog: (String) -> Unit,
-    onOpenMonthlyReport: () -> Unit,
+    onOpenQuickJump: () -> Unit,
     onOpenRedLantern: () -> Unit,
     onOpenOtaUpdater: () -> Unit,
     onOpenSettings: () -> Unit
@@ -673,7 +762,7 @@ private fun SpatialTopHeader(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = 18.dp, vertical = 12.dp),
+            .padding(horizontal = 18.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
@@ -687,16 +776,16 @@ private fun SpatialTopHeader(
                 modifier = Modifier.weight(1f)
             ) {
                 Surface(
-                    shape = CircleShape,
+                    shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier.size(38.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             Icons.Rounded.Explore,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(21.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -712,10 +801,11 @@ private fun SpatialTopHeader(
                             color = MaterialTheme.colorScheme.onBackground,
                         )
                         if (cloudAccount != null) {
-                            StatusCapsule(
-                                text = "SYNCED",
-                                containerColor = Color(0xFF14532D),
-                                contentColor = Color(0xFF86EFAC)
+                            Icon(
+                                Icons.Rounded.CloudDone,
+                                contentDescription = "Cloud Synced",
+                                tint = Color(0xFF34D399),
+                                modifier = Modifier.size(16.dp)
                             )
                         }
                     }
@@ -729,11 +819,24 @@ private fun SpatialTopHeader(
                 }
             }
 
-            // Android 18 Spatial Circular Action Pills
             Row(
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                if (canUndo) {
+                    HeaderCircleButton(
+                        icon = Icons.Rounded.Undo,
+                        contentDescription = "Undo last change",
+                        onClick = onUndo
+                    )
+                }
+
+                HeaderCircleButton(
+                    icon = Icons.Rounded.Search,
+                    contentDescription = "Quick Jump Search",
+                    onClick = onOpenQuickJump
+                )
+
                 SmallActionPill(
                     text = "+ Log",
                     onClick = { onOpenQuickLog("pack-358") },
@@ -742,36 +845,21 @@ private fun SpatialTopHeader(
                 )
 
                 HeaderCircleButton(
-                    icon = Icons.Rounded.Description,
-                    contentDescription = "Monthly Frontier District Report",
-                    onClick = onOpenMonthlyReport
-                )
-
-                HeaderCircleButton(
                     icon = Icons.Rounded.WbTwilight,
-                    contentDescription = "Tent-Safe Zero-Blue-Light Red Map Lantern",
+                    contentDescription = "Red Map Lantern",
                     onClick = onOpenRedLantern
                 )
 
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    HeaderCircleButton(
-                        icon = Icons.Rounded.Palette,
-                        contentDescription = "Toggle Pixel Material You Wallpaper Palette",
-                        active = dynamicColor,
-                        onClick = onToggleDynamicColor
-                    )
-                }
-
                 HeaderCircleButton(
                     icon = themeIcon,
-                    contentDescription = "Cycle Pine / Campfire / Daylight Theme",
+                    contentDescription = "Cycle Lighting Mode",
                     active = themeMode == "campfire",
                     onClick = onCycleThemeMode
                 )
 
                 HeaderCircleButton(
                     icon = Icons.Rounded.Settings,
-                    contentDescription = "Settings, Cloud Sync & Backup",
+                    contentDescription = "Settings",
                     active = latestRelease?.isNewer == true,
                     onClick = onOpenSettings
                 )
@@ -1002,10 +1090,14 @@ private fun SpatialTopHeader(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun UnitsHubContent(
     state: FieldhouseState,
-    isCampfire: Boolean,
+    selectedUnitId: String,
+    openMobileSheet: Boolean,
+    onSelectUnit: (String, Boolean) -> Unit,
+    onDismissMobileSheet: () -> Unit,
     onUpdateState: (FieldhouseState) -> Unit,
     onOpenContactLogger: (String, ContactPrefillKt?) -> Unit,
     onOpenQrSheet: (AndroidQrSheetPayload) -> Unit,
@@ -1013,23 +1105,9 @@ private fun UnitsHubContent(
     onToast: (String) -> Unit
 ) {
     val context = LocalContext.current
+    var subView by remember { mutableStateOf("portfolio") }
     var filter by remember { mutableStateOf("all") }
-    var editingUnitId by remember { mutableStateOf<String?>(null) }
-    var expandedHistoryId by remember { mutableStateOf<String?>(null) }
-    var expandedPlaybookUnitId by remember { mutableStateOf<String?>(null) }
-    var recognitionExpanded by remember { mutableStateOf(false) }
     var newRenewalDraft by remember { mutableStateOf("") }
-
-    val scheduleInsights = remember(state.units, state.contacts) {
-        FieldhouseCoachingAndReport.computeScheduleInsights(state.units, state.contacts)
-    }
-    val recommendedNext = remember(scheduleInsights) {
-        scheduleInsights.maxByOrNull { it.priorityScore }
-    }
-    val soonUnits = remember(scheduleInsights) {
-        scheduleInsights.filter { it.daysUntilMeeting != null && it.daysUntilMeeting <= 2 }
-            .sortedBy { it.daysUntilMeeting }
-    }
 
     val enriched = remember(state.units, state.contacts) {
         state.units.map { u ->
@@ -1059,742 +1137,329 @@ private fun UnitsHubContent(
         }
     }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 112.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
-    ) {
-        // Android 18 Expressive Hero Card — Commissioner Portfolio Scorecard
-        item {
-            ExpressiveHeroCard(isCampfire = isCampfire) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        StatusCapsule(
-                            text = "UNIT COMMISSIONER · FRONTIER",
-                            containerColor = Color.White.copy(alpha = 0.14f),
-                            contentColor = Color(0xFFD4F7E3)
-                        )
-                        Text(
-                            "My 6 Frontier Units",
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = Color.White
-                        )
-                        Text(
-                            "Packs 307, 333, 358, 585 & Troops 358, 585",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.78f)
-                        )
-                    }
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                        horizontalAlignment = Alignment.End
-                    ) {
-                        SmallActionPill(
-                            text = "+ 358 Pair",
-                            onClick = { onOpenContactLogger("paired-358", null) },
-                            containerColor = Color.White.copy(alpha = 0.16f),
-                            contentColor = Color.White
-                        )
-                        SmallActionPill(
-                            text = "+ 585 Pair",
-                            onClick = { onOpenContactLogger("paired-585", null) },
-                            containerColor = Color.White.copy(alpha = 0.16f),
-                            contentColor = Color.White
-                        )
-                    }
-                }
+    val activeTriple = enriched.firstOrNull { it.first.id == selectedUnitId } ?: enriched.firstOrNull()
 
-                // 3-Column Commissioner Scorecard
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    listOf(
-                        "Current (<25d)" to "$currentUnder25/6",
-                        "Avg Health" to "$portfolioAvgPulse/5",
-                        "5+ Goal Met" to "$fivePlusMet/6"
-                    ).forEach { (k, v) ->
-                        Surface(
-                            color = Color.Black.copy(alpha = 0.24f),
-                            shape = RoundedCornerShape(20.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Column(modifier = Modifier.padding(12.dp)) {
-                                Text(k, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.75f))
-                                Spacer(Modifier.height(3.dp))
-                                Text(
-                                    v,
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontFamily = FontFamily.Monospace,
-                                    color = Gold400
-                                )
-                            }
-                        }
-                    }
-                }
+    fun scheduleUnitCalendarVisit(unit: FrontierUnit) {
+        openPixelCalendarEvent(
+            context,
+            "Unit Commissioner Visit — ${unit.name}",
+            LocalDate.now().plusDays(7).toString(),
+            "Meeting: ${FieldhouseSeedAndCodec.cleanMeetingNight(unit.meetingNight)}\nCoaching Focus: ${unit.confidentialCoachingNote}",
+            unit.meetingLocation
+        )
+    }
 
-                SegmentedPillRow(
-                    options = listOf(
-                        "all" to "All (${state.units.size})",
-                        "packs" to "Packs (4)",
-                        "troops" to "Troops (2)",
-                        "needs" to "25+d ($needsVisitCount)"
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val isWideTablet = maxWidth >= 840.dp
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // Compact Top Scorecard + Segmented Sub-View Bar + `⋯` Overflow
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SegmentedSubViewBar(
+                    items = listOf(
+                        "portfolio" to "6 Units ($currentUnder25/6 <25d)",
+                        "outreach" to "Outreach (${state.droppedYouthOutreach.totalContacted})",
+                        "recognition" to "Recognition ($fivePlusMet/6)"
                     ),
-                    selected = filter,
-                    onSelect = { filter = it }
+                    selectedId = subView,
+                    onSelect = { subView = it },
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(Modifier.width(8.dp))
+                ActionOverflowMenuButton(
+                    options = listOf(
+                        OverflowMenuOption("Log Paired 358 Visit", Icons.Rounded.Layers) {
+                            onOpenContactLogger("paired-358", null)
+                        },
+                        OverflowMenuOption("Log Paired 585 Visit", Icons.Rounded.Layers) {
+                            onOpenContactLogger("paired-585", null)
+                        },
+                        OverflowMenuOption("Monthly Frontier Report", Icons.Rounded.Description) {
+                            onOpenMonthlyReport()
+                        }
+                    )
                 )
             }
-        }
 
-        // Unsynced my.scouting Batch Queue Card
-        if (unsyncedContacts.isNotEmpty()) {
-            item {
-                BentoCard {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                "${unsyncedContacts.size} Log(s) Ready for my.scouting",
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            Text(
-                                "Batch-copy all unsynced contact notes in one tap.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            SmallActionPill(
-                                text = "Copy All",
-                                icon = Icons.Rounded.ContentCopy,
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary,
-                                onClick = {
-                                    val batch = unsyncedContacts.joinToString("\n\n====================================\n\n") { log ->
-                                        FieldhouseDomainLogic.formatForCommissionerTools(
-                                            log.unitName,
-                                            log.contactDate,
-                                            log.contactFormat,
-                                            log.leadersSpokenWith,
-                                            log.strengthsObserved,
-                                            log.collaborativeGoals,
-                                            log.followUpAction,
-                                            log.followUpDueDate
-                                        )
-                                    }
-                                    copyToClipboard(context, "Batch Commissioner Contacts", batch)
-                                    onToast("Copied ${unsyncedContacts.size} contact log(s) for my.scouting!")
-                                }
-                            )
-                            SmallActionPill(
-                                text = "Mark Synced",
-                                onClick = {
-                                    val now = Instant.now().toString()
-                                    onUpdateState(
-                                        state.copy(
-                                            contacts = state.contacts.map {
-                                                if (!it.syncedToMyScouting) it.copy(syncedToMyScouting = true, updatedAt = now) else it
-                                            }
-                                        )
-                                    )
-                                    onToast("Marked all contacts synced!")
-                                }
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // Meeting Night Radar & Smart Visit Recommender Bento Card
-        item {
-            BentoCard {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            "Meeting Radar & Visit Recommender",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Text(
-                            "Prioritized by days since contact & meeting night",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    SmallActionPill(
-                        text = "Report",
-                        icon = Icons.Rounded.Description,
-                        onClick = onOpenMonthlyReport
-                    )
-                }
-
-                if (recommendedNext != null) {
-                    TonalListTile {
+            when (subView) {
+                "portfolio" -> {
+                    if (isWideTablet) {
+                        // True 2-Pane Tablet / Foldable Master-Detail Cockpit
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(bottom = 96.dp),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
-                            StatusCapsule(
-                                text = "RECOMMENDED NEXT VISIT",
-                                containerColor = Color(0xFF78350F),
-                                contentColor = Gold400
-                            )
-                            Text(
-                                text = recommendedNext.daysSinceContact?.let { "${it}d ago" } ?: "No log",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontFamily = FontFamily.Monospace
-                            )
-                        }
-                        Text(
-                            "${recommendedNext.unit.name} · ${recommendedNext.unit.meetingNight}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            SmallActionPill(
-                                text = "Navigate in Maps",
-                                icon = Icons.Rounded.NearMe,
-                                onClick = {
-                                    FieldhouseCoachingAndReport.openGoogleMapsNavigation(
-                                        context,
-                                        recommendedNext.unit.meetingAddress.ifBlank { recommendedNext.unit.meetingLocation }
-                                    )
-                                }
-                            )
-                            SmallActionPill(
-                                text = "+ Log Visit",
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary,
-                                onClick = { onOpenContactLogger(recommendedNext.unit.id, null) }
-                            )
-                        }
-                    }
-                }
-
-                if (soonUnits.isNotEmpty()) {
-                    TonalListTile {
-                        Text(
-                            "48-Hour Meeting Window",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.secondary
-                        )
-                        soonUnits.take(3).forEach { ins ->
-                            val lbl = when (ins.daysUntilMeeting) {
-                                0 -> "Tonight"
-                                1 -> "Tomorrow"
-                                else -> "In 2d"
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                            LazyColumn(
+                                modifier = Modifier
+                                    .weight(0.46f)
+                                    .fillMaxHeight(),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                                contentPadding = PaddingValues(bottom = 24.dp)
                             ) {
-                                Text(
-                                    "${ins.unit.name} ($lbl)",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                SmallActionPill(
-                                    text = "Maps",
-                                    icon = Icons.Rounded.NearMe,
-                                    onClick = {
-                                        FieldhouseCoachingAndReport.openGoogleMapsNavigation(
-                                            context,
-                                            ins.unit.meetingAddress.ifBlank { ins.unit.meetingLocation }
-                                        )
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // Collapsible Commissioner Award of Excellence & Arrowhead Honor Bento Card
-        item {
-            val rec = state.commissionerRecognition
-            val yptDaysLeft = FieldhouseDomainLogic.daysUntil(rec.yptExpirationDate)
-            val uspDone = state.units.sumOf { u -> (rec.unitServicePlanCheckins[u.id] ?: 0).coerceIn(0, 2) }
-            val uspMax = state.units.size * 2
-
-            BentoCard {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { recognitionExpanded = !recognitionExpanded },
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        StatusCapsule(
-                            text = "USP $uspDone/$uspMax · RT ${rec.roundtablesAttendedThisYear}/9+ · YPT ${yptDaysLeft}d",
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            "Award of Excellence & Arrowhead Honor",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                    }
-                    Icon(
-                        if (recognitionExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                        contentDescription = null
-                    )
-                }
-
-                if (recognitionExpanded) {
-                    TonalListTile {
-                        CounterRow(
-                            label = "Roundtables Attended / Contributed (9+ Goal)",
-                            count = rec.roundtablesAttendedThisYear,
-                            onDelta = { d ->
-                                onUpdateState(
-                                    state.copy(
-                                        commissionerRecognition = rec.copy(
-                                            roundtablesAttendedThisYear = (rec.roundtablesAttendedThisYear + d).coerceIn(0, 12)
-                                        )
+                                item {
+                                    SegmentedPillRow(
+                                        options = listOf(
+                                            "all" to "All (${state.units.size})",
+                                            "packs" to "Packs (4)",
+                                            "troops" to "Troops (2)",
+                                            "needs" to "25+d ($needsVisitCount)"
+                                        ),
+                                        selected = filter,
+                                        onSelect = { filter = it }
                                     )
-                                )
-                            }
-                        )
-                        ModernTextField(
-                            value = rec.yptExpirationDate,
-                            onValueChange = { v ->
-                                onUpdateState(state.copy(commissionerRecognition = rec.copy(yptExpirationDate = v)))
-                            },
-                            label = "SAFEguarding / YPT Expiration (YYYY-MM-DD)",
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        ModernTextField(
-                            value = rec.continuingEdDate,
-                            onValueChange = { v ->
-                                onUpdateState(state.copy(commissionerRecognition = rec.copy(continuingEdDate = v)))
-                            },
-                            label = "Annual Continuing Ed / CED Date (YYYY-MM-DD)",
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
+                                }
 
-                    TonalListTile {
-                        Text(
-                            "Bi-Annual Unit Service Plan (USP) Goal Check-ins (Tap to cycle 0..2)",
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                        Row(
-                            modifier = Modifier.horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            state.units.forEach { u ->
-                                val cnt = rec.unitServicePlanCheckins[u.id] ?: 0
-                                SmallActionPill(
-                                    text = "${u.name}: $cnt/2",
-                                    containerColor = if (cnt >= 2) Color(0xFF14532D) else MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    contentColor = if (cnt >= 2) Color(0xFF86EFAC) else MaterialTheme.colorScheme.onSurface,
-                                    onClick = {
-                                        val nextMap = rec.unitServicePlanCheckins.toMutableMap()
-                                        nextMap[u.id] = (cnt + 1) % 3
-                                        onUpdateState(
-                                            state.copy(
-                                                commissionerRecognition = rec.copy(unitServicePlanCheckins = nextMap)
-                                            )
-                                        )
-                                    }
-                                )
-                            }
-                        }
-                    }
-
-                    ExpressivePrimaryButton(
-                        text = "Copy Recognition Progress for Andy Rimby",
-                        icon = Icons.Rounded.ContentCopy,
-                        onClick = {
-                            val txt = "COMMISSIONER EXCELLENCE & ARROWHEAD PROGRESS — CHAD D. GEIST (#14690091)\n" +
-                                "• SAFEguarding/YPT Valid Through: ${rec.yptExpirationDate} (${yptDaysLeft}d left)\n" +
-                                "• Roundtables: ${rec.roundtablesAttendedThisYear}/9+ | CED: ${rec.continuingEdDate}\n" +
-                                "• Units at 5+ Annual Contacts: $fivePlusMet/${state.units.size}\n" +
-                                "• Bi-Annual Unit Service Plan Reviews: $uspDone/$uspMax"
-                            copyToClipboard(context, "Commissioner Excellence Progress", txt)
-                            onToast("Copied recognition summary for Andy Rimby!")
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-        }
-
-        // 6 Spacious Unit Health Bento Cards
-        items(visibleUnits, key = { it.first.id }) { (unit, logs, daysSince) ->
-            val tier = FieldhouseDomainLogic.contactUrgencyTier(daysSince)
-            val badgeBg = when (tier) {
-                0 -> Color(0xFF14532D)
-                1 -> Color(0xFF78350F)
-                else -> Color(0xFF7F1D1D)
-            }
-            val badgeText = when {
-                daysSince == null -> "Needs Initial Log"
-                tier == 0 -> "${daysSince}d · Current"
-                tier == 1 -> "${daysSince}d · Due Soon (25–34d)"
-                else -> "${daysSince}d · Overdue (35+d)"
-            }
-            val isEditing = editingUnitId == unit.id
-            val isHistoryOpen = expandedHistoryId == unit.id
-            val isPlaybookOpen = expandedPlaybookUnitId == unit.id
-
-            BentoCard {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                unit.name,
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                            StatusCapsule(
-                                text = badgeText,
-                                containerColor = badgeBg,
-                                contentColor = Color.White
-                            )
-                        }
-                        Text(
-                            "${unit.meetingNight} · ${unit.meetingLocation}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        SmallActionPill(
-                            text = "Maps",
-                            icon = Icons.Rounded.NearMe,
-                            onClick = {
-                                FieldhouseCoachingAndReport.openGoogleMapsNavigation(
-                                    context,
-                                    unit.meetingAddress.ifBlank { unit.meetingLocation }
-                                )
-                            }
-                        )
-                        SmallActionPill(
-                            text = if (isEditing) "Done" else "Roster",
-                            onClick = { editingUnitId = if (isEditing) null else unit.id }
-                        )
-                        SmallActionPill(
-                            text = "+ Log",
-                            onClick = { onOpenContactLogger(unit.id, null) },
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
-                        )
-                    }
-                }
-
-                // Annual Contact Progress Tile
-                TonalListTile {
-                    val progress = (logs.size.toFloat() / unit.annualTargetContacts.coerceAtLeast(1)).coerceIn(0f, 1f)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            "Annual Contacts (5+ Excellence Target)",
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                        Text(
-                            "${logs.size} / ${unit.annualTargetContacts}+",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontFamily = FontFamily.Monospace
-                        )
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    LinearProgressIndicator(
-                        progress = { progress },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(8.dp),
-                        color = if (logs.size >= unit.annualTargetContacts) Color(0xFF22C55E) else MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        strokeCap = StrokeCap.Round
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            "Last visit: ${logs.firstOrNull()?.contactDate ?: "None"}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            "+ Schedule Visit",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.ExtraBold,
-                            modifier = Modifier.clickable {
-                                openPixelCalendarEvent(
-                                    context,
-                                    "Unit Commissioner Visit — ${unit.name}",
-                                    LocalDate.now().plusDays(7).toString(),
-                                    "Meeting: ${unit.meetingNight}\nCoaching Focus: ${unit.confidentialCoachingNote}",
-                                    unit.meetingLocation
-                                )
-                            }
-                        )
-                    }
-                }
-
-                // Spacious 1-5 Unit Health Pulse
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            "Unit Health Pulse (Tap 1–5)",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            "Avg ${"%.1f".format(unit.health.average)} / 5.0",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.secondary,
-                            fontFamily = FontFamily.Monospace
-                        )
-                    }
-                    listOf(
-                        "Membership" to unit.health.membership,
-                        "Leadership" to unit.health.leadership,
-                        "Program" to unit.health.program,
-                        "Advancement" to unit.health.advancement,
-                        "Renewal" to unit.health.renewalReadiness
-                    ).forEach { (dim, score) ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(dim, style = MaterialTheme.typography.bodySmall, modifier = Modifier.width(96.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                (1..5).forEach { n ->
-                                    val active = n <= score
-                                    Surface(
-                                        color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
-                                        shape = CircleShape,
-                                        modifier = Modifier
-                                            .size(width = 34.dp, height = 26.dp)
-                                            .clip(CircleShape)
-                                            .clickable {
-                                                val nextHealth = when (dim) {
-                                                    "Membership" -> unit.health.copy(membership = n)
-                                                    "Leadership" -> unit.health.copy(leadership = n)
-                                                    "Program" -> unit.health.copy(program = n)
-                                                    "Advancement" -> unit.health.copy(advancement = n)
-                                                    else -> unit.health.copy(renewalReadiness = n)
-                                                }
-                                                onUpdateState(
-                                                    state.copy(
-                                                        units = state.units.map {
-                                                            if (it.id == unit.id) it.copy(health = nextHealth) else it
+                                if (unsyncedContacts.isNotEmpty()) {
+                                    item {
+                                        TonalListTile {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    "${unsyncedContacts.size} unsynced my.scouting log(s)",
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    color = MaterialTheme.colorScheme.primary
+                                                )
+                                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                    SmallActionPill(
+                                                        text = "Copy All",
+                                                        containerColor = MaterialTheme.colorScheme.primary,
+                                                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                                                        onClick = {
+                                                            val batch = unsyncedContacts.joinToString("\n\n====================================\n\n") { log ->
+                                                                FieldhouseDomainLogic.formatForCommissionerTools(
+                                                                    log.unitName, log.contactDate, log.contactFormat,
+                                                                    log.leadersSpokenWith, log.strengthsObserved,
+                                                                    log.collaborativeGoals, log.followUpAction, log.followUpDueDate
+                                                                )
+                                                            }
+                                                            copyToClipboard(context, "Batch Commissioner Contacts", batch)
+                                                            onToast("Copied ${unsyncedContacts.size} log(s) for my.scouting")
                                                         }
                                                     )
+                                                    SmallActionPill(
+                                                        text = "Mark Synced",
+                                                        onClick = {
+                                                            val now = Instant.now().toString()
+                                                            onUpdateState(
+                                                                state.copy(
+                                                                    contacts = state.contacts.map {
+                                                                        if (!it.syncedToMyScouting) it.copy(syncedToMyScouting = true, updatedAt = now) else it
+                                                                    }
+                                                                )
+                                                            )
+                                                            onToast("Marked all contacts synced")
+                                                        }
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                items(visibleUnits, key = { it.first.id }) { (unit, logs, daysSince) ->
+                                    SwipeableCompactUnitRow(
+                                        unit = unit,
+                                        daysSince = daysSince,
+                                        annualCount = logs.size,
+                                        selected = activeTriple?.first?.id == unit.id,
+                                        onSelect = { onSelectUnit(unit.id, false) },
+                                        onLogVisit = { onOpenContactLogger(unit.id, null) },
+                                        onOpenMaps = {
+                                            FieldhouseCoachingAndReport.openGoogleMapsNavigation(
+                                                context,
+                                                unit.meetingAddress.ifBlank { unit.meetingLocation }
+                                            )
+                                        }
+                                    )
+                                }
+                            }
+
+                            BentoCard(
+                                modifier = Modifier
+                                    .weight(0.54f)
+                                    .fillMaxHeight()
+                                    .verticalScroll(rememberScrollState())
+                            ) {
+                                if (activeTriple != null) {
+                                    UnitDossierContent(
+                                        unit = activeTriple.first,
+                                        logs = activeTriple.second,
+                                        daysSince = activeTriple.third,
+                                        state = state,
+                                        onUpdateState = onUpdateState,
+                                        onOpenContactLogger = onOpenContactLogger,
+                                        onOpenQrSheet = onOpenQrSheet,
+                                        onScheduleVisit = ::scheduleUnitCalendarVisit,
+                                        onToast = onToast
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        // Phone Single-Screen 6-Unit Roster + Slide-Up Focused Dossier Sheet
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(bottom = 112.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            item {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    listOf(
+                                        "Current" to "$currentUnder25/6",
+                                        "Avg Health" to "$portfolioAvgPulse/5",
+                                        "5+ Goal" to "$fivePlusMet/6"
+                                    ).forEach { (k, v) ->
+                                        Surface(
+                                            shape = RoundedCornerShape(18.dp),
+                                            color = MaterialTheme.colorScheme.surfaceContainer,
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
+                                                Text(k, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                Text(
+                                                    v,
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    fontFamily = FontFamily.Monospace,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    color = MaterialTheme.colorScheme.primary
                                                 )
                                             }
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Text(
-                                                "$n",
-                                                color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                fontSize = 11.sp,
-                                                fontWeight = FontWeight.ExtraBold
-                                            )
                                         }
                                     }
                                 }
                             }
-                        }
-                    }
-                }
 
-                if (!isEditing) {
-                    TonalListTile {
-                        unit.leaders.forEach { ldr ->
-                            Text(
-                                "• ${ldr.role}: ${ldr.name}",
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                        if (unit.confidentialCoachingNote.isNotBlank()) {
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                "Coaching Focus: ${unit.confidentialCoachingNote}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        ModernTextField(
-                            value = unit.meetingNight,
-                            onValueChange = { v ->
-                                onUpdateState(state.copy(units = state.units.map { if (it.id == unit.id) it.copy(meetingNight = v) else it }))
-                            },
-                            label = "Meeting Night",
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        ModernTextField(
-                            value = unit.meetingLocation,
-                            onValueChange = { v ->
-                                onUpdateState(state.copy(units = state.units.map { if (it.id == unit.id) it.copy(meetingLocation = v) else it }))
-                            },
-                            label = "Meeting Location",
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        ModernTextField(
-                            value = unit.meetingAddress,
-                            onValueChange = { v ->
-                                onUpdateState(state.copy(units = state.units.map { if (it.id == unit.id) it.copy(meetingAddress = v) else it }))
-                            },
-                            label = "Street Address / Google Maps Query",
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        ModernTextField(
-                            value = unit.confidentialCoachingNote,
-                            onValueChange = { v ->
-                                onUpdateState(state.copy(units = state.units.map { if (it.id == unit.id) it.copy(confidentialCoachingNote = v) else it }))
-                            },
-                            label = "Confidential Collaborative Coaching Note",
-                            singleLine = false,
-                            minLines = 2,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        unit.leaders.forEach { ldr ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                ModernTextField(
-                                    value = ldr.role,
-                                    onValueChange = { r ->
-                                        val updatedLeaders = unit.leaders.map { if (it.id == ldr.id) it.copy(role = r) else it }
-                                        onUpdateState(state.copy(units = state.units.map { if (it.id == unit.id) it.copy(leaders = updatedLeaders) else it }))
-                                    },
-                                    label = "Role",
-                                    modifier = Modifier.weight(0.42f)
+                            item {
+                                SegmentedPillRow(
+                                    options = listOf(
+                                        "all" to "All (${state.units.size})",
+                                        "packs" to "Packs (4)",
+                                        "troops" to "Troops (2)",
+                                        "needs" to "25+d ($needsVisitCount)"
+                                    ),
+                                    selected = filter,
+                                    onSelect = { filter = it }
                                 )
-                                ModernTextField(
-                                    value = ldr.name,
-                                    onValueChange = { n ->
-                                        val updatedLeaders = unit.leaders.map { if (it.id == ldr.id) it.copy(name = n) else it }
-                                        onUpdateState(state.copy(units = state.units.map { if (it.id == unit.id) it.copy(leaders = updatedLeaders) else it }))
-                                    },
-                                    label = "Leader Name",
-                                    modifier = Modifier.weight(0.58f)
+                            }
+
+                            if (unsyncedContacts.isNotEmpty()) {
+                                item {
+                                    TonalListTile {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                "${unsyncedContacts.size} unsynced my.scouting log(s)",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                SmallActionPill(
+                                                    text = "Copy All",
+                                                    containerColor = MaterialTheme.colorScheme.primary,
+                                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                                    onClick = {
+                                                        val batch = unsyncedContacts.joinToString("\n\n====================================\n\n") { log ->
+                                                            FieldhouseDomainLogic.formatForCommissionerTools(
+                                                                log.unitName, log.contactDate, log.contactFormat,
+                                                                log.leadersSpokenWith, log.strengthsObserved,
+                                                                log.collaborativeGoals, log.followUpAction, log.followUpDueDate
+                                                            )
+                                                        }
+                                                        copyToClipboard(context, "Batch Commissioner Contacts", batch)
+                                                        onToast("Copied ${unsyncedContacts.size} log(s) for my.scouting")
+                                                    }
+                                                )
+                                                SmallActionPill(
+                                                    text = "Synced",
+                                                    onClick = {
+                                                        val now = Instant.now().toString()
+                                                        onUpdateState(
+                                                            state.copy(
+                                                                contacts = state.contacts.map {
+                                                                    if (!it.syncedToMyScouting) it.copy(syncedToMyScouting = true, updatedAt = now) else it
+                                                                }
+                                                            )
+                                                        )
+                                                        onToast("Marked all contacts synced")
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            items(visibleUnits, key = { it.first.id }) { (unit, logs, daysSince) ->
+                                SwipeableCompactUnitRow(
+                                    unit = unit,
+                                    daysSince = daysSince,
+                                    annualCount = logs.size,
+                                    selected = openMobileSheet && activeTriple?.first?.id == unit.id,
+                                    onSelect = { onSelectUnit(unit.id, true) },
+                                    onLogVisit = { onOpenContactLogger(unit.id, null) },
+                                    onOpenMaps = {
+                                        FieldhouseCoachingAndReport.openGoogleMapsNavigation(
+                                            context,
+                                            unit.meetingAddress.ifBlank { unit.meetingLocation }
+                                        )
+                                    }
+                                )
+                            }
+
+                            item {
+                                Text(
+                                    "Tap a unit to open its dossier · Swipe right to log · Swipe left for Maps",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
                                 )
                             }
                         }
-                    }
-                }
 
-                UnitCorAndAssessmentSection(
-                    unit = unit,
-                    annualContactsCount = logs.size,
-                    profile = state.profileOverride,
-                    isEditing = isEditing,
-                    onUpdateUnit = { updatedUnit ->
-                        onUpdateState(
-                            state.copy(
-                                units = state.units.map { if (it.id == unit.id) updatedUnit else it }
-                            )
-                        )
-                    },
-                    onOpenQrSheet = onOpenQrSheet,
-                    onToast = onToast
-                )
-
-                // 1-Tap Collaborative USP Coaching Playbooks + Contact History Row
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    SmallActionPill(
-                        text = if (isPlaybookOpen) "Hide Coaching Playbooks" else "1-Tap Coaching Playbooks (4)",
-                        icon = Icons.Rounded.AutoAwesome,
-                        onClick = { expandedPlaybookUnitId = if (isPlaybookOpen) null else unit.id }
-                    )
-                    SmallActionPill(
-                        text = if (isHistoryOpen) "Hide Contacts (${logs.size})" else "Logged Contacts (${logs.size})",
-                        onClick = { expandedHistoryId = if (isHistoryOpen) null else unit.id }
-                    )
-                }
-
-                if (isPlaybookOpen) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FieldhouseCoachingAndReport.PLAYBOOKS.forEach { pb ->
-                            TonalListTile {
-                                StatusCapsule(
-                                    text = pb.badge.uppercase(),
-                                    containerColor = Color(0xFF14532D),
-                                    contentColor = Color(0xFF86EFAC)
-                                )
-                                Text(pb.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.ExtraBold)
-                                Text(
-                                    pb.goalPrompt,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    SmallActionPill(
-                                        text = "+ Log Goal",
-                                        containerColor = MaterialTheme.colorScheme.primary,
-                                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                                        onClick = {
-                                            onOpenContactLogger(
-                                                unit.id,
-                                                ContactPrefillKt(pb.strengthsPrompt, pb.goalPrompt, pb.followUpPrompt)
-                                            )
-                                        }
-                                    )
-                                    SmallActionPill(
-                                        text = "Send Supportive Note",
-                                        icon = Icons.Rounded.Share,
-                                        onClick = {
-                                            sharePlainText(
-                                                context,
-                                                "${unit.name} — ${pb.title}",
-                                                pb.buildLeaderNote(unit)
-                                            )
-                                        }
+                        if (openMobileSheet && activeTriple != null) {
+                            ModalBottomSheet(
+                                onDismissRequest = onDismissMobileSheet,
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .verticalScroll(rememberScrollState())
+                                        .padding(horizontal = 20.dp, vertical = 8.dp)
+                                        .navigationBarsPadding()
+                                        .padding(bottom = 24.dp)
+                                ) {
+                                    UnitDossierContent(
+                                        unit = activeTriple.first,
+                                        logs = activeTriple.second,
+                                        daysSince = activeTriple.third,
+                                        state = state,
+                                        onUpdateState = onUpdateState,
+                                        onOpenContactLogger = onOpenContactLogger,
+                                        onOpenQrSheet = onOpenQrSheet,
+                                        onScheduleVisit = ::scheduleUnitCalendarVisit,
+                                        onToast = onToast
                                     )
                                 }
                             }
@@ -1802,239 +1467,290 @@ private fun UnitsHubContent(
                     }
                 }
 
-                if (isHistoryOpen) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        logs.forEach { log ->
-                            TonalListTile {
+                "outreach" -> {
+                    val out = state.droppedYouthOutreach
+                    val buildSummary = {
+                        buildString {
+                            appendLine("FRONTIER DROPPED-YOUTH OUTREACH SUMMARY (${out.lastUpdated})")
+                            appendLine("From: ${state.profileOverride.name}, Unit Commissioner (Packs 307, 333, 358, 585)")
+                            appendLine("To: Andy Rimby (DC/RTC) & Abby Wertman (Frontier DE)")
+                            appendLine("Total Families Contacted: ${out.totalContacted}")
+                            appendLine("• Active Paid Renewal Needing Council Roster Sync: ${out.activePaidRenewalNeedsSync}")
+                            appendLine("• Bounced Emails Queued for Phone/Text: ${out.bouncedEmailsForPhoneText}")
+                            appendLine("• Confirmed Stepping Back / Moved: ${out.confirmedSteppingBackOrMoved}")
+                            appendLine("• Awaiting Reply: ${out.awaitingReply}")
+                            appendLine()
+                            append(out.initialsAndUnitNotes)
+                        }
+                    }
+
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = 112.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        item {
+                            BentoCard {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        "${log.contactDate} · ${log.contactFormat}",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.primary
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            "Frontier Dropped-Youth Outreach",
+                                            style = MaterialTheme.typography.titleLarge
+                                        )
+                                        Text(
+                                            "Packs 307, 333, 358 & 585 · ${out.totalContacted} Families Contacted",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                    ActionOverflowMenuButton(
+                                        options = listOf(
+                                            OverflowMenuOption("Share Summary", Icons.Rounded.Share) {
+                                                sharePlainText(context, "Frontier Dropped-Youth Outreach", buildSummary())
+                                            }
+                                        )
                                     )
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        SmallActionPill(
-                                            text = if (log.syncedToMyScouting) "Synced ✓" else "Mark Synced",
-                                            onClick = {
+                                }
+
+                                TonalListTile {
+                                    CounterRow(
+                                        label = "Active Paid Renewal Needing Council Sync",
+                                        count = out.activePaidRenewalNeedsSync,
+                                        onDelta = { d ->
+                                            onUpdateState(
+                                                state.copy(
+                                                    droppedYouthOutreach = out.copy(
+                                                        activePaidRenewalNeedsSync = maxOf(0, out.activePaidRenewalNeedsSync + d),
+                                                        lastUpdated = LocalDate.now().toString()
+                                                    )
+                                                )
+                                            )
+                                        }
+                                    )
+                                    CounterRow(
+                                        label = "Bounced Emails Queued for Phone/Text",
+                                        count = out.bouncedEmailsForPhoneText,
+                                        onDelta = { d ->
+                                            onUpdateState(
+                                                state.copy(
+                                                    droppedYouthOutreach = out.copy(
+                                                        bouncedEmailsForPhoneText = maxOf(0, out.bouncedEmailsForPhoneText + d),
+                                                        lastUpdated = LocalDate.now().toString()
+                                                    )
+                                                )
+                                            )
+                                        }
+                                    )
+                                    CounterRow(
+                                        label = "Confirmed Stepping Back or Moved",
+                                        count = out.confirmedSteppingBackOrMoved,
+                                        onDelta = { d ->
+                                            onUpdateState(
+                                                state.copy(
+                                                    droppedYouthOutreach = out.copy(
+                                                        confirmedSteppingBackOrMoved = maxOf(0, out.confirmedSteppingBackOrMoved + d),
+                                                        lastUpdated = LocalDate.now().toString()
+                                                    )
+                                                )
+                                            )
+                                        }
+                                    )
+                                    CounterRow(
+                                        label = "Awaiting Family Reply",
+                                        count = out.awaitingReply,
+                                        onDelta = { d ->
+                                            onUpdateState(
+                                                state.copy(
+                                                    droppedYouthOutreach = out.copy(
+                                                        awaitingReply = maxOf(0, out.awaitingReply + d),
+                                                        lastUpdated = LocalDate.now().toString()
+                                                    )
+                                                )
+                                            )
+                                        }
+                                    )
+                                }
+
+                                ExpressivePrimaryButton(
+                                    text = "Copy Summary for Andy & Abby",
+                                    icon = Icons.Rounded.ContentCopy,
+                                    onClick = {
+                                        copyToClipboard(context, "Frontier Outreach Summary", buildSummary())
+                                        onToast("Copied summary for Andy Rimby & Abby Wertman")
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+
+                        item {
+                            BentoCard {
+                                Text(
+                                    "2027 Renewal, AOL Bridging & SAFEguarding",
+                                    style = MaterialTheme.typography.titleLarge
+                                )
+                                state.renewalBridgingChecklist.forEach { item ->
+                                    TonalListTile(
+                                        onClick = {
+                                            onUpdateState(
+                                                state.copy(
+                                                    renewalBridgingChecklist = state.renewalBridgingChecklist.map {
+                                                        if (it.id == item.id) it.copy(completed = !it.completed) else it
+                                                    }
+                                                )
+                                            )
+                                        }
+                                    ) {
+                                        ChecklistRow(
+                                            item = item,
+                                            onToggle = {
                                                 onUpdateState(
                                                     state.copy(
-                                                        contacts = state.contacts.map {
-                                                            if (it.id == log.id) it.copy(
-                                                                syncedToMyScouting = !it.syncedToMyScouting,
-                                                                updatedAt = Instant.now().toString()
-                                                            ) else it
+                                                        renewalBridgingChecklist = state.renewalBridgingChecklist.map {
+                                                            if (it.id == item.id) it.copy(completed = !it.completed) else it
                                                         }
                                                     )
                                                 )
                                             }
                                         )
-                                        SmallActionPill(
-                                            text = "Copy",
-                                            icon = Icons.Rounded.ContentCopy,
-                                            onClick = {
-                                                val txt = FieldhouseDomainLogic.formatForCommissionerTools(
-                                                    log.unitName,
-                                                    log.contactDate,
-                                                    log.contactFormat,
-                                                    log.leadersSpokenWith,
-                                                    log.strengthsObserved,
-                                                    log.collaborativeGoals,
-                                                    log.followUpAction,
-                                                    log.followUpDueDate
-                                                )
-                                                copyToClipboard(context, "Commissioner Tools Contact", txt)
-                                                onToast("Copied ${log.unitName} entry for my.scouting")
-                                            }
-                                        )
                                     }
                                 }
-                                Text("With: ${log.leadersSpokenWith}", style = MaterialTheme.typography.bodySmall)
-                                Text(
-                                    "Goals: ${log.collaborativeGoals}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
 
-        // Dropped-Youth Outreach Bento Card (28 Families — No Youth PII)
-        item {
-            val out = state.droppedYouthOutreach
-            val buildSummary = {
-                buildString {
-                    appendLine("FRONTIER DROPPED-YOUTH OUTREACH SUMMARY (${out.lastUpdated})")
-                    appendLine("From: Chad D. Geist, Unit Commissioner (Packs 307, 333, 358, 585)")
-                    appendLine("To: Andy Rimby (DC/RTC) & Abby Wertman (Frontier DE)")
-                    appendLine("Total Families Contacted: ${out.totalContacted}")
-                    appendLine("• Active Paid Renewal Needing Council Roster Sync: ${out.activePaidRenewalNeedsSync}")
-                    appendLine("• Bounced Emails Queued for Phone/Text: ${out.bouncedEmailsForPhoneText}")
-                    appendLine("• Confirmed Stepping Back / Moved: ${out.confirmedSteppingBackOrMoved}")
-                    appendLine("• Awaiting Reply: ${out.awaitingReply}")
-                    appendLine()
-                    append(out.initialsAndUnitNotes)
-                }
-            }
-
-            BentoCard {
-                StatusCapsule(
-                    text = "NO YOUTH PII · AGGREGATE ONLY",
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-                Text(
-                    "Frontier Dropped-Youth Outreach",
-                    style = MaterialTheme.typography.titleLarge
-                )
-                Text(
-                    "Packs 307, 333, 358 & 585 · Total Contacted: ${out.totalContacted}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
-                )
-
-                TonalListTile {
-                    CounterRow(
-                        label = "Active Paid Renewal Needing Council Sync",
-                        count = out.activePaidRenewalNeedsSync,
-                        onDelta = { d ->
-                            onUpdateState(
-                                state.copy(
-                                    droppedYouthOutreach = out.copy(
-                                        activePaidRenewalNeedsSync = maxOf(0, out.activePaidRenewalNeedsSync + d),
-                                        lastUpdated = LocalDate.now().toString()
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    ModernTextField(
+                                        value = newRenewalDraft,
+                                        onValueChange = { newRenewalDraft = it },
+                                        label = "Add renewal or AOL bridging item",
+                                        modifier = Modifier.weight(1f)
                                     )
-                                )
-                            )
-                        }
-                    )
-                    CounterRow(
-                        label = "Bounced Emails Queued for Phone/Text",
-                        count = out.bouncedEmailsForPhoneText,
-                        onDelta = { d ->
-                            onUpdateState(
-                                state.copy(
-                                    droppedYouthOutreach = out.copy(
-                                        bouncedEmailsForPhoneText = maxOf(0, out.bouncedEmailsForPhoneText + d),
-                                        lastUpdated = LocalDate.now().toString()
-                                    )
-                                )
-                            )
-                        }
-                    )
-                    CounterRow(
-                        label = "Confirmed Stepping Back or Moved Out of State",
-                        count = out.confirmedSteppingBackOrMoved,
-                        onDelta = { d ->
-                            onUpdateState(
-                                state.copy(
-                                    droppedYouthOutreach = out.copy(
-                                        confirmedSteppingBackOrMoved = maxOf(0, out.confirmedSteppingBackOrMoved + d),
-                                        lastUpdated = LocalDate.now().toString()
-                                    )
-                                )
-                            )
-                        }
-                    )
-                    CounterRow(
-                        label = "Awaiting Family Reply",
-                        count = out.awaitingReply,
-                        onDelta = { d ->
-                            onUpdateState(
-                                state.copy(
-                                    droppedYouthOutreach = out.copy(
-                                        awaitingReply = maxOf(0, out.awaitingReply + d),
-                                        lastUpdated = LocalDate.now().toString()
-                                    )
-                                )
-                            )
-                        }
-                    )
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ExpressivePrimaryButton(
-                        text = "Copy for Andy & Abby",
-                        icon = Icons.Rounded.ContentCopy,
-                        onClick = {
-                            copyToClipboard(context, "Frontier Outreach Summary", buildSummary())
-                            onToast("Copied summary for Andy Rimby & Abby Wertman!")
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                    SmallActionPill(
-                        text = "Share",
-                        icon = Icons.Rounded.Share,
-                        onClick = { sharePlainText(context, "Frontier Dropped-Youth Outreach", buildSummary()) }
-                    )
-                }
-            }
-        }
-
-        // Renewal & Bridging Checklist Bento Card
-        item {
-            BentoCard {
-                Text(
-                    "2027 Renewal, AOL Bridging & SAFEguarding",
-                    style = MaterialTheme.typography.titleLarge
-                )
-                state.renewalBridgingChecklist.forEach { item ->
-                    TonalListTile(
-                        onClick = {
-                            onUpdateState(
-                                state.copy(
-                                    renewalBridgingChecklist = state.renewalBridgingChecklist.map {
-                                        if (it.id == item.id) it.copy(completed = !it.completed) else it
-                                    }
-                                )
-                            )
-                        }
-                    ) {
-                        ChecklistRow(
-                            item = item,
-                            onToggle = {
-                                onUpdateState(
-                                    state.copy(
-                                        renewalBridgingChecklist = state.renewalBridgingChecklist.map {
-                                            if (it.id == item.id) it.copy(completed = !it.completed) else it
+                                    ExpressivePrimaryButton(
+                                        text = "Add",
+                                        onClick = {
+                                            if (newRenewalDraft.isNotBlank()) {
+                                                val next = state.renewalBridgingChecklist + ChecklistItem(
+                                                    id = "ren-${System.currentTimeMillis()}",
+                                                    label = newRenewalDraft.trim()
+                                                )
+                                                onUpdateState(state.copy(renewalBridgingChecklist = next))
+                                                newRenewalDraft = ""
+                                            }
                                         }
                                     )
-                                )
+                                }
                             }
-                        )
+                        }
                     }
                 }
 
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    ModernTextField(
-                        value = newRenewalDraft,
-                        onValueChange = { newRenewalDraft = it },
-                        label = "Add renewal or AOL bridging item",
-                        modifier = Modifier.weight(1f)
-                    )
-                    ExpressivePrimaryButton(
-                        text = "Add",
-                        onClick = {
-                            if (newRenewalDraft.isNotBlank()) {
-                                val next = state.renewalBridgingChecklist + ChecklistItem(
-                                    id = "ren-${System.currentTimeMillis()}",
-                                    label = newRenewalDraft.trim()
+                "recognition" -> {
+                    val rec = state.commissionerRecognition
+                    val yptDaysLeft = FieldhouseDomainLogic.daysUntil(rec.yptExpirationDate)
+                    val uspDone = state.units.sumOf { u -> (rec.unitServicePlanCheckins[u.id] ?: 0).coerceIn(0, 2) }
+                    val uspMax = state.units.size * 2
+
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = 112.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        item {
+                            BentoCard {
+                                StatusCapsule(
+                                    text = "USP $uspDone/$uspMax · RT ${rec.roundtablesAttendedThisYear}/9+ · YPT ${yptDaysLeft}d",
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                                 )
-                                onUpdateState(state.copy(renewalBridgingChecklist = next))
-                                newRenewalDraft = ""
+                                Text(
+                                    "Award of Excellence & Arrowhead Honor",
+                                    style = MaterialTheme.typography.titleLarge
+                                )
+
+                                TonalListTile {
+                                    CounterRow(
+                                        label = "Roundtables Attended / Contributed (9+ Goal)",
+                                        count = rec.roundtablesAttendedThisYear,
+                                        onDelta = { d ->
+                                            onUpdateState(
+                                                state.copy(
+                                                    commissionerRecognition = rec.copy(
+                                                        roundtablesAttendedThisYear = (rec.roundtablesAttendedThisYear + d).coerceIn(0, 12)
+                                                    )
+                                                )
+                                            )
+                                        }
+                                    )
+                                    ModernTextField(
+                                        value = rec.yptExpirationDate,
+                                        onValueChange = { v ->
+                                            onUpdateState(state.copy(commissionerRecognition = rec.copy(yptExpirationDate = v)))
+                                        },
+                                        label = "SAFEguarding / YPT Expiration (YYYY-MM-DD)",
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                    ModernTextField(
+                                        value = rec.continuingEdDate,
+                                        onValueChange = { v ->
+                                            onUpdateState(state.copy(commissionerRecognition = rec.copy(continuingEdDate = v)))
+                                        },
+                                        label = "Annual Continuing Ed / CED Date (YYYY-MM-DD)",
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+
+                                TonalListTile {
+                                    Text(
+                                        "Bi-Annual Unit Service Plan (USP) Reviews (Tap 0..2)",
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
+                                    Row(
+                                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        state.units.forEach { u ->
+                                            val cnt = rec.unitServicePlanCheckins[u.id] ?: 0
+                                            SmallActionPill(
+                                                text = "${u.name}: $cnt/2",
+                                                containerColor = if (cnt >= 2) Color(0xFF14532D) else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                                contentColor = if (cnt >= 2) Color(0xFF86EFAC) else MaterialTheme.colorScheme.onSurface,
+                                                onClick = {
+                                                    val nextMap = rec.unitServicePlanCheckins.toMutableMap()
+                                                    nextMap[u.id] = (cnt + 1) % 3
+                                                    onUpdateState(
+                                                        state.copy(
+                                                            commissionerRecognition = rec.copy(unitServicePlanCheckins = nextMap)
+                                                        )
+                                                    )
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+
+                                ExpressivePrimaryButton(
+                                    text = "Copy Progress for Andy Rimby",
+                                    icon = Icons.Rounded.ContentCopy,
+                                    onClick = {
+                                        val txt = "COMMISSIONER EXCELLENCE & ARROWHEAD PROGRESS — ${state.profileOverride.name.uppercase()} (#${state.profileOverride.bsaId})\n" +
+                                            "• SAFEguarding/YPT Valid Through: ${rec.yptExpirationDate} (${yptDaysLeft}d left)\n" +
+                                            "• Roundtables: ${rec.roundtablesAttendedThisYear}/9+ | CED: ${rec.continuingEdDate}\n" +
+                                            "• Units at 5+ Annual Contacts: $fivePlusMet/${state.units.size}\n" +
+                                            "• Bi-Annual Unit Service Plan Reviews: $uspDone/$uspMax"
+                                        copyToClipboard(context, "Commissioner Excellence Progress", txt)
+                                        onToast("Copied recognition summary for Andy Rimby")
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
                             }
                         }
-                    )
+                    }
                 }
             }
         }
@@ -2047,10 +1763,12 @@ private fun RoundtableHubContent(
     isCampfire: Boolean,
     onUpdateState: (FieldhouseState) -> Unit,
     onOpenQrSheet: (AndroidQrSheetPayload) -> Unit,
+    onOpenQrScanner: () -> Unit,
     onOpenMonthlyReport: () -> Unit,
     onToast: (String) -> Unit
 ) {
     val context = LocalContext.current
+    var subView by remember { mutableStateOf("cadence") }
     val rt = state.roundtable
     val visibleActivities = state.districtActivities.filter { !state.frontierOnlyFilter || it.isFrontier }
     val hiddenCount = state.districtActivities.count { !it.isFrontier }
@@ -2065,319 +1783,341 @@ private fun RoundtableHubContent(
             appendLine("🌲 Featured Session: ${rt.workshopBreakoutTopic}")
             appendLine("Theme: ${rt.workshopMonthTheme}")
             appendLine("Key Takeaways: ${rt.workshopTakeaways}")
-            append("— Chad D. Geist, Frontier District Roundtable & Activities Team")
+            append("— ${state.profileOverride.name}, Frontier District Roundtable & Activities Team")
         }
     }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 112.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             ExpressiveHeroCard(isCampfire = isCampfire) {
-                StatusCapsule(
-                    text = "2ND WEDNESDAY CADENCE · FRONTIER",
-                    containerColor = Color.White.copy(alpha = 0.14f),
-                    contentColor = Color(0xFFD4F7E3)
-                )
-                Text(
-                    "Roundtable & District Activities",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = Color.White
-                )
-                Text(
-                    "With District/RT Commissioner Andy Rimby & Frontier DE Abby Wertman",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.8f)
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        if (state.frontierOnlyFilter) {
-                            "Frontier Only ON ($hiddenCount Council-Wide hidden)"
-                        } else {
-                            "Showing Council-Wide Listings"
-                        },
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Gold400
-                    )
-                    Switch(
-                        checked = state.frontierOnlyFilter,
-                        onCheckedChange = { onUpdateState(state.copy(frontierOnlyFilter = it)) }
-                    )
-                }
-                SmallActionPill(
-                    text = "1-Tap Monthly Frontier District Report",
-                    icon = Icons.Rounded.Description,
-                    containerColor = Color.White.copy(alpha = 0.18f),
-                    contentColor = Color.White,
-                    onClick = onOpenMonthlyReport
-                )
-            }
-        }
-
-        // Live Klondike Derby & First Aid Meet Station Judge & Stopwatch
-        item {
-            StationJudgeBentoCard(
-                stationJudge = state.stationJudge,
-                onUpdateStationJudge = { updatedJudge ->
-                    onUpdateState(state.copy(stationJudge = updatedJudge))
-                },
-                onOpenQrSheet = onOpenQrSheet,
-                onToast = onToast
-            )
-        }
-
-        // 2nd Wednesday Dual-Block Cadence Hub + Smart Auto-Rollover
-        item {
-            BentoCard {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            "2ND WEDNESDAY (${rt.nextMeetingDate})",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            "6:15 PM Commissioner → 7:00 PM RT",
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        SmallActionPill(
-                            text = "Maps",
-                            icon = Icons.Rounded.NearMe,
-                            onClick = { FieldhouseCoachingAndReport.openGoogleMapsNavigation(context, rt.location) }
-                        )
-                        SmallActionPill(
-                            text = "Next 2nd Wed →",
-                            onClick = {
-                                val nextWed = computeNextMonthSecondWednesday(rt.nextMeetingDate)
-                                onUpdateState(
-                                    state.copy(
-                                        roundtable = rt.copy(
-                                            nextMeetingDate = nextWed,
-                                            commissionerStaffAgenda = rt.commissionerStaffAgenda.map { it.copy(completed = false) },
-                                            roundtableOpeningAgenda = rt.roundtableOpeningAgenda.map { it.copy(completed = false) }
-                                        )
-                                    )
-                                )
-                                onToast("Rolled forward to 2nd Wednesday ($nextWed)!")
-                            }
-                        )
-                    }
-                }
-
-                TonalListTile {
-                    Text(
-                        "6:15 PM · District Commissioner Staff Block",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    rt.commissionerStaffAgenda.forEach { item ->
-                        ChecklistRow(
-                            item = item,
-                            onToggle = {
-                                onUpdateState(
-                                    state.copy(
-                                        roundtable = rt.copy(
-                                            commissionerStaffAgenda = rt.commissionerStaffAgenda.map {
-                                                if (it.id == item.id) it.copy(completed = !it.completed) else it
-                                            }
-                                        )
-                                    )
-                                )
-                            }
-                        )
-                    }
-                }
-
-                TonalListTile {
-                    Text(
-                        "7:00 PM · Frontier District Roundtable Block",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.secondary
-                    )
-                    rt.roundtableOpeningAgenda.forEach { item ->
-                        ChecklistRow(
-                            item = item,
-                            onToggle = {
-                                onUpdateState(
-                                    state.copy(
-                                        roundtable = rt.copy(
-                                            roundtableOpeningAgenda = rt.roundtableOpeningAgenda.map {
-                                                if (it.id == item.id) it.copy(completed = !it.completed) else it
-                                            }
-                                        )
-                                    )
-                                )
-                            }
-                        )
-                    }
-                }
-            }
-        }
-
-        // Workshop & Breakout Planner
-        item {
-            BentoCard {
-                Text(
-                    "Roundtable Workshop & Promo Generator",
-                    style = MaterialTheme.typography.titleLarge
-                )
-                ModernTextField(
-                    value = rt.workshopMonthTheme,
-                    onValueChange = { onUpdateState(state.copy(roundtable = rt.copy(workshopMonthTheme = it))) },
-                    label = "Month & Theme",
-                    modifier = Modifier.fillMaxWidth()
-                )
-                ModernTextField(
-                    value = rt.workshopBreakoutTopic,
-                    onValueChange = { onUpdateState(state.copy(roundtable = rt.copy(workshopBreakoutTopic = it))) },
-                    label = "Breakout Topic",
-                    modifier = Modifier.fillMaxWidth()
-                )
-                TonalListTile {
-                    rt.workshopChecklist.forEach { chk ->
-                        ChecklistRow(
-                            item = chk,
-                            onToggle = {
-                                onUpdateState(
-                                    state.copy(
-                                        roundtable = rt.copy(
-                                            workshopChecklist = rt.workshopChecklist.map {
-                                                if (it.id == chk.id) it.copy(completed = !it.completed) else it
-                                            }
-                                        )
-                                    )
-                                )
-                            }
-                        )
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ExpressivePrimaryButton(
-                        text = "Copy Promo Blurb",
-                        icon = Icons.Rounded.ContentCopy,
-                        onClick = {
-                            copyToClipboard(context, "Roundtable Promo Blurb", buildPromo())
-                            onToast("Copied Frontier Roundtable promo blurb!")
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                    SmallActionPill(
-                        text = "Share",
-                        icon = Icons.Rounded.Share,
-                        onClick = { sharePlainText(context, "Frontier District Roundtable", buildPromo()) }
-                    )
-                }
-            }
-        }
-
-        // District Activities Board
-        items(visibleActivities, key = { it.id }) { act ->
-            BentoCard {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     StatusCapsule(
-                        text = if (act.isFrontier) "FRONTIER · ${act.stage.uppercase()}" else "COUNCIL · ${act.stage.uppercase()}",
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        text = "2ND WEDNESDAY · FRONTIER DISTRICT",
+                        containerColor = Color.White.copy(alpha = 0.14f),
+                        contentColor = Color(0xFFD4F7E3)
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        SmallActionPill(
-                            text = "QR / Print",
-                            icon = Icons.Rounded.QrCode2,
-                            onClick = {
-                                val full = buildString {
-                                    appendLine("FRONTIER STATION CARD — ${act.title.uppercase()}")
-                                    appendLine("${act.dateLabel} | Stage: ${act.stage} | Patrols: ${act.patrolCount}")
-                                    appendLine("Leads: ${act.volunteerLeads}")
-                                    appendLine("Gear Bins: ${act.gearBins}")
-                                    appendLine("Facility: ${act.facilityNotes}")
-                                    appendLine()
-                                    act.checklist.forEach { c ->
-                                        appendLine("${if (c.completed) "[x]" else "[ ]"} ${c.label}")
-                                    }
-                                }
-                                onOpenQrSheet(
-                                    AndroidQrSheetPayload(
-                                        isReport = false,
-                                        title = act.title,
-                                        subtitle = "${act.dateLabel} • ${act.patrolCount} Patrols",
-                                        qrText = full,
-                                        fullText = full
-                                    )
-                                )
+                    ActionOverflowMenuButton(
+                        options = listOf(
+                            OverflowMenuOption("Monthly Frontier Report", Icons.Rounded.Description) {
+                                onOpenMonthlyReport()
+                            },
+                            OverflowMenuOption("Scan Station QR Scores", Icons.Rounded.QrCodeScanner) {
+                                onOpenQrScanner()
+                            },
+                            OverflowMenuOption(
+                                if (state.frontierOnlyFilter) "Show Council-Wide ($hiddenCount hidden)" else "Enable Frontier Only Filter",
+                                Icons.Rounded.FilterAlt
+                            ) {
+                                onUpdateState(state.copy(frontierOnlyFilter = !state.frontierOnlyFilter))
                             }
                         )
-                        SmallActionPill(
-                            text = "Copy Brief",
-                            icon = Icons.Rounded.ContentCopy,
-                            onClick = {
-                                val brief = "${act.title} (${act.dateLabel})\nPatrols: ${act.patrolCount}\nLeads: ${act.volunteerLeads}\nGear: ${act.gearBins}\nFacility: ${act.facilityNotes}"
-                                copyToClipboard(context, act.title, brief)
-                                onToast("Copied ${act.title} lead brief!")
-                            }
-                        )
-                    }
-                }
-                Text(act.title, style = MaterialTheme.typography.titleLarge)
-
-                TonalListTile {
-                    CounterRow(
-                        label = "Registered Patrol Count",
-                        count = act.patrolCount,
-                        onDelta = { d ->
-                            onUpdateState(
-                                state.copy(
-                                    districtActivities = state.districtActivities.map {
-                                        if (it.id == act.id) it.copy(patrolCount = maxOf(0, act.patrolCount + d)) else it
-                                    }
-                                )
-                            )
-                        }
                     )
-                    Text("Leads: ${act.volunteerLeads}", style = MaterialTheme.typography.bodySmall)
-                    Text("Gear Bins: ${act.gearBins}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("Facility: ${act.facilityNotes}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (act.retrospectiveNotes.isNotBlank()) {
-                        Text("Playbook: ${act.retrospectiveNotes}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                    }
                 }
+                Text(
+                    "Roundtable & District Activities",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color.White
+                )
+                Text(
+                    "With Andy Rimby (DC/RTC) & Abby Wertman (Frontier DE) · ${if (state.frontierOnlyFilter) "Frontier Only" else "Council-Wide"}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.82f)
+                )
+            }
+        }
 
-                TonalListTile {
-                    act.checklist.forEach { chk ->
-                        ChecklistRow(
-                            item = chk,
-                            onToggle = {
-                                onUpdateState(
-                                    state.copy(
-                                        districtActivities = state.districtActivities.map { card ->
-                                            if (card.id == act.id) {
-                                                card.copy(
-                                                    checklist = card.checklist.map {
-                                                        if (it.id == chk.id) it.copy(completed = !it.completed) else it
-                                                    }
+        item {
+            SegmentedSubViewBar(
+                items = listOf(
+                    "cadence" to "2nd Wed & RT",
+                    "activities" to "Activities (${visibleActivities.size})",
+                    "judge" to "Station Judge (${state.stationJudge.entries.size})"
+                ),
+                selectedId = subView,
+                onSelect = { subView = it }
+            )
+        }
+
+        when (subView) {
+            "cadence" -> {
+                item {
+                    BentoCard {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    "2ND WEDNESDAY (${rt.nextMeetingDate})",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Text(
+                                    "6:15 PM Commissioner → 7:00 PM RT",
+                                    style = MaterialTheme.typography.titleLarge
+                                )
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                SmallActionPill(
+                                    text = "Maps",
+                                    icon = Icons.Rounded.NearMe,
+                                    onClick = { FieldhouseCoachingAndReport.openGoogleMapsNavigation(context, rt.location) }
+                                )
+                                ActionOverflowMenuButton(
+                                    options = listOf(
+                                        OverflowMenuOption("Roll Forward to Next 2nd Wed", Icons.Rounded.Update) {
+                                            val nextWed = computeNextMonthSecondWednesday(rt.nextMeetingDate)
+                                            onUpdateState(
+                                                state.copy(
+                                                    roundtable = rt.copy(
+                                                        nextMeetingDate = nextWed,
+                                                        commissionerStaffAgenda = rt.commissionerStaffAgenda.map { it.copy(completed = false) },
+                                                        roundtableOpeningAgenda = rt.roundtableOpeningAgenda.map { it.copy(completed = false) }
+                                                    )
                                                 )
-                                            } else card
+                                            )
+                                            onToast("Rolled forward to 2nd Wednesday ($nextWed)")
                                         }
                                     )
                                 )
                             }
+                        }
+
+                        TonalListTile {
+                            Text(
+                                "6:15 PM · District Commissioner Staff Block",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            rt.commissionerStaffAgenda.forEach { item ->
+                                ChecklistRow(
+                                    item = item,
+                                    onToggle = {
+                                        onUpdateState(
+                                            state.copy(
+                                                roundtable = rt.copy(
+                                                    commissionerStaffAgenda = rt.commissionerStaffAgenda.map {
+                                                        if (it.id == item.id) it.copy(completed = !it.completed) else it
+                                                    }
+                                                )
+                                            )
+                                        )
+                                    }
+                                )
+                            }
+                        }
+
+                        TonalListTile {
+                            Text(
+                                "7:00 PM · Frontier District Roundtable Block",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                            rt.roundtableOpeningAgenda.forEach { item ->
+                                ChecklistRow(
+                                    item = item,
+                                    onToggle = {
+                                        onUpdateState(
+                                            state.copy(
+                                                roundtable = rt.copy(
+                                                    roundtableOpeningAgenda = rt.roundtableOpeningAgenda.map {
+                                                        if (it.id == item.id) it.copy(completed = !it.completed) else it
+                                                    }
+                                                )
+                                            )
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    BentoCard {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                "Workshop & Breakout Planner",
+                                style = MaterialTheme.typography.titleLarge,
+                                modifier = Modifier.weight(1f)
+                            )
+                            ActionOverflowMenuButton(
+                                options = listOf(
+                                    OverflowMenuOption("Share Promo Blurb", Icons.Rounded.Share) {
+                                        sharePlainText(context, "Frontier District Roundtable", buildPromo())
+                                    }
+                                )
+                            )
+                        }
+                        ModernTextField(
+                            value = rt.workshopMonthTheme,
+                            onValueChange = { onUpdateState(state.copy(roundtable = rt.copy(workshopMonthTheme = it))) },
+                            label = "Month & Theme",
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        ModernTextField(
+                            value = rt.workshopBreakoutTopic,
+                            onValueChange = { onUpdateState(state.copy(roundtable = rt.copy(workshopBreakoutTopic = it))) },
+                            label = "Breakout Topic",
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        TonalListTile {
+                            rt.workshopChecklist.forEach { chk ->
+                                ChecklistRow(
+                                    item = chk,
+                                    onToggle = {
+                                        onUpdateState(
+                                            state.copy(
+                                                roundtable = rt.copy(
+                                                    workshopChecklist = rt.workshopChecklist.map {
+                                                        if (it.id == chk.id) it.copy(completed = !it.completed) else it
+                                                    }
+                                                )
+                                            )
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                        ExpressivePrimaryButton(
+                            text = "Copy Promo Blurb",
+                            icon = Icons.Rounded.ContentCopy,
+                            onClick = {
+                                copyToClipboard(context, "Roundtable Promo Blurb", buildPromo())
+                                onToast("Copied Frontier Roundtable promo blurb")
+                            },
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
+                }
+            }
+
+            "activities" -> {
+                items(visibleActivities, key = { it.id }) { act ->
+                    BentoCard {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            StatusCapsule(
+                                text = if (act.isFrontier) "FRONTIER · ${act.stage.uppercase()}" else "COUNCIL · ${act.stage.uppercase()}",
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                SmallActionPill(
+                                    text = "Copy Brief",
+                                    icon = Icons.Rounded.ContentCopy,
+                                    onClick = {
+                                        val brief = "${act.title} (${act.dateLabel})\nPatrols: ${act.patrolCount}\nLeads: ${act.volunteerLeads}\nGear: ${act.gearBins}\nFacility: ${act.facilityNotes}"
+                                        copyToClipboard(context, act.title, brief)
+                                        onToast("Copied ${act.title} brief")
+                                    }
+                                )
+                                ActionOverflowMenuButton(
+                                    options = listOf(
+                                        OverflowMenuOption("QR / Print Station Sheet", Icons.Rounded.QrCode2) {
+                                            val full = buildString {
+                                                appendLine("FRONTIER STATION CARD — ${act.title.uppercase()}")
+                                                appendLine("${act.dateLabel} | Stage: ${act.stage} | Patrols: ${act.patrolCount}")
+                                                appendLine("Leads: ${act.volunteerLeads}")
+                                                appendLine("Gear Bins: ${act.gearBins}")
+                                                appendLine("Facility: ${act.facilityNotes}")
+                                                appendLine()
+                                                act.checklist.forEach { c ->
+                                                    appendLine("${if (c.completed) "[x]" else "[ ]"} ${c.label}")
+                                                }
+                                            }
+                                            onOpenQrSheet(
+                                                AndroidQrSheetPayload(
+                                                    isReport = false,
+                                                    title = act.title,
+                                                    subtitle = "${act.dateLabel} • ${act.patrolCount} Patrols",
+                                                    qrText = full,
+                                                    fullText = full
+                                                )
+                                            )
+                                        }
+                                    )
+                                )
+                            }
+                        }
+                        Text(act.title, style = MaterialTheme.typography.titleLarge)
+
+                        TonalListTile {
+                            CounterRow(
+                                label = "Registered Patrol Count",
+                                count = act.patrolCount,
+                                onDelta = { d ->
+                                    onUpdateState(
+                                        state.copy(
+                                            districtActivities = state.districtActivities.map {
+                                                if (it.id == act.id) it.copy(patrolCount = maxOf(0, act.patrolCount + d)) else it
+                                            }
+                                        )
+                                    )
+                                }
+                            )
+                            Text("Leads: ${act.volunteerLeads}", style = MaterialTheme.typography.bodySmall)
+                            Text("Gear Bins: ${act.gearBins}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Facility: ${act.facilityNotes}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (act.retrospectiveNotes.isNotBlank()) {
+                                Text("Playbook: ${act.retrospectiveNotes}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                            }
+                        }
+
+                        TonalListTile {
+                            act.checklist.forEach { chk ->
+                                ChecklistRow(
+                                    item = chk,
+                                    onToggle = {
+                                        onUpdateState(
+                                            state.copy(
+                                                districtActivities = state.districtActivities.map { card ->
+                                                    if (card.id == act.id) {
+                                                        card.copy(
+                                                            checklist = card.checklist.map {
+                                                                if (it.id == chk.id) it.copy(completed = !it.completed) else it
+                                                            }
+                                                        )
+                                                    } else card
+                                                }
+                                            )
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            "judge" -> {
+                item {
+                    StationJudgeBentoCard(
+                        stationJudge = state.stationJudge,
+                        onUpdateStationJudge = { updatedJudge ->
+                            onUpdateState(state.copy(stationJudge = updatedJudge))
+                        },
+                        onOpenQrSheet = onOpenQrSheet,
+                        onOpenQrScanner = onOpenQrScanner,
+                        onToast = onToast
+                    )
                 }
             }
         }
@@ -2395,6 +2135,7 @@ private fun Troop377Content(
     onToast: (String) -> Unit
 ) {
     val context = LocalContext.current
+    var subView by remember { mutableStateOf("safety") }
     var collaboratorFilter by remember { mutableStateOf("All") }
     val visibleCampaigns = state.troopCampaigns.filter {
         collaboratorFilter == "All" || it.collaborators.contains(collaboratorFilter)
@@ -2417,7 +2158,7 @@ private fun Troop377Content(
         state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 112.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
             ExpressiveHeroCard(isCampfire = isCampfire) {
@@ -2427,52 +2168,73 @@ private fun Troop377Content(
                     contentColor = Gold400
                 )
                 Text(
-                    "Fundraisers, HMSR & Outings",
-                    style = MaterialTheme.typography.headlineMedium,
+                    "Troop 377 Field & Events",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.ExtraBold,
                     color = Color.White
                 )
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    (listOf("All") + FieldhouseSeedAndCodec.TROOP_377_TEAM).forEach { person ->
-                        val active = collaboratorFilter == person
-                        SmallActionPill(
-                            text = person,
-                            onClick = { collaboratorFilter = person },
-                            containerColor = if (active) Gold400 else Color.Black.copy(alpha = 0.25f),
-                            contentColor = if (active) Pine950 else Color.White
-                        )
+                if (subView == "fundraisers") {
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        (listOf("All") + FieldhouseSeedAndCodec.TROOP_377_TEAM).forEach { person ->
+                            val active = collaboratorFilter == person
+                            SmallActionPill(
+                                text = person,
+                                onClick = { collaboratorFilter = person },
+                                containerColor = if (active) Gold400 else Color.Black.copy(alpha = 0.25f),
+                                contentColor = if (active) Pine950 else Color.White
+                            )
+                        }
                     }
                 }
             }
         }
 
-        // GTSS 30-Min Lightning Clock, SAFE Checklist, Emergency ER/Council & Camping/Service Log
         item {
-            FieldSafetyAndLightningBentoCard(
-                safety = state.fieldSafety,
-                onUpdateSafety = { updatedSafety ->
-                    onUpdateState(state.copy(fieldSafety = updatedSafety))
-                },
-                onOpenRedLantern = onOpenRedLantern,
-                onToast = onToast
+            SegmentedSubViewBar(
+                items = listOf(
+                    "safety" to "Outing & Safety",
+                    "fundraisers" to "Fundraisers",
+                    "hmsr" to "HMSR 2027",
+                    "quartermaster" to "Quartermaster"
+                ),
+                selectedId = subView,
+                onSelect = { subView = it }
             )
+        }
+
+        // GTSS 30-Min Lightning Clock, SAFE Checklist, Emergency ER/Council & Camping/Service Log
+        if (subView == "safety") {
+            item {
+                FieldSafetyAndLightningBentoCard(
+                    safety = state.fieldSafety,
+                    onUpdateSafety = { updatedSafety ->
+                        onUpdateState(state.copy(fieldSafety = updatedSafety))
+                    },
+                    onOpenRedLantern = onOpenRedLantern,
+                    onToast = onToast
+                )
+            }
         }
 
         // Troop 377 Quartermaster Gear Check-Out & Patrol Duty Matrix
-        item {
-            QuartermasterAndDutyBentoCard(
-                qm = state.quartermasterDuty,
-                onUpdateQm = { updatedQm ->
-                    onUpdateState(state.copy(quartermasterDuty = updatedQm))
-                },
-                onOpenQrSheet = onOpenQrSheet,
-                onToast = onToast
-            )
+        if (subView == "quartermaster") {
+            item {
+                QuartermasterAndDutyBentoCard(
+                    qm = state.quartermasterDuty,
+                    onUpdateQm = { updatedQm ->
+                        onUpdateState(state.copy(quartermasterDuty = updatedQm))
+                    },
+                    onOpenQrSheet = onOpenQrSheet,
+                    onToast = onToast
+                )
+            }
         }
 
-        items(visibleCampaigns, key = { it.id }) { camp ->
+        if (subView == "fundraisers") {
+            items(visibleCampaigns, key = { it.id }) { camp ->
             BentoCard {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -2646,8 +2408,10 @@ private fun Troop377Content(
                 }
             }
         }
+        }
 
         // 2027 HMSR Summer Camp Bento Card
+        if (subView == "hmsr") {
         item {
             BentoCard {
                 Row(
@@ -2656,7 +2420,7 @@ private fun Troop377Content(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     StatusCapsule(
-                        text = "HMSR 2027 · COUNTS ONLY (NO YOUTH PII)",
+                        text = "HMSR 2027 · SUMMER CAMP",
                         containerColor = MaterialTheme.colorScheme.secondaryContainer,
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                     )
@@ -2738,8 +2502,10 @@ private fun Troop377Content(
                 }
             }
         }
+        }
 
         // Outing Seatbelt, Ratio & Tenting/Truddy Rule Checker
+        if (subView == "safety") {
         item {
             BentoCard {
                 Row(
@@ -2985,6 +2751,7 @@ private fun Troop377Content(
                 )
             }
         }
+        }
     }
 }
 
@@ -3032,7 +2799,7 @@ private fun Policy2027Content(
         item {
             ExpressiveHeroCard(isCampfire = isCampfire) {
                 StatusCapsule(
-                    text = "100% OFFLINE READY · SCOUTING AMERICA",
+                    text = "SCOUTING AMERICA · 2027 REDLINES",
                     containerColor = Color.White.copy(alpha = 0.14f),
                     contentColor = Color(0xFFD4F7E3)
                 )
@@ -3622,12 +3389,12 @@ private fun SettingsBackupDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 StatusCapsule(
-                    text = "v${BuildConfig.VERSION_NAME} · ANDROID 18 EXPRESSIVE",
+                    text = "v${BuildConfig.VERSION_NAME} · FRONTIER FIELDHOUSE",
                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                 )
                 Text(
-                    "${state.profileOverride.name} (BSA ID: ${state.profileOverride.bsaId}) · ${state.profileOverride.district}\nNon-MBC Scouting roles only. Strictly no youth PII.",
+                    "${state.profileOverride.name} (BSA ID: ${state.profileOverride.bsaId}) · ${state.profileOverride.district}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -3757,7 +3524,7 @@ private fun SettingsBackupDialog(
                     shape = CircleShape,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Export JSON Backup (PWA Compatible)", fontWeight = FontWeight.Bold)
+                    Text("Export JSON Backup", fontWeight = FontWeight.Bold)
                 }
 
                 OutlinedButton(

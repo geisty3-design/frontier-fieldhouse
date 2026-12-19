@@ -1,5 +1,7 @@
 export type TabId = 'units' | 'roundtable' | 'troop377' | 'policy2027';
 
+export type FocusLensId = 'all' | 'commissioner' | 'roundtable' | 'campout';
+
 export type FieldhouseThemeMode = 'pine' | 'campfire' | 'daylight';
 
 export type UnitType = 'Pack' | 'Troop';
@@ -61,6 +63,7 @@ export interface FrontierUnit {
   health: HealthPulse;
   confidentialCoachingNote: string;
   leaders: UnitLeader[];
+  updatedAt?: string;
 }
 
 export interface DroppedYouthOutreachState {
@@ -241,6 +244,7 @@ export interface StationJudgeState {
   activeStationName: string;
   timerMinutesDefault: number;
   entries: StationJudgeEntry[];
+  multiStationScores?: Record<string, StationJudgeEntry[]>;
 }
 
 export interface FieldSafetyState {
@@ -279,6 +283,7 @@ export interface QuartermasterDutyState {
 export interface FieldhouseState {
   schemaVersion: number;
   themeMode?: FieldhouseThemeMode;
+  focusLens?: FocusLensId;
   profileOverride?: ScouterProfileOverride;
   frontierOnlyFilter: boolean;
   units: FrontierUnit[];

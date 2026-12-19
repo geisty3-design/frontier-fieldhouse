@@ -1,14 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import {
   Bookmark,
-  BookOpen,
   ChevronDown,
   ChevronUp,
   ClipboardCopy,
-  HelpCircle,
   ImageDown,
   Search,
-  ShieldCheck,
+  Share2,
   X,
 } from 'lucide-react';
 import { PolicyCategory, PolicyReferenceCard } from '../types';
@@ -17,6 +15,7 @@ import {
   generateAndShareRumorBusterPng,
   getPolicyRedlineComparison,
 } from '../utils/v220DefaultsAndHelpers';
+import { ActionOverflowMenu } from './ProUiPrimitives';
 
 interface Policy2027TabProps {
   policies: PolicyReferenceCard[];
@@ -36,31 +35,31 @@ const CATEGORIES: ('All' | 'Pinned' | PolicyCategory)[] = [
 const QUICK_SCENARIOS = [
   {
     id: 'qa-gta',
-    question: 'Scout started a Rank or Merit Badge in late 2026 — which rules apply after Jan 1, 2027?',
-    verdict: 'GRANDFATHERED ON CURRENT RANK/BADGE ONLY',
+    question: 'Started a Rank or Merit Badge in 2026 — which rules apply after Jan 1, 2027?',
+    verdict: 'Grandfathered on Current Rank/Badge',
     answer:
-      'Under GTA 4.0.0.1 & 7.0.4.3, if the Scout genuinely began requirement work before Jan 1, 2027, they may finish that specific rank or merit badge under the prior requirements. Once they advance to the NEXT rank (or start a new badge on/after Jan 1, 2027), the 2027 requirements apply.',
+      'Under GTA 4.0.0.1 & 7.0.4.3, Scouts already underway before Jan 1, 2027 may finish that specific rank or badge under prior requirements. Advancing to the next rank or starting a new badge on/after Jan 1 uses 2027 requirements.',
   },
   {
     id: 'qa-female-day',
-    question: 'Day hike vs. overnight campout with female Scouts and two male 21+ ASMs — allowed in 2027?',
-    verdict: 'DAYTIME YES · OVERNIGHT NO',
+    question: 'Day hike vs. overnight campout with female Scouts and two male 21+ ASMs?',
+    verdict: 'Daytime Yes · Overnight No',
     answer:
-      'Early 2027 GTSS updated the registered female 21+ leader requirement to apply specifically to OVERNIGHT activities involving female youth. A daytime-only hike/service project is permitted with two registered 21+ male leaders (with strict no-1-on-1 barriers), whereas any overnight stay requires 1+ registered female adult leader 21+.',
+      'Early 2027 GTSS updated the registered female 21+ leader requirement to apply specifically to overnight activities involving female youth. Daytime-only activities require two registered 21+ leaders and strict no-1-on-1 barriers.',
   },
   {
     id: 'qa-mbc-42',
-    question: 'Can a registered Merit Badge Counselor (Code 42) count as our 2nd 21+ leader on an outing?',
-    verdict: 'NO — UNIT/DISTRICT LEADERSHIP REQ.',
+    question: 'Does a Merit Badge Counselor-only (Code 42) adult count toward two-deep?',
+    verdict: 'No — Unit/District Role Required',
     answer:
-      'Merit Badge Counselor-only registration (Position Code 42) does NOT satisfy unit two-deep leadership. Both required 21+ leaders must hold an eligible registered unit/district leadership role with current SAFEguarding/YPT.',
+      'Position Code 42 (MBC-only) does not satisfy unit two-deep leadership. Both required 21+ leaders must hold an eligible registered unit/district role with current SAFEguarding/YPT.',
   },
   {
     id: 'qa-grace',
-    question: 'Registration expired Dec 31, 2026 — is the Scout or adult covered on a Jan 10 outing?',
-    verdict: 'NO — GRACE PERIODS ENDED DEC 31, 2026',
+    question: 'Registration expired Dec 31, 2026 — covered on a Jan 10 outing?',
+    verdict: 'No — Grace Sunset Dec 31, 2026',
     answer:
-      'Legacy 60-day post-expiration grace periods sunset on Dec 31, 2026. Effective Jan 1, 2027, active unexpired paid registration is required for youth and adults to participate in outings, leadership, or advancement.',
+      'Legacy 60-day grace periods ended Dec 31, 2026. Active unexpired registration is required starting Jan 1, 2027.',
   },
 ];
 
@@ -71,6 +70,7 @@ export const Policy2027Tab: React.FC<Policy2027TabProps> = ({
 }) => {
   const [queryText, setQueryText] = useState('');
   const [activeCategory, setActiveCategory] = useState<'All' | 'Pinned' | PolicyCategory>('All');
+  const [selectedId, setSelectedId] = useState<string>(policies[0]?.id || '');
   const [openScenarioId, setOpenScenarioId] = useState<string | null>(null);
 
   const filteredPolicies = useMemo(() => {
@@ -99,276 +99,260 @@ export const Policy2027Tab: React.FC<Policy2027TabProps> = ({
     });
   }, [policies, queryText, activeCategory]);
 
+  const activeCard =
+    filteredPolicies.find((p) => p.id === selectedId) || filteredPolicies[0] || null;
+
   const handleCopyPolicyCard = async (card: PolicyReferenceCard) => {
-    triggerHaptic(8);
     const redline = getPolicyRedlineComparison(card);
     const formatted = [
-      `2027 SCOUTING AMERICA RUMOR-BUSTER — ${card.title.toUpperCase()} [${card.effectiveBadge}]`,
-      `Prior Rule / Rumor: ${redline.before2027}`,
-      `Official 2027 Rule: ${redline.starting2027}`,
+      `${card.title} [${card.effectiveBadge}]`,
+      `Prior: ${redline.before2027}`,
+      `2027 Official: ${redline.starting2027}`,
       ``,
       ...card.bullets.map((b) => `• ${b}`),
-      ``,
-      `Official Citation: ${card.citation}`,
+      `Citation: ${card.citation}`,
     ].join('\n');
-
-    try {
-      await navigator.clipboard.writeText(formatted);
-      onToast(`Copied "${card.title}" Rumor-Buster reference!`);
-    } catch {
-      onToast('Clipboard unavailable.');
-    }
+    await navigator.clipboard?.writeText(formatted);
+    onToast(`Copied "${card.title}"`);
   };
 
-  return (
-    <div className="space-y-6">
-      {/* Android 18 Expressive Hero Card — Pocket Policy & Search */}
-      <section aria-label="2027 Policy Search and Filter" className="fieldhouse-hero p-5 sm:p-7">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-emerald-200">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              100% Offline Ready · Scouting America
+  const renderInspector = (card: PolicyReferenceCard) => {
+    const cmp = getPolicyRedlineComparison(card);
+    return (
+      <div className="space-y-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <span
+              className="text-[11px] font-extrabold uppercase tracking-wider"
+              style={{ color: 'var(--fh-primary)' }}
+            >
+              {card.effectiveBadge}
             </span>
-            <h2 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-              Pocket Policy &amp; 2027 Redlines
-            </h2>
-            <p className="text-xs sm:text-sm text-emerald-100/80">
-              Instant field reference + shareable 2026 → 2027 Rumor-Buster graphic cards.
-            </p>
+            <h3 className="mt-0.5 text-lg font-extrabold leading-snug">{card.title}</h3>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={async () => {
+                triggerHaptic(10);
+                const msg = await generateAndShareRumorBusterPng(card);
+                onToast(msg);
+              }}
+              className="fh-btn-primary inline-flex h-9 items-center gap-1.5 px-3.5 text-xs"
+            >
+              <ImageDown className="h-3.5 w-3.5" />
+              PNG Card
+            </button>
+            <ActionOverflowMenu
+              ariaLabel={`${card.title} actions`}
+              items={[
+                {
+                  id: 'copy',
+                  label: 'Copy Citation & Redline',
+                  icon: <ClipboardCopy className="h-3.5 w-3.5" />,
+                  onSelect: () => void handleCopyPolicyCard(card),
+                },
+                {
+                  id: 'pin',
+                  label: card.pinned ? 'Unpin from Campout Lens' : 'Pin to Campout Lens',
+                  icon: <Bookmark className="h-3.5 w-3.5" />,
+                  onSelect: () => onTogglePin(card.id),
+                },
+                {
+                  id: 'share',
+                  label: 'Share Plain Text',
+                  icon: <Share2 className="h-3.5 w-3.5" />,
+                  onSelect: () => {
+                    if (navigator.share) {
+                      navigator
+                        .share({ title: card.title, text: `${card.summary}\n${card.citation}` })
+                        .catch(() => {});
+                    } else {
+                      void handleCopyPolicyCard(card);
+                    }
+                  },
+                },
+              ]}
+            />
           </div>
         </div>
 
-        <div className="relative mt-5">
-          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-200/75" />
+        <p className="text-xs sm:text-sm leading-relaxed font-medium">{card.summary}</p>
+
+        {/* Clean Before vs. 2027 Comparison */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+          <div className="fieldhouse-subcard p-3.5 space-y-1">
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
+              Prior Rule / Common Rumor
+            </span>
+            <p className="leading-relaxed" style={{ color: 'var(--fh-ink-muted)' }}>
+              {cmp.before2027}
+            </p>
+          </div>
+          <div className="fieldhouse-subcard p-3.5 space-y-1 border border-emerald-500/25">
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">
+              2027 Official Rule
+            </span>
+            <p className="leading-relaxed font-semibold">{cmp.starting2027}</p>
+          </div>
+        </div>
+
+        <ul className="fieldhouse-subcard p-4 space-y-2 text-xs">
+          {card.bullets.map((b, i) => (
+            <li key={i} className="flex gap-2 leading-relaxed">
+              <span style={{ color: 'var(--fh-primary)' }}>•</span>
+              <span>{b}</span>
+            </li>
+          ))}
+        </ul>
+
+        <p className="font-mono text-[11px]" style={{ color: 'var(--fh-ink-muted)' }}>
+          {card.citation}
+        </p>
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Compact Search & Category Strip */}
+      <div className="fieldhouse-card p-4 space-y-3">
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 opacity-60"
+          />
           <input
             id="policy-search-input"
             type="search"
-            placeholder="Search e-scooter, two-deep, overnight female, truddy, 7.0.4.3, grace period..."
+            placeholder="Search e-scooter, two-deep, overnight female, truddy, 7.0.4.3..."
             value={queryText}
             onChange={(e) => setQueryText(e.target.value)}
-            className="w-full rounded-full bg-black/28 py-3 pl-11 pr-10 text-xs sm:text-sm font-medium text-white placeholder-emerald-100/55 focus:bg-black/38 focus:outline-none focus:ring-2 focus:ring-[#f3be58]"
+            className="fh-input w-full pl-10 pr-9 text-xs sm:text-sm"
           />
           {queryText && (
             <button
               type="button"
               onClick={() => setQueryText('')}
-              aria-label="Clear policy search"
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-emerald-100/75 hover:text-white"
+              aria-label="Clear search"
+              className="absolute right-3 top-1/2 -translate-y-1/2 opacity-65 hover:opacity-100"
             >
               <X className="h-4 w-4" />
             </button>
           )}
         </div>
 
-        <div className="mt-4 flex gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
           {CATEGORIES.map((cat) => (
             <button
               key={cat}
               type="button"
-              onClick={() => {
-                triggerHaptic(6);
-                setActiveCategory(cat);
-              }}
-              className={`shrink-0 rounded-full px-4 py-2 text-xs font-extrabold transition ${
-                activeCategory === cat
-                  ? 'bg-[#f3be58] text-[#0b1b14]'
-                  : 'bg-black/25 text-emerald-100/85 hover:text-white'
+              onClick={() => setActiveCategory(cat)}
+              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                activeCategory === cat ? 'fh-btn-primary' : 'fh-btn-tonal opacity-80'
               }`}
             >
               {cat}
             </button>
           ))}
         </div>
-      </section>
+      </div>
 
-      {/* Interactive 2027 Quick Field Verdict Q&A */}
-      {!queryText && activeCategory === 'All' && (
-        <section
-          aria-label="2027 Quick Field Verdicts"
-          className="fieldhouse-card p-5 sm:p-6 space-y-3.5"
-        >
-          <div className="flex items-center gap-2">
-            <HelpCircle className="h-5 w-5" style={{ color: 'var(--fh-primary)' }} />
-            <h3 className="text-base font-extrabold tracking-tight sm:text-lg">
-              Rapid Roundtable &ldquo;Can We...?&rdquo; Verdicts
-            </h3>
-          </div>
-          <div className="space-y-2.5">
-            {QUICK_SCENARIOS.map((sc) => {
-              const isOpen = openScenarioId === sc.id;
-              return (
-                <div key={sc.id} className="fieldhouse-subcard p-4">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      triggerHaptic(6);
-                      setOpenScenarioId(isOpen ? null : sc.id);
-                    }}
-                    className="flex w-full items-center justify-between gap-3 text-left"
-                  >
-                    <span className="text-xs sm:text-sm font-bold leading-snug">{sc.question}</span>
-                    {isOpen ? (
-                      <ChevronUp className="h-4 w-4 shrink-0" />
-                    ) : (
-                      <ChevronDown className="h-4 w-4 shrink-0" />
-                    )}
-                  </button>
-                  {isOpen && (
-                    <div className="mt-3 space-y-2 pt-3" style={{ borderTop: '1px solid var(--fh-outline)' }}>
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span
-                          className="rounded-full px-3 py-1 font-mono text-[10px] font-extrabold"
-                          style={{
-                            backgroundColor: 'var(--fh-secondary-container)',
-                            color: 'var(--fh-on-secondary-container)',
-                          }}
-                        >
-                          {sc.verdict}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            try {
-                              await navigator.clipboard.writeText(
-                                `Q: ${sc.question}\nVerdict: ${sc.verdict}\n${sc.answer}`
-                              );
-                              onToast('Copied 2027 quick verdict!');
-                            } catch {
-                              // ignore
-                            }
-                          }}
-                          className="fh-btn-tonal inline-flex items-center gap-1 px-3 py-1 text-[11px]"
-                        >
-                          <ClipboardCopy className="h-3 w-3" />
-                          Copy Answer
-                        </button>
-                      </div>
-                      <p className="text-xs leading-relaxed" style={{ color: 'var(--fh-ink-muted)' }}>
-                        {sc.answer}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* Policy Reference Cards with 2026 -> 2027 Redlines & Rumor-Buster PNG Export */}
-      <section className="space-y-5">
-        {filteredPolicies.length === 0 ? (
-          <div className="fieldhouse-card p-8 text-center">
-            <BookOpen className="mx-auto h-8 w-8" style={{ color: 'var(--fh-secondary)' }} />
-            <p className="mt-3 text-base font-extrabold">No matching 2027 policy cards</p>
-            <p className="mt-1 text-xs" style={{ color: 'var(--fh-ink-muted)' }}>
-              Try clearing your search filter or switching back to &ldquo;All&rdquo;.
-            </p>
-          </div>
-        ) : (
-          filteredPolicies.map((card) => {
-            const redline = getPolicyRedlineComparison(card);
+      {/* 2-Pane Master-Detail Layout on Desktop */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div className="lg:col-span-5 space-y-2.5">
+          {filteredPolicies.map((card) => {
+            const isSelected = activeCard?.id === card.id;
             return (
-              <article key={card.id} className="fieldhouse-card p-5 sm:p-6 space-y-3.5">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
+              <div key={card.id} className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic(6);
+                    setSelectedId(card.id);
+                  }}
+                  className="w-full rounded-2xl p-4 text-left transition"
+                  style={{
+                    backgroundColor: isSelected
+                      ? 'var(--fh-surface-high)'
+                      : 'var(--fh-surface-low)',
+                    border: isSelected
+                      ? '1.5px solid var(--fh-primary)'
+                      : '1px solid var(--fh-outline)',
+                  }}
+                >
+                  <div className="flex items-center justify-between gap-2">
                     <span
-                      className="rounded-full px-3 py-1 text-[10px] font-extrabold uppercase tracking-wide"
-                      style={{
-                        backgroundColor: 'var(--fh-secondary-container)',
-                        color: 'var(--fh-on-secondary-container)',
-                      }}
+                      className="text-[10px] font-extrabold uppercase tracking-wider"
+                      style={{ color: 'var(--fh-primary)' }}
                     >
-                      {card.category}
-                    </span>
-                    <span className="rounded-full bg-amber-500/20 px-3 py-1 font-mono text-[10px] font-bold text-amber-400">
                       {card.effectiveBadge}
                     </span>
+                    {card.pinned && (
+                      <Bookmark className="h-3.5 w-3.5 fill-current text-amber-400" />
+                    )}
                   </div>
+                  <p className="mt-1 text-sm font-extrabold leading-snug">{card.title}</p>
+                  <p
+                    className="mt-1 line-clamp-2 text-xs"
+                    style={{ color: 'var(--fh-ink-muted)' }}
+                  >
+                    {card.summary}
+                  </p>
+                </button>
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        triggerHaptic(6);
-                        onTogglePin(card.id);
-                      }}
-                      aria-label={card.pinned ? 'Unpin policy card' : 'Pin policy card'}
-                      className="fh-btn-tonal flex h-9 w-9 items-center justify-center"
-                      style={card.pinned ? { color: 'var(--fh-primary)' } : undefined}
-                    >
-                      <Bookmark className="h-4 w-4" fill={card.pinned ? 'currentColor' : 'none'} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        triggerHaptic(8);
-                        void generateAndShareRumorBusterPng(card, onToast);
-                      }}
-                      className="fh-btn-primary inline-flex h-9 items-center gap-1.5 px-3.5 text-xs"
-                      title="Download or share a branded 1080x1080 Rumor-Buster PNG graphic card"
-                    >
-                      <ImageDown className="h-3.5 w-3.5" />
-                      PNG Card
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleCopyPolicyCard(card)}
-                      className="fh-btn-tonal inline-flex h-9 items-center gap-1.5 px-3.5 text-xs"
-                    >
-                      <ClipboardCopy className="h-3.5 w-3.5" style={{ color: 'var(--fh-primary)' }} />
-                      Cite
-                    </button>
+                {/* Mobile inline detail expansion */}
+                {isSelected && (
+                  <div className="lg:hidden fieldhouse-card p-4">
+                    {renderInspector(card)}
                   </div>
-                </div>
-
-                <h3 className="text-lg font-extrabold tracking-tight">{card.title}</h3>
-                <p className="text-xs sm:text-sm font-semibold leading-relaxed">{card.summary}</p>
-
-                {/* Before vs. 2027 Redline Comparison Strip */}
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  <div className="rounded-2xl bg-rose-500/10 border border-rose-500/20 p-3.5 text-xs space-y-1">
-                    <span className="block text-[10px] font-extrabold uppercase tracking-wider text-rose-300">
-                      Prior Rule / Common Rumor
-                    </span>
-                    <p className="leading-relaxed" style={{ color: 'var(--fh-ink-muted)' }}>
-                      {redline.before2027}
-                    </p>
-                  </div>
-                  <div className="rounded-2xl bg-emerald-500/12 border border-emerald-500/25 p-3.5 text-xs space-y-1">
-                    <span className="block text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
-                      2027 Official Redline
-                    </span>
-                    <p className="font-semibold leading-relaxed">{redline.starting2027}</p>
-                  </div>
-                </div>
-
-                <ul className="fieldhouse-subcard space-y-2.5 p-4 text-xs leading-relaxed">
-                  {card.bullets.map((bullet, idx) => (
-                    <li
-                      key={idx}
-                      className="flex items-start gap-2.5"
-                      style={{ color: 'var(--fh-ink-muted)' }}
-                    >
-                      <span
-                        className="mt-1.5 h-2 w-2 shrink-0 rounded-full"
-                        style={{ backgroundColor: 'var(--fh-primary)' }}
-                      />
-                      <span>{bullet}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                <p className="font-mono text-[11px]" style={{ color: 'var(--fh-secondary)' }}>
-                  {card.citation}
-                </p>
-              </article>
+                )}
+              </div>
             );
-          })
+          })}
+
+          {/* Compact Quick Verdicts Accordion */}
+          {!queryText && activeCategory === 'All' && (
+            <div className="fieldhouse-card p-4 space-y-2">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider opacity-70">
+                Quick &ldquo;Can We...?&rdquo; Verdicts
+              </h3>
+              {QUICK_SCENARIOS.map((sc) => {
+                const isOpen = openScenarioId === sc.id;
+                return (
+                  <div key={sc.id} className="fieldhouse-subcard p-3">
+                    <button
+                      type="button"
+                      onClick={() => setOpenScenarioId(isOpen ? null : sc.id)}
+                      className="flex w-full items-center justify-between gap-2 text-left text-xs font-bold"
+                    >
+                      <span>{sc.question}</span>
+                      {isOpen ? (
+                        <ChevronUp className="h-3.5 w-3.5 shrink-0" />
+                      ) : (
+                        <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+                      )}
+                    </button>
+                    {isOpen && (
+                      <div className="mt-2 pt-2 text-xs space-y-1" style={{ borderTop: '1px solid var(--fh-outline)' }}>
+                        <strong className="block text-amber-300">{sc.verdict}</strong>
+                        <p style={{ color: 'var(--fh-ink-muted)' }}>{sc.answer}</p>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Desktop Pinned Right Inspector */}
+        {activeCard && (
+          <aside className="hidden lg:block lg:col-span-7 sticky top-20 fieldhouse-card p-6">
+            {renderInspector(activeCard)}
+          </aside>
         )}
-      </section>
+      </div>
     </div>
   );
 };
-

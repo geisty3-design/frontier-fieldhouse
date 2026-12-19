@@ -59,6 +59,7 @@ fun StationJudgeBentoCard(
     stationJudge: StationJudgeState,
     onUpdateStationJudge: (StationJudgeState) -> Unit,
     onOpenQrSheet: (AndroidQrSheetPayload) -> Unit,
+    onOpenQrScanner: (() -> Unit)? = null,
     onToast: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -93,10 +94,13 @@ fun StationJudgeBentoCard(
     val ranked = remember(stationJudge.entries) {
         stationJudge.entries.sortedByDescending { it.totalScore }
     }
+    val overallStandings = remember(stationJudge) {
+        com.chadgeist.frontierfieldhouse.data.FieldhouseSeedAndCodec
+            .computeOverallDistrictStandings(stationJudge)
+    }
 
     fun buildLeaderboardText(): String = buildString {
         appendLine("FRONTIER STATION JUDGE LEADERBOARD — ${stationJudge.activeStationName}")
-        appendLine("Zero Youth PII • Unit # & Patrol Name Only")
         appendLine("----------------------------------------------------------")
         ranked.forEachIndexed { idx, e ->
             appendLine(
@@ -116,52 +120,104 @@ fun StationJudgeBentoCard(
         }
     }
 
+    fun openStationQr() {
+        val txt = buildLeaderboardText()
+        val structured = com.chadgeist.frontierfieldhouse.data.FieldhouseSeedAndCodec
+            .encodeStationQrPayload(stationJudge.activeStationName, ranked)
+        onOpenQrSheet(
+            AndroidQrSheetPayload(
+                isReport = false,
+                title = stationJudge.activeStationName,
+                subtitle = "${ranked.size} Patrols Scored • Ready for Mayor QR Scan",
+                qrText = structured,
+                fullText = "$txt\n\nQR Sync Payload:\n$structured"
+            )
+        )
+    }
+
     BentoCard {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            StatusCapsule(
-                text = "KLONDIKE & FIRST AID JUDGE",
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+            Text(
+                "Station Judge & Stopwatch",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.weight(1f)
             )
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                SmallActionPill(
-                    text = "CSV",
-                    icon = Icons.Rounded.ContentCopy,
-                    onClick = {
-                        v220Copy(context, "Station Scores CSV", buildCsvText())
-                        onToast("Copied Station Scores CSV for Mayor / Tabulation!")
-                    }
-                )
-                SmallActionPill(
-                    text = "QR / Print",
-                    icon = Icons.Rounded.QrCode2,
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    onClick = {
-                        val txt = buildLeaderboardText()
-                        onOpenQrSheet(
-                            AndroidQrSheetPayload(
-                                isReport = false,
-                                title = stationJudge.activeStationName,
-                                subtitle = "${ranked.size} Patrols Scored • 100-Pt Rubric (Zero Youth PII)",
-                                qrText = txt.take(430),
-                                fullText = txt
+                if (onOpenQrScanner != null) {
+                    SmallActionPill(
+                        text = "Scan QR",
+                        icon = Icons.Rounded.QrCodeScanner,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        onClick = onOpenQrScanner
+                    )
+                } else {
+                    SmallActionPill(
+                        text = "Station QR",
+                        icon = Icons.Rounded.QrCode2,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        onClick = ::openStationQr
+                    )
+                }
+                ActionOverflowMenuButton(
+                    options = buildList {
+                        add(OverflowMenuOption("Show Station QR & Print Sheet", Icons.Rounded.QrCode2) { openStationQr() })
+                        add(OverflowMenuOption("Copy CSV Scorecard", Icons.Rounded.ContentCopy) {
+                            v220Copy(context, "Station Scores CSV", buildCsvText())
+                            onToast("Copied Station CSV")
+                        })
+                        if (stationJudge.multiStationScores.isNotEmpty()) {
+                            add(
+                                OverflowMenuOption(
+                                    "Clear ${stationJudge.multiStationScores.size} Scanned Station(s)",
+                                    Icons.Rounded.DeleteOutline,
+                                    isDestructive = true
+                                ) {
+                                    onUpdateStationJudge(stationJudge.copy(multiStationScores = emptyMap()))
+                                }
                             )
-                        )
+                        }
                     }
                 )
             }
         }
 
-        Text(
-            "Station Judge & Problem Stopwatch",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.ExtraBold
-        )
+        if (stationJudge.multiStationScores.isNotEmpty()) {
+            ExpressiveHeroCard {
+                Text(
+                    "DISTRICT OVERALL STANDINGS (${stationJudge.multiStationScores.size + 1} STATIONS)",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Gold400,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                overallStandings.take(5).forEachIndexed { idx, row ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            "#${idx + 1} ${row.unitAndPatrolName} (${row.stationsCompleted} stn)",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            "${row.totalPoints} pts",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = FontFamily.Monospace,
+                            color = Gold400,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
+                }
+            }
+        }
 
         ModernTextField(
             value = stationJudge.activeStationName,

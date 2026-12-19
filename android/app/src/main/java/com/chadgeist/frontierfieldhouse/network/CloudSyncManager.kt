@@ -33,7 +33,7 @@ object CloudSyncManager {
     private const val GCP_PROJECT_ID = "single-complex-h3x0l"
     private const val FIRESTORE_DB_ID = "frontier-fieldhouse-db"
     private const val AUTH_BRIDGE_URL =
-        "https://frontier-fieldhouse-160011858577.us-east1.run.app/?nativeAuth=1"
+        "https://frontier-fieldhouse.cloud.run/?nativeAuth=1"
 
     fun getConnectedAccount(context: Context): CloudSyncAccount? {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -139,7 +139,7 @@ object CloudSyncManager {
                 success = false,
                 updatedState = null,
                 pulledFromCloud = false,
-                message = "Cloud Sync token expired — tap Reconnect Google Sync in Settings."
+                message = "Cloud Sync token expired — tap Reconnect in Settings."
             )
 
         val (uid, idToken) = authPair
@@ -162,24 +162,21 @@ object CloudSyncManager {
                     val remotePayload = fields?.optJSONObject("payloadJson")?.optString("stringValue", "").orEmpty()
                     val remoteUpdatedAt = fields?.optJSONObject("updatedAt")?.optString("stringValue", "").orEmpty()
 
-                    if (remotePayload.isNotBlank() && remoteUpdatedAt > localState.updatedAt) {
+                    if (remotePayload.isNotBlank() && remoteUpdatedAt != localState.updatedAt) {
                         val decodedRemote = FieldhouseSeedAndCodec.decodeFromJson(remotePayload)
-                        val mergedContacts = mergeContacts(localState.contacts, decodedRemote.contacts)
-                        val mergedState = decodedRemote.copy(
-                            contacts = mergedContacts,
-                            updatedAt = remoteUpdatedAt
-                        )
+                        val mergedState = FieldhouseSeedAndCodec.mergeWorkspaces(localState, decodedRemote)
                         stampSyncTime(context)
-                        // If local had offline contacts not yet in remote, push merged back up
-                        if (mergedContacts.size > decodedRemote.contacts.size) {
+                        if (mergedState.contacts.size > decodedRemote.contacts.size ||
+                            remoteUpdatedAt < localState.updatedAt
+                        ) {
                             pushWorkspaceBlocking(wsUrl, uid, idToken, mergedState)
-                            mergedContacts.forEach { pushContactBlocking(uid, idToken, it) }
+                            mergedState.contacts.take(20).forEach { pushContactBlocking(uid, idToken, it) }
                         }
                         return@withContext CloudSyncOutcome(
                             success = true,
                             updatedState = mergedState,
-                            pulledFromCloud = true,
-                            message = "Synced latest Frontier workspace from Google Cloud"
+                            pulledFromCloud = remoteUpdatedAt > localState.updatedAt,
+                            message = "Merged Frontier workspace with Google Cloud"
                         )
                     }
                 } else {

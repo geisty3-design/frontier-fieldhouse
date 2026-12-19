@@ -1,0 +1,1249 @@
+package com.chadgeist.frontierfieldhouse.ui
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.chadgeist.frontierfieldhouse.data.FieldhouseSeedAndCodec
+import com.chadgeist.frontierfieldhouse.model.*
+import com.chadgeist.frontierfieldhouse.ui.components.*
+import com.chadgeist.frontierfieldhouse.ui.theme.Gold400
+import com.chadgeist.frontierfieldhouse.ui.theme.Pine950
+import com.chadgeist.frontierfieldhouse.util.FieldhouseCoachingAndReport
+import java.time.Instant
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+private fun v300Copy(context: Context, label: String, text: String) {
+    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    cm.setPrimaryClip(ClipData.newPlainText(label, text))
+}
+
+private fun v300Share(context: Context, subject: String, text: String) {
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_SUBJECT, subject)
+        putExtra(Intent.EXTRA_TEXT, text)
+    }
+    context.startActivity(Intent.createChooser(send, subject))
+}
+
+// ============================================================================
+// 1. REUSABLE `⋯` OVERFLOW ACTION MENU (1 PRIMARY CTA + OVERFLOW DIET)
+// ============================================================================
+data class OverflowMenuOption(
+    val label: String,
+    val icon: ImageVector? = null,
+    val isDestructive: Boolean = false,
+    val onClick: () -> Unit
+)
+
+@Composable
+fun ActionOverflowMenuButton(
+    options: List<OverflowMenuOption>,
+    modifier: Modifier = Modifier
+) {
+    if (options.isEmpty()) return
+    var expanded by remember { mutableStateOf(false) }
+    val tap = rememberHapticTap()
+
+    Box(modifier = modifier) {
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            modifier = Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .clickable {
+                    tap()
+                    expanded = true
+                }
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    Icons.Rounded.MoreHoriz,
+                    contentDescription = "More actions",
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            shape = RoundedCornerShape(18.dp)
+        ) {
+            options.forEach { opt ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            opt.label,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (opt.isDestructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+                        )
+                    },
+                    leadingIcon = opt.icon?.let { ic ->
+                        {
+                            Icon(
+                                ic,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                                tint = if (opt.isDestructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    },
+                    onClick = {
+                        tap()
+                        expanded = false
+                        opt.onClick()
+                    }
+                )
+            }
+        }
+    }
+}
+
+// ============================================================================
+// 2. SEGMENTED SUB-VIEW SWITCHER (PROGRESSIVE DISCLOSURE WITHIN TABS)
+// ============================================================================
+@Composable
+fun SegmentedSubViewBar(
+    items: List<Pair<String, String>>,
+    selectedId: String,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val tap = rememberHapticTap()
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .horizontalScroll(rememberScrollState())
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            items.forEach { (id, label) ->
+                val active = id == selectedId
+                Surface(
+                    shape = CircleShape,
+                    color = if (active) MaterialTheme.colorScheme.primary else Color.Transparent,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable {
+                            tap()
+                            onSelect(id)
+                        }
+                ) {
+                    Text(
+                        text = label,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold,
+                        color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+    }
+}
+
+// ============================================================================
+// 3. COMPACT RADIAL HEALTH RING & 5-SPOKE INSTRUMENT RADAR CANVAS
+// ============================================================================
+@Composable
+fun UnitHealthRingCanvas(
+    health: HealthPulse,
+    size: Dp = 40.dp
+) {
+    val avg = health.average
+    val ringColor = when {
+        avg >= 4.0 -> Color(0xFF34D399)
+        avg >= 3.2 -> MaterialTheme.colorScheme.primary
+        else -> Color(0xFFFB7185)
+    }
+    val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+
+    Box(
+        modifier = Modifier.size(size),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val strokePx = 3.5.dp.toPx()
+            val diameter = this.size.minDimension - strokePx
+            val topLeft = Offset(strokePx / 2f, strokePx / 2f)
+            drawArc(
+                color = trackColor,
+                startAngle = -90f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = topLeft,
+                size = Size(diameter, diameter),
+                style = Stroke(width = strokePx, cap = StrokeCap.Round)
+            )
+            drawArc(
+                color = ringColor,
+                startAngle = -90f,
+                sweepAngle = (360f * (avg.toFloat() / 5f)).coerceIn(36f, 360f),
+                useCenter = false,
+                topLeft = topLeft,
+                size = Size(diameter, diameter),
+                style = Stroke(width = strokePx, cap = StrokeCap.Round)
+            )
+        }
+        Text(
+            text = "%.1f".format(avg),
+            fontSize = 11.sp,
+            fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+@Composable
+fun UnitHealthRadarEditor(
+    health: HealthPulse,
+    onUpdateHealth: (HealthPulse) -> Unit
+) {
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)
+    val values = listOf(
+        health.membership,
+        health.leadership,
+        health.program,
+        health.advancement,
+        health.renewalReadiness
+    )
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(164.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Canvas(modifier = Modifier.size(160.dp)) {
+                val cx = size.width / 2f
+                val cy = size.height / 2f
+                val maxR = size.minDimension * 0.42f
+
+                fun pt(axisIdx: Int, score1to5: Float): Offset {
+                    val angle = (-PI / 2.0) + (axisIdx * 2.0 * PI / 5.0)
+                    val r = (score1to5.coerceIn(1f, 5f) / 5f) * maxR
+                    return Offset(
+                        x = cx + (r * cos(angle)).toFloat(),
+                        y = cy + (r * sin(angle)).toFloat()
+                    )
+                }
+
+                for (lvl in 1..5) {
+                    val ringPath = Path()
+                    for (i in 0 until 5) {
+                        val p = pt(i, lvl.toFloat())
+                        if (i == 0) ringPath.moveTo(p.x, p.y) else ringPath.lineTo(p.x, p.y)
+                    }
+                    ringPath.close()
+                    drawPath(
+                        path = ringPath,
+                        color = gridColor,
+                        style = Stroke(width = if (lvl == 5) 3f else 1.5f)
+                    )
+                }
+
+                for (i in 0 until 5) {
+                    val outer = pt(i, 5f)
+                    drawLine(gridColor, Offset(cx, cy), outer, strokeWidth = 1.5f)
+                }
+
+                val dataPath = Path()
+                values.forEachIndexed { idx, v ->
+                    val p = pt(idx, v.toFloat())
+                    if (idx == 0) dataPath.moveTo(p.x, p.y) else dataPath.lineTo(p.x, p.y)
+                }
+                dataPath.close()
+                drawPath(path = dataPath, color = primaryColor.copy(alpha = 0.28f))
+                drawPath(path = dataPath, color = primaryColor, style = Stroke(width = 4.5f))
+                values.forEachIndexed { idx, v ->
+                    drawCircle(primaryColor, radius = 6f, center = pt(idx, v.toFloat()))
+                }
+            }
+        }
+
+        listOf(
+            Triple("Membership", health.membership) { v: Int -> onUpdateHealth(health.copy(membership = v)) },
+            Triple("Leadership", health.leadership) { v: Int -> onUpdateHealth(health.copy(leadership = v)) },
+            Triple("Program", health.program) { v: Int -> onUpdateHealth(health.copy(program = v)) },
+            Triple("Advancement", health.advancement) { v: Int -> onUpdateHealth(health.copy(advancement = v)) },
+            Triple("Renewal", health.renewalReadiness) { v: Int -> onUpdateHealth(health.copy(renewalReadiness = v)) }
+        ).forEach { (label, score, setter) ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.width(86.dp)
+                )
+                Slider(
+                    value = score.toFloat(),
+                    onValueChange = { setter(it.roundToInt().coerceIn(1, 5)) },
+                    valueRange = 1f..5f,
+                    steps = 3,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(28.dp)
+                )
+                Text(
+                    "$score",
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.width(20.dp)
+                )
+            }
+        }
+    }
+}
+
+// ============================================================================
+// 4. COMPACT SWIPEABLE SINGLE-SCREEN UNIT ROW
+// ============================================================================
+@Composable
+fun SwipeableCompactUnitRow(
+    unit: FrontierUnit,
+    daysSince: Long?,
+    annualCount: Int,
+    selected: Boolean,
+    onSelect: () -> Unit,
+    onLogVisit: () -> Unit,
+    onOpenMaps: () -> Unit
+) {
+    val tap = rememberHapticTap()
+    var dragOffsetPx by remember { mutableFloatStateOf(0f) }
+
+    val dotColor = when {
+        daysSince == null || daysSince >= 35L -> Color(0xFFFB7185)
+        daysSince >= 25L -> Gold400
+        else -> Color(0xFF34D399)
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+    ) {
+        if (dragOffsetPx != 0f) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(
+                        if (dragOffsetPx > 0f) Color(0xFF14532D) else Color(0xFF78350F)
+                    )
+                    .padding(horizontal = 18.dp),
+                contentAlignment = if (dragOffsetPx > 0f) Alignment.CenterStart else Alignment.CenterEnd
+            ) {
+                Text(
+                    text = if (dragOffsetPx > 0f) "+ Log Visit" else "Maps ↗",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color.White
+                )
+            }
+        }
+
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = if (selected) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer,
+            modifier = Modifier
+                .fillMaxWidth()
+                .offset { IntOffset(dragOffsetPx.roundToInt(), 0) }
+                .then(
+                    if (selected) {
+                        Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(20.dp))
+                    } else Modifier
+                )
+                .pointerInput(unit.id) {
+                    detectHorizontalDragGestures(
+                        onDragEnd = {
+                            if (dragOffsetPx > 140f) {
+                                tap()
+                                onLogVisit()
+                            } else if (dragOffsetPx < -140f) {
+                                tap()
+                                onOpenMaps()
+                            }
+                            dragOffsetPx = 0f
+                        },
+                        onDragCancel = { dragOffsetPx = 0f },
+                        onHorizontalDrag = { _, dragAmount ->
+                            dragOffsetPx = (dragOffsetPx + dragAmount).coerceIn(-210f, 210f)
+                        }
+                    )
+                }
+                .clickable {
+                    tap()
+                    onSelect()
+                }
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    UnitHealthRingCanvas(health = unit.health, size = 40.dp)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            Text(
+                                unit.name,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(CircleShape)
+                                    .background(dotColor)
+                            )
+                            Text(
+                                text = daysSince?.let { "${it}d" } ?: "New",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontFamily = FontFamily.Monospace,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Text(
+                            text = "${FieldhouseSeedAndCodec.cleanMeetingNight(unit.meetingNight)} · $annualCount/${unit.annualTargetContacts} yr",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                SmallActionPill(
+                    text = "+ Log",
+                    onClick = onLogVisit,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
+    }
+}
+
+// ============================================================================
+// 5. FOCUSED 4-TAB UNIT DOSSIER (BOTTOM SHEET ON PHONE, RIGHT PANE ON TABLET)
+// ============================================================================
+@Composable
+fun UnitDossierContent(
+    unit: FrontierUnit,
+    logs: List<UnitContactEntry>,
+    daysSince: Long?,
+    state: FieldhouseState,
+    onUpdateState: (FieldhouseState) -> Unit,
+    onOpenContactLogger: (String, ContactPrefillKt?) -> Unit,
+    onOpenQrSheet: (AndroidQrSheetPayload) -> Unit,
+    onScheduleVisit: (FrontierUnit) -> Unit,
+    onToast: (String) -> Unit
+) {
+    val context = LocalContext.current
+    var dossierTab by remember(unit.id) { mutableStateOf("pulse") }
+    var editingRoster by remember(unit.id) { mutableStateOf(false) }
+
+    val namedLeaders = remember(unit.leaders) {
+        unit.leaders.filter { !FieldhouseSeedAndCodec.isUnassignedLeaderName(it.name) }
+    }
+    val openSlots = remember(unit.leaders) {
+        unit.leaders.filter { FieldhouseSeedAndCodec.isUnassignedLeaderName(it.name) }
+    }
+
+    fun saveUnit(updated: FrontierUnit) {
+        val stamped = updated.copy(updatedAt = Instant.now().toString())
+        onUpdateState(
+            state.copy(units = state.units.map { if (it.id == unit.id) stamped else it })
+        )
+    }
+
+    fun openDetailedAssessment() {
+        val txt = FieldhouseCoachingAndReport.buildDetailedUnitAssessmentText(
+            unit = unit,
+            annualContacts = logs.size,
+            profile = state.profileOverride
+        )
+        v300Copy(context, "${unit.name} Assessment", txt)
+        onOpenQrSheet(
+            AndroidQrSheetPayload(
+                isReport = true,
+                title = "${unit.name} — 30/60/90 Assessment",
+                subtitle = "${unit.charteredOrg} • ${state.profileOverride.name}",
+                qrText = "${unit.name} Assessment (${logs.size}/${unit.annualTargetContacts})",
+                fullText = txt
+            )
+        )
+        onToast("Generated ${unit.name} Detailed Assessment")
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Header: 1 Primary CTA + `⋯` Overflow
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Top
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        unit.name,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    StatusCapsule(
+                        text = daysSince?.let { "${it}d ago" } ?: "No log",
+                        containerColor = when {
+                            daysSince == null || daysSince >= 35L -> Color(0xFF7F1D1D)
+                            daysSince >= 25L -> Color(0xFF78350F)
+                            else -> Color(0xFF14532D)
+                        },
+                        contentColor = Color.White
+                    )
+                }
+                Text(
+                    "${FieldhouseSeedAndCodec.cleanMeetingNight(unit.meetingNight)} · ${unit.meetingLocation}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                SmallActionPill(
+                    text = "+ Log Visit",
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    onClick = { onOpenContactLogger(unit.id, null) }
+                )
+                ActionOverflowMenuButton(
+                    options = buildList {
+                        add(
+                            OverflowMenuOption("Navigate in Google Maps", Icons.Rounded.NearMe) {
+                                FieldhouseCoachingAndReport.openGoogleMapsNavigation(
+                                    context,
+                                    unit.meetingAddress.ifBlank { unit.meetingLocation }
+                                )
+                            }
+                        )
+                        if (unit.pairedGroup != null) {
+                            add(
+                                OverflowMenuOption(
+                                    "Log Paired ${unit.pairedGroup} Visit",
+                                    Icons.Rounded.Layers
+                                ) {
+                                    onOpenContactLogger("paired-${unit.pairedGroup}", null)
+                                }
+                            )
+                        }
+                        add(
+                            OverflowMenuOption(
+                                "Detailed Assessment & 30/60/90 Plan",
+                                Icons.Rounded.AssignmentTurnedIn
+                            ) {
+                                openDetailedAssessment()
+                            }
+                        )
+                        add(
+                            OverflowMenuOption("Schedule Visit on Calendar", Icons.Rounded.Event) {
+                                onScheduleVisit(unit)
+                            }
+                        )
+                        add(
+                            OverflowMenuOption("Edit Roster, Venue & COR", Icons.Rounded.Edit) {
+                                dossierTab = "roster"
+                                editingRoster = true
+                            }
+                        )
+                    }
+                )
+            }
+        }
+
+        SegmentedSubViewBar(
+            items = listOf(
+                "pulse" to "Pulse",
+                "roster" to "Roster (${namedLeaders.size})",
+                "coaching" to "Coaching",
+                "logs" to "Logs (${logs.size})"
+            ),
+            selectedId = dossierTab,
+            onSelect = { dossierTab = it }
+        )
+
+        when (dossierTab) {
+            "pulse" -> {
+                TonalListTile {
+                    UnitHealthRadarEditor(
+                        health = unit.health,
+                        onUpdateHealth = { saveUnit(unit.copy(health = it)) }
+                    )
+                }
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    SmallActionPill(
+                        text = if (unit.calendarShared) "✓ Calendar Shared" else "Calendar Pending",
+                        containerColor = if (unit.calendarShared) Color(0xFF14532D) else MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = if (unit.calendarShared) Color(0xFF86EFAC) else MaterialTheme.colorScheme.onSurface,
+                        onClick = { saveUnit(unit.copy(calendarShared = !unit.calendarShared)) }
+                    )
+                    SmallActionPill(
+                        text = if (unit.budgetPlanReady) "✓ Budget Ready" else "Budget Review",
+                        containerColor = if (unit.budgetPlanReady) Color(0xFF14532D) else MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = if (unit.budgetPlanReady) Color(0xFF86EFAC) else MaterialTheme.colorScheme.onSurface,
+                        onClick = { saveUnit(unit.copy(budgetPlanReady = !unit.budgetPlanReady)) }
+                    )
+                    SmallActionPill(
+                        text = "30/60/90 Assessment",
+                        onClick = ::openDetailedAssessment
+                    )
+                }
+            }
+
+            "roster" -> {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        unit.charteredOrg,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f)
+                    )
+                    SmallActionPill(
+                        text = if (editingRoster) "Done" else "Edit",
+                        onClick = { editingRoster = !editingRoster }
+                    )
+                }
+
+                if (!editingRoster) {
+                    namedLeaders.forEach { ldr ->
+                        TonalListTile {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    FieldhouseSeedAndCodec.cleanLeaderRole(ldr.role),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    ldr.name,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                        }
+                    }
+
+                    if (openSlots.isNotEmpty()) {
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            openSlots.forEach { slot ->
+                                OutlinedButton(
+                                    onClick = { editingRoster = true },
+                                    shape = CircleShape
+                                ) {
+                                    Icon(Icons.Rounded.PersonAdd, contentDescription = null, modifier = Modifier.size(15.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        "Assign ${FieldhouseSeedAndCodec.cleanLeaderRole(slot.role)}",
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    TonalListTile {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                "Charter Rep (COR)",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = unit.corName.ifBlank { "+ Set COR" },
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Bold,
+                                color = if (unit.corName.isBlank()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.clickable { editingRoster = true }
+                            )
+                        }
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ModernTextField(
+                            value = unit.meetingNight,
+                            onValueChange = { saveUnit(unit.copy(meetingNight = it)) },
+                            label = "Meeting Night",
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        ModernTextField(
+                            value = unit.meetingLocation,
+                            onValueChange = { saveUnit(unit.copy(meetingLocation = it)) },
+                            label = "Meeting Venue",
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        ModernTextField(
+                            value = unit.meetingAddress,
+                            onValueChange = { saveUnit(unit.copy(meetingAddress = it)) },
+                            label = "Street Address",
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ModernTextField(
+                                value = unit.corName,
+                                onValueChange = { saveUnit(unit.copy(corName = it)) },
+                                label = "COR Name",
+                                modifier = Modifier.weight(0.58f)
+                            )
+                            ModernTextField(
+                                value = unit.lastCorCheckIn,
+                                onValueChange = { saveUnit(unit.copy(lastCorCheckIn = it)) },
+                                label = "COR Date",
+                                modifier = Modifier.weight(0.42f)
+                            )
+                        }
+                        unit.leaders.forEach { ldr ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ModernTextField(
+                                    value = ldr.role,
+                                    onValueChange = { r ->
+                                        saveUnit(unit.copy(leaders = unit.leaders.map { if (it.id == ldr.id) it.copy(role = r) else it }))
+                                    },
+                                    label = "Role",
+                                    modifier = Modifier.weight(0.42f)
+                                )
+                                ModernTextField(
+                                    value = ldr.name,
+                                    onValueChange = { n ->
+                                        saveUnit(unit.copy(leaders = unit.leaders.map { if (it.id == ldr.id) it.copy(name = n) else it }))
+                                    },
+                                    label = "Leader Name",
+                                    modifier = Modifier.weight(0.58f)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            "coaching" -> {
+                ModernTextField(
+                    value = unit.confidentialCoachingNote,
+                    onValueChange = { saveUnit(unit.copy(confidentialCoachingNote = it)) },
+                    label = "Private Coaching Focus",
+                    singleLine = false,
+                    minLines = 2,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                FieldhouseCoachingAndReport.PLAYBOOKS.forEach { pb ->
+                    TonalListTile {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    pb.badge.uppercase(),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                                Text(pb.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.ExtraBold)
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                SmallActionPill(
+                                    text = "Use Goal",
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                    onClick = {
+                                        onOpenContactLogger(
+                                            unit.id,
+                                            ContactPrefillKt(pb.strengthsPrompt, pb.goalPrompt, pb.followUpPrompt)
+                                        )
+                                    }
+                                )
+                                ActionOverflowMenuButton(
+                                    options = listOf(
+                                        OverflowMenuOption("Share Supportive Note", Icons.Rounded.Share) {
+                                            v300Share(context, "${unit.name} — ${pb.title}", pb.buildLeaderNote(unit))
+                                        }
+                                    )
+                                )
+                            }
+                        }
+                        Text(
+                            pb.goalPrompt,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            "logs" -> {
+                if (logs.isEmpty()) {
+                    TonalListTile {
+                        Text("No logged contacts yet.", style = MaterialTheme.typography.bodySmall)
+                    }
+                } else {
+                    logs.forEach { log ->
+                        TonalListTile {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    "${log.contactDate} · ${log.contactFormat}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    SmallActionPill(
+                                        text = if (log.syncedToMyScouting) "✓ Synced" else "Queue",
+                                        onClick = {
+                                            onUpdateState(
+                                                state.copy(
+                                                    contacts = state.contacts.map {
+                                                        if (it.id == log.id) it.copy(
+                                                            syncedToMyScouting = !it.syncedToMyScouting,
+                                                            updatedAt = Instant.now().toString()
+                                                        ) else it
+                                                    }
+                                                )
+                                            )
+                                        }
+                                    )
+                                    SmallActionPill(
+                                        text = "Copy",
+                                        onClick = {
+                                            val txt = FieldhouseDomainLogic.formatForCommissionerTools(
+                                                log.unitName,
+                                                log.contactDate,
+                                                log.contactFormat,
+                                                log.leadersSpokenWith,
+                                                log.strengthsObserved,
+                                                log.collaborativeGoals,
+                                                log.followUpAction,
+                                                log.followUpDueDate
+                                            )
+                                            v300Copy(context, "Commissioner Contact", txt)
+                                            onToast("Copied ${log.unitName} log")
+                                        }
+                                    )
+                                }
+                            }
+                            Text("With: ${log.leadersSpokenWith}", style = MaterialTheme.typography.bodySmall)
+                            Text(
+                                log.collaborativeGoals,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ============================================================================
+// 6. CONTEXT-AWARE ROLE FOCUS LENS STRIP & TODAY COCKPIT
+// ============================================================================
+@Composable
+fun FocusLensStripAndCockpit(
+    focusLens: String,
+    state: FieldhouseState,
+    isCampfire: Boolean,
+    onSelectLens: (String) -> Unit,
+    onNavigateTab: (FieldhouseTab) -> Unit,
+    onOpenContactLogger: (String) -> Unit,
+    onTriggerThunderReset: () -> Unit,
+    onOpenRedLantern: () -> Unit,
+    onOpenQrScanner: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SegmentedSubViewBar(
+            items = listOf(
+                "all" to "All Roles",
+                "commissioner" to "Commissioner",
+                "roundtable" to "Roundtable",
+                "campout" to "Campout"
+            ),
+            selectedId = focusLens,
+            onSelect = onSelectLens
+        )
+
+        when (focusLens) {
+            "campout" -> {
+                val holdMs = state.fieldSafety.lastThunderEpochMs?.let {
+                    (30L * 60_000L - (System.currentTimeMillis() - it)).coerceAtLeast(0L)
+                } ?: 0L
+                val holdMin = (holdMs + 59_999L) / 60_000L
+                ExpressiveHeroCard(isCampfire = isCampfire) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                "CAMPOUT / TRAIL FOCUS",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Gold400,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Text(
+                                state.outingCalculator.outingName,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = Color.White,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            SmallActionPill(
+                                text = if (holdMs > 0L) "Hold ${holdMin}m" else "⚡ 30m Hold",
+                                containerColor = Gold400,
+                                contentColor = Pine950,
+                                onClick = onTriggerThunderReset
+                            )
+                            SmallActionPill(
+                                text = "Red Light",
+                                containerColor = Color(0xFF450A0A),
+                                contentColor = Color(0xFFFECACA),
+                                onClick = onOpenRedLantern
+                            )
+                        }
+                    }
+                }
+            }
+
+            "commissioner" -> {
+                val dueUnits = state.units.filter { u ->
+                    val latest = state.contacts.filter { it.unitId == u.id }.maxByOrNull { it.contactDate }?.contactDate
+                    val d = FieldhouseDomainLogic.daysSinceContact(latest)
+                    d == null || d >= 25L
+                }
+                ExpressiveHeroCard(isCampfire = isCampfire) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                "COMMISSIONER FOCUS",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color(0xFF86EFAC),
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Text(
+                                if (dueUnits.isEmpty()) "All 6 Units Current (<25d)"
+                                else "${dueUnits.size} Unit(s) Due: ${dueUnits.joinToString { it.number }}",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = Color.White,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            SmallActionPill(
+                                text = "+ 358",
+                                containerColor = Color.White.copy(alpha = 0.16f),
+                                contentColor = Color.White,
+                                onClick = { onOpenContactLogger("paired-358") }
+                            )
+                            SmallActionPill(
+                                text = "+ 585",
+                                containerColor = Color.White.copy(alpha = 0.16f),
+                                contentColor = Color.White,
+                                onClick = { onOpenContactLogger("paired-585") }
+                            )
+                        }
+                    }
+                }
+            }
+
+            "roundtable" -> {
+                ExpressiveHeroCard(isCampfire = isCampfire) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                "2ND WEDNESDAY FOCUS",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Gold400,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                            Text(
+                                "${state.roundtable.nextMeetingDate} · 6:15 Staff / 7:00 RT",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = Color.White,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                        SmallActionPill(
+                            text = "Scan QR",
+                            icon = Icons.Rounded.QrCodeScanner,
+                            containerColor = Gold400,
+                            contentColor = Pine950,
+                            onClick = {
+                                onNavigateTab(FieldhouseTab.ROUNDTABLE)
+                                onOpenQrScanner()
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ============================================================================
+// 7. GLOBAL QUICK-JUMP SEARCH DIALOG & STATION QR SCANNER / TABULATOR DIALOG
+// ============================================================================
+@Composable
+fun QuickJumpCommandDialog(
+    isOpen: Boolean,
+    state: FieldhouseState,
+    onDismiss: () -> Unit,
+    onSelectUnit: (String) -> Unit,
+    onNavigateTab: (FieldhouseTab) -> Unit,
+    onOpenContactLogger: (String) -> Unit,
+    onTriggerThunderReset: () -> Unit,
+    onOpenRedLantern: () -> Unit,
+    onOpenQrScanner: () -> Unit,
+    onOpenMonthlyReport: () -> Unit
+) {
+    if (!isOpen) return
+    var query by remember { mutableStateOf("") }
+
+    data class JumpOption(val title: String, val sub: String, val onRun: () -> Unit)
+
+    val allOptions = remember(state.units, state.policies) {
+        buildList {
+            add(JumpOption("Log Paired 358 Visit", "Pack 358 + Troop 358") { onOpenContactLogger("paired-358") })
+            add(JumpOption("Log Paired 585 Visit", "Pack 585 + Troop 585") { onOpenContactLogger("paired-585") })
+            add(JumpOption("Thunder Heard — Start 30:00 Hold", "GTSS 30-min shelter countdown") {
+                onTriggerThunderReset()
+                onNavigateTab(FieldhouseTab.TROOP_377)
+            })
+            add(JumpOption("Open Tent Red Map Lantern", "Zero-blue-light dimmable overlay") { onOpenRedLantern() })
+            add(JumpOption("Scan Station Judge QR Code", "Import Klondike / First Aid station scores") { onOpenQrScanner() })
+            add(JumpOption("Monthly Frontier District Report", "Executive summary for Andy & Abby") { onOpenMonthlyReport() })
+            state.units.forEach { u ->
+                add(JumpOption("${u.name} — Open Dossier", u.meetingNight) { onSelectUnit(u.id) })
+            }
+            state.policies.forEach { p ->
+                add(JumpOption(p.title, p.effectiveBadge) { onNavigateTab(FieldhouseTab.POLICY_2027) })
+            }
+        }
+    }
+
+    val matches = remember(query, allOptions) {
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) allOptions.take(10)
+        else allOptions.filter { "${it.title} ${it.sub}".lowercase().contains(q) }.take(12)
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(28.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        title = { Text("Quick Jump", fontWeight = FontWeight.ExtraBold) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ModernTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    label = "Unit, 2027 rule, thunder timer, QR scan...",
+                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                matches.forEach { item ->
+                    TonalListTile(
+                        onClick = {
+                            item.onRun()
+                            onDismiss()
+                        }
+                    ) {
+                        Text(item.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                        Text(item.sub, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Close") }
+        }
+    )
+}
+
+@Composable
+fun StationQrScannerImportDialog(
+    isOpen: Boolean,
+    onDismiss: () -> Unit,
+    onImportStation: (String, List<StationJudgeEntry>) -> Unit,
+    onToast: (String) -> Unit
+) {
+    if (!isOpen) return
+    val context = LocalContext.current
+    var rawInput by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(28.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        title = { Text("Scan or Import Station QR", fontWeight = FontWeight.ExtraBold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    "Scan another Station Mayor's QR code with your Pixel Camera / Google Lens and paste or tap Import from Clipboard to merge patrol scores into Overall District Standings.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SmallActionPill(
+                        text = "Open Camera",
+                        icon = Icons.Rounded.PhotoCamera,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        onClick = {
+                            runCatching {
+                                val cam = Intent("android.media.action.STILL_IMAGE_CAMERA").apply {
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                                context.startActivity(cam)
+                            }.onFailure {
+                                onToast("Open Pixel Camera to scan QR, then tap Paste Clipboard")
+                            }
+                        }
+                    )
+                    SmallActionPill(
+                        text = "Paste Clipboard",
+                        icon = Icons.Rounded.ContentPaste,
+                        onClick = {
+                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            val clip = cm.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+                            if (clip.isNotBlank()) {
+                                rawInput = clip
+                            } else {
+                                onToast("Clipboard is empty")
+                            }
+                        }
+                    )
+                }
+                ModernTextField(
+                    value = rawInput,
+                    onValueChange = { rawInput = it },
+                    label = "FFH1|STATION|... QR payload",
+                    singleLine = false,
+                    minLines = 3,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val parsed = FieldhouseSeedAndCodec.parseScannedStationQr(rawInput)
+                    if (parsed != null) {
+                        onImportStation(parsed.first, parsed.second)
+                        onToast("Imported ${parsed.second.size} patrol(s) from ${parsed.first}")
+                        onDismiss()
+                    } else {
+                        onToast("Paste a valid FFH1|STATION|... QR payload")
+                    }
+                },
+                shape = CircleShape
+            ) {
+                Text("Import Standings", fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+}

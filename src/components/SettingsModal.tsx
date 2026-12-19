@@ -23,7 +23,7 @@ import {
   resolveActiveProfile,
 } from '../utils/v220DefaultsAndHelpers';
 
-const APP_VERSION = '2.2.0';
+const APP_VERSION = '3.0.0';
 const DEFAULT_GITHUB_REPO = 'geisty3-design/frontier-fieldhouse';
 
 interface SettingsModalProps {

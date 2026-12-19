@@ -71,6 +71,9 @@ class MainActivity : ComponentActivity() {
             )
             var cloudSyncBusy by mutableStateOf(false)
             var pendingPushJob by mutableStateOf<Job?>(null)
+            val undoStack = androidx.compose.runtime.remember {
+                androidx.compose.runtime.mutableStateListOf<com.chadgeist.frontierfieldhouse.model.FieldhouseState>()
+            }
 
             fun runCloudSync(forcePushLocal: Boolean = false, announceResult: Boolean = false) {
                 if (CloudSyncManager.getConnectedAccount(applicationContext) == null) return
@@ -128,10 +131,12 @@ class MainActivity : ComponentActivity() {
                         val raw = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
                         if (!raw.isNullOrBlank()) {
                             val restored = FieldhouseSeedAndCodec.decodeFromJson(raw)
+                            undoStack.add(0, appState)
+                            if (undoStack.size > 8) undoStack.removeAt(undoStack.lastIndex)
                             appState = repository.saveState(restored)
                             FieldhouseWidgetProvider.refreshAllWidgets(applicationContext)
                             runCloudSync(forcePushLocal = true, announceResult = false)
-                            statusBanner = "Restored Frontier Fieldhouse JSON backup"
+                            statusBanner = "Restored JSON backup"
                         }
                     } catch (_: Exception) {
                         statusBanner = "Invalid JSON backup file"
@@ -149,7 +154,7 @@ class MainActivity : ComponentActivity() {
                         contentResolver.openOutputStream(uri)?.use { out ->
                             out.write(FieldhouseSeedAndCodec.encodeToJson(sanitized).toByteArray())
                         }
-                        statusBanner = "Exported sanitized Frontier Fieldhouse starter template!"
+                        statusBanner = "Exported sanitized starter template"
                     } catch (_: Exception) {
                         statusBanner = "Could not write starter template file"
                     }
@@ -166,6 +171,15 @@ class MainActivity : ComponentActivity() {
                     dynamicColor = dynamicColor,
                     cloudAccount = cloudAccount,
                     cloudSyncBusy = cloudSyncBusy,
+                    canUndo = undoStack.isNotEmpty(),
+                    onUndo = {
+                        if (undoStack.isNotEmpty()) {
+                            val previous = undoStack.removeAt(0)
+                            appState = repository.saveState(previous)
+                            FieldhouseWidgetProvider.refreshAllWidgets(applicationContext)
+                            statusBanner = "Undid last change"
+                        }
+                    },
                     onConnectCloudSync = {
                         CloudSyncManager.startSignInInBrowser(applicationContext)
                     },
@@ -175,7 +189,7 @@ class MainActivity : ComponentActivity() {
                     onDisconnectCloudSync = {
                         CloudSyncManager.signOut(applicationContext)
                         cloudAccount = null
-                        statusBanner = "Disconnected Cloud Sync — local device data preserved"
+                        statusBanner = "Disconnected Cloud Sync — local data preserved"
                     },
                     onResumeCloudPull = {
                         runCloudSync(forcePushLocal = false, announceResult = false)
@@ -185,22 +199,17 @@ class MainActivity : ComponentActivity() {
                         val next = order[(order.indexOf(themeMode) + 1) % order.size]
                         themeMode = next
                         uiPrefs.edit().putString("theme_mode", next).apply()
-                        val label = when (next) {
-                            "campfire" -> "Campfire Red-Light Night Mode"
-                            "daylight" -> "Daylight Trail Mode"
-                            else -> "Pine Forest Dark Mode"
-                        }
-                        statusBanner = "Switched to $label"
                     },
                     onToggleDynamicColor = {
                         val next = !dynamicColor
                         dynamicColor = next
                         uiPrefs.edit().putBoolean("dynamic_color", next).apply()
-                        statusBanner = if (next) "Pixel Material You Wallpaper Palette ON" else "Frontier Pine & Gold Palette ON"
                     },
                     shortcutAction = launchShortcutAction,
                     onConsumeShortcutAction = { launchShortcutAction = null },
                     onUpdateState = { updated ->
+                        undoStack.add(0, appState)
+                        if (undoStack.size > 8) undoStack.removeAt(undoStack.lastIndex)
                         val saved = repository.saveState(updated)
                         appState = saved
                         FieldhouseWidgetProvider.refreshAllWidgets(applicationContext)
@@ -227,9 +236,11 @@ class MainActivity : ComponentActivity() {
                         importLauncher.launch(arrayOf("application/json", "*/*"))
                     },
                     onResetDemoData = {
+                        undoStack.add(0, appState)
+                        if (undoStack.size > 8) undoStack.removeAt(undoStack.lastIndex)
                         appState = repository.resetToDemoSeed()
                         FieldhouseWidgetProvider.refreshAllWidgets(applicationContext)
-                        statusBanner = "Restored pre-seeded Frontier District & Troop 377 demo data"
+                        statusBanner = "Restored pre-seeded data"
                     },
                     externalToast = statusBanner,
                     onClearExternalToast = { statusBanner = null }

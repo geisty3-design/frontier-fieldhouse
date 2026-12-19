@@ -1,5 +1,16 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { BookOpen, Compass, Flame, Tent } from 'lucide-react';
+import {
+  BookOpen,
+  Cloud,
+  Compass,
+  FileText,
+  Flame,
+  QrCode,
+  RotateCcw,
+  Settings,
+  Tent,
+  WifiOff,
+} from 'lucide-react';
 import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
 import {
   collection,
@@ -18,7 +29,14 @@ import {
   OperationType,
 } from './firebase';
 import { createInitialSeedState } from './seedData';
-import { FieldhouseState, FieldhouseThemeMode, TabId, UnitContactEntry } from './types';
+import {
+  FieldhouseState,
+  FieldhouseThemeMode,
+  FocusLensId,
+  StationJudgeEntry,
+  TabId,
+  UnitContactEntry,
+} from './types';
 import { HeaderMilestones, triggerHaptic } from './components/HeaderMilestones';
 import { UnitsHubTab } from './components/UnitsHubTab';
 import { FrontierRoundtableTab } from './components/FrontierRoundtableTab';
@@ -28,7 +46,21 @@ import { ContactLoggerModal, ContactLoggerPrefill } from './components/ContactLo
 import { SettingsModal } from './components/SettingsModal';
 import { QrAndReportModal, QrSheetPayload } from './components/QrAndReportModal';
 import { RedMapLanternModal } from './components/FieldSafetyAndLanternModal';
+import {
+  CommandPaletteModal,
+  FocusLensCockpitCard,
+  QrCameraScannerModal,
+} from './components/CommandPaletteAndScannerModal';
 import { buildMonthlyFrontierReport } from './utils/coachingAndSchedule';
+import {
+  DEFAULT_FIELD_SAFETY,
+  DEFAULT_STATION_JUDGE,
+  resolveActiveProfile,
+} from './utils/v220DefaultsAndHelpers';
+import {
+  mergeFieldhouseStates,
+  normalizeLegacyBoilerplate,
+} from './utils/workspaceMergeAndClean';
 
 const STORAGE_KEY = 'frontier_fieldhouse_state_v1';
 
@@ -43,13 +75,13 @@ function loadLocalState(): FieldhouseState {
     if (raw) {
       const parsed = JSON.parse(raw) as FieldhouseState;
       if (parsed && Array.isArray(parsed.units) && Array.isArray(parsed.policies)) {
-        return parsed;
+        return normalizeLegacyBoilerplate(parsed);
       }
     }
   } catch {
     // Fall back to pre-seeded defaults
   }
-  const seeded = createInitialSeedState();
+  const seeded = normalizeLegacyBoilerplate(createInitialSeedState());
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
   } catch {
@@ -61,14 +93,18 @@ function loadLocalState(): FieldhouseState {
 export const App: React.FC = () => {
   const [state, setState] = useState<FieldhouseState>(() => loadLocalState());
   const [activeTab, setActiveTab] = useState<TabId>('units');
+  const [selectedUnitId, setSelectedUnitId] = useState<string>('pack-358');
   const [contactModalOpen, setContactModalOpen] = useState(false);
   const [contactTargetUnit, setContactTargetUnit] = useState<string>('pack-358');
   const [contactPrefill, setContactPrefill] = useState<ContactLoggerPrefill | null>(null);
   const [qrModalPayload, setQrModalPayload] = useState<QrSheetPayload | null>(null);
+  const [qrScannerOpen, setQrScannerOpen] = useState(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [redLanternOpen, setRedLanternOpen] = useState(false);
   const [nativeAuthMode, setNativeAuthMode] = useState<boolean>(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [canUndo, setCanUndo] = useState(false);
   const [isOnline, setIsOnline] = useState<boolean>(
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
@@ -80,9 +116,12 @@ export const App: React.FC = () => {
 
   const stateRef = useRef(state);
   stateRef.current = state;
+  const undoStackRef = useRef<FieldhouseState[]>([]);
   const applyingRemoteRef = useRef(false);
 
   const themeMode: FieldhouseThemeMode = state.themeMode || 'pine';
+  const focusLens: FocusLensId = state.focusLens || 'all';
+  const activeProfile = resolveActiveProfile(state.profileOverride);
 
   useEffect(() => {
     document.documentElement.dataset.theme = themeMode;
@@ -101,7 +140,7 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     if (!toastMessage) return;
-    const t = setTimeout(() => setToastMessage(null), 3200);
+    const t = setTimeout(() => setToastMessage(null), 3800);
     return () => clearTimeout(t);
   }, [toastMessage]);
 
@@ -196,8 +235,12 @@ export const App: React.FC = () => {
   }, []);
 
   const commitState = useCallback(
-    (updater: (prev: FieldhouseState) => FieldhouseState) => {
+    (updater: (prev: FieldhouseState) => FieldhouseState, recordUndo = true) => {
       setState((prev) => {
+        if (recordUndo) {
+          undoStackRef.current = [prev, ...undoStackRef.current].slice(0, 8);
+          setCanUndo(true);
+        }
         const next: FieldhouseState = {
           ...updater(prev),
           updatedAt: new Date().toISOString(),
@@ -216,6 +259,36 @@ export const App: React.FC = () => {
     [pushWorkspaceToFirestore]
   );
 
+  const handleUndo = useCallback(() => {
+    const previous = undoStackRef.current.shift();
+    if (!previous) return;
+    setCanUndo(undoStackRef.current.length > 0);
+    commitState(() => previous, false);
+    showToast('Undid last change');
+  }, [commitState, showToast]);
+
+  // Global Keyboard Shortcuts: Cmd/Ctrl+K (Command Palette) & Cmd/Ctrl+Z (Undo)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandPaletteOpen((open) => !open);
+      } else if (
+        (e.metaKey || e.ctrlKey) &&
+        e.key.toLowerCase() === 'z' &&
+        !['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName || '')
+      ) {
+        if (undoStackRef.current.length > 0) {
+          e.preventDefault();
+          handleUndo();
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleUndo]);
+
+  // Entity-level conflict-free Firestore sync
   useEffect(() => {
     let unsubWorkspace: Unsubscribe | null = null;
     let unsubContacts: Unsubscribe | null = null;
@@ -241,12 +314,13 @@ export const App: React.FC = () => {
             return;
           }
           const data = snap.data();
-          if (data?.payloadJson && data?.updatedAt > stateRef.current.updatedAt) {
+          if (data?.payloadJson && data?.updatedAt !== stateRef.current.updatedAt) {
             try {
               const remoteState = JSON.parse(String(data.payloadJson)) as FieldhouseState;
+              const merged = mergeFieldhouseStates(stateRef.current, remoteState);
               applyingRemoteRef.current = true;
-              localStorage.setItem(STORAGE_KEY, JSON.stringify(remoteState));
-              setState(remoteState);
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+              setState(merged);
               applyingRemoteRef.current = false;
             } catch {
               applyingRemoteRef.current = false;
@@ -330,7 +404,7 @@ export const App: React.FC = () => {
         for (const c of stateRef.current.contacts) {
           await pushContactToFirestore(c, cred.user);
         }
-        showToast(`Cloud backup active for ${cred.user.email}`);
+        showToast(`Cloud sync active (${cred.user.email})`);
       }
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code || '';
@@ -342,13 +416,13 @@ export const App: React.FC = () => {
       ) {
         setAuthFallbackNeeded(true);
       }
-      showToast('Open in a full browser tab to complete Google Sign-In.');
+      showToast('Open in a full browser tab to complete Google Sign-In');
     }
   };
 
   const handleSignOutGoogle = async () => {
     await signOut(auth);
-    showToast('Signed out of cloud sync — offline local data preserved.');
+    showToast('Signed out of cloud sync — local data preserved');
   };
 
   const handleSaveContacts = (entries: UnitContactEntry[]) => {
@@ -363,8 +437,8 @@ export const App: React.FC = () => {
     }
     showToast(
       entries.length > 1
-        ? `Logged paired contact across ${entries.map((e) => e.unitName).join(' & ')}`
-        : `Logged contact for ${entries[0].unitName}`
+        ? `Logged paired visit (${entries.map((e) => e.unitName).join(' & ')})`
+        : `Logged visit for ${entries[0].unitName}`
     );
   };
 
@@ -402,20 +476,48 @@ export const App: React.FC = () => {
     if (auth.currentUser) {
       updatedList.forEach((entry) => void pushContactToFirestore(entry, auth.currentUser!));
     }
-    showToast('Marked all contact logs as synced to my.scouting!');
+    showToast('Cleared my.scouting queue');
+  };
+
+  const handleImportScannedStation = (stationName: string, entries: StationJudgeEntry[]) => {
+    commitState((prev) => {
+      const sj = prev.stationJudge || DEFAULT_STATION_JUDGE;
+      return {
+        ...prev,
+        stationJudge: {
+          ...sj,
+          multiStationScores: {
+            ...(sj.multiStationScores || {}),
+            [stationName]: entries,
+          },
+        },
+      };
+    });
+    setActiveTab('roundtable');
+  };
+
+  const handleTriggerThunderReset = () => {
+    commitState((prev) => ({
+      ...prev,
+      fieldSafety: {
+        ...(prev.fieldSafety || DEFAULT_FIELD_SAFETY),
+        lastThunderEpochMs: Date.now(),
+      },
+    }));
+    showToast('Started 30:00 GTSS lightning hold timer');
   };
 
   const cycleThemeMode = () => {
     const order: FieldhouseThemeMode[] = ['pine', 'campfire', 'daylight'];
     const nextMode = order[(order.indexOf(themeMode) + 1) % order.length];
-    commitState((prev) => ({ ...prev, themeMode: nextMode }));
-    const label =
-      nextMode === 'pine'
-        ? 'Pine Dark Mode'
-        : nextMode === 'campfire'
-          ? 'Campfire Red-Light Night Mode'
-          : 'Daylight Trail Mode';
-    showToast(`Switched to ${label}`);
+    commitState((prev) => ({ ...prev, themeMode: nextMode }), false);
+  };
+
+  const handleSelectFocusLens = (lens: FocusLensId) => {
+    commitState((prev) => ({ ...prev, focusLens: lens }), false);
+    if (lens === 'commissioner') setActiveTab('units');
+    if (lens === 'roundtable') setActiveTab('roundtable');
+    if (lens === 'campout') setActiveTab('troop377');
   };
 
   const navItems: { id: TabId; label: string; icon: React.ReactNode }[] = [
@@ -431,11 +533,11 @@ export const App: React.FC = () => {
     setQrModalPayload({
       mode: 'report',
       title: `Frontier District Monthly Field Report (${todayStr})`,
-      subtitle: '6-Unit Commissioner Portfolio • Award of Excellence • Dropped-Youth • Roundtable',
+      subtitle: `${activeProfile.name} • ${activeProfile.district}`,
       qrText: `Frontier Fieldhouse Report (${todayStr})\nhttps://frontier-fieldhouse.cloud.run`,
       fullText: reportMd,
     });
-  }, []);
+  }, [activeProfile.district, activeProfile.name]);
 
   const pixelDeepLink = currentUser
     ? `frontierfieldhouse://auth?${new URLSearchParams({
@@ -447,267 +549,381 @@ export const App: React.FC = () => {
     : null;
 
   return (
-    <div className="fieldhouse-shell min-h-screen flex flex-col">
-      <HeaderMilestones
-        milestones={state.milestones}
-        units={state.units}
-        profileOverride={state.profileOverride}
-        frontierOnly={state.frontierOnlyFilter}
-        themeMode={themeMode}
-        onCycleThemeMode={cycleThemeMode}
-        onToggleFrontierOnly={() =>
-          commitState((prev) => ({ ...prev, frontierOnlyFilter: !prev.frontierOnlyFilter }))
-        }
-        onOpenQuickContact={() => {
-          setContactTargetUnit('pack-358');
-          setContactPrefill(null);
-          setContactModalOpen(true);
+    <div className="fieldhouse-shell min-h-screen flex">
+      {/* DESKTOP LEFT NAVIGATION RAIL (≥1024px) */}
+      <aside
+        className="hidden lg:flex w-60 shrink-0 flex-col justify-between p-4 sticky top-0 h-screen"
+        style={{
+          backgroundColor: 'var(--fh-surface-low)',
+          borderRight: '1px solid var(--fh-outline)',
         }}
-        onOpenUnitContact={(unitTarget) => {
-          setContactTargetUnit(unitTarget);
-          setContactPrefill(null);
-          setContactModalOpen(true);
-        }}
-        onOpenMonthlyReport={openMonthlyDistrictReport}
-        onOpenRedLantern={() => setRedLanternOpen(true)}
-        onOpenSettings={() => setSettingsOpen(true)}
-        isOnline={isOnline}
-        cloudSyncedUserEmail={currentUser?.email ?? null}
-      />
-
-      {/* Spacious Android 18 Main Viewport */}
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 sm:px-6 pt-5 pb-32 space-y-5">
-        {/* Native Pixel App Cloud Sync Handoff Banner (?nativeAuth=1) */}
-        {nativeAuthMode && (
-          <section className="fieldhouse-card p-5 space-y-3 border border-amber-400/40">
-            <div className="flex items-center justify-between gap-2">
-              <span className="rounded-full bg-amber-500/20 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
-                Pixel App Live Cloud Sync Bridge
-              </span>
-              <button
-                type="button"
-                onClick={() => setNativeAuthMode(false)}
-                className="text-xs font-bold opacity-70 hover:opacity-100"
-              >
-                Dismiss
-              </button>
+      >
+        <div className="space-y-5">
+          <div className="flex items-center gap-3 px-1">
+            <div
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl"
+              style={{
+                backgroundColor: 'var(--fh-surface-high)',
+                color: 'var(--fh-primary)',
+              }}
+            >
+              <Compass className="h-5 w-5" />
             </div>
-            {!currentUser ? (
-              <div className="space-y-2.5">
-                <p className="text-xs leading-relaxed">
-                  Sign in with your Google account below to link live two-way Firestore sync with
-                  your installed <strong>Frontier Fieldhouse Pixel App</strong>.
-                </p>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="truncate text-sm font-extrabold">Frontier Fieldhouse</span>
+                {!isOnline ? (
+                  <WifiOff className="h-3.5 w-3.5 text-amber-300 shrink-0" />
+                ) : currentUser ? (
+                  <Cloud className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                ) : null}
+              </div>
+              <p className="truncate text-[11px]" style={{ color: 'var(--fh-ink-muted)' }}>
+                {activeProfile.name} · #{activeProfile.bsaId}
+              </p>
+            </div>
+          </div>
+
+          <nav aria-label="Desktop Navigation" className="space-y-1">
+            {navItems.map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveTab(tab.id);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className={`flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-xs font-extrabold transition ${
+                    active ? 'fh-btn-primary shadow-sm' : 'opacity-75 hover:opacity-100'
+                  }`}
+                >
+                  {tab.icon}
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div className="space-y-1.5 pt-4" style={{ borderTop: '1px solid var(--fh-outline)' }}>
+          <button
+            type="button"
+            onClick={() => setQrScannerOpen(true)}
+            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold opacity-80 hover:opacity-100"
+          >
+            <QrCode className="h-4 w-4" />
+            <span>Scan Station QR</span>
+          </button>
+          <button
+            type="button"
+            onClick={openMonthlyDistrictReport}
+            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold opacity-80 hover:opacity-100"
+          >
+            <FileText className="h-4 w-4" />
+            <span>Monthly District Report</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold opacity-80 hover:opacity-100"
+          >
+            <Settings className="h-4 w-4" />
+            <span>Settings &amp; Sync</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* PRIMARY VIEWPORT COLUMN */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        <HeaderMilestones
+          milestones={state.milestones}
+          units={state.units}
+          profileOverride={state.profileOverride}
+          focusLens={focusLens}
+          onSelectFocusLens={handleSelectFocusLens}
+          frontierOnly={state.frontierOnlyFilter}
+          themeMode={themeMode}
+          onCycleThemeMode={cycleThemeMode}
+          onToggleFrontierOnly={() =>
+            commitState(
+              (prev) => ({ ...prev, frontierOnlyFilter: !prev.frontierOnlyFilter }),
+              false
+            )
+          }
+          onOpenQuickContact={() => {
+            setContactTargetUnit('pack-358');
+            setContactPrefill(null);
+            setContactModalOpen(true);
+          }}
+          onOpenUnitContact={(unitTarget) => {
+            setContactTargetUnit(unitTarget);
+            setContactPrefill(null);
+            setContactModalOpen(true);
+          }}
+          onOpenCommandPalette={() => setCommandPaletteOpen(true)}
+          onOpenMonthlyReport={openMonthlyDistrictReport}
+          onOpenRedLantern={() => setRedLanternOpen(true)}
+          onOpenSettings={() => setSettingsOpen(true)}
+          isOnline={isOnline}
+          cloudSyncedUserEmail={currentUser?.email ?? null}
+        />
+
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6 pt-4 pb-28 lg:pb-12 space-y-4">
+          {/* Native Pixel App Cloud Sync Handoff Banner (?nativeAuth=1) */}
+          {nativeAuthMode && (
+            <section className="fieldhouse-card p-4 space-y-2.5 border border-amber-400/40">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-extrabold text-amber-300">
+                  Pixel App Cloud Sync Bridge
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setNativeAuthMode(false)}
+                  className="text-xs font-bold opacity-70 hover:opacity-100"
+                >
+                  Dismiss
+                </button>
+              </div>
+              {!currentUser ? (
                 <button
                   type="button"
                   onClick={handleSignInGoogle}
-                  className="fh-btn-primary inline-flex min-h-[46px] w-full items-center justify-center gap-2 px-5 text-xs"
+                  className="fh-btn-primary inline-flex h-10 w-full items-center justify-center text-xs"
                 >
                   Sign in with Google to Link Pixel App
                 </button>
-              </div>
-            ) : (
-              <div className="space-y-2.5">
-                <p className="text-xs leading-relaxed">
-                  Signed in as <strong>{currentUser.email}</strong>. Tap below to return straight to
-                  your Pixel app with live two-way sync enabled:
-                </p>
-                {pixelDeepLink && (
+              ) : (
+                pixelDeepLink && (
                   <a
                     href={pixelDeepLink}
-                    className="fh-btn-primary inline-flex min-h-[46px] w-full items-center justify-center gap-2 px-5 text-xs"
+                    className="fh-btn-primary inline-flex h-10 w-full items-center justify-center text-xs"
                   >
-                    Link &amp; Return to Frontier Fieldhouse Pixel App
+                    Return to Frontier Fieldhouse Pixel App ({currentUser.email})
                   </a>
-                )}
-              </div>
-            )}
-          </section>
-        )}
+                )
+              )}
+            </section>
+          )}
 
-        {activeTab === 'units' && (
-          <UnitsHubTab
-            units={state.units}
-            contacts={state.contacts}
-            recognition={state.commissionerRecognition}
-            profileOverride={state.profileOverride}
-            outreach={state.droppedYouthOutreach}
-            renewalChecklist={state.renewalBridgingChecklist}
-            onOpenContactLogger={(unitTarget, prefill) => {
-              setContactTargetUnit(unitTarget);
-              setContactPrefill(prefill ?? null);
+          {/* Context-Aware Role Focus Lens Cockpit */}
+          <FocusLensCockpitCard
+            lens={focusLens}
+            state={state}
+            onNavigateTab={setActiveTab}
+            onOpenContactLogger={(target) => {
+              setContactTargetUnit(target);
+              setContactPrefill(null);
               setContactModalOpen(true);
             }}
-            onUpdateUnit={(updatedUnit) =>
-              commitState((prev) => ({
-                ...prev,
-                units: prev.units.map((u) => (u.id === updatedUnit.id ? updatedUnit : u)),
-              }))
-            }
-            onUpdateRecognition={(updatedRec) =>
-              commitState((prev) => ({
-                ...prev,
-                commissionerRecognition: updatedRec,
-              }))
-            }
-            onToggleContactSynced={handleToggleContactSynced}
-            onMarkAllContactsSynced={handleMarkAllContactsSynced}
-            onUpdateOutreach={(updatedOutreach) =>
-              commitState((prev) => ({ ...prev, droppedYouthOutreach: updatedOutreach }))
-            }
-            onToggleRenewalItem={(itemId) =>
-              commitState((prev) => ({
-                ...prev,
-                renewalBridgingChecklist: prev.renewalBridgingChecklist.map((item) =>
-                  item.id === itemId ? { ...item, completed: !item.completed } : item
-                ),
-              }))
-            }
-            onAddRenewalItem={(label, dueDate) =>
-              commitState((prev) => ({
-                ...prev,
-                renewalBridgingChecklist: [
-                  ...prev.renewalBridgingChecklist,
-                  {
-                    id: `ren-${Date.now()}`,
-                    label,
-                    completed: false,
-                    dueDate: dueDate || undefined,
-                  },
-                ],
-              }))
-            }
-            onOpenQrSheet={(payload) => setQrModalPayload(payload)}
-            onOpenMonthlyReport={openMonthlyDistrictReport}
-            onToast={showToast}
-          />
-        )}
-
-        {activeTab === 'roundtable' && (
-          <FrontierRoundtableTab
-            frontierOnly={state.frontierOnlyFilter}
-            onToggleFrontierOnly={() =>
-              commitState((prev) => ({ ...prev, frontierOnlyFilter: !prev.frontierOnlyFilter }))
-            }
-            roundtable={state.roundtable}
-            activities={state.districtActivities}
-            stationJudge={state.stationJudge}
-            onUpdateRoundtable={(updatedRt) =>
-              commitState((prev) => ({ ...prev, roundtable: updatedRt }))
-            }
-            onUpdateActivity={(updatedAct) =>
-              commitState((prev) => ({
-                ...prev,
-                districtActivities: prev.districtActivities.map((a) =>
-                  a.id === updatedAct.id ? updatedAct : a
-                ),
-              }))
-            }
-            onAddActivity={(createdAct) =>
-              commitState((prev) => ({
-                ...prev,
-                districtActivities: [createdAct, ...prev.districtActivities],
-              }))
-            }
-            onUpdateStationJudge={(updatedStationJudge) =>
-              commitState((prev) => ({
-                ...prev,
-                stationJudge: updatedStationJudge,
-              }))
-            }
-            onOpenQrSheet={(payload) => setQrModalPayload(payload)}
-            onOpenMonthlyReport={openMonthlyDistrictReport}
-            onToast={showToast}
-          />
-        )}
-
-        {activeTab === 'troop377' && (
-          <Troop377Tab
-            campaigns={state.troopCampaigns}
-            fundraiserCalculator={state.fundraiserCalculator}
-            fieldSafety={state.fieldSafety}
-            quartermasterDuty={state.quartermasterDuty}
-            hmsrCamp={state.hmsrCamp}
-            calculator={state.outingCalculator}
-            onUpdateCampaign={(updatedCamp) =>
-              commitState((prev) => ({
-                ...prev,
-                troopCampaigns: prev.troopCampaigns.map((c) =>
-                  c.id === updatedCamp.id ? updatedCamp : c
-                ),
-              }))
-            }
-            onAddCampaign={(createdCamp) =>
-              commitState((prev) => ({
-                ...prev,
-                troopCampaigns: [createdCamp, ...prev.troopCampaigns],
-              }))
-            }
-            onUpdateFundraiserCalculator={(updatedBoxCalc) =>
-              commitState((prev) => ({
-                ...prev,
-                fundraiserCalculator: updatedBoxCalc,
-              }))
-            }
-            onUpdateFieldSafety={(updatedSafety) =>
-              commitState((prev) => ({
-                ...prev,
-                fieldSafety: updatedSafety,
-              }))
-            }
-            onUpdateQuartermasterDuty={(updatedQm) =>
-              commitState((prev) => ({
-                ...prev,
-                quartermasterDuty: updatedQm,
-              }))
-            }
-            onUpdateHmsrCamp={(updatedHmsr) =>
-              commitState((prev) => ({ ...prev, hmsrCamp: updatedHmsr }))
-            }
-            onUpdateCalculator={(updatedCalc) =>
-              commitState((prev) => ({ ...prev, outingCalculator: updatedCalc }))
-            }
-            onOpenQrSheet={(payload) => setQrModalPayload(payload)}
+            onTriggerThunderReset={handleTriggerThunderReset}
             onOpenRedLantern={() => setRedLanternOpen(true)}
-            onToast={showToast}
+            onOpenQrScanner={() => setQrScannerOpen(true)}
           />
-        )}
 
-        {activeTab === 'policy2027' && (
-          <Policy2027Tab
-            policies={state.policies}
-            onTogglePin={(policyId) =>
-              commitState((prev) => ({
-                ...prev,
-                policies: prev.policies.map((p) =>
-                  p.id === policyId ? { ...p, pinned: !p.pinned } : p
-                ),
-              }))
-            }
-            onToast={showToast}
-          />
-        )}
-      </main>
+          {activeTab === 'units' && (
+            <UnitsHubTab
+              units={state.units}
+              contacts={state.contacts}
+              recognition={state.commissionerRecognition}
+              profileOverride={state.profileOverride}
+              outreach={state.droppedYouthOutreach}
+              renewalChecklist={state.renewalBridgingChecklist}
+              selectedUnitId={selectedUnitId}
+              onSelectUnitId={setSelectedUnitId}
+              onOpenContactLogger={(unitTarget, prefill) => {
+                setContactTargetUnit(unitTarget);
+                setContactPrefill(prefill ?? null);
+                setContactModalOpen(true);
+              }}
+              onUpdateUnit={(updatedUnit) =>
+                commitState((prev) => ({
+                  ...prev,
+                  units: prev.units.map((u) => (u.id === updatedUnit.id ? updatedUnit : u)),
+                }))
+              }
+              onUpdateRecognition={(updatedRec) =>
+                commitState((prev) => ({
+                  ...prev,
+                  commissionerRecognition: updatedRec,
+                }))
+              }
+              onToggleContactSynced={handleToggleContactSynced}
+              onMarkAllContactsSynced={handleMarkAllContactsSynced}
+              onUpdateOutreach={(updatedOutreach) =>
+                commitState((prev) => ({ ...prev, droppedYouthOutreach: updatedOutreach }))
+              }
+              onToggleRenewalItem={(itemId) =>
+                commitState((prev) => ({
+                  ...prev,
+                  renewalBridgingChecklist: prev.renewalBridgingChecklist.map((item) =>
+                    item.id === itemId ? { ...item, completed: !item.completed } : item
+                  ),
+                }))
+              }
+              onAddRenewalItem={(label, dueDate) =>
+                commitState((prev) => ({
+                  ...prev,
+                  renewalBridgingChecklist: [
+                    ...prev.renewalBridgingChecklist,
+                    {
+                      id: `ren-${Date.now()}`,
+                      label,
+                      completed: false,
+                      dueDate: dueDate || undefined,
+                    },
+                  ],
+                }))
+              }
+              onOpenQrSheet={(payload) => setQrModalPayload(payload)}
+              onOpenMonthlyReport={openMonthlyDistrictReport}
+              onToast={showToast}
+            />
+          )}
 
-      {/* Floating Toast Capsule */}
+          {activeTab === 'roundtable' && (
+            <FrontierRoundtableTab
+              frontierOnly={state.frontierOnlyFilter}
+              onToggleFrontierOnly={() =>
+                commitState((prev) => ({ ...prev, frontierOnlyFilter: !prev.frontierOnlyFilter }))
+              }
+              roundtable={state.roundtable}
+              activities={state.districtActivities}
+              stationJudge={state.stationJudge}
+              onUpdateRoundtable={(updatedRt) =>
+                commitState((prev) => ({ ...prev, roundtable: updatedRt }))
+              }
+              onUpdateActivity={(updatedAct) =>
+                commitState((prev) => ({
+                  ...prev,
+                  districtActivities: prev.districtActivities.map((a) =>
+                    a.id === updatedAct.id ? updatedAct : a
+                  ),
+                }))
+              }
+              onAddActivity={(createdAct) =>
+                commitState((prev) => ({
+                  ...prev,
+                  districtActivities: [createdAct, ...prev.districtActivities],
+                }))
+              }
+              onUpdateStationJudge={(updatedStationJudge) =>
+                commitState((prev) => ({
+                  ...prev,
+                  stationJudge: updatedStationJudge,
+                }))
+              }
+              onOpenQrSheet={(payload) => setQrModalPayload(payload)}
+              onOpenQrScanner={() => setQrScannerOpen(true)}
+              onOpenMonthlyReport={openMonthlyDistrictReport}
+              onToast={showToast}
+            />
+          )}
+
+          {activeTab === 'troop377' && (
+            <Troop377Tab
+              campaigns={state.troopCampaigns}
+              fundraiserCalculator={state.fundraiserCalculator}
+              fieldSafety={state.fieldSafety}
+              quartermasterDuty={state.quartermasterDuty}
+              hmsrCamp={state.hmsrCamp}
+              calculator={state.outingCalculator}
+              onUpdateCampaign={(updatedCamp) =>
+                commitState((prev) => ({
+                  ...prev,
+                  troopCampaigns: prev.troopCampaigns.map((c) =>
+                    c.id === updatedCamp.id ? updatedCamp : c
+                  ),
+                }))
+              }
+              onAddCampaign={(createdCamp) =>
+                commitState((prev) => ({
+                  ...prev,
+                  troopCampaigns: [createdCamp, ...prev.troopCampaigns],
+                }))
+              }
+              onUpdateFundraiserCalculator={(updatedBoxCalc) =>
+                commitState((prev) => ({
+                  ...prev,
+                  fundraiserCalculator: updatedBoxCalc,
+                }))
+              }
+              onUpdateFieldSafety={(updatedSafety) =>
+                commitState((prev) => ({
+                  ...prev,
+                  fieldSafety: updatedSafety,
+                }))
+              }
+              onUpdateQuartermasterDuty={(updatedQm) =>
+                commitState((prev) => ({
+                  ...prev,
+                  quartermasterDuty: updatedQm,
+                }))
+              }
+              onUpdateHmsrCamp={(updatedHmsr) =>
+                commitState((prev) => ({ ...prev, hmsrCamp: updatedHmsr }))
+              }
+              onUpdateCalculator={(updatedCalc) =>
+                commitState((prev) => ({ ...prev, outingCalculator: updatedCalc }))
+              }
+              onOpenQrSheet={(payload) => setQrModalPayload(payload)}
+              onOpenRedLantern={() => setRedLanternOpen(true)}
+              onToast={showToast}
+            />
+          )}
+
+          {activeTab === 'policy2027' && (
+            <Policy2027Tab
+              policies={state.policies}
+              onTogglePin={(policyId) =>
+                commitState((prev) => ({
+                  ...prev,
+                  policies: prev.policies.map((p) =>
+                    p.id === policyId ? { ...p, pinned: !p.pinned } : p
+                  ),
+                }))
+              }
+              onToast={showToast}
+            />
+          )}
+        </main>
+      </div>
+
+      {/* Actionable Toast Capsule with 1-Tap Undo */}
       {toastMessage && (
         <div
           role="status"
-          className="fixed bottom-24 left-1/2 z-50 w-[90%] max-w-md -translate-x-1/2 rounded-full px-5 py-3 text-center text-xs font-extrabold shadow-2xl"
+          className="fixed bottom-24 lg:bottom-8 left-1/2 z-50 flex max-w-md -translate-x-1/2 items-center gap-3 rounded-full px-5 py-2.5 text-xs font-extrabold shadow-2xl"
           style={{
-            backgroundColor: 'var(--fh-primary)',
-            color: 'var(--fh-on-primary)',
+            backgroundColor: 'var(--fh-surface-highest)',
+            color: 'var(--fh-ink)',
+            border: '1px solid var(--fh-outline)',
           }}
         >
-          {toastMessage}
+          <span className="truncate">{toastMessage}</span>
+          {canUndo && (
+            <button
+              type="button"
+              onClick={handleUndo}
+              className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold"
+              style={{
+                backgroundColor: 'var(--fh-primary)',
+                color: 'var(--fh-on-primary)',
+              }}
+            >
+              <RotateCcw className="h-3 w-3" />
+              Undo
+            </button>
+          )}
         </div>
       )}
 
-      {/* ANDROID 18 FLOATING SPATIAL CAPSULE NAVIGATION DOCK */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-dock-safe">
+      {/* MOBILE FLOATING NAVIGATION DOCK (<1024px) */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-dock-safe lg:hidden">
         <nav
           aria-label="Primary Fieldhouse Tabs"
-          className="fh-floating-dock pointer-events-auto flex items-center gap-1.5 rounded-full px-2.5 py-2"
+          className="fh-floating-dock pointer-events-auto flex items-center gap-1 rounded-full px-2 py-1.5"
         >
           {navItems.map((tab) => {
             const active = activeTab === tab.id;
@@ -722,7 +938,7 @@ export const App: React.FC = () => {
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
                 className={`flex h-11 items-center justify-center gap-2 rounded-full transition-all duration-200 ${
-                  active ? 'fh-btn-primary px-4 shadow-sm' : 'px-3.5 hover:opacity-100 opacity-75'
+                  active ? 'fh-btn-primary px-4 shadow-sm' : 'px-3.5 opacity-75 hover:opacity-100'
                 }`}
                 style={!active ? { color: 'var(--fh-ink-muted)' } : undefined}
               >
@@ -737,6 +953,34 @@ export const App: React.FC = () => {
       </div>
 
       {/* Modals */}
+      <CommandPaletteModal
+        isOpen={commandPaletteOpen}
+        state={state}
+        onClose={() => setCommandPaletteOpen(false)}
+        onNavigateTab={setActiveTab}
+        onSelectUnit={(unitId) => {
+          setSelectedUnitId(unitId);
+          setActiveTab('units');
+        }}
+        onOpenContactLogger={(target) => {
+          setContactTargetUnit(target);
+          setContactPrefill(null);
+          setContactModalOpen(true);
+        }}
+        onSetFocusLens={handleSelectFocusLens}
+        onTriggerThunderReset={handleTriggerThunderReset}
+        onOpenRedLantern={() => setRedLanternOpen(true)}
+        onOpenQrScanner={() => setQrScannerOpen(true)}
+        onOpenMonthlyReport={openMonthlyDistrictReport}
+      />
+
+      <QrCameraScannerModal
+        isOpen={qrScannerOpen}
+        onClose={() => setQrScannerOpen(false)}
+        onImportStationScores={handleImportScannedStation}
+        onToast={showToast}
+      />
+
       <ContactLoggerModal
         isOpen={contactModalOpen}
         initialUnitTarget={contactTargetUnit}
@@ -765,7 +1009,7 @@ export const App: React.FC = () => {
         isOpen={settingsOpen}
         state={state}
         themeMode={themeMode}
-        onSelectThemeMode={(mode) => commitState((prev) => ({ ...prev, themeMode: mode }))}
+        onSelectThemeMode={(mode) => commitState((prev) => ({ ...prev, themeMode: mode }), false)}
         onUpdateProfile={(profile) =>
           commitState((prev) => ({
             ...prev,
@@ -776,11 +1020,13 @@ export const App: React.FC = () => {
         authFallbackNeeded={authFallbackNeeded}
         onSignInGoogle={handleSignInGoogle}
         onSignOutGoogle={handleSignOutGoogle}
-        onImportState={(imported) => commitState(() => imported)}
+        onImportState={(imported) =>
+          commitState(() => normalizeLegacyBoilerplate(imported))
+        }
         onResetDemoData={() => {
           const fresh = createInitialSeedState();
           commitState(() => fresh);
-          showToast('Reset Frontier Fieldhouse to pre-seeded demo data');
+          showToast('Reset to pre-seeded data');
         }}
         onOpenMonthlyReport={() => {
           setSettingsOpen(false);
