@@ -24,7 +24,7 @@ import {
 } from '../utils/v220DefaultsAndHelpers';
 import { SnapshotVaultSection } from './FieldhouseV310Widgets';
 
-const APP_VERSION = '3.5.0';
+const APP_VERSION = '3.5.1';
 const DEFAULT_GITHUB_REPO = 'geisty3-design/frontier-fieldhouse';
 
 interface SettingsModalProps {
@@ -491,7 +491,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </button>
         </div>
 
-        {/* Reset Demo Data */}
+        {/* Reset to Clean Real-Data Baseline */}
         <div className="rounded-[22px] bg-rose-500/12 p-4">
           {!confirmReset ? (
             <button
@@ -501,12 +501,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               className="inline-flex items-center gap-2 text-xs font-bold text-rose-400"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Reset Demo Data to Pre-Seeded Defaults
+              Reset to Clean Real-Data Baseline
             </button>
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-semibold text-rose-300">
-                Restore pre-seeded Frontier District &amp; Troop 377 demo data?
+                Reset workspace to clean real-data baseline (zero artificial counts/events)?
               </span>
               <div className="flex gap-2">
                 <button

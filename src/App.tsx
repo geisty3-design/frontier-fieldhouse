@@ -14,6 +14,7 @@ import {
 import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
 import {
   collection,
+  deleteDoc,
   doc,
   onSnapshot,
   query,
@@ -66,6 +67,7 @@ import {
   resolveActiveProfile,
 } from './utils/v220DefaultsAndHelpers';
 import {
+  LEGACY_DEMO_CONTACT_IDS,
   mergeFieldhouseStates,
   normalizeLegacyBoilerplate,
 } from './utils/workspaceMergeAndClean';
@@ -331,11 +333,15 @@ export const App: React.FC = () => {
           if (data?.payloadJson && data?.updatedAt !== stateRef.current.updatedAt) {
             try {
               const remoteState = JSON.parse(String(data.payloadJson)) as FieldhouseState;
+              const remoteWasLegacy = (remoteState.schemaVersion || 1) < 2;
               const merged = mergeFieldhouseStates(stateRef.current, remoteState);
               applyingRemoteRef.current = true;
               localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
               setState(merged);
               applyingRemoteRef.current = false;
+              if (remoteWasLegacy) {
+                void pushWorkspaceToFirestore(merged, user);
+              }
             } catch {
               applyingRemoteRef.current = false;
             }
@@ -357,6 +363,10 @@ export const App: React.FC = () => {
           snap.forEach((d) => {
             const c = d.data();
             const localId = d.id.startsWith(prefix) ? d.id.slice(prefix.length) : d.id;
+            if (LEGACY_DEMO_CONTACT_IDS.has(localId)) {
+              void deleteDoc(d.ref).catch(() => {});
+              return;
+            }
             remoteContactsById.set(localId, {
               id: localId,
               unitId: String(c.unitId || ''),
@@ -813,6 +823,22 @@ export const App: React.FC = () => {
               setContactModalOpen(true);
             }}
             onOpenIcsImport={() => setIcsImportOpen(true)}
+            onAddMilestone={(ms) => {
+              commitState((prev) => ({
+                ...prev,
+                milestones: [...prev.milestones, ms].sort((a, b) =>
+                  a.date.localeCompare(b.date)
+                ),
+              }));
+              showToast(`Added "${ms.title}" (${ms.date})`);
+            }}
+            onDeleteMilestone={(id) => {
+              commitState((prev) => ({
+                ...prev,
+                milestones: prev.milestones.filter((m) => m.id !== id),
+              }));
+              showToast('Removed schedule item');
+            }}
           />
 
           {/* Context-Aware Role Focus Lens Cockpit */}

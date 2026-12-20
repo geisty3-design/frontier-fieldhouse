@@ -485,7 +485,16 @@ fun FrontierFieldhouseScreen(
                 onOpenQuickJump = { showQuickJump = true },
                 onOpenRedLantern = { showRedLantern = true },
                 onOpenOtaUpdater = { showOtaUpdateDialog = true },
-                onOpenSettings = { showSettingsDialog = true }
+                onOpenSettings = { showSettingsDialog = true },
+                onAddMilestone = { ms ->
+                    val nextList = (state.milestones + ms).sortedBy { it.date }
+                    onUpdateState(state.copy(milestones = nextList))
+                    toast("Added \"${ms.title}\" (${ms.date})")
+                },
+                onDeleteMilestone = { msId ->
+                    onUpdateState(state.copy(milestones = state.milestones.filterNot { it.id == msId }))
+                    toast("Removed schedule item")
+                }
             )
 
             if (state.focusLens != "all") {
@@ -869,11 +878,18 @@ private fun SpatialTopHeader(
     onOpenQuickJump: () -> Unit,
     onOpenRedLantern: () -> Unit,
     onOpenOtaUpdater: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    onAddMilestone: (DistrictMilestone) -> Unit = {},
+    onDeleteMilestone: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val tap = rememberHapticTap()
     var expanded by remember { mutableStateOf(false) }
+    var addingMilestone by remember { mutableStateOf(false) }
+    var draftMsTitle by remember { mutableStateOf("") }
+    var draftMsDate by remember { mutableStateOf(LocalDate.now().plusDays(7).toString()) }
+    var draftMsCategory by remember { mutableStateOf("Commissioner") }
+    var draftMsFrontier by remember { mutableStateOf(true) }
     var toolsMenuOpen by remember { mutableStateOf(false) }
 
     val todayIsoDow = LocalDate.now().dayOfWeek.value
@@ -882,12 +898,11 @@ private fun SpatialTopHeader(
     }
 
     val filtered = remember(milestones, frontierOnly) {
-        val base = milestones.filter { !frontierOnly || it.isFrontier }
+        milestones.filter { !frontierOnly || it.isFrontier }
             .map { it to FieldhouseDomainLogic.daysUntil(it.date) }
-        val in14 = base.filter { it.second in -1L..14L }.sortedBy { it.second }
-        if (in14.isNotEmpty()) in14 else base.filter { it.second >= 0L }.sortedBy { it.second }.take(4)
+            .sortedBy { it.second }
     }
-    val nextUp = filtered.firstOrNull()
+    val nextUp = filtered.firstOrNull { it.second >= -1L } ?: filtered.firstOrNull()
 
     val themeLabel = when (themeMode) {
         "campfire" -> "Campfire Tent"
@@ -1180,9 +1195,9 @@ private fun SpatialTopHeader(
             }
         }
 
-        // Compact Expandable 14-Day Milestone Capsule
+        // Compact Expandable Manual Schedule Capsule
         Surface(
-            shape = RoundedCornerShape(if (expanded) 22.dp else 999.dp),
+            shape = RoundedCornerShape(if (expanded || addingMilestone) 22.dp else 999.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -1213,7 +1228,7 @@ private fun SpatialTopHeader(
                                 val dLabel = if (nextUp.second <= 0L) "Today" else "In ${nextUp.second}d"
                                 "$dLabel: ${nextUp.first.title}"
                             } else {
-                                "14-Day Milestones (${filtered.size})"
+                                "My Schedule (${filtered.size} — Add Manually)"
                             },
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurface,
@@ -1229,76 +1244,145 @@ private fun SpatialTopHeader(
                         )
                     }
 
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(6.dp))
                     SmallActionPill(
-                        text = if (frontierOnly) "Frontier Only" else "All Council",
+                        text = "+ Event",
+                        onClick = { addingMilestone = !addingMilestone },
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    SmallActionPill(
+                        text = if (frontierOnly) "Frontier" else "Council",
                         onClick = onToggleFrontierOnly,
                         containerColor = if (frontierOnly) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
                         contentColor = if (frontierOnly) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
-                if (expanded && filtered.isNotEmpty()) {
+                if (addingMilestone) {
                     Spacer(Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        filtered.forEach { (ms, days) ->
-                            val dayBadge = when {
-                                days == 0L -> "Today"
-                                days == 1L -> "Tomorrow"
-                                days < 0L -> "Active"
-                                else -> "In ${days}d"
-                            }
-                            Surface(
-                                color = MaterialTheme.colorScheme.surfaceContainer,
-                                shape = RoundedCornerShape(18.dp),
-                                modifier = Modifier.width(235.dp)
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(13.dp),
-                                    verticalArrangement = Arrangement.spacedBy(5.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Text(
-                                            ms.category.uppercase(),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.secondary,
-                                            fontWeight = FontWeight.ExtraBold
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ModernTextField(
+                            value = draftMsTitle,
+                            onValueChange = { draftMsTitle = it },
+                            label = "Event Title (e.g. Pack 358 Visit)",
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            ModernTextField(
+                                value = draftMsDate,
+                                onValueChange = { draftMsDate = it },
+                                label = "Date (YYYY-MM-DD)",
+                                modifier = Modifier.weight(1f)
+                            )
+                            SmallActionPill(
+                                text = draftMsCategory,
+                                onClick = {
+                                    val cats = listOf("Commissioner", "Roundtable", "Troop 377", "2027 Policy", "Council")
+                                    draftMsCategory = cats[(cats.indexOf(draftMsCategory) + 1) % cats.size]
+                                }
+                            )
+                            SmallActionPill(
+                                text = if (draftMsFrontier) "Frontier" else "Council",
+                                onClick = { draftMsFrontier = !draftMsFrontier }
+                            )
+                            SmallActionPill(
+                                text = "Save",
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                                onClick = {
+                                    if (draftMsTitle.isNotBlank() && draftMsDate.isNotBlank()) {
+                                        onAddMilestone(
+                                            DistrictMilestone(
+                                                id = "ms-user-${System.currentTimeMillis()}",
+                                                title = draftMsTitle.trim(),
+                                                date = draftMsDate.trim(),
+                                                category = draftMsCategory,
+                                                isFrontier = draftMsFrontier,
+                                                location = if (draftMsFrontier) "Frontier District" else "Hawk Mountain Council"
+                                            )
                                         )
+                                        draftMsTitle = ""
+                                        addingMilestone = false
+                                        expanded = true
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+
+                if (expanded) {
+                    Spacer(Modifier.height(10.dp))
+                    if (filtered.isEmpty()) {
+                        Text(
+                            "No events scheduled yet — tap + Event above to add your own dates manually.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            filtered.forEach { (ms, days) ->
+                                val dayBadge = when {
+                                    days == 0L -> "Today"
+                                    days == 1L -> "Tomorrow"
+                                    days < 0L -> "Past"
+                                    else -> "In ${days}d"
+                                }
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surfaceContainer,
+                                    shape = RoundedCornerShape(18.dp),
+                                    modifier = Modifier.width(235.dp)
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(13.dp),
+                                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                ms.category.uppercase(),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.secondary,
+                                                fontWeight = FontWeight.ExtraBold
+                                            )
+                                            Row(
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    "$dayBadge · ${ms.date.takeLast(5)}",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    fontFamily = FontFamily.Monospace
+                                                )
+                                                Text(
+                                                    "✕",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = Color(0xFFFCA5A5),
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    modifier = Modifier.clickable { onDeleteMilestone(ms.id) }
+                                                )
+                                            }
+                                        }
                                         Text(
-                                            "$dayBadge · ${ms.date.takeLast(5)}",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.primary,
-                                            fontFamily = FontFamily.Monospace
+                                            ms.title,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                     }
-                                    Text(
-                                        ms.title,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        "+ Add to Pixel Calendar",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        modifier = Modifier.clickable {
-                                            openPixelCalendarEvent(
-                                                context,
-                                                ms.title,
-                                                ms.date,
-                                                "${ms.category} milestone — Frontier Fieldhouse",
-                                                ms.location.ifBlank { "Frontier District" }
-                                            )
-                                        }
-                                    )
                                 }
                             }
                         }

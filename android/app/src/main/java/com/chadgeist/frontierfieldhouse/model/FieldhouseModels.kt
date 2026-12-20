@@ -109,16 +109,15 @@ data class FrontierTroopDirectoryEntry(
 
 data class AolCrossoverPipelineState(
     val packs: List<AolPackBridgeCard> = listOf(
-        AolPackBridgeCard("pack-307", "Pack 307", 5, false, "Feb 2027 Blue & Gold", 0, "Visiting Frontier Troops on Mon/Tue nights"),
-        AolPackBridgeCard("pack-333", "Pack 333", 6, true, "Feb 21, 2027 Crossover", 0, "Campout guest invite & open-house options shared"),
-        AolPackBridgeCard("pack-358", "Pack 358", 8, true, "Feb 22, 2027 Crossover", 2, "Primary bridge with Troop 358 + alternate night options"),
-        AolPackBridgeCard("pack-585", "Pack 585", 5, false, "Mar 2027 Crossover", 0, "Coordinating joint Troop 585 outdoor skills night")
+        AolPackBridgeCard("pack-307", "Pack 307", 0, false, "Spring 2027 Crossover", 0, ""),
+        AolPackBridgeCard("pack-333", "Pack 333", 0, false, "Spring 2027 Crossover", 0, ""),
+        AolPackBridgeCard("pack-358", "Pack 358", 0, false, "Spring 2027 Crossover", 0, ""),
+        AolPackBridgeCard("pack-585", "Pack 585", 0, false, "Spring 2027 Crossover", 0, "")
     ),
     val troopDirectory: List<FrontierTroopDirectoryEntry> = listOf(
-        FrontierTroopDirectoryEntry("dir-358", "Troop 358", "Mondays · 7:00 PM", "Birdsboro / Daniel Boone Area", "Scouts BSA Troop", "Monthly campouts, Klondike sled team & HMSR summer camp"),
-        FrontierTroopDirectoryEntry("dir-585", "Troop 585", "Tuesdays · 7:00 PM", "Frontier South / Exeter Area", "Scouts BSA Troop", "Trailcraft, weekend cabin/tent outings & patrol cooking"),
-        FrontierTroopDirectoryEntry("dir-377", "Troop 377", "Weeknights · 7:00 PM", "Frontier District (Birdsboro / Exeter)", "Scouts BSA Troop", "HMSR Summer Camp, high-adventure prep & youth-led patrols"),
-        FrontierTroopDirectoryEntry("dir-frontier-linked", "Frontier Linked Girl & Boy Troop Option", "Wednesdays / Thursdays · 7:00 PM", "Frontier District Partner Charter", "Linked Boy & Girl Troops", "Welcoming open-house visits for families needing mid-week nights")
+        FrontierTroopDirectoryEntry("dir-358", "Troop 358", "Set meeting night", "Frontier District", "Scouts BSA Troop", "Monthly campouts, Klondike sled team & HMSR summer camp"),
+        FrontierTroopDirectoryEntry("dir-585", "Troop 585", "Set meeting night", "Frontier District", "Scouts BSA Troop", "Trailcraft, weekend cabin/tent outings & patrol cooking"),
+        FrontierTroopDirectoryEntry("dir-377", "Troop 377", "Set meeting night", "Frontier District", "Scouts BSA Troop", "HMSR Summer Camp, high-adventure prep & youth-led patrols")
     )
 )
 
@@ -220,11 +219,11 @@ data class OutingCalculatorState(
     val registeredFemale21PlusLeaders: Int,
     val additionalAdultDrivers: Int,
     val vehicles: List<OutingVehicle>,
-    val campsiteFeeTotal: Int = 120,
-    val grubmasterPerPersonBudget: Int = 18,
-    val gasAndPropaneTotal: Int = 65,
-    val programSuppliesTotal: Int = 25,
-    val patrolCountForGrub: Int = 3
+    val campsiteFeeTotal: Int = 0,
+    val grubmasterPerPersonBudget: Int = 0,
+    val gasAndPropaneTotal: Int = 0,
+    val programSuppliesTotal: Int = 0,
+    val patrolCountForGrub: Int = 1
 )
 
 data class OutingComplianceReport(
@@ -258,28 +257,28 @@ data class PolicyReferenceCard(
 )
 
 data class CommissionerRecognitionState(
-    val yptExpirationDate: String = "2027-09-15",
-    val basicTrainingCompletedDate: String = "2025-04-12",
-    val continuingEdDate: String = "2026-10-17",
-    val roundtablesAttendedThisYear: Int = 9,
+    val yptExpirationDate: String = "",
+    val basicTrainingCompletedDate: String = "",
+    val continuingEdDate: String = "",
+    val roundtablesAttendedThisYear: Int = 0,
     val unitServicePlanCheckins: Map<String, Int> = mapOf(
-        "pack-307" to 1,
-        "pack-333" to 1,
-        "pack-358" to 2,
-        "troop-358" to 2,
-        "pack-585" to 1,
-        "troop-585" to 1
+        "pack-307" to 0,
+        "pack-333" to 0,
+        "pack-358" to 0,
+        "troop-358" to 0,
+        "pack-585" to 0,
+        "troop-585" to 0
     ),
     val useScoutingYear: Boolean = false
 )
 
 data class FundraiserBoxCalculatorState(
-    val originalGlazedDozens: Int = 108,
-    val specialtyAssortedDozens: Int = 36,
-    val givingBeanBags: Int = 64,
-    val familyPickupSlotsTotal: Int = 16,
+    val originalGlazedDozens: Int = 0,
+    val specialtyAssortedDozens: Int = 0,
+    val givingBeanBags: Int = 0,
+    val familyPickupSlotsTotal: Int = 0,
     val familyPickupSlotsCompleted: Int = 0,
-    val sortingTableNotes: String = "Sort tables by Scout family pickup slot; verify cold-weather Staging Hall access 7:00 AM Feb 8, 2027."
+    val sortingTableNotes: String = "Sort tables by Scout family pickup slot; verify Staging Hall access Feb 8, 2027."
 )
 
 data class ScouterProfileOverride(
@@ -299,7 +298,7 @@ data class SledInspectionItem(
     val id: String,
     val label: String,
     val points: Int,
-    val checked: Boolean = true
+    val checked: Boolean = false
 )
 
 data class StationJudgeEntry(
@@ -318,51 +317,17 @@ data class StationJudgeEntry(
 data class StationJudgeState(
     val activeStationName: String = "Frontier Klondike Station #3 — Hypothermia & Splint Rescue",
     val timerMinutesDefault: Int = 12,
-    val entries: List<StationJudgeEntry> = listOf(
-        StationJudgeEntry(
-            id = "st-358-wolf",
-            unitAndPatrolName = "Troop 358 • Timberwolf Patrol",
-            patrolMethodScore = 23,
-            technicalSkillScore = 22,
-            scoutSpiritScore = 25,
-            safetyGearScore = 24,
-            judgeNote = "Patrol Leader delegated scene safety & tarp shelter cleanly."
-        ),
-        StationJudgeEntry(
-            id = "st-377-raven",
-            unitAndPatrolName = "Troop 377 • Raven Patrol",
-            patrolMethodScore = 24,
-            technicalSkillScore = 23,
-            scoutSpiritScore = 24,
-            safetyGearScore = 24,
-            judgeNote = "Strong buddy checks, SAM splint padding, and warm drink prep."
-        ),
-        StationJudgeEntry(
-            id = "st-585-hawk",
-            unitAndPatrolName = "Troop 585 • Pine Hawk Patrol",
-            patrolMethodScore = 21,
-            technicalSkillScore = 22,
-            scoutSpiritScore = 24,
-            safetyGearScore = 22,
-            judgeNote = "Great Scout Spirit and clear communication under clock pressure."
-        )
-    ),
+    val entries: List<StationJudgeEntry> = emptyList(),
     val multiStationScores: Map<String, List<StationJudgeEntry>> = emptyMap(),
-    val expectedPatrols: List<StationPatrolDispatchItem> = listOf(
-        StationPatrolDispatchItem("disp-358-wolf", "Troop 358 • Timberwolf Patrol", "Scored"),
-        StationPatrolDispatchItem("disp-377-raven", "Troop 377 • Raven Patrol", "Scored"),
-        StationPatrolDispatchItem("disp-585-hawk", "Troop 585 • Pine Hawk Patrol", "Scored"),
-        StationPatrolDispatchItem("disp-358-eagle", "Troop 358 • Eagle Patrol", "En Route"),
-        StationPatrolDispatchItem("disp-377-cobra", "Troop 377 • Cobra Patrol", "En Route")
-    ),
+    val expectedPatrols: List<StationPatrolDispatchItem> = emptyList(),
     val sledInspectionItems: List<SledInspectionItem> = listOf(
-        SledInspectionItem("sled-1", "Patrol First-Aid Kit, Gloves & Cravats/SAM Splint", 5, true),
-        SledInspectionItem("sled-2", "Emergency Tarp, Ground Cloth & Hypothermia Blanket", 4, true),
-        SledInspectionItem("sled-3", "Scout Basic Essentials (Compass, Flashlight, Trail Food, Fire)", 4, true),
-        SledInspectionItem("sled-4", "Filled Water Bottles & Hot Drink Pot / Safe Stove", 4, true),
-        SledInspectionItem("sled-5", "Cold-Weather Footwear, Dry Gloves & Knit Hats Checked", 3, true),
-        SledInspectionItem("sled-6", "Patrol Flag, Totem & Sled Lashing Integrity", 3, true),
-        SledInspectionItem("sled-7", "Patrol Headcount Tag & Notepad/Pencil (No Youth PII)", 2, true)
+        SledInspectionItem("sled-1", "Patrol First-Aid Kit, Gloves & Cravats/SAM Splint", 5, false),
+        SledInspectionItem("sled-2", "Emergency Tarp, Ground Cloth & Hypothermia Blanket", 4, false),
+        SledInspectionItem("sled-3", "Scout Basic Essentials (Compass, Flashlight, Trail Food, Fire)", 4, false),
+        SledInspectionItem("sled-4", "Filled Water Bottles & Hot Drink Pot / Safe Stove", 4, false),
+        SledInspectionItem("sled-5", "Cold-Weather Footwear, Dry Gloves & Knit Hats Checked", 3, false),
+        SledInspectionItem("sled-6", "Patrol Flag, Totem & Sled Lashing Integrity", 3, false),
+        SledInspectionItem("sled-7", "Patrol Headcount Tag & Notepad/Pencil (No Youth PII)", 2, false)
     )
 )
 
@@ -383,9 +348,9 @@ data class FieldSafetyState(
     val hazardousWeatherCurrent: Boolean = true,
     val nearestMedicalFacility: String = "Lehigh Valley Hospital–Schuylkill (Pottsville, PA — near HMSR)",
     val councilEmergencyContact: String = "Hawk Mountain Council Campmaster / Council Service Center (610-926-3406)",
-    val annualCampoutNights: Int = 18,
-    val annualServiceHours: Int = 142,
-    val lastGoodTurnProject: String = "Frontier Community Food Pantry & Trail Conservation Day"
+    val annualCampoutNights: Int = 0,
+    val annualServiceHours: Int = 0,
+    val lastGoodTurnProject: String = ""
 )
 
 data class QuartermasterGearItem(
@@ -467,14 +432,8 @@ data class TrailFieldOpsStateKt(
         CampfireProgramSlotKt("cf-7", "Closing", "Scout Vespers & Silent Walk-Back", "All Hands", 4, true)
     ),
     val activeShakedownSeason: String = "klondike",
-    val checkedShakedownIds: Map<String, Boolean> = mapOf(
-        "kl-nocotton" to true,
-        "kl-boots" to true,
-        "kl-shell" to true
-    ),
-    val checkedLntIds: Map<String, Boolean> = mapOf(
-        "lnt-fire" to true
-    ),
+    val checkedShakedownIds: Map<String, Boolean> = emptyMap(),
+    val checkedLntIds: Map<String, Boolean> = emptyMap(),
     val lastLntClearanceStamp: String = ""
 )
 

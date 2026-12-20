@@ -8,28 +8,28 @@ import {
 import { USER_PROFILE } from '../seedData';
 
 export const DEFAULT_COMMISSIONER_RECOGNITION: CommissionerRecognitionState = {
-  yptExpirationDate: '2027-09-15',
-  basicTrainingCompletedDate: '2025-04-12',
-  continuingEdDate: '2026-10-17',
-  roundtablesAttendedThisYear: 9,
+  yptExpirationDate: '',
+  basicTrainingCompletedDate: '',
+  continuingEdDate: '',
+  roundtablesAttendedThisYear: 0,
   unitServicePlanCheckins: {
-    'pack-307': 1,
-    'pack-333': 1,
-    'pack-358': 2,
-    'troop-358': 2,
-    'pack-585': 1,
-    'troop-585': 1,
+    'pack-307': 0,
+    'pack-333': 0,
+    'pack-358': 0,
+    'troop-358': 0,
+    'pack-585': 0,
+    'troop-585': 0,
   },
 };
 
 export const DEFAULT_FUNDRAISER_CALCULATOR: FundraiserBoxCalculatorState = {
-  originalGlazedDozens: 108,
-  specialtyAssortedDozens: 36,
-  givingBeanBags: 64,
-  familyPickupSlotsTotal: 16,
+  originalGlazedDozens: 0,
+  specialtyAssortedDozens: 0,
+  givingBeanBags: 0,
+  familyPickupSlotsTotal: 0,
   familyPickupSlotsCompleted: 0,
   sortingTableNotes:
-    'Sort tables by Scout family pickup slot; verify cold-weather Staging Hall access 7:00 AM Feb 8, 2027.',
+    'Sort tables by Scout family pickup slot; verify Staging Hall access Feb 8, 2027.',
 };
 
 const WEEKDAY_NAMES = [

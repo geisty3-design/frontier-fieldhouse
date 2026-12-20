@@ -12,35 +12,7 @@ import { USER_PROFILE } from '../seedData';
 export const DEFAULT_STATION_JUDGE: StationJudgeState = {
   activeStationName: 'Frontier Klondike Station #3 — Hypothermia & Splint Rescue',
   timerMinutesDefault: 12,
-  entries: [
-    {
-      id: 'st-358-wolf',
-      unitAndPatrolName: 'Troop 358 • Timberwolf Patrol',
-      patrolMethodScore: 23,
-      technicalSkillScore: 22,
-      scoutSpiritScore: 25,
-      safetyGearScore: 24,
-      judgeNote: 'Patrol Leader delegated scene safety & tarp shelter cleanly.',
-    },
-    {
-      id: 'st-377-raven',
-      unitAndPatrolName: 'Troop 377 • Raven Patrol',
-      patrolMethodScore: 24,
-      technicalSkillScore: 23,
-      scoutSpiritScore: 24,
-      safetyGearScore: 24,
-      judgeNote: 'Strong buddy checks, SAM splint padding, and warm drink prep.',
-    },
-    {
-      id: 'st-585-hawk',
-      unitAndPatrolName: 'Troop 585 • Pine Hawk Patrol',
-      patrolMethodScore: 21,
-      technicalSkillScore: 22,
-      scoutSpiritScore: 24,
-      safetyGearScore: 22,
-      judgeNote: 'Great Scout Spirit and clear communication under clock pressure.',
-    },
-  ],
+  entries: [],
 };
 
 export const DEFAULT_FIELD_SAFETY: FieldSafetyState = {
@@ -52,9 +24,9 @@ export const DEFAULT_FIELD_SAFETY: FieldSafetyState = {
   hazardousWeatherCurrent: true,
   nearestMedicalFacility: 'Lehigh Valley Hospital–Schuylkill (Pottsville, PA — near HMSR)',
   councilEmergencyContact: 'Hawk Mountain Council Campmaster / Council Service Center (610-926-3406)',
-  annualCampoutNights: 18,
-  annualServiceHours: 142,
-  lastGoodTurnProject: 'Frontier Community Food Pantry & Trail Conservation Day',
+  annualCampoutNights: 0,
+  annualServiceHours: 0,
+  lastGoodTurnProject: '',
 };
 
 export const DEFAULT_QUARTERMASTER_DUTY: QuartermasterDutyState = {

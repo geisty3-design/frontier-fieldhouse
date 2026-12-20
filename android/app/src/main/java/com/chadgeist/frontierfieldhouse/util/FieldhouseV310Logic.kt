@@ -65,12 +65,12 @@ data class OfflineVaultSnapshotKt(
 object FieldhouseV310Logic {
 
     private val baselineOffsets = mapOf(
-        "pack-307" to (-0.4 to -0.2),
-        "pack-333" to (-0.2 to 0.0),
-        "pack-358" to (-0.6 to -0.2),
-        "troop-358" to (-0.4 to -0.2),
-        "pack-585" to (-0.4 to -0.2),
-        "troop-585" to (-0.2 to -0.2)
+        "pack-307" to (0.0 to 0.0),
+        "pack-333" to (0.0 to 0.0),
+        "pack-358" to (0.0 to 0.0),
+        "troop-358" to (0.0 to 0.0),
+        "pack-585" to (0.0 to 0.0),
+        "troop-585" to (0.0 to 0.0)
     )
 
     fun getEffectiveHealthHistory(unit: FrontierUnit): List<UnitHealthSnapshot> {
@@ -86,7 +86,7 @@ object FieldhouseV310Logic {
                 health = unit.health
             )
         }
-        val (octDelta, novDelta) = baselineOffsets[unit.id] ?: (-0.2 to 0.0)
+        val (octDelta, novDelta) = baselineOffsets[unit.id] ?: (0.0 to 0.0)
         fun clamp(v: Double): Double = ((v.coerceIn(1.0, 5.0) * 100.0).roundToInt()) / 100.0
         return listOf(
             UnitHealthSnapshot("2026-10", clamp(currentAvg + octDelta), unit.health),

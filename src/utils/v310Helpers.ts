@@ -24,12 +24,12 @@ export function computeHealthAverage(h: HealthPulse): number {
 }
 
 const BASELINE_90D_OFFSETS: Record<string, [number, number]> = {
-  'pack-307': [-0.4, -0.2],
-  'pack-333': [-0.2, 0.0],
-  'pack-358': [-0.6, -0.2],
-  'troop-358': [-0.4, -0.2],
-  'pack-585': [-0.4, -0.2],
-  'troop-585': [-0.2, -0.2],
+  'pack-307': [0, 0],
+  'pack-333': [0, 0],
+  'pack-358': [0, 0],
+  'troop-358': [0, 0],
+  'pack-585': [0, 0],
+  'troop-585': [0, 0],
 };
 
 export function getEffectiveHealthHistory(unit: FrontierUnit): UnitHealthSnapshot[] {
@@ -49,7 +49,7 @@ export function getEffectiveHealthHistory(unit: FrontierUnit): UnitHealthSnapsho
     ];
   }
 
-  const [octDelta, novDelta] = BASELINE_90D_OFFSETS[unit.id] || [-0.2, 0.0];
+  const [octDelta, novDelta] = BASELINE_90D_OFFSETS[unit.id] || [0, 0];
   const clampAvg = (v: number) => Number(Math.max(1, Math.min(5, v)).toFixed(2));
   return [
     {
@@ -102,72 +102,64 @@ export const DEFAULT_AOL_CROSSOVER: AolCrossoverPipelineState = {
     {
       unitId: 'pack-307',
       packName: 'Pack 307',
-      aolDenCount: 5,
+      aolDenCount: 0,
       troopVisitCompleted: false,
-      crossoverDateLabel: 'Feb 2027 Blue & Gold',
+      crossoverDateLabel: 'Spring 2027 Crossover',
       bridgedCount: 0,
-      targetTroopsNote: 'Visiting Frontier Troops on Mon/Tue nights',
+      targetTroopsNote: '',
     },
     {
       unitId: 'pack-333',
       packName: 'Pack 333',
-      aolDenCount: 6,
-      troopVisitCompleted: true,
-      crossoverDateLabel: 'Feb 21, 2027 Crossover',
+      aolDenCount: 0,
+      troopVisitCompleted: false,
+      crossoverDateLabel: 'Spring 2027 Crossover',
       bridgedCount: 0,
-      targetTroopsNote: 'Campout guest invite & open-house options shared',
+      targetTroopsNote: '',
     },
     {
       unitId: 'pack-358',
       packName: 'Pack 358',
-      aolDenCount: 8,
-      troopVisitCompleted: true,
-      crossoverDateLabel: 'Feb 22, 2027 Crossover',
-      bridgedCount: 2,
-      targetTroopsNote: 'Primary bridge with Troop 358 + alternate night options',
+      aolDenCount: 0,
+      troopVisitCompleted: false,
+      crossoverDateLabel: 'Spring 2027 Crossover',
+      bridgedCount: 0,
+      targetTroopsNote: '',
     },
     {
       unitId: 'pack-585',
       packName: 'Pack 585',
-      aolDenCount: 5,
+      aolDenCount: 0,
       troopVisitCompleted: false,
-      crossoverDateLabel: 'Mar 2027 Crossover',
+      crossoverDateLabel: 'Spring 2027 Crossover',
       bridgedCount: 0,
-      targetTroopsNote: 'Coordinating joint Troop 585 outdoor skills night',
+      targetTroopsNote: '',
     },
   ],
   troopDirectory: [
     {
       id: 'dir-358',
       troopName: 'Troop 358',
-      meetingNight: 'Mondays · 7:00 PM',
-      location: 'Birdsboro / Daniel Boone Area',
+      meetingNight: 'Set meeting night',
+      location: 'Frontier District',
       unitModel: 'Scouts BSA Troop',
       outdoorHighlight: 'Monthly campouts, Klondike sled team & HMSR summer camp',
     },
     {
       id: 'dir-585',
       troopName: 'Troop 585',
-      meetingNight: 'Tuesdays · 7:00 PM',
-      location: 'Frontier South / Exeter Area',
+      meetingNight: 'Set meeting night',
+      location: 'Frontier District',
       unitModel: 'Scouts BSA Troop',
       outdoorHighlight: 'Trailcraft, weekend cabin/tent outings & patrol cooking',
     },
     {
       id: 'dir-377',
       troopName: 'Troop 377',
-      meetingNight: 'Weeknights · 7:00 PM',
-      location: 'Frontier District (Birdsboro / Exeter)',
+      meetingNight: 'Set meeting night',
+      location: 'Frontier District',
       unitModel: 'Scouts BSA Troop',
       outdoorHighlight: 'HMSR Summer Camp, high-adventure prep & youth-led patrols',
-    },
-    {
-      id: 'dir-frontier-linked',
-      troopName: 'Frontier Linked Girl & Boy Troop Option',
-      meetingNight: 'Wednesdays / Thursdays · 7:00 PM',
-      location: 'Frontier District Partner Charter',
-      unitModel: 'Linked Boy & Girl Troops',
-      outdoorHighlight: 'Welcoming open-house visits for families needing mid-week nights',
     },
   ],
 };
@@ -194,22 +186,16 @@ export function formatFrontierTroopDirectoryText(
 // ============================================================================
 // 3. KLONDIKE / FIRST AID MEET SLED INSPECTION (25 PTS) & PATROL DISPATCH
 // ============================================================================
-export const DEFAULT_EXPECTED_PATROLS: StationPatrolDispatchItem[] = [
-  { id: 'disp-358-wolf', unitAndPatrolName: 'Troop 358 • Timberwolf Patrol', status: 'Scored' },
-  { id: 'disp-377-raven', unitAndPatrolName: 'Troop 377 • Raven Patrol', status: 'Scored' },
-  { id: 'disp-585-hawk', unitAndPatrolName: 'Troop 585 • Pine Hawk Patrol', status: 'Scored' },
-  { id: 'disp-358-eagle', unitAndPatrolName: 'Troop 358 • Eagle Patrol', status: 'En Route' },
-  { id: 'disp-377-cobra', unitAndPatrolName: 'Troop 377 • Cobra Patrol', status: 'En Route' },
-];
+export const DEFAULT_EXPECTED_PATROLS: StationPatrolDispatchItem[] = [];
 
 export const DEFAULT_SLED_INSPECTION_ITEMS: SledInspectionItem[] = [
-  { id: 'sled-1', label: 'Patrol First-Aid Kit, Gloves & Cravats/SAM Splint', points: 5, checked: true },
-  { id: 'sled-2', label: 'Emergency Tarp, Ground Cloth & Hypothermia Blanket', points: 4, checked: true },
-  { id: 'sled-3', label: 'Scout Basic Essentials (Compass, Flashlight, Trail Food, Fire)', points: 4, checked: true },
-  { id: 'sled-4', label: 'Filled Water Bottles & Hot Drink Pot / Safe Stove', points: 4, checked: true },
-  { id: 'sled-5', label: 'Cold-Weather Footwear, Dry Gloves & Knit Hats Checked', points: 3, checked: true },
-  { id: 'sled-6', label: 'Patrol Flag, Totem & Sled Lashing Integrity', points: 3, checked: true },
-  { id: 'sled-7', label: 'Patrol Headcount Tag & Notepad/Pencil (No Youth PII)', points: 2, checked: true },
+  { id: 'sled-1', label: 'Patrol First-Aid Kit, Gloves & Cravats/SAM Splint', points: 5, checked: false },
+  { id: 'sled-2', label: 'Emergency Tarp, Ground Cloth & Hypothermia Blanket', points: 4, checked: false },
+  { id: 'sled-3', label: 'Scout Basic Essentials (Compass, Flashlight, Trail Food, Fire)', points: 4, checked: false },
+  { id: 'sled-4', label: 'Filled Water Bottles & Hot Drink Pot / Safe Stove', points: 4, checked: false },
+  { id: 'sled-5', label: 'Cold-Weather Footwear, Dry Gloves & Knit Hats Checked', points: 3, checked: false },
+  { id: 'sled-6', label: 'Patrol Flag, Totem & Sled Lashing Integrity', points: 3, checked: false },
+  { id: 'sled-7', label: 'Patrol Headcount Tag & Notepad/Pencil (No Youth PII)', points: 2, checked: false },
 ];
 
 export function nextDispatchStatus(current: PatrolDispatchStatus): PatrolDispatchStatus {
@@ -237,11 +223,11 @@ export interface OutingBudgetBreakdown {
 export function computeOutingBudget(calc: OutingCalculatorState): OutingBudgetBreakdown {
   const totalAdults = calc.registered21PlusLeaders + calc.additionalAdultDrivers;
   const totalHeadcount = Math.max(1, calc.youthCount + totalAdults);
-  const campsiteFee = calc.campsiteFeeTotal ?? 120;
-  const grubPerPerson = calc.grubmasterPerPersonBudget ?? 18;
-  const gasAndPropane = calc.gasAndPropaneTotal ?? 65;
-  const programSupplies = calc.programSuppliesTotal ?? 25;
-  const patrolCount = Math.max(1, calc.patrolCountForGrub ?? 3);
+  const campsiteFee = calc.campsiteFeeTotal ?? 0;
+  const grubPerPerson = calc.grubmasterPerPersonBudget ?? 0;
+  const gasAndPropane = calc.gasAndPropaneTotal ?? 0;
+  const programSupplies = calc.programSuppliesTotal ?? 0;
+  const patrolCount = Math.max(1, calc.patrolCountForGrub ?? 1);
 
   const grubTotal = grubPerPerson * totalHeadcount;
   const perPatrolGrubEnvelope = Math.ceil(grubTotal / patrolCount);

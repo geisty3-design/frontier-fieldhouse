@@ -442,7 +442,7 @@ export const HeaderMilestones: React.FC<HeaderMilestonesProps> = ({
   );
 };
 
-/* Scroll-Away Inline Milestone & Tonight Radar Strip (lives inside <main> instead of sticky header) */
+/* Scroll-Away Inline Milestone & Tonight Radar Strip (manual entry only — zero auto-seeded dates) */
 export const MilestoneAndTonightStrip: React.FC<{
   milestones: DistrictMilestone[];
   units?: FrontierUnit[];
@@ -450,6 +450,8 @@ export const MilestoneAndTonightStrip: React.FC<{
   onToggleFrontierOnly: () => void;
   onOpenUnitContact?: (unitId: string) => void;
   onOpenIcsImport?: () => void;
+  onAddMilestone?: (ms: DistrictMilestone) => void;
+  onDeleteMilestone?: (id: string) => void;
 }> = ({
   milestones,
   units = [],
@@ -457,27 +459,44 @@ export const MilestoneAndTonightStrip: React.FC<{
   onToggleFrontierOnly,
   onOpenUnitContact,
   onOpenIcsImport,
+  onAddMilestone,
+  onDeleteMilestone,
 }) => {
   const [expanded, setExpanded] = useState(false);
+  const [addingOpen, setAddingOpen] = useState(false);
+  const [draftTitle, setDraftTitle] = useState('');
+  const [draftDate, setDraftDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [draftCategory, setDraftCategory] = useState<DistrictMilestone['category']>('Commissioner');
+  const [draftFrontier, setDraftFrontier] = useState(true);
 
   const todayDow = new Date().getDay();
   const tonightUnits = units.filter((u) => inferMeetingDayIndex(u.meetingNight) === todayDow);
 
-  const visibleMilestones = milestones
+  const allFiltered = milestones
     .filter((m) => !frontierOnly || m.isFrontier)
     .map((m) => ({ ...m, daysUntil: getDaysUntil(m.date) }))
-    .filter((m) => m.daysUntil >= -1 && m.daysUntil <= 14)
     .sort((a, b) => a.daysUntil - b.daysUntil);
 
-  const upcomingFallback = milestones
-    .filter((m) => !frontierOnly || m.isFrontier)
-    .map((m) => ({ ...m, daysUntil: getDaysUntil(m.date) }))
-    .filter((m) => m.daysUntil >= 0)
-    .sort((a, b) => a.daysUntil - b.daysUntil)
-    .slice(0, 4);
-
-  const displayList = visibleMilestones.length > 0 ? visibleMilestones : upcomingFallback;
+  const in14 = allFiltered.filter((m) => m.daysUntil >= -1 && m.daysUntil <= 14);
+  const upcomingFallback = allFiltered.filter((m) => m.daysUntil >= 0).slice(0, 6);
+  const displayList = in14.length > 0 ? in14 : upcomingFallback;
   const nextUp = displayList[0];
+
+  const handleSaveManual = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!draftTitle.trim() || !draftDate || !onAddMilestone) return;
+    onAddMilestone({
+      id: `ms-user-${Date.now()}`,
+      title: draftTitle.trim(),
+      date: draftDate,
+      category: draftCategory,
+      isFrontier: draftFrontier,
+      location: draftFrontier ? 'Frontier District' : 'Hawk Mountain Council',
+    });
+    setDraftTitle('');
+    setAddingOpen(false);
+    setExpanded(true);
+  };
 
   return (
     <div className="space-y-3">
@@ -539,7 +558,7 @@ export const MilestoneAndTonightStrip: React.FC<{
                   {nextUp.title}
                 </>
               ) : (
-                `14-Day Milestones (${displayList.length})`
+                `My Schedule (${allFiltered.length} — Add Manually)`
               )}
             </span>
             {expanded ? (
@@ -550,6 +569,19 @@ export const MilestoneAndTonightStrip: React.FC<{
           </button>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            {onAddMilestone && (
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic(6);
+                  setAddingOpen((v) => !v);
+                }}
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-extrabold fh-btn-primary"
+              >
+                <Plus className="h-3 w-3" />
+                Event
+              </button>
+            )}
             {onOpenIcsImport && (
               <button
                 type="button"
@@ -557,10 +589,9 @@ export const MilestoneAndTonightStrip: React.FC<{
                   triggerHaptic(6);
                   onOpenIcsImport();
                 }}
-                title="Import Scoutbook Plus / TroopWebHost / HMC .ics calendar"
+                title="Import .ics file manually"
                 className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold fh-btn-tonal"
               >
-                <Plus className="h-3 w-3" />
                 .ics
               </button>
             )}
@@ -576,39 +607,95 @@ export const MilestoneAndTonightStrip: React.FC<{
         </div>
       </div>
 
+      {addingOpen && onAddMilestone && (
+        <form
+          onSubmit={handleSaveManual}
+          className="fieldhouse-subcard p-4 flex flex-wrap items-end gap-3 text-xs"
+        >
+          <label className="flex-1 min-w-[180px] space-y-1">
+            <span className="block text-[10px] font-extrabold uppercase opacity-70">Event Title</span>
+            <input
+              type="text"
+              required
+              value={draftTitle}
+              onChange={(e) => setDraftTitle(e.target.value)}
+              placeholder="e.g. Pack 358 Visit or Troop 377 Campout"
+              className="fieldhouse-input px-3 py-2 text-xs"
+            />
+          </label>
+          <label className="w-36 space-y-1">
+            <span className="block text-[10px] font-extrabold uppercase opacity-70">Date</span>
+            <input
+              type="date"
+              required
+              value={draftDate}
+              onChange={(e) => setDraftDate(e.target.value)}
+              className="fieldhouse-input px-3 py-2 text-xs"
+            />
+          </label>
+          <label className="w-36 space-y-1">
+            <span className="block text-[10px] font-extrabold uppercase opacity-70">Role</span>
+            <select
+              value={draftCategory}
+              onChange={(e) => setDraftCategory(e.target.value as DistrictMilestone['category'])}
+              className="fieldhouse-input px-3 py-2 text-xs"
+            >
+              <option value="Commissioner">Commissioner</option>
+              <option value="Roundtable">Roundtable</option>
+              <option value="Troop 377">Troop 377</option>
+              <option value="2027 Policy">2027 Policy</option>
+              <option value="Council">Council</option>
+            </select>
+          </label>
+          <button
+            type="button"
+            onClick={() => setDraftFrontier((v) => !v)}
+            className="fh-btn-tonal h-9 px-3 text-xs font-bold"
+          >
+            {draftFrontier ? 'Frontier' : 'Council-Wide'}
+          </button>
+          <button type="submit" className="fh-btn-primary h-9 px-4 text-xs font-extrabold">
+            Save
+          </button>
+        </form>
+      )}
+
       {expanded && (
         <div className="flex gap-3.5 overflow-x-auto no-scrollbar pb-1">
-          {displayList.map((ms) => (
-            <div
-              key={ms.id}
-              className="fieldhouse-subcard flex min-w-[240px] max-w-[280px] shrink-0 flex-col justify-between p-4 text-xs"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider opacity-70">
-                  {ms.category}
-                </span>
-                <span className="font-mono text-[11px] font-bold" style={{ color: 'var(--fh-primary)' }}>
-                  {ms.date.slice(5)}
-                </span>
-              </div>
-              <p className="mt-1.5 font-bold leading-snug">{ms.title}</p>
-              <button
-                type="button"
-                onClick={() =>
-                  buildIcsAndDownload(
-                    ms.title,
-                    ms.date,
-                    `${ms.category} — Frontier Fieldhouse`,
-                    ms.location || 'Frontier District'
-                  )
-                }
-                className="mt-3 self-start text-[11px] font-bold hover:underline"
-                style={{ color: 'var(--fh-primary)' }}
-              >
-                + Calendar (.ics)
-              </button>
+          {allFiltered.length === 0 ? (
+            <div className="fieldhouse-subcard w-full p-4 text-xs opacity-75">
+              No events scheduled yet — tap <strong>+ Event</strong> above to add your own dates manually.
             </div>
-          ))}
+          ) : (
+            allFiltered.map((ms) => (
+              <div
+                key={ms.id}
+                className="fieldhouse-subcard flex min-w-[240px] max-w-[280px] shrink-0 flex-col justify-between p-4 text-xs"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider opacity-70">
+                    {ms.category}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-[11px] font-bold" style={{ color: 'var(--fh-primary)' }}>
+                      {ms.date}
+                    </span>
+                    {onDeleteMilestone && (
+                      <button
+                        type="button"
+                        onClick={() => onDeleteMilestone(ms.id)}
+                        title="Remove event"
+                        className="rounded-full px-1.5 py-0.5 text-[10px] font-extrabold text-rose-300 hover:bg-rose-500/20"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <p className="mt-1.5 font-bold leading-snug">{ms.title}</p>
+              </div>
+            ))
+          )}
         </div>
       )}
     </div>

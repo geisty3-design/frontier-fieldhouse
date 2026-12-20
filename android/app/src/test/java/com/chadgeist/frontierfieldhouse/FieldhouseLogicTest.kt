@@ -77,7 +77,13 @@ class FieldhouseLogicTest {
         assertTrue(qr[0][0])
 
         val seed = FieldhouseSeedAndCodec.createSeedState()
+        assertEquals(2, seed.schemaVersion)
+        assertTrue(seed.contacts.isEmpty())
+        assertTrue(seed.milestones.isEmpty())
         val modified = seed.copy(
+            units = seed.units.map {
+                if (it.id == "pack-358") it.copy(meetingNight = "Mondays • 6:30 PM") else it
+            },
             commissionerRecognition = seed.commissionerRecognition.copy(roundtablesAttendedThisYear = 11),
             fundraiserCalculator = seed.fundraiserCalculator.copy(familyPickupSlotsCompleted = 7)
         )
@@ -85,9 +91,9 @@ class FieldhouseLogicTest {
         assertEquals(11, decoded.commissionerRecognition.roundtablesAttendedThisYear)
         assertEquals(7, decoded.fundraiserCalculator.familyPickupSlotsCompleted)
 
-        val monday = LocalDate.of(2026, 12, 21) // Monday -> Pack 358 & Troop 358 meet Mondays!
+        val monday = LocalDate.of(2026, 12, 21) // Monday -> Pack 358 configured for Mondays
         val insights = com.chadgeist.frontierfieldhouse.util.FieldhouseCoachingAndReport
-            .computeScheduleInsights(seed.units, seed.contacts, monday)
+            .computeScheduleInsights(decoded.units, decoded.contacts, monday)
         val pack358 = insights.first { it.unit.id == "pack-358" }
         assertEquals(0, pack358.daysUntilMeeting)
     }
@@ -96,11 +102,21 @@ class FieldhouseLogicTest {
     fun v220ModulesAndSanitizedTemplateRoundTripCleanly() {
         val seed = FieldhouseSeedAndCodec.createSeedState()
         val thunderTs = 1797724800000L
+        val sampleEntry = com.chadgeist.frontierfieldhouse.model.StationJudgeEntry(
+            id = "st-user-raven",
+            unitAndPatrolName = "Troop 377 • Raven Patrol",
+            patrolMethodScore = 24,
+            technicalSkillScore = 23,
+            scoutSpiritScore = 24,
+            safetyGearScore = 24,
+            judgeNote = "Strong buddy checks"
+        )
         val modified = seed.copy(
             profileOverride = seed.profileOverride.copy(name = "Andy Rimby", bsaId = "88888888"),
             units = seed.units.map {
                 if (it.id == "pack-358") it.copy(corName = "Rev. Miller", calendarShared = false) else it
             },
+            stationJudge = seed.stationJudge.copy(entries = listOf(sampleEntry)),
             fieldSafety = seed.fieldSafety.copy(
                 lastThunderEpochMs = thunderTs,
                 annualCampoutNights = 22,
@@ -118,7 +134,7 @@ class FieldhouseLogicTest {
         val p358 = decoded.units.first { it.id == "pack-358" }
         assertEquals("Rev. Miller", p358.corName)
         assertFalse(p358.calendarShared)
-        assertEquals(3, decoded.stationJudge.entries.size)
+        assertEquals(1, decoded.stationJudge.entries.size)
         assertEquals(95, decoded.stationJudge.entries.maxOf { it.totalScore })
 
         val sanitized = com.chadgeist.frontierfieldhouse.util.FieldhouseCoachingAndReport
@@ -137,14 +153,53 @@ class FieldhouseLogicTest {
     @Test
     fun v300MergeBoilerplateAndStationQrTabulatorWork() {
         val base = FieldhouseSeedAndCodec.createSeedState()
-        // Seed state has zero parenthetical boilerplate placeholders
+        // Seed state has zero parenthetical boilerplate placeholders and zero fake demo logs/milestones
+        assertTrue(base.contacts.isEmpty())
+        assertTrue(base.milestones.isEmpty())
         assertTrue(base.units.all { u ->
             !u.meetingNight.contains("Editable", ignoreCase = true) &&
                 u.leaders.all { !it.name.contains("Placeholder", ignoreCase = true) && !it.name.contains("Tap Edit", ignoreCase = true) }
         })
 
-        // Verify legacy saved JSON normalization strips old placeholder strings without touching real leader names
+        // Verify schemaVersion 1 -> 2 migration strips legacy demo contacts & milestones while preserving user logs
         val legacyDirty = base.copy(
+            schemaVersion = 1,
+            milestones = listOf(
+                com.chadgeist.frontierfieldhouse.model.DistrictMilestone("ms-1", "Legacy Demo Milestone", "2026-12-21", "Commissioner", true),
+                com.chadgeist.frontierfieldhouse.model.DistrictMilestone("ms-user-real", "My Manual Unit Visit", "2027-01-10", "Commissioner", true)
+            ),
+            contacts = listOf(
+                com.chadgeist.frontierfieldhouse.model.UnitContactEntry(
+                    id = "cnt-358-pack-dec",
+                    unitId = "pack-358",
+                    unitName = "Pack 358",
+                    contactDate = "2026-12-09",
+                    contactFormat = "District Event",
+                    leadersSpokenWith = "Demo",
+                    strengthsObserved = "Demo",
+                    collaborativeGoals = "Demo",
+                    followUpAction = "Demo",
+                    followUpDueDate = "2026-12-28",
+                    syncedToMyScouting = true,
+                    createdAt = "2026-12-09T00:00:00Z",
+                    updatedAt = "2026-12-09T00:00:00Z"
+                ),
+                com.chadgeist.frontierfieldhouse.model.UnitContactEntry(
+                    id = "cnt-real-user-1",
+                    unitId = "pack-358",
+                    unitName = "Pack 358",
+                    contactDate = "2026-12-20",
+                    contactFormat = "In-Person Visit",
+                    leadersSpokenWith = "Terence Wade",
+                    strengthsObserved = "Real visit",
+                    collaborativeGoals = "Real goal",
+                    followUpAction = "Follow up",
+                    followUpDueDate = "2027-01-05",
+                    syncedToMyScouting = false,
+                    createdAt = "2026-12-20T00:00:00Z",
+                    updatedAt = "2026-12-20T00:00:00Z"
+                )
+            ),
             units = base.units.map { u ->
                 when (u.id) {
                     "pack-307" -> u.copy(
@@ -158,6 +213,11 @@ class FieldhouseLogicTest {
             }
         )
         val normalized = FieldhouseSeedAndCodec.normalizeLegacyBoilerplate(legacyDirty)
+        assertEquals(2, normalized.schemaVersion)
+        assertEquals(1, normalized.milestones.size)
+        assertEquals("ms-user-real", normalized.milestones.first().id)
+        assertEquals(1, normalized.contacts.size)
+        assertEquals("cnt-real-user-1", normalized.contacts.first().id)
         val p307 = normalized.units.first { it.id == "pack-307" }
         assertEquals("Weeknight Evening", p307.meetingNight)
         assertEquals("", p307.leaders.first { it.id == "p307-cm" }.name)
@@ -220,17 +280,29 @@ class FieldhouseLogicTest {
         assertTrue(merged.contacts.any { it.id == "cnt-device-b" })
 
         // Verify structured FFH1|STATION QR payload round-trip and Mayor multi-station standings
+        val stationEntries = listOf(
+            com.chadgeist.frontierfieldhouse.model.StationJudgeEntry(
+                id = "s1-1",
+                unitAndPatrolName = "Troop 377 • Raven Patrol",
+                patrolMethodScore = 24,
+                technicalSkillScore = 23,
+                scoutSpiritScore = 24,
+                safetyGearScore = 24,
+                judgeNote = "Great teamwork"
+            )
+        )
         val qrPayload = FieldhouseSeedAndCodec.encodeStationQrPayload(
             base.stationJudge.activeStationName,
-            base.stationJudge.entries
+            stationEntries
         )
         assertTrue(qrPayload.startsWith("FFH1|STATION|"))
         val parsed = FieldhouseSeedAndCodec.parseScannedStationQr(qrPayload)
         assertTrue(parsed != null)
         assertEquals(base.stationJudge.activeStationName, parsed!!.first)
-        assertEquals(base.stationJudge.entries.size, parsed.second.size)
+        assertEquals(1, parsed.second.size)
 
         val multiJudge = base.stationJudge.copy(
+            entries = stationEntries,
             multiStationScores = mapOf(
                 "Station 2 — Ice Rescue" to listOf(
                     com.chadgeist.frontierfieldhouse.model.StationJudgeEntry(
@@ -256,23 +328,35 @@ class FieldhouseLogicTest {
         val base = FieldhouseSeedAndCodec.createSeedState()
         val p358 = base.units.first { it.id == "pack-358" }
 
-        // 1. 90-Day Health Sparkline Baseline & Snapshot Recording
+        // 1. 90-Day Health Sparkline Clean Neutral Baseline (0.0 artificial delta) & Snapshot Recording
         val baselineHist = com.chadgeist.frontierfieldhouse.util.FieldhouseV310Logic.getEffectiveHealthHistory(p358)
         assertEquals(3, baselineHist.size)
-        assertTrue(com.chadgeist.frontierfieldhouse.util.FieldhouseV310Logic.computeHealthTrendDelta(p358) > 0.0)
+        assertEquals(0.0, com.chadgeist.frontierfieldhouse.util.FieldhouseV310Logic.computeHealthTrendDelta(p358), 0.01)
         val boostedHealth = p358.health.copy(membership = 5, leadership = 5, program = 5, advancement = 5, renewalReadiness = 5)
         val updatedHist = com.chadgeist.frontierfieldhouse.util.FieldhouseV310Logic.recordHealthSnapshot(p358, boostedHealth)
         assertEquals(5.0, updatedHist.last().average, 0.01)
 
-        // 2. Klondike Sled 25-pt Inspection
-        assertEquals(25, com.chadgeist.frontierfieldhouse.util.FieldhouseV310Logic.computeSledScore25(base.stationJudge.sledInspectionItems))
-        val missingFirstAid = base.stationJudge.sledInspectionItems.map {
+        // 2. Klondike Sled 25-pt Inspection (starts unchecked = 0, full check = 25)
+        assertEquals(0, com.chadgeist.frontierfieldhouse.util.FieldhouseV310Logic.computeSledScore25(base.stationJudge.sledInspectionItems))
+        val allChecked = base.stationJudge.sledInspectionItems.map { it.copy(checked = true) }
+        assertEquals(25, com.chadgeist.frontierfieldhouse.util.FieldhouseV310Logic.computeSledScore25(allChecked))
+        val missingFirstAid = allChecked.map {
             if (it.id == "sled-1") it.copy(checked = false) else it
         }
         assertEquals(20, com.chadgeist.frontierfieldhouse.util.FieldhouseV310Logic.computeSledScore25(missingFirstAid))
 
-        // 3. Outing Cost & Grubmaster Splitter (12 youth + 4 adults = 16 headcount)
-        val budget = com.chadgeist.frontierfieldhouse.util.FieldhouseV310Logic.computeOutingBudget(base.outingCalculator)
+        // 3. Outing Cost & Grubmaster Splitter (explicit outing inputs: 12 youth + 4 adults = 16 headcount)
+        val sampleOuting = base.outingCalculator.copy(
+            youthCount = 12,
+            registered21PlusLeaders = 3,
+            additionalAdultDrivers = 1,
+            campsiteFeeTotal = 120,
+            grubmasterPerPersonBudget = 18,
+            gasAndPropaneTotal = 65,
+            programSuppliesTotal = 25,
+            patrolCountForGrub = 3
+        )
+        val budget = com.chadgeist.frontierfieldhouse.util.FieldhouseV310Logic.computeOutingBudget(sampleOuting)
         assertEquals(16, budget.totalHeadcount)
         assertEquals(16 * 18, budget.grubTotal)
         assertTrue(budget.recommendedPerScoutFee >= 31)
@@ -326,7 +410,7 @@ class FieldhouseLogicTest {
         val roundTripped = FieldhouseSeedAndCodec.decodeFromJson(FieldhouseSeedAndCodec.encodeToJson(modified))
         assertTrue(roundTripped.privacyBlurMode)
         assertEquals(4, roundTripped.aolCrossover.packs.size)
-        assertEquals(4, roundTripped.aolCrossover.troopDirectory.size)
+        assertEquals(3, roundTripped.aolCrossover.troopDirectory.size)
         assertEquals(4, roundTripped.units.first { it.id == "pack-358" }.healthHistory.size)
         assertFalse(roundTripped.stationJudge.sledInspectionItems.first { it.id == "sled-1" }.checked)
     }
@@ -400,10 +484,25 @@ class FieldhouseLogicTest {
         assertEquals(0, secondAdded)
 
         // 3. National Scouting-Year (Jun 1 – May 31) vs. Calendar-Year Contact Window
+        val sampleContact = com.chadgeist.frontierfieldhouse.model.UnitContactEntry(
+            id = "c-base",
+            unitId = "pack-358",
+            unitName = "Pack 358",
+            contactDate = "2026-10-12",
+            contactFormat = "In-Person Visit",
+            leadersSpokenWith = "Terence Wade",
+            strengthsObserved = "Strong den program",
+            collaborativeGoals = "AOL visit",
+            followUpAction = "Check in",
+            followUpDueDate = "2026-11-01",
+            syncedToMyScouting = true,
+            createdAt = "2026-10-12T00:00:00Z",
+            updatedAt = "2026-10-12T00:00:00Z"
+        )
         val contactsSample = listOf(
-            base.contacts.first().copy(id = "c-may", contactDate = "2026-05-15"),
-            base.contacts.first().copy(id = "c-oct", contactDate = "2026-10-12"),
-            base.contacts.first().copy(id = "c-feb27", contactDate = "2027-02-10")
+            sampleContact.copy(id = "c-may", contactDate = "2026-05-15"),
+            sampleContact.copy(id = "c-oct", contactDate = "2026-10-12"),
+            sampleContact.copy(id = "c-feb27", contactDate = "2027-02-10")
         )
         val scoutingWin = com.chadgeist.frontierfieldhouse.util.FieldhouseV340Logic
             .getActiveYearWindow(contactsSample, useScoutingYear = true)

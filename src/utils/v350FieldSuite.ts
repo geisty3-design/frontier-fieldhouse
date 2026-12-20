@@ -420,14 +420,8 @@ export const DEFAULT_TRAIL_FIELD_OPS: TrailFieldOpsState = {
     { id: 'cf-7', kind: 'Closing', title: 'Scout Vespers & Silent Walk-Back', leadPatrolOrRole: 'All Hands', minutes: 4, scoutLawVetted: true },
   ],
   activeShakedownSeason: 'klondike',
-  checkedShakedownIds: {
-    'kl-nocotton': true,
-    'kl-boots': true,
-    'kl-shell': true,
-  },
-  checkedLntIds: {
-    'lnt-fire': true,
-  },
+  checkedShakedownIds: {},
+  checkedLntIds: {},
 };
 
 export function buildCampfireProgramText(ops: TrailFieldOpsState): string {

@@ -19,9 +19,9 @@ object FieldhouseSeedAndCodec {
 
     fun createSeedState(): FieldhouseState {
         return FieldhouseState(
-            schemaVersion = 1,
+            schemaVersion = 2,
             frontierOnlyFilter = true,
-            updatedAt = "2026-12-18T19:00:00.000Z",
+            updatedAt = Instant.now().toString(),
             units = listOf(
                 FrontierUnit(
                     id = "pack-307",
@@ -30,10 +30,10 @@ object FieldhouseSeedAndCodec {
                     number = "307",
                     pairedGroup = null,
                     charteredOrg = "Frontier Community Charter Partner",
-                    meetingNight = "Tuesdays • 6:30 PM",
-                    meetingLocation = "Fellowship Hall — Frontier District",
+                    meetingNight = "Set meeting night",
+                    meetingLocation = "Frontier District",
                     annualTargetContacts = 5,
-                    health = HealthPulse(3, 4, 4, 4, 3),
+                    health = HealthPulse(3, 3, 3, 3, 3),
                     confidentialCoachingNote = "Support Cubmaster & Committee Chair on pre-Dec 31 grace-period renewals and spring AOL bridging visits.",
                     leaders = listOf(
                         UnitLeader("p307-cm", "Cubmaster", "", "Primary program lead"),
@@ -47,11 +47,11 @@ object FieldhouseSeedAndCodec {
                     number = "333",
                     pairedGroup = null,
                     charteredOrg = "Frontier Valley Charter Partner",
-                    meetingNight = "Wednesdays • 6:30 PM",
-                    meetingLocation = "Parish Activity Basement — Frontier District",
+                    meetingNight = "Set meeting night",
+                    meetingLocation = "Frontier District",
                     annualTargetContacts = 5,
-                    health = HealthPulse(3, 3, 4, 3, 3),
-                    confidentialCoachingNote = "Due for warm in-person pack night visit; review Jan 1 active-registration cutoff and AOL crossover plans.",
+                    health = HealthPulse(3, 3, 3, 3, 3),
+                    confidentialCoachingNote = "Check in with committee on Jan 1 active-registration cutoff and AOL crossover plans.",
                     leaders = listOf(
                         UnitLeader("p333-cm", "Cubmaster", "", "Den leader coordination"),
                         UnitLeader("p333-cc", "Committee Chair", "", "SAFEguarding & renewal check")
@@ -64,11 +64,11 @@ object FieldhouseSeedAndCodec {
                     number = "358",
                     pairedGroup = "358",
                     charteredOrg = "358 Shared Charter Partner",
-                    meetingNight = "Mondays • 6:30 PM",
-                    meetingLocation = "Charter Social Hall — Frontier District",
+                    meetingNight = "Set meeting night",
+                    meetingLocation = "Frontier District",
                     annualTargetContacts = 5,
-                    health = HealthPulse(4, 4, 5, 4, 4),
-                    confidentialCoachingNote = "Strong Pack-to-Troop 358 relationship; confirm 1 paid renewal sync with council registrar before Dec 31.",
+                    health = HealthPulse(3, 3, 3, 3, 3),
+                    confidentialCoachingNote = "Pack-to-Troop 358 shared charter; confirm paid renewal sync with council registrar.",
                     leaders = listOf(
                         UnitLeader("p358-1", "Key 3 / Unit Leader", "Terence Wade", "358 leadership team"),
                         UnitLeader("p358-2", "Key 3 / Committee", "William Lander", "358 leadership team"),
@@ -83,11 +83,11 @@ object FieldhouseSeedAndCodec {
                     number = "358",
                     pairedGroup = "358",
                     charteredOrg = "358 Shared Charter Partner",
-                    meetingNight = "Mondays • 7:00 PM",
-                    meetingLocation = "Charter Youth Room — Frontier District",
+                    meetingNight = "Set meeting night",
+                    meetingLocation = "Frontier District",
                     annualTargetContacts = 5,
-                    health = HealthPulse(4, 5, 4, 4, 4),
-                    confidentialCoachingNote = "Prepping PLC for Klondike Derby sled stations and welcoming Pack 358 AOL Scouts for winter visit.",
+                    health = HealthPulse(3, 3, 3, 3, 3),
+                    confidentialCoachingNote = "Support PLC winter program planning and Pack 358 AOL crossover visits.",
                     leaders = listOf(
                         UnitLeader("t358-1", "Key 3 / Unit Leader", "Terence Wade", "358 leadership team"),
                         UnitLeader("t358-2", "Key 3 / Committee", "William Lander", "358 leadership team"),
@@ -102,11 +102,11 @@ object FieldhouseSeedAndCodec {
                     number = "585",
                     pairedGroup = "585",
                     charteredOrg = "585 Shared Charter Partner",
-                    meetingNight = "Thursdays • 6:30 PM",
-                    meetingLocation = "585 Meeting Hall — Frontier District",
+                    meetingNight = "Set meeting night",
+                    meetingLocation = "Frontier District",
                     annualTargetContacts = 5,
-                    health = HealthPulse(3, 3, 4, 3, 3),
-                    confidentialCoachingNote = "Coordinate with Devin on winter pack visit, capture den/committee names, and review AOL bridging.",
+                    health = HealthPulse(3, 3, 3, 3, 3),
+                    confidentialCoachingNote = "Coordinate with Devin on unit visit, capture den/committee names, and review AOL bridging.",
                     leaders = listOf(
                         UnitLeader("p585-1", "Key Unit Contact", "Devin", "585 primary contact"),
                         UnitLeader("p585-2", "Cubmaster", "", ""),
@@ -120,11 +120,11 @@ object FieldhouseSeedAndCodec {
                     number = "585",
                     pairedGroup = "585",
                     charteredOrg = "585 Shared Charter Partner",
-                    meetingNight = "Thursdays • 7:00 PM",
-                    meetingLocation = "585 Meeting Hall — Frontier District",
+                    meetingNight = "Set meeting night",
+                    meetingLocation = "Frontier District",
                     annualTargetContacts = 5,
-                    health = HealthPulse(4, 4, 4, 4, 4),
-                    confidentialCoachingNote = "Share Jan 1, 2027 GTA 7.0.4.3 advancement grandfathering summary and confirm First Aid Meet / Klondike patrol count.",
+                    health = HealthPulse(3, 3, 3, 3, 3),
+                    confidentialCoachingNote = "Share Jan 1, 2027 GTA 7.0.4.3 advancement grandfathering summary and check winter district event plans.",
                     leaders = listOf(
                         UnitLeader("t585-1", "Key Unit Contact", "Devin", "585 primary contact"),
                         UnitLeader("t585-2", "Scoutmaster", "", ""),
@@ -132,98 +132,7 @@ object FieldhouseSeedAndCodec {
                     )
                 )
             ),
-            contacts = listOf(
-                UnitContactEntry(
-                    id = "cnt-358-pack-dec",
-                    unitId = "pack-358",
-                    unitName = "Pack 358",
-                    contactDate = "2026-12-09",
-                    contactFormat = "District Event",
-                    leadersSpokenWith = "Terence Wade, William Lander",
-                    strengthsObserved = "Welcoming Cub Scout program energy and proactive family follow-up on winter renewals.",
-                    collaborativeGoals = "Close remaining pre-Dec 31 renewals and schedule Jan/Feb AOL visit with Troop 358.",
-                    followUpAction = "Verify 1 paid family renewal syncs cleanly on council roster with Abby Wertman.",
-                    followUpDueDate = "2026-12-28",
-                    syncedToMyScouting = true,
-                    createdAt = "2026-12-09T23:30:00.000Z",
-                    updatedAt = "2026-12-09T23:30:00.000Z"
-                ),
-                UnitContactEntry(
-                    id = "cnt-358-troop-dec",
-                    unitId = "troop-358",
-                    unitName = "Troop 358",
-                    contactDate = "2026-12-09",
-                    contactFormat = "District Event",
-                    leadersSpokenWith = "Michael Lenhart, Robert Wright",
-                    strengthsObserved = "Youth-led patrol planning underway for winter outings; current SAFEguarding/YPT awareness.",
-                    collaborativeGoals = "Review Jan 1, 2027 rank/MB grandfathering guidance and confirm Klondike patrol count.",
-                    followUpAction = "Send 1-page 2027 GTSS & GTA redline summary ahead of first January meeting.",
-                    followUpDueDate = "2027-01-05",
-                    syncedToMyScouting = true,
-                    createdAt = "2026-12-09T23:35:00.000Z",
-                    updatedAt = "2026-12-09T23:35:00.000Z"
-                ),
-                UnitContactEntry(
-                    id = "cnt-585-troop-dec",
-                    unitId = "troop-585",
-                    unitName = "Troop 585",
-                    contactDate = "2026-12-03",
-                    contactFormat = "Phone/Text",
-                    leadersSpokenWith = "Devin",
-                    strengthsObserved = "Responsive communication and steady winter troop calendar focus.",
-                    collaborativeGoals = "Schedule an in-person January visit to meet full adult team and capture updated roster roles.",
-                    followUpAction = "Confirm Thursday meeting calendar for mid-January paired 585 visit.",
-                    followUpDueDate = "2027-01-08",
-                    syncedToMyScouting = false,
-                    createdAt = "2026-12-03T20:15:00.000Z",
-                    updatedAt = "2026-12-03T20:15:00.000Z"
-                ),
-                UnitContactEntry(
-                    id = "cnt-585-pack-nov",
-                    unitId = "pack-585",
-                    unitName = "Pack 585",
-                    contactDate = "2026-11-21",
-                    contactFormat = "Email Outreach",
-                    leadersSpokenWith = "Devin",
-                    strengthsObserved = "Helpful feedback during Frontier dropped-youth family check-ins.",
-                    collaborativeGoals = "Reconnect after holiday break to support late-renewing Cub families and AOL crossover planning.",
-                    followUpAction = "Follow up on 1 bounced outreach email via phone/text and book January pack visit.",
-                    followUpDueDate = "2026-12-23",
-                    syncedToMyScouting = true,
-                    createdAt = "2026-11-21T18:00:00.000Z",
-                    updatedAt = "2026-11-21T18:00:00.000Z"
-                ),
-                UnitContactEntry(
-                    id = "cnt-307-pack-nov",
-                    unitId = "pack-307",
-                    unitName = "Pack 307",
-                    contactDate = "2026-11-19",
-                    contactFormat = "In-Person Visit",
-                    leadersSpokenWith = "Pack 307 Cubmaster & Committee Chair",
-                    strengthsObserved = "Positive den energy and welcoming parent engagement during pack gathering.",
-                    collaborativeGoals = "Ensure returning youth and two-deep leaders complete active renewal prior to Dec 31 grace-period end.",
-                    followUpAction = "Quick pre-New-Year check-in call on my.scouting renewal queue.",
-                    followUpDueDate = "2026-12-27",
-                    syncedToMyScouting = true,
-                    createdAt = "2026-11-19T23:55:00.000Z",
-                    updatedAt = "2026-11-19T23:55:00.000Z"
-                ),
-                UnitContactEntry(
-                    id = "cnt-333-pack-nov",
-                    unitId = "pack-333",
-                    unitName = "Pack 333",
-                    contactDate = "2026-11-10",
-                    contactFormat = "Phone/Text",
-                    leadersSpokenWith = "Pack 333 Key 3 Contact",
-                    strengthsObserved = "Committed core volunteers keeping den meetings consistent.",
-                    collaborativeGoals = "Support winter renewal wrap-up and share nearby Frontier Troop bridging options if needed.",
-                    followUpAction = "Priority outreach — over 35 days since last logged touchpoint.",
-                    followUpDueDate = "2026-12-22",
-                    syncedToMyScouting = true,
-                    createdAt = "2026-11-10T19:20:00.000Z",
-                    updatedAt = "2026-11-10T19:20:00.000Z"
-                )
-            ),
+            contacts = emptyList(),
             droppedYouthOutreach = DroppedYouthOutreachState(
                 activePaidRenewalNeedsSync = 1,
                 confirmedSteppingBackOrMoved = 7,
@@ -262,18 +171,10 @@ object FieldhouseSeedAndCodec {
                     "2027-02-10"
                 )
             ),
-            milestones = listOf(
-                DistrictMilestone("ms-1", "Phone/Text Follow-Up on 2 Bounced Dropped-Youth Emails", "2026-12-21", "Commissioner", true, "Packs 307/333/358/585"),
-                DistrictMilestone("ms-2", "Pack 333 & Pack 307 Pre-Cutoff Renewal Check-In", "2026-12-27", "Commissioner", true, "Frontier District"),
-                DistrictMilestone("ms-council", "Hawk Mountain Council Office Holiday Inventory Closure", "2026-12-29", "Council", false, "Reading Service Center"),
-                DistrictMilestone("ms-3", "Membership Grace Periods End (Active Reg Required Jan 1)", "2026-12-31", "2027 Policy", true, "my.scouting"),
-                DistrictMilestone("ms-4", "Jan 1, 2027 Advancement Grandfathering & GTSS Live", "2027-01-01", "2027 Policy", true, "Scouting America"),
-                DistrictMilestone("ms-5", "2nd Wed Frontier Commissioner Mtg (6:15) & Roundtable (7:00)", "2027-01-13", "Roundtable", true, "Frontier RT Hall"),
-                DistrictMilestone("ms-6", "Troop 377 Krispy Kreme & Giving Bean Delivery Day", "2027-02-08", "Troop 377", true, "Troop 377 Sorting Hub")
-            ),
+            milestones = emptyList(),
             roundtable = RoundtableCadenceState(
                 nextMeetingDate = "2027-01-13",
-                location = "Frontier District Roundtable Hall • 2nd Wednesday",
+                location = "Frontier District Roundtable • 2nd Wednesday",
                 commissionerStaffAgenda = listOf(
                     ChecklistItem("dc-1", "6:15 PM — 6-Unit Contact Metrics & my.scouting Sync Check", "Review green/amber/red touchpoints with Andy Rimby."),
                     ChecklistItem("dc-2", "Frontier Dropped-Youth Outreach Rollup (28 Families)", "Share status with Andy Rimby & DE Abby Wertman: 1 paid renewal needing registrar sync, 2 bounced emails."),
@@ -290,9 +191,9 @@ object FieldhouseSeedAndCodec {
                 workshopBreakoutTopic = "Practical Field Guide: Jan 1 Advancement Grandfathering (GTA 7.0.4.3), Zero-Grace Renewals & Winter Patrol Readiness",
                 workshopTakeaways = "1) Fairly applying GTA 7.0.4.3 for Scouts underway before Jan 1; 2) Outing seatbelt & two-deep pre-flight check; 3) Smooth AOL-to-Troop winter visits.",
                 workshopChecklist = listOf(
-                    ChecklistItem("wk-1", "Print 25 copies of 1-page 2027 GTSS & GTA Quick-Reference Sheet", completed = true),
+                    ChecklistItem("wk-1", "Print copies of 1-page 2027 GTSS & GTA Quick-Reference Sheet", completed = false),
                     ChecklistItem("wk-2", "Bring Klondike Derby station map & volunteer sign-up clipboard", completed = false),
-                    ChecklistItem("wk-3", "Confirm flipchart/projector setup with Andy Rimby by 6:05 PM", completed = false)
+                    ChecklistItem("wk-3", "Confirm flipchart/projector setup with Andy Rimby", completed = false)
                 )
             ),
             districtActivities = listOf(
@@ -300,16 +201,16 @@ object FieldhouseSeedAndCodec {
                     id = "act-klondike-2027",
                     title = "Frontier Klondike Derby Station Planning",
                     dateLabel = "Winter 2027 • Frontier District",
-                    stage = "Ready / Active",
+                    stage = "Planning",
                     isFrontier = true,
                     volunteerLeads = "Chad Geist (Activities Lead), Andy Rimby, Abby Wertman & Station Mayors",
-                    gearBins = "Bins #1–#3: Station stakes, rescue throw ropes, scoring clipboards, warming jugs",
+                    gearBins = "Station stakes, rescue throw ropes, scoring clipboards, warming jugs",
                     facilityNotes = "Confirm sled inspection lane, warming shelter stove fuel, and two-deep adult station coverage.",
-                    patrolCount = 14,
+                    patrolCount = 0,
                     retrospectiveNotes = "Keep sled gear inspection tight at check-in so patrols launch on time.",
                     checklist = listOf(
-                        ChecklistItem("kl-1", "Finalize 6 skill stations & Mayor volunteer assignments", completed = true),
-                        ChecklistItem("kl-2", "Distribute sled gear checklist & scoring rubric at Roundtable", completed = true),
+                        ChecklistItem("kl-1", "Finalize skill stations & Mayor volunteer assignments", completed = false),
+                        ChecklistItem("kl-2", "Distribute sled gear checklist & scoring rubric at Roundtable", completed = false),
                         ChecklistItem("kl-3", "Confirm patrol counts from Troops 358, 585, 377 & neighbors", completed = false)
                     )
                 ),
@@ -322,12 +223,12 @@ object FieldhouseSeedAndCodec {
                     volunteerLeads = "Chad Geist, Frontier EMT/Medical Judges, Andy Rimby",
                     gearBins = "First Aid Scenario Totes A & B: moulage kit, bandages, splints, rubric pads",
                     facilityNotes = "Large gymnasium floor with 2-patrol buffer spacing; quiet scoring table for judges.",
-                    patrolCount = 16,
+                    patrolCount = 0,
                     retrospectiveNotes = "Pre-brief judges 30 mins early for uniform rubric scoring; print scenario cards in 16pt bold for dim gym lighting.",
                     checklist = listOf(
-                        ChecklistItem("fa-1", "Lock host gymnasium date & COI request with Abby Wertman", completed = true),
-                        ChecklistItem("fa-2", "Refresh 5 realistic patrol triage scenarios", completed = false),
-                        ChecklistItem("fa-3", "Recruit 8 medical/adult judges (non-1-on-1 floor layout)", completed = false)
+                        ChecklistItem("fa-1", "Lock host gymnasium date & COI request with Abby Wertman", completed = false),
+                        ChecklistItem("fa-2", "Refresh realistic patrol triage scenarios", completed = false),
+                        ChecklistItem("fa-3", "Recruit medical/adult judges (non-1-on-1 floor layout)", completed = false)
                     )
                 ),
                 DistrictActivityCard(
@@ -352,17 +253,17 @@ object FieldhouseSeedAndCodec {
                     title = "Krispy Kreme & Giving Bean Winter Fundraiser",
                     status = "Active",
                     keyDateLabel = "Delivery Day: Sunday, February 8, 2027",
-                    cutoffNote = "Final Scout order sheets & payment reconciliation cutoff: January 29, 2027 at Troop 377 meeting.",
-                    sortingAndDeliveryPlan = "Feb 8, 2027 Logistics: 7:15 AM unload & master count; 7:45 AM patrol-table sorting pairing Krispy Kreme dozens with Giving Bean bags; 9:00–11:30 AM family pickup with two-deep supervision.",
+                    cutoffNote = "Set final Scout order sheets & payment reconciliation cutoff at Troop 377 meeting.",
+                    sortingAndDeliveryPlan = "Feb 8, 2027 Logistics: Unload & master count; patrol-table sorting pairing Krispy Kreme dozens with Giving Bean bags; family pickup with two-deep supervision.",
                     summaryNotes = "Funds support 2027 HMSR Summer Camp & winter troop program.",
                     collaborators = listOf("Chad Geist", "Jenna Savitsky", "Caryn", "Lauren Brensinger", "Ryan Parsons"),
-                    targetUnitsOrGoal = "250 Krispy Kreme Dozens + 140 Giving Bean Bags",
-                    currentProgressLabel = "165 Dozens • 92 Coffee/Tea Bags Logged",
+                    targetUnitsOrGoal = "Set troop fundraiser goal",
+                    currentProgressLabel = "0 Dozens • 0 Coffee/Tea Bags Logged",
                     checklist = listOf(
-                        ChecklistItem("kk-1", "Distribute Scout order forms & Giving Bean sheets", completed = true, assignee = "Chad Geist"),
-                        ChecklistItem("kk-2", "Mid-campaign order push & family reminder", completed = false, dueDate = "2027-01-15", assignee = "Jenna Savitsky"),
-                        ChecklistItem("kk-3", "Reconcile Scout order totals & payments", completed = false, dueDate = "2027-01-29", assignee = "Caryn"),
-                        ChecklistItem("kk-4", "Submit master wholesale order", completed = false, dueDate = "2027-01-31", assignee = "Lauren Brensinger"),
+                        ChecklistItem("kk-1", "Distribute Scout order forms & Giving Bean sheets", completed = false, assignee = "Chad Geist"),
+                        ChecklistItem("kk-2", "Mid-campaign order push & family reminder", completed = false, assignee = "Jenna Savitsky"),
+                        ChecklistItem("kk-3", "Reconcile Scout order totals & payments", completed = false, assignee = "Caryn"),
+                        ChecklistItem("kk-4", "Submit master wholesale order", completed = false, assignee = "Lauren Brensinger"),
                         ChecklistItem("kk-5", "Set up Feb 8 sorting tables & pickup sheets", completed = false, dueDate = "2027-02-08", assignee = "Ryan Parsons")
                     )
                 ),
@@ -372,11 +273,11 @@ object FieldhouseSeedAndCodec {
                     status = "Archived",
                     keyDateLabel = "Completed: Thursday, December 10, 2026",
                     cutoffNote = "Completed & reconciled — archived for December 2027 playbook reuse.",
-                    sortingAndDeliveryPlan = "Showroom table clusters at Raymour & Flanigan, Scout-in-uniform greeters, 4 holiday trivia rounds + bake sale.",
-                    summaryNotes = "Great turnout! Pre-bundle $5/$10 bake sale grab-packs and bring wireless mic next year.",
+                    sortingAndDeliveryPlan = "Showroom table clusters at Raymour & Flanigan, Scout-in-uniform greeters, holiday trivia + bake sale.",
+                    summaryNotes = "Archived playbook notes for next December.",
                     collaborators = listOf("Chad Geist", "Jenna Savitsky", "Caryn", "Lauren Brensinger", "Ryan Parsons"),
                     targetUnitsOrGoal = "Community Holiday Event & Troop Bake Sale",
-                    currentProgressLabel = "Completed Dec 10, 2026 • Thank-You Sent",
+                    currentProgressLabel = "Completed Dec 10, 2026",
                     checklist = listOf(
                         ChecklistItem("rf-1", "Confirm Raymour & Flanigan layout", completed = true, assignee = "Chad Geist"),
                         ChecklistItem("rf-2", "Coordinate baked-goods drop-off & allergen tags", completed = true, assignee = "Jenna Savitsky"),
@@ -389,35 +290,31 @@ object FieldhouseSeedAndCodec {
                 campsiteName = "Troop 377 HMSR Campsite Reservation",
                 meritBadgePrepNotes = "Troop Outing Prep Only (personal MBC roster kept separate): Collect Trail-to-First-Class & badge preferences before HMSR portal opens; apply Jan 1, 2027 GTA 7.0.4.3 rules.",
                 depositMilestones = listOf(
-                    ChecklistItem("hmsr-1", "Confirm Troop 377 HMSR campsite deposit", completed = true, dueDate = "2026-12-01"),
-                    ChecklistItem("hmsr-2", "Early-Bird Scout commitment & initial camp deposit", completed = false, dueDate = "2027-02-18"),
-                    ChecklistItem("hmsr-3", "HMSR Merit Badge & First-Year Camper sign-up night", completed = false, dueDate = "2027-04-08"),
-                    ChecklistItem("hmsr-4", "AHMR Parts A, B & physician Part C turn-in night", completed = false, dueDate = "2027-05-20")
+                    ChecklistItem("hmsr-1", "Confirm Troop 377 HMSR campsite deposit", completed = false),
+                    ChecklistItem("hmsr-2", "Early-Bird Scout commitment & initial camp deposit", completed = false),
+                    ChecklistItem("hmsr-3", "HMSR Merit Badge & First-Year Camper sign-up night", completed = false),
+                    ChecklistItem("hmsr-4", "AHMR Parts A, B & physician Part C turn-in night", completed = false)
                 ),
                 adultCoverageRoster = listOf(
-                    AdultCoverageSlot("cov-1", "Chad Geist (ASM)", "Sun–Sat (Full Week)", true, true, false),
-                    AdultCoverageSlot("cov-2", "Ryan Parsons", "Sun–Wed (First Half)", true, true, false),
-                    AdultCoverageSlot("cov-3", "Lauren Brensinger", "Wed–Sat (Second Half)", true, true, true)
+                    AdultCoverageSlot("cov-1", "Chad Geist (ASM)", "Set camp window", true, true, false),
+                    AdultCoverageSlot("cov-2", "Ryan Parsons", "Set camp window", true, true, false),
+                    AdultCoverageSlot("cov-3", "Lauren Brensinger", "Set camp window", true, true, true)
                 ),
-                youthAttendingCount = 18,
-                youthPartsABCount = 9,
-                youthPartCPhysicalCount = 5,
-                adultsAttendingCount = 5,
-                adultsPartsABCCount = 3
+                youthAttendingCount = 0,
+                youthPartsABCount = 0,
+                youthPartCPhysicalCount = 0,
+                adultsAttendingCount = 0,
+                adultsPartsABCCount = 0
             ),
             outingCalculator = OutingCalculatorState(
-                outingName = "Troop 377 Winter Cabin / Klondike Outing",
+                outingName = "Troop 377 Outing",
                 isOvernight = true,
-                youthCount = 12,
+                youthCount = 0,
                 femaleYouthAttending = false,
-                registered21PlusLeaders = 3,
-                registeredFemale21PlusLeaders = 1,
-                additionalAdultDrivers = 1,
-                vehicles = listOf(
-                    OutingVehicle("veh-1", "Chad SUV (7 belts)", 7, false),
-                    OutingVehicle("veh-2", "Leader Crew Cab (5 belts)", 5, false),
-                    OutingVehicle("veh-3", "Parent Crossover (5 belts)", 5, false)
-                )
+                registered21PlusLeaders = 2,
+                registeredFemale21PlusLeaders = 0,
+                additionalAdultDrivers = 0,
+                vehicles = emptyList()
             ),
             policies = listOf(
                 PolicyReferenceCard(
@@ -1156,11 +1053,11 @@ object FieldhouseSeedAndCodec {
                         )
                     }
                 } else seed.hmsrCamp.adultCoverageRoster,
-                youthAttendingCount = hmsrObj.optInt("youthAttendingCount", 18),
-                youthPartsABCount = hmsrObj.optInt("youthPartsABCount", 9),
-                youthPartCPhysicalCount = hmsrObj.optInt("youthPartCPhysicalCount", 5),
-                adultsAttendingCount = hmsrObj.optInt("adultsAttendingCount", 5),
-                adultsPartsABCCount = hmsrObj.optInt("adultsPartsABCCount", 3)
+                youthAttendingCount = hmsrObj.optInt("youthAttendingCount", 0),
+                youthPartsABCount = hmsrObj.optInt("youthPartsABCount", 0),
+                youthPartCPhysicalCount = hmsrObj.optInt("youthPartCPhysicalCount", 0),
+                adultsAttendingCount = hmsrObj.optInt("adultsAttendingCount", 0),
+                adultsPartsABCCount = hmsrObj.optInt("adultsPartsABCCount", 0)
             )
         } else seed.hmsrCamp
 
@@ -1170,11 +1067,11 @@ object FieldhouseSeedAndCodec {
             OutingCalculatorState(
                 outingName = calcObj.optString("outingName", seed.outingCalculator.outingName),
                 isOvernight = calcObj.optBoolean("isOvernight", true),
-                youthCount = calcObj.optInt("youthCount", 12),
+                youthCount = calcObj.optInt("youthCount", 0),
                 femaleYouthAttending = calcObj.optBoolean("femaleYouthAttending", false),
-                registered21PlusLeaders = calcObj.optInt("registered21PlusLeaders", 3),
-                registeredFemale21PlusLeaders = calcObj.optInt("registeredFemale21PlusLeaders", 1),
-                additionalAdultDrivers = calcObj.optInt("additionalAdultDrivers", 1),
+                registered21PlusLeaders = calcObj.optInt("registered21PlusLeaders", 2),
+                registeredFemale21PlusLeaders = calcObj.optInt("registeredFemale21PlusLeaders", 0),
+                additionalAdultDrivers = calcObj.optInt("additionalAdultDrivers", 0),
                 vehicles = if (vArr != null) {
                     (0 until vArr.length()).map { idx ->
                         val vo = vArr.getJSONObject(idx)
@@ -1187,11 +1084,11 @@ object FieldhouseSeedAndCodec {
                         )
                     }
                 } else seed.outingCalculator.vehicles,
-                campsiteFeeTotal = calcObj.optInt("campsiteFeeTotal", 120),
-                grubmasterPerPersonBudget = calcObj.optInt("grubmasterPerPersonBudget", 18),
-                gasAndPropaneTotal = calcObj.optInt("gasAndPropaneTotal", 65),
-                programSuppliesTotal = calcObj.optInt("programSuppliesTotal", 25),
-                patrolCountForGrub = calcObj.optInt("patrolCountForGrub", 3).coerceAtLeast(1)
+                campsiteFeeTotal = calcObj.optInt("campsiteFeeTotal", 0),
+                grubmasterPerPersonBudget = calcObj.optInt("grubmasterPerPersonBudget", 0),
+                gasAndPropaneTotal = calcObj.optInt("gasAndPropaneTotal", 0),
+                programSuppliesTotal = calcObj.optInt("programSuppliesTotal", 0),
+                patrolCountForGrub = calcObj.optInt("patrolCountForGrub", 1).coerceAtLeast(1)
             )
         } else seed.outingCalculator
 
@@ -1226,10 +1123,10 @@ object FieldhouseSeedAndCodec {
                 }
             }
             CommissionerRecognitionState(
-                yptExpirationDate = recObj.optString("yptExpirationDate", "2027-09-15"),
-                basicTrainingCompletedDate = recObj.optString("basicTrainingCompletedDate", "2025-04-12"),
-                continuingEdDate = recObj.optString("continuingEdDate", "2026-10-17"),
-                roundtablesAttendedThisYear = recObj.optInt("roundtablesAttendedThisYear", 9),
+                yptExpirationDate = recObj.optString("yptExpirationDate", ""),
+                basicTrainingCompletedDate = recObj.optString("basicTrainingCompletedDate", ""),
+                continuingEdDate = recObj.optString("continuingEdDate", ""),
+                roundtablesAttendedThisYear = recObj.optInt("roundtablesAttendedThisYear", 0),
                 unitServicePlanCheckins = uspMap,
                 useScoutingYear = recObj.optBoolean("useScoutingYear", false)
             )
@@ -1238,10 +1135,10 @@ object FieldhouseSeedAndCodec {
         val fcObj = root.optJSONObject("fundraiserCalculator")
         val fundraiserCalc = if (fcObj != null) {
             FundraiserBoxCalculatorState(
-                originalGlazedDozens = fcObj.optInt("originalGlazedDozens", 108),
-                specialtyAssortedDozens = fcObj.optInt("specialtyAssortedDozens", 36),
-                givingBeanBags = fcObj.optInt("givingBeanBags", 64),
-                familyPickupSlotsTotal = fcObj.optInt("familyPickupSlotsTotal", 16),
+                originalGlazedDozens = fcObj.optInt("originalGlazedDozens", 0),
+                specialtyAssortedDozens = fcObj.optInt("specialtyAssortedDozens", 0),
+                givingBeanBags = fcObj.optInt("givingBeanBags", 0),
+                familyPickupSlotsTotal = fcObj.optInt("familyPickupSlotsTotal", 0),
                 familyPickupSlotsCompleted = fcObj.optInt("familyPickupSlotsCompleted", 0),
                 sortingTableNotes = fcObj.optString(
                     "sortingTableNotes",
@@ -1273,7 +1170,7 @@ object FieldhouseSeedAndCodec {
                             packName = po.optString("packName", "Pack"),
                             aolDenCount = po.optInt("aolDenCount", 0),
                             troopVisitCompleted = po.optBoolean("troopVisitCompleted", false),
-                            crossoverDateLabel = po.optString("crossoverDateLabel", "Feb 2027 Crossover"),
+                            crossoverDateLabel = po.optString("crossoverDateLabel", "Spring 2027 Crossover"),
                             bridgedCount = po.optInt("bridgedCount", 0),
                             targetTroopsNote = po.optString("targetTroopsNote", "")
                         )
@@ -1285,7 +1182,7 @@ object FieldhouseSeedAndCodec {
                         FrontierTroopDirectoryEntry(
                             id = to.optString("id", "dir-$idx"),
                             troopName = to.optString("troopName", "Frontier Troop"),
-                            meetingNight = to.optString("meetingNight", "Weeknights · 7:00 PM"),
+                            meetingNight = to.optString("meetingNight", "Set meeting night"),
                             location = to.optString("location", "Frontier District"),
                             unitModel = to.optString("unitModel", "Scouts BSA Troop"),
                             outdoorHighlight = to.optString("outdoorHighlight", "")
@@ -1358,7 +1255,7 @@ object FieldhouseSeedAndCodec {
                             id = so.optString("id", "sled-$idx"),
                             label = so.optString("label", "Sled Item ${idx + 1}"),
                             points = so.optInt("points", 3),
-                            checked = so.optBoolean("checked", true)
+                            checked = so.optBoolean("checked", false)
                         )
                     }
                 } else seed.stationJudge.sledInspectionItems
@@ -1379,9 +1276,9 @@ object FieldhouseSeedAndCodec {
                 hazardousWeatherCurrent = fsObj.optBoolean("hazardousWeatherCurrent", true),
                 nearestMedicalFacility = fsObj.optString("nearestMedicalFacility", seed.fieldSafety.nearestMedicalFacility),
                 councilEmergencyContact = fsObj.optString("councilEmergencyContact", seed.fieldSafety.councilEmergencyContact),
-                annualCampoutNights = fsObj.optInt("annualCampoutNights", 18),
-                annualServiceHours = fsObj.optInt("annualServiceHours", 142),
-                lastGoodTurnProject = fsObj.optString("lastGoodTurnProject", seed.fieldSafety.lastGoodTurnProject)
+                annualCampoutNights = fsObj.optInt("annualCampoutNights", 0),
+                annualServiceHours = fsObj.optInt("annualServiceHours", 0),
+                lastGoodTurnProject = fsObj.optString("lastGoodTurnProject", "")
             )
         } else seed.fieldSafety
 
@@ -1544,19 +1441,170 @@ object FieldhouseSeedAndCodec {
             .trim()
     }
 
+    val LEGACY_DEMO_CONTACT_IDS = setOf(
+        "cnt-358-pack-dec",
+        "cnt-358-troop-dec",
+        "cnt-585-troop-dec",
+        "cnt-585-pack-nov",
+        "cnt-307-pack-nov",
+        "cnt-333-pack-nov",
+        "cnt-358-pack-oct",
+        "cnt-358-pack-sep",
+        "cnt-358-troop-oct"
+    )
+
+    val LEGACY_DEMO_MILESTONE_IDS = setOf(
+        "ms-bounced-followup",
+        "ms-pack333-checkin",
+        "ms-grace-cutoff",
+        "ms-2027-effective",
+        "ms-council-nonfrontier-1",
+        "ms-jan-rt",
+        "ms-kk-delivery",
+        "ms-1",
+        "ms-2",
+        "ms-3",
+        "ms-4",
+        "ms-5",
+        "ms-6",
+        "ms-council"
+    )
+
+    private val LEGACY_DEMO_STATION_ENTRY_IDS = setOf(
+        "st-358-wolf",
+        "st-377-raven",
+        "st-585-hawk"
+    )
+
+    private val LEGACY_DEMO_DISPATCH_IDS = setOf(
+        "disp-358-wolf",
+        "disp-377-raven",
+        "disp-585-hawk",
+        "disp-358-eagle",
+        "disp-377-cobra"
+    )
+
+    private val LEGACY_DEMO_MEETING_NIGHTS = setOf(
+        "Tuesdays • 6:30 PM",
+        "Wednesdays • 6:30 PM",
+        "Mondays • 6:30 PM",
+        "Mondays • 7:00 PM",
+        "Thursdays • 6:30 PM",
+        "Thursdays • 7:00 PM"
+    )
+
     fun normalizeLegacyBoilerplate(state: FieldhouseState): FieldhouseState {
+        val cleanedUnits = state.units.map { u ->
+            val cleanedNight = cleanMeetingNight(u.meetingNight)
+            u.copy(
+                meetingNight = if (state.schemaVersion < 2 && LEGACY_DEMO_MEETING_NIGHTS.contains(cleanedNight)) {
+                    "Set meeting night"
+                } else cleanedNight,
+                health = if (state.schemaVersion < 2 && (u.updatedAt.isBlank() || u.updatedAt <= "2026-12-19T00:00:00.000Z")) {
+                    HealthPulse(3, 3, 3, 3, 3)
+                } else u.health,
+                healthHistory = if (state.schemaVersion < 2) emptyList() else u.healthHistory,
+                leaders = u.leaders.map { l ->
+                    l.copy(
+                        role = cleanLeaderRole(l.role),
+                        name = if (isUnassignedLeaderName(l.name)) "" else l.name
+                    )
+                }
+            )
+        }
+
+        if (state.schemaVersion >= 2) {
+            return state.copy(
+                units = cleanedUnits,
+                contacts = state.contacts.filterNot { LEGACY_DEMO_CONTACT_IDS.contains(it.id) },
+                milestones = state.milestones.filterNot { LEGACY_DEMO_MILESTONE_IDS.contains(it.id) }
+            )
+        }
+
+        val hmsr = state.hmsrCamp
+        val untouchedHmsr = hmsr.youthAttendingCount == 18 &&
+            hmsr.youthPartsABCount == 9 &&
+            hmsr.youthPartCPhysicalCount == 5
+
+        val fCalc = state.fundraiserCalculator
+        val untouchedFundCalc = fCalc.originalGlazedDozens == 108 &&
+            fCalc.specialtyAssortedDozens == 36 &&
+            fCalc.givingBeanBags == 64
+
+        val fs = state.fieldSafety
+        val untouchedSafety = fs.annualCampoutNights == 18 && fs.annualServiceHours == 142
+
+        val rec = state.commissionerRecognition
+        val untouchedRec = rec.roundtablesAttendedThisYear == 9 && rec.yptExpirationDate == "2027-09-15"
+
+        val calc = state.outingCalculator
+        val untouchedCalc = calc.youthCount == 12 &&
+            calc.vehicles.size == 3 &&
+            calc.vehicles.firstOrNull()?.id == "veh-1"
+
         return state.copy(
-            units = state.units.map { u ->
-                u.copy(
-                    meetingNight = cleanMeetingNight(u.meetingNight),
-                    leaders = u.leaders.map { l ->
-                        l.copy(
-                            role = cleanLeaderRole(l.role),
-                            name = if (isUnassignedLeaderName(l.name)) "" else l.name
-                        )
-                    }
+            schemaVersion = 2,
+            updatedAt = Instant.now().toString(),
+            units = cleanedUnits,
+            contacts = state.contacts.filterNot { LEGACY_DEMO_CONTACT_IDS.contains(it.id) },
+            milestones = state.milestones.filterNot { LEGACY_DEMO_MILESTONE_IDS.contains(it.id) },
+            districtActivities = state.districtActivities.map { act ->
+                if (act.patrolCount == 14 || act.patrolCount == 16) act.copy(patrolCount = 0) else act
+            },
+            troopCampaigns = state.troopCampaigns.map { camp ->
+                if (camp.id == "trp-krispy-givingbean-2027" &&
+                    camp.currentProgressLabel == "165 Dozens • 92 Coffee/Tea Bags Logged"
+                ) {
+                    camp.copy(
+                        targetUnitsOrGoal = "Set troop fundraiser goal",
+                        currentProgressLabel = "0 Dozens • 0 Coffee/Tea Bags Logged"
+                    )
+                } else camp
+            },
+            hmsrCamp = if (untouchedHmsr) {
+                hmsr.copy(
+                    youthAttendingCount = 0,
+                    youthPartsABCount = 0,
+                    youthPartCPhysicalCount = 0,
+                    adultsAttendingCount = 0,
+                    adultsPartsABCCount = 0
                 )
-            }
+            } else hmsr,
+            outingCalculator = if (untouchedCalc) {
+                calc.copy(
+                    outingName = "Troop 377 Outing",
+                    youthCount = 0,
+                    registered21PlusLeaders = 2,
+                    registeredFemale21PlusLeaders = 0,
+                    additionalAdultDrivers = 0,
+                    vehicles = emptyList(),
+                    campsiteFeeTotal = 0,
+                    grubmasterPerPersonBudget = 0,
+                    gasAndPropaneTotal = 0,
+                    programSuppliesTotal = 0,
+                    patrolCountForGrub = 1
+                )
+            } else calc,
+            fundraiserCalculator = if (untouchedFundCalc) {
+                FundraiserBoxCalculatorState(sortingTableNotes = fCalc.sortingTableNotes)
+            } else fCalc,
+            fieldSafety = if (untouchedSafety) {
+                fs.copy(annualCampoutNights = 0, annualServiceHours = 0, lastGoodTurnProject = "")
+            } else fs,
+            commissionerRecognition = if (untouchedRec) {
+                CommissionerRecognitionState(useScoutingYear = rec.useScoutingYear)
+            } else rec,
+            aolCrossover = state.aolCrossover.copy(
+                packs = state.aolCrossover.packs.map { p ->
+                    if (p.aolDenCount in listOf(5, 6, 8)) {
+                        p.copy(aolDenCount = 0, troopVisitCompleted = false, bridgedCount = 0, targetTroopsNote = "")
+                    } else p
+                }
+            ),
+            stationJudge = state.stationJudge.copy(
+                entries = state.stationJudge.entries.filterNot { LEGACY_DEMO_STATION_ENTRY_IDS.contains(it.id) },
+                expectedPatrols = state.stationJudge.expectedPatrols.filterNot { LEGACY_DEMO_DISPATCH_IDS.contains(it.id) }
+            )
         )
     }
 
@@ -1566,21 +1614,31 @@ object FieldhouseSeedAndCodec {
         preferRemote: Boolean
     ): List<StationJudgeEntry> {
         val byPatrol = LinkedHashMap<String, StationJudgeEntry>()
-        local.forEach { byPatrol[it.unitAndPatrolName.trim().lowercase()] = it }
-        remote.forEach { re ->
-            val key = re.unitAndPatrolName.trim().lowercase()
-            if (!byPatrol.containsKey(key) || preferRemote) {
-                byPatrol[key] = re
+        local.filterNot { LEGACY_DEMO_STATION_ENTRY_IDS.contains(it.id) }
+            .forEach { byPatrol[it.unitAndPatrolName.trim().lowercase()] = it }
+        remote.filterNot { LEGACY_DEMO_STATION_ENTRY_IDS.contains(it.id) }
+            .forEach { re ->
+                val key = re.unitAndPatrolName.trim().lowercase()
+                if (!byPatrol.containsKey(key) || preferRemote) {
+                    byPatrol[key] = re
+                }
             }
-        }
         return byPatrol.values.toList()
     }
 
     /**
-     * Conflict-free entity-level merge across units, contacts, checklists, and station scores.
+     * Conflict-free entity-level merge across units, contacts, milestones, checklists, and station scores.
      */
-    fun mergeWorkspaces(local: FieldhouseState, remote: FieldhouseState): FieldhouseState {
-        val remoteNewer = remote.updatedAt >= local.updatedAt
+    fun mergeWorkspaces(rawLocal: FieldhouseState, rawRemote: FieldhouseState): FieldhouseState {
+        val local = normalizeLegacyBoilerplate(rawLocal)
+        val remote = normalizeLegacyBoilerplate(rawRemote)
+        val remoteHadV2 = rawRemote.schemaVersion >= 2
+        val localHadV2 = rawLocal.schemaVersion >= 2
+        val remoteNewer = when {
+            remoteHadV2 && !localHadV2 -> true
+            localHadV2 && !remoteHadV2 -> false
+            else -> rawRemote.updatedAt >= rawLocal.updatedAt
+        }
         val primary = if (remoteNewer) remote else local
 
         // Merge units per unit.updatedAt
@@ -1593,15 +1651,28 @@ object FieldhouseSeedAndCodec {
             }
         }
 
-        // Merge contacts per contact.updatedAt
+        // Merge contacts per contact.updatedAt (excluding legacy demo IDs)
         val contactMap = LinkedHashMap<String, UnitContactEntry>()
-        local.contacts.forEach { contactMap[it.id] = it }
-        remote.contacts.forEach { rc ->
-            val lc = contactMap[rc.id]
-            if (lc == null || rc.updatedAt > lc.updatedAt || (rc.updatedAt == lc.updatedAt && remoteNewer)) {
-                contactMap[rc.id] = rc
+        local.contacts.filterNot { LEGACY_DEMO_CONTACT_IDS.contains(it.id) }
+            .forEach { contactMap[it.id] = it }
+        remote.contacts.filterNot { LEGACY_DEMO_CONTACT_IDS.contains(it.id) }
+            .forEach { rc ->
+                val lc = contactMap[rc.id]
+                if (lc == null || rc.updatedAt > lc.updatedAt || (rc.updatedAt == lc.updatedAt && remoteNewer)) {
+                    contactMap[rc.id] = rc
+                }
             }
-        }
+
+        // Merge user milestones (excluding legacy demo IDs)
+        val milestoneMap = LinkedHashMap<String, DistrictMilestone>()
+        local.milestones.filterNot { LEGACY_DEMO_MILESTONE_IDS.contains(it.id) }
+            .forEach { milestoneMap[it.id] = it }
+        remote.milestones.filterNot { LEGACY_DEMO_MILESTONE_IDS.contains(it.id) }
+            .forEach { rm ->
+                if (!milestoneMap.containsKey(rm.id) || remoteNewer) {
+                    milestoneMap[rm.id] = rm
+                }
+            }
 
         // Merge renewal checklist
         val chkMap = LinkedHashMap<String, ChecklistItem>()
@@ -1634,8 +1705,10 @@ object FieldhouseSeedAndCodec {
 
         return normalizeLegacyBoilerplate(
             primary.copy(
+                schemaVersion = 2,
                 units = unitMap.values.toList(),
                 contacts = contactMap.values.sortedByDescending { it.contactDate },
+                milestones = milestoneMap.values.sortedBy { it.date },
                 renewalBridgingChecklist = chkMap.values.toList(),
                 stationJudge = mergedJudge,
                 aolCrossover = primary.aolCrossover,

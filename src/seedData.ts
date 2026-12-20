@@ -23,10 +23,18 @@ export const TROOP_377_COLLABORATORS = [
 ] as const;
 
 export function createInitialSeedState(): FieldhouseState {
+  const neutralHealth = {
+    membership: 3 as const,
+    leadership: 3 as const,
+    program: 3 as const,
+    advancement: 3 as const,
+    renewalReadiness: 3 as const,
+  };
+
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     frontierOnlyFilter: true,
-    updatedAt: '2026-12-18T19:00:00.000Z',
+    updatedAt: new Date().toISOString(),
     units: [
       {
         id: 'pack-307',
@@ -34,16 +42,10 @@ export function createInitialSeedState(): FieldhouseState {
         unitType: 'Pack',
         number: '307',
         charteredOrg: 'Frontier Community Charter Partner',
-        meetingNight: 'Tuesdays • 6:30 PM',
-        meetingLocation: 'Fellowship Hall — Frontier District',
+        meetingNight: 'Set meeting night',
+        meetingLocation: 'Frontier District',
         annualTargetContacts: 5,
-        health: {
-          membership: 3,
-          leadership: 4,
-          program: 4,
-          advancement: 4,
-          renewalReadiness: 3,
-        },
+        health: { ...neutralHealth },
         confidentialCoachingNote:
           'Support Cubmaster & Committee Chair on pre-Dec 31 grace-period renewals and spring AOL bridging visits.',
         leaders: [
@@ -67,18 +69,12 @@ export function createInitialSeedState(): FieldhouseState {
         unitType: 'Pack',
         number: '333',
         charteredOrg: 'Frontier Valley Charter Partner',
-        meetingNight: 'Wednesdays • 6:30 PM',
-        meetingLocation: 'Parish Activity Basement — Frontier District',
+        meetingNight: 'Set meeting night',
+        meetingLocation: 'Frontier District',
         annualTargetContacts: 5,
-        health: {
-          membership: 3,
-          leadership: 3,
-          program: 4,
-          advancement: 3,
-          renewalReadiness: 3,
-        },
+        health: { ...neutralHealth },
         confidentialCoachingNote:
-          'Due for warm in-person pack night visit; ask how committee feels about Jan 1 active-registration cutoff and AOL den crossover plans.',
+          'Check in with committee on Jan 1 active-registration cutoff and AOL den crossover plans.',
         leaders: [
           {
             id: 'p333-cm',
@@ -101,18 +97,12 @@ export function createInitialSeedState(): FieldhouseState {
         number: '358',
         pairedGroup: '358',
         charteredOrg: '358 Shared Charter Partner',
-        meetingNight: 'Mondays • 6:30 PM',
-        meetingLocation: 'Charter Social Hall — Frontier District',
+        meetingNight: 'Set meeting night',
+        meetingLocation: 'Frontier District',
         annualTargetContacts: 5,
-        health: {
-          membership: 4,
-          leadership: 4,
-          program: 5,
-          advancement: 4,
-          renewalReadiness: 4,
-        },
+        health: { ...neutralHealth },
         confidentialCoachingNote:
-          'Strong Pack-to-Troop 358 relationship; confirm 1 paid renewal sync with council registrar before Dec 31.',
+          'Pack-to-Troop 358 shared charter; confirm paid renewal sync with council registrar.',
         leaders: [
           {
             id: 'p358-1',
@@ -147,18 +137,12 @@ export function createInitialSeedState(): FieldhouseState {
         number: '358',
         pairedGroup: '358',
         charteredOrg: '358 Shared Charter Partner',
-        meetingNight: 'Mondays • 7:00 PM',
-        meetingLocation: 'Charter Youth Room — Frontier District',
+        meetingNight: 'Set meeting night',
+        meetingLocation: 'Frontier District',
         annualTargetContacts: 5,
-        health: {
-          membership: 4,
-          leadership: 5,
-          program: 4,
-          advancement: 4,
-          renewalReadiness: 4,
-        },
+        health: { ...neutralHealth },
         confidentialCoachingNote:
-          'Prepping PLC for Klondike Derby sled stations and welcoming Pack 358 AOL Scouts for winter visit.',
+          'Support PLC winter program planning and Pack 358 AOL crossover visits.',
         leaders: [
           {
             id: 't358-1',
@@ -193,18 +177,12 @@ export function createInitialSeedState(): FieldhouseState {
         number: '585',
         pairedGroup: '585',
         charteredOrg: '585 Shared Charter Partner',
-        meetingNight: 'Thursdays • 6:30 PM',
-        meetingLocation: '585 Meeting Hall — Frontier District',
+        meetingNight: 'Set meeting night',
+        meetingLocation: 'Frontier District',
         annualTargetContacts: 5,
-        health: {
-          membership: 3,
-          leadership: 3,
-          program: 4,
-          advancement: 3,
-          renewalReadiness: 3,
-        },
+        health: { ...neutralHealth },
         confidentialCoachingNote:
-          'Coordinate with Devin on winter pack visit, capture den/committee names, and review AOL bridging preferences.',
+          'Coordinate with Devin on unit visit, capture den/committee names, and review AOL bridging preferences.',
         leaders: [
           {
             id: 'p585-1',
@@ -233,18 +211,12 @@ export function createInitialSeedState(): FieldhouseState {
         number: '585',
         pairedGroup: '585',
         charteredOrg: '585 Shared Charter Partner',
-        meetingNight: 'Thursdays • 7:00 PM',
-        meetingLocation: '585 Meeting Hall — Frontier District',
+        meetingNight: 'Set meeting night',
+        meetingLocation: 'Frontier District',
         annualTargetContacts: 5,
-        health: {
-          membership: 4,
-          leadership: 4,
-          program: 4,
-          advancement: 4,
-          renewalReadiness: 4,
-        },
+        health: { ...neutralHealth },
         confidentialCoachingNote:
-          'Share Jan 1, 2027 GTA 7.0.4.3 advancement grandfathering summary and confirm First Aid Meet / Klondike patrol intent.',
+          'Share Jan 1, 2027 GTA 7.0.4.3 advancement grandfathering summary and check winter district event plans.',
         leaders: [
           {
             id: 't585-1',
@@ -267,156 +239,7 @@ export function createInitialSeedState(): FieldhouseState {
         ],
       },
     ],
-    contacts: [
-      {
-        id: 'cnt-358-pack-dec',
-        unitId: 'pack-358',
-        unitName: 'Pack 358',
-        contactDate: '2026-12-09',
-        contactFormat: 'District Event',
-        leadersSpokenWith: 'Terence Wade, William Lander',
-        strengthsObserved:
-          'Welcoming Cub Scout program energy and proactive family follow-up on winter renewals.',
-        collaborativeGoals:
-          'Leaders set a goal to close remaining pre-Dec 31 renewals and schedule Jan/Feb AOL visit with Troop 358.',
-        followUpAction: 'Verify 1 paid family renewal syncs cleanly on council roster with Abby Wertman.',
-        followUpDueDate: '2026-12-28',
-        syncedToMyScouting: true,
-        createdAt: '2026-12-09T23:30:00.000Z',
-        updatedAt: '2026-12-09T23:30:00.000Z',
-      },
-      {
-        id: 'cnt-358-troop-dec',
-        unitId: 'troop-358',
-        unitName: 'Troop 358',
-        contactDate: '2026-12-09',
-        contactFormat: 'District Event',
-        leadersSpokenWith: 'Michael Lenhart, Robert Wright',
-        strengthsObserved:
-          'Youth-led patrol planning underway for winter outings; current adult SAFEguarding/YPT awareness.',
-        collaborativeGoals:
-          'Review Jan 1, 2027 rank/MB grandfathering guidance with Scoutmaster corps and confirm Klondike patrol count.',
-        followUpAction: 'Send 1-page 2027 GTSS & GTA redline summary ahead of first January meeting.',
-        followUpDueDate: '2027-01-05',
-        syncedToMyScouting: true,
-        createdAt: '2026-12-09T23:35:00.000Z',
-        updatedAt: '2026-12-09T23:35:00.000Z',
-      },
-      {
-        id: 'cnt-585-troop-dec',
-        unitId: 'troop-585',
-        unitName: 'Troop 585',
-        contactDate: '2026-12-03',
-        contactFormat: 'Phone/Text',
-        leadersSpokenWith: 'Devin',
-        strengthsObserved:
-          'Responsive communication and steady winter troop calendar focus.',
-        collaborativeGoals:
-          'Schedule an in-person January visit to meet full adult team and capture updated roster roles.',
-        followUpAction: 'Confirm Thursday meeting calendar for mid-January paired 585 visit.',
-        followUpDueDate: '2027-01-08',
-        syncedToMyScouting: false,
-        createdAt: '2026-12-03T20:15:00.000Z',
-        updatedAt: '2026-12-03T20:15:00.000Z',
-      },
-      {
-        id: 'cnt-585-pack-nov',
-        unitId: 'pack-585',
-        unitName: 'Pack 585',
-        contactDate: '2026-11-21',
-        contactFormat: 'Email Outreach',
-        leadersSpokenWith: 'Devin',
-        strengthsObserved:
-          'Helpful feedback during Frontier dropped-youth family check-ins.',
-        collaborativeGoals:
-          'Reconnect after holiday break to support any late-renewing Cub families and AOL crossover planning.',
-        followUpAction: 'Follow up on 1 bounced outreach email via phone/text and book January pack visit.',
-        followUpDueDate: '2026-12-23',
-        syncedToMyScouting: true,
-        createdAt: '2026-11-21T18:00:00.000Z',
-        updatedAt: '2026-11-21T18:00:00.000Z',
-      },
-      {
-        id: 'cnt-307-pack-nov',
-        unitId: 'pack-307',
-        unitName: 'Pack 307',
-        contactDate: '2026-11-19',
-        contactFormat: 'In-Person Visit',
-        leadersSpokenWith: 'Pack 307 Cubmaster & Committee Chair',
-        strengthsObserved:
-          'Positive den energy and welcoming parent engagement during pack gathering.',
-        collaborativeGoals:
-          'Ensure all returning youth and two-deep leaders complete active renewal prior to Dec 31 grace-period end.',
-        followUpAction: 'Quick pre-New-Year check-in call on my.scouting renewal queue.',
-        followUpDueDate: '2026-12-27',
-        syncedToMyScouting: true,
-        createdAt: '2026-11-19T23:55:00.000Z',
-        updatedAt: '2026-11-19T23:55:00.000Z',
-      },
-      {
-        id: 'cnt-333-pack-nov',
-        unitId: 'pack-333',
-        unitName: 'Pack 333',
-        contactDate: '2026-11-10',
-        contactFormat: 'Phone/Text',
-        leadersSpokenWith: 'Pack 333 Key 3 Contact',
-        strengthsObserved:
-          'Committed core volunteers keeping den meetings consistent through busy fall schedule.',
-        collaborativeGoals:
-          'Support smooth winter renewal wrap-up and share nearby active Frontier Troop bridging options if any AOL family needs a different night.',
-        followUpAction: 'Priority outreach — over 35 days since last logged touchpoint.',
-        followUpDueDate: '2026-12-22',
-        syncedToMyScouting: true,
-        createdAt: '2026-11-10T19:20:00.000Z',
-        updatedAt: '2026-11-10T19:20:00.000Z',
-      },
-      // Earlier 2026 logs to demonstrate realistic progress toward 5+ annual contacts
-      {
-        id: 'cnt-358-pack-oct',
-        unitId: 'pack-358',
-        unitName: 'Pack 358',
-        contactDate: '2026-10-14',
-        contactFormat: 'In-Person Visit',
-        leadersSpokenWith: 'Terence Wade, William Lander',
-        strengthsObserved: 'Smooth fall recruitment onboarding for new Cub families.',
-        collaborativeGoals: 'Keep new parents engaged in den helper roles.',
-        followUpAction: 'Share Frontier RT breakout handouts.',
-        followUpDueDate: '2026-11-12',
-        syncedToMyScouting: true,
-        createdAt: '2026-10-14T23:10:00.000Z',
-        updatedAt: '2026-10-14T23:10:00.000Z',
-      },
-      {
-        id: 'cnt-358-pack-sep',
-        unitId: 'pack-358',
-        unitName: 'Pack 358',
-        contactDate: '2026-09-16',
-        contactFormat: 'Committee Meeting',
-        leadersSpokenWith: 'Terence Wade, William Lander, Michael Lenhart',
-        strengthsObserved: 'Clear annual Pack budget and popcorn/fundraising calendar.',
-        collaborativeGoals: 'Coordinate joint service project with Troop 358.',
-        followUpAction: 'Check back in October after Join Scouting Night.',
-        followUpDueDate: '2026-10-14',
-        syncedToMyScouting: true,
-        createdAt: '2026-09-16T23:00:00.000Z',
-        updatedAt: '2026-09-16T23:00:00.000Z',
-      },
-      {
-        id: 'cnt-358-troop-oct',
-        unitId: 'troop-358',
-        unitName: 'Troop 358',
-        contactDate: '2026-10-19',
-        contactFormat: 'In-Person Visit',
-        leadersSpokenWith: 'Michael Lenhart, Robert Wright',
-        strengthsObserved: 'Strong SPL/patrol leader transitions and fall campout turnout.',
-        collaborativeGoals: 'Prep winter gear check and First Aid skill refreshers.',
-        followUpAction: 'Send Frontier First Aid Meet save-the-date.',
-        followUpDueDate: '2026-11-11',
-        syncedToMyScouting: true,
-        createdAt: '2026-10-19T23:30:00.000Z',
-        updatedAt: '2026-10-19T23:30:00.000Z',
-      },
-    ],
+    contacts: [],
     droppedYouthOutreach: {
       activePaidRenewalNeedsSync: 1,
       confirmedSteppingBackOrMoved: 7,
@@ -460,67 +283,10 @@ export function createInitialSeedState(): FieldhouseState {
         dueDate: '2027-02-10',
       },
     ],
-    milestones: [
-      {
-        id: 'ms-bounced-followup',
-        title: 'Phone/Text Follow-Up on 2 Bounced Dropped-Youth Emails',
-        date: '2026-12-21',
-        category: 'Commissioner',
-        isFrontier: true,
-        location: 'Packs 307 / 333 / 358 / 585',
-      },
-      {
-        id: 'ms-pack333-checkin',
-        title: 'Pack 333 & Pack 307 Pre-Cutoff Renewal Check-In',
-        date: '2026-12-27',
-        category: 'Commissioner',
-        isFrontier: true,
-        location: 'Frontier District',
-      },
-      {
-        id: 'ms-grace-cutoff',
-        title: 'Membership Grace Periods End (Active Reg Required Jan 1)',
-        date: '2026-12-31',
-        category: '2027 Policy',
-        isFrontier: true,
-        location: 'Scouting America / my.scouting',
-      },
-      {
-        id: 'ms-2027-effective',
-        title: 'Jan 1, 2027 Advancement Grandfathering & GTSS Rules Live',
-        date: '2027-01-01',
-        category: '2027 Policy',
-        isFrontier: true,
-        location: 'All Frontier Units & Troop 377',
-      },
-      {
-        id: 'ms-council-nonfrontier-1',
-        title: 'Hawk Mountain Council Office Holiday Inventory Closure',
-        date: '2026-12-29',
-        category: 'Council',
-        isFrontier: false,
-        location: 'Reading Council Service Center',
-      },
-      {
-        id: 'ms-jan-rt',
-        title: '2nd Wed Frontier Commissioner Mtg (6:15) & Roundtable (7:00)',
-        date: '2027-01-13',
-        category: 'Roundtable',
-        isFrontier: true,
-        location: 'Frontier District RT Venue',
-      },
-      {
-        id: 'ms-kk-delivery',
-        title: 'Troop 377 Krispy Kreme & Giving Bean Delivery Day',
-        date: '2027-02-08',
-        category: 'Troop 377',
-        isFrontier: true,
-        location: 'Troop 377 Sorting Hub',
-      },
-    ],
+    milestones: [],
     roundtable: {
       nextMeetingDate: '2027-01-13',
-      location: 'Frontier District Roundtable Hall • 2nd Wednesday',
+      location: 'Frontier District Roundtable • 2nd Wednesday',
       commissionerStaffAgenda: [
         {
           id: 'dc-1',
@@ -572,8 +338,8 @@ export function createInitialSeedState(): FieldhouseState {
       workshopChecklist: [
         {
           id: 'wk-1',
-          label: 'Print 25 copies of 1-page 2027 GTSS & GTA Quick-Reference Sheet',
-          completed: true,
+          label: 'Print copies of 1-page 2027 GTSS & GTA Quick-Reference Sheet',
+          completed: false,
         },
         {
           id: 'wk-2',
@@ -582,7 +348,7 @@ export function createInitialSeedState(): FieldhouseState {
         },
         {
           id: 'wk-3',
-          label: 'Confirm projector / flipchart setup with Andy Rimby by 6:05 PM',
+          label: 'Confirm projector / flipchart setup with Andy Rimby',
           completed: false,
         },
       ],
@@ -592,24 +358,24 @@ export function createInitialSeedState(): FieldhouseState {
         id: 'act-klondike-2027',
         title: 'Frontier Klondike Derby Station Planning',
         dateLabel: 'Winter 2027 • Frontier District',
-        stage: 'Ready / Active',
+        stage: 'Planning',
         isFrontier: true,
         volunteerLeads: 'Chad Geist (Activities Lead), Andy Rimby, Abby Wertman & Frontier Troop Station Mayors',
-        gearBins: 'Bins #1–#3: Station boundary stakes, rescue throw ropes, scoring clipboards, hot cocoa/warming jugs',
+        gearBins: 'Station boundary stakes, rescue throw ropes, scoring clipboards, warming jugs',
         facilityNotes: 'Confirm sled inspection lane, warming shelter stove fuel, and dedicated adult two-deep station coverage.',
-        patrolCount: 14,
+        patrolCount: 0,
         retrospectiveNotes:
           'Keep sled gear inspection tight at check-in so patrols launch on time; ensure every patrol carries dry spare gloves and water.',
         checklist: [
           {
             id: 'kl-1',
-            label: 'Finalize 6 skill stations & Mayor volunteer assignments',
-            completed: true,
+            label: 'Finalize skill stations & Mayor volunteer assignments',
+            completed: false,
           },
           {
             id: 'kl-2',
             label: 'Distribute sled gear checklist & scoring rubric at Roundtable',
-            completed: true,
+            completed: false,
           },
           {
             id: 'kl-3',
@@ -633,23 +399,23 @@ export function createInitialSeedState(): FieldhouseState {
         gearBins: 'First Aid Scenario Totes A & B: moulage kit, triangular bandages, splints, Judge rubric pads',
         facilityNotes:
           'Large gymnasium floor with 2-patrol buffer spacing; separate quiet scoring table for judges; check gym floor mat protection.',
-        patrolCount: 16,
+        patrolCount: 0,
         retrospectiveNotes:
           'Retrospective Template Notes: Realistic timed triage scenarios scored highest with youth; pre-brief judges 30 mins early so GTA/First Aid rubric scoring stays uniform across stations; print scenario cards in 16pt bold for dim gym lighting.',
         checklist: [
           {
             id: 'fa-1',
             label: 'Lock host school/church gymnasium date & certificate of insurance request with Abby Wertman',
-            completed: true,
+            completed: false,
           },
           {
             id: 'fa-2',
-            label: 'Refresh 5 realistic patrol scenarios (hurry cases, hypothermia, fracture/splint, shock, transport)',
+            label: 'Refresh realistic patrol scenarios (hurry cases, hypothermia, fracture/splint, shock, transport)',
             completed: false,
           },
           {
             id: 'fa-3',
-            label: 'Recruit 8 volunteer medical/adult judges (confirm non-1-on-1 floor layout)',
+            label: 'Recruit volunteer medical/adult judges (confirm non-1-on-1 floor layout)',
             completed: false,
           },
           {
@@ -686,9 +452,9 @@ export function createInitialSeedState(): FieldhouseState {
         status: 'Active',
         keyDateLabel: 'Delivery Day: Sunday, February 8, 2027',
         cutoffNote:
-          'Final Scout paper + online order sheets & payment reconciliation cutoff: January 29, 2027 at Troop 377 meeting.',
+          'Set final Scout paper + online order collection cutoff at Troop 377 meeting.',
         sortingAndDeliveryPlan:
-          'Feb 8, 2027 Logistics: 7:15 AM truck/van unload & master count check; 7:45 AM patrol-table sorting (pair Krispy Kreme dozens with pre-labeled Giving Bean coffee/tea bags by Scout family ticket); 9:00 AM–11:30 AM staggered family pickup window with two-deep adult supervision.',
+          'Feb 8, 2027 Logistics: Truck/van unload & master count check; patrol-table sorting (pair Krispy Kreme dozens with pre-labeled Giving Bean coffee/tea bags by Scout family ticket); staggered family pickup window with two-deep adult supervision.',
         summaryNotes:
           'Funds offset 2027 HMSR Summer Camp & winter troop program costs. Keep clear allergen & storage handling notes on specialty doughnut boxes.',
         collaborators: [
@@ -698,34 +464,31 @@ export function createInitialSeedState(): FieldhouseState {
           'Lauren Brensinger',
           'Ryan Parsons',
         ],
-        targetUnitsOrGoal: '250 Krispy Kreme Dozens + 140 Giving Bean Bags',
-        currentProgressLabel: '165 Dozens • 92 Coffee/Tea Bags Logged',
+        targetUnitsOrGoal: 'Set troop fundraiser goal',
+        currentProgressLabel: '0 Dozens • 0 Coffee/Tea Bags Logged',
         checklist: [
           {
             id: 'kk-1',
             label: 'Distribute Scout order forms & Giving Bean flavor sheets to Troop 377 families',
-            completed: true,
+            completed: false,
             assignee: 'Chad Geist',
           },
           {
             id: 'kk-2',
             label: 'Mid-campaign order push & parent reminder email',
             completed: false,
-            dueDate: '2027-01-15',
             assignee: 'Jenna Savitsky',
           },
           {
             id: 'kk-3',
             label: 'Collect & reconcile Scout order totals + checks/electronic tallies',
             completed: false,
-            dueDate: '2027-01-29',
             assignee: 'Caryn',
           },
           {
             id: 'kk-4',
             label: 'Submit master wholesale order to Krispy Kreme & Giving Bean',
             completed: false,
-            dueDate: '2027-01-31',
             assignee: 'Lauren Brensinger',
           },
           {
@@ -744,9 +507,9 @@ export function createInitialSeedState(): FieldhouseState {
         keyDateLabel: 'Completed: Thursday, December 10, 2026',
         cutoffNote: 'Completed & reconciled — archived for December 2027 playbook reuse.',
         sortingAndDeliveryPlan:
-          'Showroom floor table cluster setup at Raymour & Flanigan, Youth-run bake sale display with Scout-in-uniform greeters, 4 rounds of holiday trivia + tie-breaker.',
+          'Showroom floor table cluster setup at Raymour & Flanigan, Youth-run bake sale display with Scout-in-uniform greeters, holiday trivia + tie-breaker.',
         summaryNotes:
-          'Great community turnout and showroom hospitality! Keep trivia rounds to 10 questions each, bring wireless mic + extra extension cord, and pre-bundle $5/$10 bake sale grab-packs for quick checkout.',
+          'Archived playbook notes for next December.',
         collaborators: [
           'Chad Geist',
           'Jenna Savitsky',
@@ -755,7 +518,7 @@ export function createInitialSeedState(): FieldhouseState {
           'Ryan Parsons',
         ],
         targetUnitsOrGoal: 'Community Holiday Event & Troop Bake Sale',
-        currentProgressLabel: 'Completed Dec 10, 2026 • Thank-You Note Sent',
+        currentProgressLabel: 'Completed Dec 10, 2026',
         checklist: [
           {
             id: 'rf-1',
@@ -787,33 +550,29 @@ export function createInitialSeedState(): FieldhouseState {
         {
           id: 'hmsr-1',
           label: 'Confirm Troop 377 HMSR campsite deposit & estimated youth headcount',
-          completed: true,
-          dueDate: '2026-12-01',
+          completed: false,
         },
         {
           id: 'hmsr-2',
           label: 'Early-Bird Scout commitment & initial family camp deposit collection',
           completed: false,
-          dueDate: '2027-02-18',
         },
         {
           id: 'hmsr-3',
           label: 'HMSR Merit Badge & First-Year Camper program sign-up night',
           completed: false,
-          dueDate: '2027-04-08',
         },
         {
           id: 'hmsr-4',
           label: 'Annual Health & Medical Record (Parts A, B & physician-signed Part C) turn-in night',
           completed: false,
-          dueDate: '2027-05-20',
         },
       ],
       adultCoverageRoster: [
         {
           id: 'cov-1',
           leaderName: 'Chad Geist (ASM)',
-          coverageWindow: 'Sun–Sat (Full Week)',
+          coverageWindow: 'Set camp window',
           is21PlusRegistered: true,
           yptCurrent: true,
           isFemaleLeader: false,
@@ -821,7 +580,7 @@ export function createInitialSeedState(): FieldhouseState {
         {
           id: 'cov-2',
           leaderName: 'Ryan Parsons',
-          coverageWindow: 'Sun–Wed (First Half)',
+          coverageWindow: 'Set camp window',
           is21PlusRegistered: true,
           yptCurrent: true,
           isFemaleLeader: false,
@@ -829,31 +588,27 @@ export function createInitialSeedState(): FieldhouseState {
         {
           id: 'cov-3',
           leaderName: 'Lauren Brensinger',
-          coverageWindow: 'Wed–Sat (Second Half)',
+          coverageWindow: 'Set camp window',
           is21PlusRegistered: true,
           yptCurrent: true,
           isFemaleLeader: true,
         },
       ],
-      youthAttendingCount: 18,
-      youthPartsABCount: 9,
-      youthPartCPhysicalCount: 5,
-      adultsAttendingCount: 5,
-      adultsPartsABCCount: 3,
+      youthAttendingCount: 0,
+      youthPartsABCount: 0,
+      youthPartCPhysicalCount: 0,
+      adultsAttendingCount: 0,
+      adultsPartsABCCount: 0,
     },
     outingCalculator: {
-      outingName: 'Troop 377 Winter Cabin / Klondike Outing',
+      outingName: 'Troop 377 Outing',
       isOvernight: true,
-      youthCount: 12,
+      youthCount: 0,
       femaleYouthAttending: false,
-      registered21PlusLeaders: 3,
-      registeredFemale21PlusLeaders: 1,
-      additionalAdultDrivers: 1,
-      vehicles: [
-        { id: 'veh-1', label: 'Chad SUV (7 belts)', seatbelts: 7, parentOnlyOwnChild: false },
-        { id: 'veh-2', label: 'Leader Crew Cab (5 belts)', seatbelts: 5, parentOnlyOwnChild: false },
-        { id: 'veh-3', label: 'Parent Crossover (5 belts)', seatbelts: 5, parentOnlyOwnChild: false },
-      ],
+      registered21PlusLeaders: 2,
+      registeredFemale21PlusLeaders: 0,
+      additionalAdultDrivers: 0,
+      vehicles: [],
     },
     policies: [
       {

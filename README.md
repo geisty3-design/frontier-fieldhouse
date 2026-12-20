@@ -41,6 +41,13 @@ Built for **Chad D. Geist** (`BSA ID: 14690091`) • **Frontier District, Hawk M
 
 ---
 
+## What's New in v3.5.1 — Clean Real-Data Baseline & Manual Schedule Manager
+
+- **Zero Artificial Demo Numbers (`schemaVersion: 2` Automatic Migration):** Automatically strips pre-seeded sample unit contact logs, pre-seeded in-app milestone dates, guessed weeknight meeting nights, artificial 90-day sparkline offsets, sample Klondike patrol scores, and placeholder fundraiser/HMSR/outing headcounts across local storage, Cloud Sync, and Native Android — preserving **only** your real profile, 6 Frontier units & named leaders, your real 28-family outreach tally (`1 / 7 / 2 / 18`), Troop 377 team, 2027 Scouting America policy guide, and any real logs or edits you add yourself.
+- **Manual-Only In-App Schedule (`+ Event` & `✕`):** Starts completely empty (`0` auto-seeded dates) with 1-tap inline `+ Event` creation and `✕` deletion so you stay in 100% manual control of your schedule.
+
+---
+
 ## What's New in v3.5.0 — Pro Backcountry, NFC Crate Tap, 6-Unit Matrix & Campfire MC Suite
 
 1. **Offline GPS Waypoint, USNG/UTM Topo Grid & 911/Campmaster Dispatch Card (`Troop 377` → `Trail & Campfire`):** 1-tap hardware GPS fix (`navigator.geolocation` / Android `LocationManager`), 100% offline WGS84 → UTM Zone/Band/Easting/Northing topographic grid conversion (`18T ...`), saved HMSR & Frontier trail waypoints, offline `geo:` QR pin (`geo:lat,lon?q=lat,lon(Label)`), and 1-tap **`Copy 911 / Campmaster Location Brief`**.
