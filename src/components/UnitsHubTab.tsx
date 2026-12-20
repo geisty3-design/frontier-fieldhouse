@@ -64,6 +64,7 @@ import {
   SwipeableUnitRow,
 } from './ProUiPrimitives';
 import { AolCrossoverAndTroopDirectoryCard } from './FieldhouseV310Widgets';
+import { SixUnitExecutiveMatrixCard } from './FieldhouseV350Widgets';
 import {
   getActiveYearWindow,
   isContactInActiveWindow,
@@ -96,7 +97,7 @@ interface UnitsHubTabProps {
   onToast: (msg: string) => void;
 }
 
-type UnitsSectionId = 'portfolio' | 'outreach' | 'recognition';
+type UnitsSectionId = 'portfolio' | 'matrix' | 'outreach' | 'recognition';
 type PortfolioFilter = 'all' | 'packs' | 'troops' | 'needs-visit';
 type DossierTabId = 'overview' | 'roster' | 'coaching' | 'history';
 
@@ -939,10 +940,26 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
         onSelect={setSection}
         items={[
           { id: 'portfolio', label: '6 Units', badge: `${currentUnder25Count}/6` },
+          { id: 'matrix', label: 'Matrix' },
           { id: 'outreach', label: 'Outreach & AOL', badge: totalOutreachFamilies },
           { id: 'recognition', label: 'Recognition' },
         ]}
       />
+
+      {section === 'matrix' && (
+        <SixUnitExecutiveMatrixCard
+          units={units}
+          contacts={contacts}
+          yearWindow={activeYearWindow}
+          commissionerName={activeProfile.name}
+          computeDaysSinceFn={computeDaysSince}
+          onSelectUnit={(unitId) => {
+            selectUnit(unitId, true);
+            setSection('portfolio');
+          }}
+          onToast={onToast}
+        />
+      )}
 
       {section === 'portfolio' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-7 items-start">

@@ -443,6 +443,66 @@ class FieldhouseLogicTest {
         assertEquals("Raven Patrol", roundTripped.quartermasterDuty.gearItems.first().assignedPatrol)
         assertEquals(mergedMs.size, roundTripped.milestones.size)
     }
+
+    @Test
+    fun v350UtmGridExecutiveMatrixAndTrailOpsRoundTripWork() {
+        val base = FieldhouseSeedAndCodec.createSeedState()
+
+        // 1. Offline WGS84 -> UTM Topographic Grid & 911 Dispatch Brief (HMSR Parade Field: 40.6350, -76.0280 -> Zone 18T)
+        val utm = com.chadgeist.frontierfieldhouse.util.FieldhouseV350Logic.latLonToUtmGrid(40.6350, -76.0280)
+        assertTrue(utm.startsWith("18T "))
+        assertTrue(utm.contains("E "))
+        assertTrue(utm.endsWith("N"))
+        val hmsrWp = base.trailFieldOps.waypoints.first()
+        val geoUri = com.chadgeist.frontierfieldhouse.util.FieldhouseV350Logic.buildGeoQrUri(hmsrWp)
+        assertTrue(geoUri.startsWith("geo:40.63500,-76.02800?q="))
+        val brief911 = com.chadgeist.frontierfieldhouse.util.FieldhouseV350Logic.build911DispatchBrief(
+            hmsrWp,
+            base.fieldSafety.nearestMedicalFacility,
+            base.fieldSafety.councilEmergencyContact
+        )
+        assertTrue(brief911.contains("18T "))
+        assertTrue(brief911.contains("911 / CAMPMASTER LOCATION DISPATCH"))
+
+        // 2. 6-Unit Executive Matrix & CSV Export
+        val win = com.chadgeist.frontierfieldhouse.util.FieldhouseV340Logic.getActiveYearWindow(base.contacts, false)
+        val matrixRows = com.chadgeist.frontierfieldhouse.util.FieldhouseV350Logic
+            .buildSixUnitMatrixRows(base.units, base.contacts, win)
+        assertEquals(6, matrixRows.size)
+        val csv = com.chadgeist.frontierfieldhouse.util.FieldhouseV350Logic
+            .buildSixUnitMatrixCsv(matrixRows, win.pillLabel)
+        assertTrue(csv.contains("Pack 358"))
+        assertTrue(csv.contains("Troop 585"))
+
+        // 3. TrailFieldOpsStateKt JSON Codec & Merge Round-Trip
+        val customWp = com.chadgeist.frontierfieldhouse.model.FieldWaypointKt(
+            id = "wp-custom-ridge",
+            label = "Pinnacle Overlook Trailhead",
+            lat = 40.6123,
+            lon = -75.9891,
+            elevationFt = 1480,
+            accuracyMeters = 4,
+            note = "Blue Blaze junction"
+        )
+        val updatedOps = base.trailFieldOps.copy(
+            activeWaypointId = customWp.id,
+            waypoints = listOf(customWp) + base.trailFieldOps.waypoints,
+            selectedMinuteId = "min-bridge",
+            activeShakedownSeason = "summer",
+            checkedShakedownIds = mapOf("sm-partc" to true, "sm-bottle" to true),
+            checkedLntIds = mapOf("lnt-fire" to true, "lnt-trash" to true, "lnt-hitch" to true),
+            lastLntClearanceStamp = "2026-12-20 10:15"
+        )
+        val encoded = FieldhouseSeedAndCodec.encodeToJson(base.copy(trailFieldOps = updatedOps))
+        val decoded = FieldhouseSeedAndCodec.decodeFromJson(encoded)
+        assertEquals("wp-custom-ridge", decoded.trailFieldOps.activeWaypointId)
+        assertEquals("Pinnacle Overlook Trailhead", decoded.trailFieldOps.waypoints.first().label)
+        assertEquals("min-bridge", decoded.trailFieldOps.selectedMinuteId)
+        assertEquals("summer", decoded.trailFieldOps.activeShakedownSeason)
+        assertTrue(decoded.trailFieldOps.checkedShakedownIds["sm-partc"] == true)
+        assertTrue(decoded.trailFieldOps.checkedLntIds["lnt-hitch"] == true)
+        assertEquals("2026-12-20 10:15", decoded.trailFieldOps.lastLntClearanceStamp)
+    }
 }
 
 

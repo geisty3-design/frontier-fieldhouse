@@ -40,6 +40,7 @@ class MainActivity : ComponentActivity() {
 
     private var launchShortcutAction by mutableStateOf<String?>(null)
     private var incomingAuthUri by mutableStateOf<Uri?>(null)
+    private var incomingNfcPayload by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -50,6 +51,8 @@ class MainActivity : ComponentActivity() {
         if (intent?.action == Intent.ACTION_VIEW && intent?.data?.scheme == "frontierfieldhouse") {
             incomingAuthUri = intent.data
         }
+        com.chadgeist.frontierfieldhouse.util.FieldhouseV350Logic
+            .extractPayloadFromNfcIntent(intent)?.let { incomingNfcPayload = it }
 
         AutopilotUpdateScheduler.syncSchedule(
             applicationContext,
@@ -209,6 +212,8 @@ class MainActivity : ComponentActivity() {
                     },
                     shortcutAction = launchShortcutAction,
                     onConsumeShortcutAction = { launchShortcutAction = null },
+                    incomingNfcPayload = incomingNfcPayload,
+                    onConsumeNfcPayload = { incomingNfcPayload = null },
                     onUpdateState = { updated ->
                         undoStack.add(0, appState)
                         if (undoStack.size > 8) undoStack.removeAt(undoStack.lastIndex)
@@ -264,6 +269,9 @@ class MainActivity : ComponentActivity() {
         if (intent.action == Intent.ACTION_VIEW && intent.data?.scheme == "frontierfieldhouse") {
             incomingAuthUri = intent.data
         }
+        com.chadgeist.frontierfieldhouse.util.FieldhouseV350Logic
+            .extractPayloadFromNfcIntent(intent)
+            ?.let { incomingNfcPayload = it }
     }
 
     private fun extractShortcutAction(intent: Intent?): String? {

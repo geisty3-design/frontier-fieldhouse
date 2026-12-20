@@ -199,6 +199,7 @@ export function mergeFieldhouseStates(
     districtActivities: mergedActivities,
     troopCampaigns: mergedCampaigns,
     aolCrossover: primary.aolCrossover || local.aolCrossover || remote.aolCrossover,
+    trailFieldOps: primary.trailFieldOps || local.trailFieldOps || remote.trailFieldOps,
     renewalBridgingChecklist: mergeChecklistItems(
       local.renewalBridgingChecklist,
       remote.renewalBridgingChecklist,

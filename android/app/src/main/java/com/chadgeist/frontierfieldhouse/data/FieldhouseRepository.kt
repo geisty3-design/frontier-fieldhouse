@@ -896,6 +896,48 @@ object FieldhouseSeedAndCodec {
             })
         })
 
+        root.put("trailFieldOps", JSONObject().apply {
+            val ops = state.trailFieldOps
+            put("activeWaypointId", ops.activeWaypointId)
+            put("waypoints", JSONArray().apply {
+                ops.waypoints.forEach { wp ->
+                    put(JSONObject().apply {
+                        put("id", wp.id)
+                        put("label", wp.label)
+                        put("lat", wp.lat)
+                        put("lon", wp.lon)
+                        put("elevationFt", wp.elevationFt)
+                        put("accuracyMeters", wp.accuracyMeters)
+                        if (wp.note.isNotBlank()) put("note", wp.note)
+                    })
+                }
+            })
+            put("campfireTitle", ops.campfireTitle)
+            put("selectedMinuteId", ops.selectedMinuteId)
+            put("campfireSlots", JSONArray().apply {
+                ops.campfireSlots.forEach { s ->
+                    put(JSONObject().apply {
+                        put("id", s.id)
+                        put("kind", s.kind)
+                        put("title", s.title)
+                        put("leadPatrolOrRole", s.leadPatrolOrRole)
+                        put("minutes", s.minutes)
+                        put("scoutLawVetted", s.scoutLawVetted)
+                    })
+                }
+            })
+            put("activeShakedownSeason", ops.activeShakedownSeason)
+            put("checkedShakedownIds", JSONObject().apply {
+                ops.checkedShakedownIds.forEach { (k, v) -> put(k, v) }
+            })
+            put("checkedLntIds", JSONObject().apply {
+                ops.checkedLntIds.forEach { (k, v) -> put(k, v) }
+            })
+            if (ops.lastLntClearanceStamp.isNotBlank()) {
+                put("lastLntClearanceStamp", ops.lastLntClearanceStamp)
+            }
+        })
+
         return root.toString(2)
     }
 
@@ -1382,6 +1424,74 @@ object FieldhouseSeedAndCodec {
             }
         } else seed.milestones
 
+        val opsObj = root.optJSONObject("trailFieldOps")
+        val decodedTrailFieldOps = if (opsObj != null) {
+            val wpArr = opsObj.optJSONArray("waypoints")
+            val decodedWps = if (wpArr != null && wpArr.length() > 0) {
+                (0 until wpArr.length()).map { idx ->
+                    val wo = wpArr.getJSONObject(idx)
+                    com.chadgeist.frontierfieldhouse.model.FieldWaypointKt(
+                        id = wo.optString("id", "wp-$idx"),
+                        label = wo.optString("label", "Trail Waypoint"),
+                        lat = wo.optDouble("lat", 40.6350),
+                        lon = wo.optDouble("lon", -76.0280),
+                        elevationFt = wo.optInt("elevationFt", 0),
+                        accuracyMeters = wo.optInt("accuracyMeters", 0),
+                        note = wo.optString("note", "")
+                    )
+                }
+            } else seed.trailFieldOps.waypoints
+
+            val slotArr = opsObj.optJSONArray("campfireSlots")
+            val decodedSlots = if (slotArr != null && slotArr.length() > 0) {
+                (0 until slotArr.length()).map { idx ->
+                    val so = slotArr.getJSONObject(idx)
+                    com.chadgeist.frontierfieldhouse.model.CampfireProgramSlotKt(
+                        id = so.optString("id", "cf-$idx"),
+                        kind = so.optString("kind", "Skit"),
+                        title = so.optString("title", "Campfire Slot"),
+                        leadPatrolOrRole = so.optString("leadPatrolOrRole", "Patrol"),
+                        minutes = so.optInt("minutes", 5),
+                        scoutLawVetted = so.optBoolean("scoutLawVetted", true)
+                    )
+                }
+            } else seed.trailFieldOps.campfireSlots
+
+            val shakedownObj = opsObj.optJSONObject("checkedShakedownIds")
+            val decodedShakedown = if (shakedownObj != null) {
+                buildMap {
+                    val keys = shakedownObj.keys()
+                    while (keys.hasNext()) {
+                        val k = keys.next()
+                        put(k, shakedownObj.optBoolean(k, false))
+                    }
+                }
+            } else seed.trailFieldOps.checkedShakedownIds
+
+            val lntObj = opsObj.optJSONObject("checkedLntIds")
+            val decodedLnt = if (lntObj != null) {
+                buildMap {
+                    val keys = lntObj.keys()
+                    while (keys.hasNext()) {
+                        val k = keys.next()
+                        put(k, lntObj.optBoolean(k, false))
+                    }
+                }
+            } else seed.trailFieldOps.checkedLntIds
+
+            com.chadgeist.frontierfieldhouse.model.TrailFieldOpsStateKt(
+                activeWaypointId = opsObj.optString("activeWaypointId", seed.trailFieldOps.activeWaypointId),
+                waypoints = decodedWps,
+                campfireTitle = opsObj.optString("campfireTitle", seed.trailFieldOps.campfireTitle),
+                selectedMinuteId = opsObj.optString("selectedMinuteId", seed.trailFieldOps.selectedMinuteId),
+                campfireSlots = decodedSlots,
+                activeShakedownSeason = opsObj.optString("activeShakedownSeason", seed.trailFieldOps.activeShakedownSeason),
+                checkedShakedownIds = decodedShakedown,
+                checkedLntIds = decodedLnt,
+                lastLntClearanceStamp = opsObj.optString("lastLntClearanceStamp", "")
+            )
+        } else seed.trailFieldOps
+
         return normalizeLegacyBoilerplate(
             FieldhouseState(
                 schemaVersion = root.optInt("schemaVersion", 1),
@@ -1406,7 +1516,8 @@ object FieldhouseSeedAndCodec {
                 quartermasterDuty = quartermasterDuty,
                 focusLens = root.optString("focusLens", "all").ifBlank { "all" },
                 privacyBlurMode = root.optBoolean("privacyBlurMode", false),
-                aolCrossover = aolCrossover
+                aolCrossover = aolCrossover,
+                trailFieldOps = decodedTrailFieldOps
             )
         )
     }
@@ -1528,6 +1639,7 @@ object FieldhouseSeedAndCodec {
                 renewalBridgingChecklist = chkMap.values.toList(),
                 stationJudge = mergedJudge,
                 aolCrossover = primary.aolCrossover,
+                trailFieldOps = primary.trailFieldOps,
                 updatedAt = maxOf(local.updatedAt, remote.updatedAt)
             )
         )

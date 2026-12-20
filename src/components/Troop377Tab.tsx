@@ -19,6 +19,7 @@ import {
   HmsrSummerCampState,
   OutingCalculatorState,
   QuartermasterDutyState,
+  TrailFieldOpsState,
   TroopCollaborator,
   TroopEventCampaign,
 } from '../types';
@@ -38,6 +39,7 @@ import {
   VisualRingMetric,
 } from './ProUiPrimitives';
 import { OutingCostAndGrubmasterCard } from './FieldhouseV310Widgets';
+import { TrailFieldOpsSuite } from './FieldhouseV350Widgets';
 import { TrailWeatherStrip } from './TrailWeatherAndIcsWidgets';
 import {
   cycleVehicleLeg,
@@ -50,6 +52,7 @@ interface Troop377TabProps {
   fundraiserCalculator?: FundraiserBoxCalculatorState;
   fieldSafety?: FieldSafetyState;
   quartermasterDuty?: QuartermasterDutyState;
+  trailFieldOps?: TrailFieldOpsState;
   hmsrCamp: HmsrSummerCampState;
   calculator: OutingCalculatorState;
   onUpdateCampaign: (updated: TroopEventCampaign) => void;
@@ -57,31 +60,36 @@ interface Troop377TabProps {
   onUpdateFundraiserCalculator: (updated: FundraiserBoxCalculatorState) => void;
   onUpdateFieldSafety: (updated: FieldSafetyState) => void;
   onUpdateQuartermasterDuty: (updated: QuartermasterDutyState) => void;
+  onUpdateTrailFieldOps?: (updated: TrailFieldOpsState) => void;
   onUpdateHmsrCamp: (updated: HmsrSummerCampState) => void;
   onUpdateCalculator: (updated: OutingCalculatorState) => void;
   onOpenQrSheet: (payload: QrSheetPayload) => void;
   onOpenQrScanner?: () => void;
+  onScanGearPayload?: (gearId: string, gearLabel: string, gearCategory: string) => void;
   onOpenRedLantern: () => void;
   onToast: (msg: string) => void;
 }
 
-type TroopSectionId = 'safety' | 'fundraisers' | 'hmsr' | 'quartermaster';
+type TroopSectionId = 'safety' | 'trailops' | 'fundraisers' | 'hmsr' | 'quartermaster';
 
 export const Troop377Tab: React.FC<Troop377TabProps> = ({
   campaigns,
   fundraiserCalculator,
   fieldSafety,
   quartermasterDuty,
+  trailFieldOps,
   hmsrCamp,
   calculator,
   onUpdateCampaign,
   onUpdateFundraiserCalculator,
   onUpdateFieldSafety,
   onUpdateQuartermasterDuty,
+  onUpdateTrailFieldOps,
   onUpdateHmsrCamp,
   onUpdateCalculator,
   onOpenQrSheet,
   onOpenQrScanner,
+  onScanGearPayload,
   onOpenRedLantern,
   onToast,
 }) => {
@@ -158,12 +166,13 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
 
       <TrailWeatherStrip defaultLocation="hmsr" />
 
-      {/* Focused 4-Section Switcher */}
+      {/* Focused 5-Section Switcher */}
       <SegmentedSubNav<TroopSectionId>
         active={section}
         onSelect={setSection}
         items={[
           { id: 'safety', label: 'Outing & Safety', badge: allOutingCompliant ? 'OK' : '!' },
+          { id: 'trailops', label: 'Trail & Campfire' },
           { id: 'fundraisers', label: 'Fundraisers', badge: `${totalDozens}d` },
           { id: 'hmsr', label: 'HMSR 2027', badge: hmsrCamp.youthAttendingCount },
           { id: 'quartermaster', label: 'Quartermaster' },
@@ -1092,6 +1101,19 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
         </div>
       )}
 
+      {/* SUB-VIEW: TRAIL & CAMPFIRE PRO SUITE (GPS/UTM, CAMPFIRE, SHAKEDOWN & LNT) */}
+      {section === 'trailops' && (
+        <TrailFieldOpsSuite
+          trailOps={trailFieldOps}
+          fieldSafety={fieldSafety}
+          outingName={calculator.outingName}
+          onUpdateTrailOps={(updatedOps) => onUpdateTrailFieldOps?.(updatedOps)}
+          onUpdateFieldSafety={onUpdateFieldSafety}
+          onOpenQrSheet={onOpenQrSheet}
+          onToast={onToast}
+        />
+      )}
+
       {/* SUB-VIEW 4: QUARTERMASTER & PATROL DUTY MATRIX */}
       {section === 'quartermaster' && (
         <QuartermasterAndDutyCard
@@ -1099,6 +1121,7 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
           onUpdateQmDuty={onUpdateQuartermasterDuty}
           onOpenQrSheet={onOpenQrSheet}
           onOpenQrScanner={onOpenQrScanner}
+          onScanGearPayload={onScanGearPayload}
           onToast={onToast}
         />
       )}

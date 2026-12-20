@@ -843,6 +843,8 @@ fun QuartermasterAndDutyBentoCard(
     onUpdateQm: (QuartermasterDutyState) -> Unit,
     onOpenQrSheet: (AndroidQrSheetPayload) -> Unit,
     onOpenQrScanner: (() -> Unit)? = null,
+    onOpenNfcScan: (() -> Unit)? = null,
+    onWriteNfcTag: ((String, String) -> Unit)? = null,
     onToast: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -882,6 +884,13 @@ fun QuartermasterAndDutyBentoCard(
             subtitle = "${qm.gearItems.size} chuckbox/tent items · ${patrols.size} patrols",
             trailing = {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (onOpenNfcScan != null) {
+                        SmallActionPill(
+                            text = "Tap NFC",
+                            icon = Icons.Rounded.Nfc,
+                            onClick = onOpenNfcScan
+                        )
+                    }
                     if (onOpenQrScanner != null) {
                         SmallActionPill(
                             text = "Scan",
@@ -911,7 +920,7 @@ fun QuartermasterAndDutyBentoCard(
             }
         )
 
-        // Quartermaster Gear List (Tap to cycle status + Patrol Assignment + QR Tag)
+        // Quartermaster Gear List (Tap to cycle status + Patrol Assignment + NFC/QR Tag)
         TonalListTile {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1034,6 +1043,23 @@ fun QuartermasterAndDutyBentoCard(
                                 )
                             }
                         )
+                        if (onWriteNfcTag != null) {
+                            IconButton(
+                                onClick = {
+                                    val payload = com.chadgeist.frontierfieldhouse.util.FieldhouseV340Logic
+                                        .encodeGearQrPayload(item)
+                                    onWriteNfcTag(item.label, payload)
+                                },
+                                modifier = Modifier.size(30.dp)
+                            ) {
+                                Icon(
+                                    Icons.Rounded.Nfc,
+                                    contentDescription = "Write NFC Crate Sticker",
+                                    tint = Gold400,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                        }
                         IconButton(
                             onClick = {
                                 val payload = com.chadgeist.frontierfieldhouse.util.FieldhouseV340Logic

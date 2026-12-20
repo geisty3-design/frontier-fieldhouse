@@ -340,6 +340,39 @@ export interface QuartermasterDutyState {
   gearItems: QuartermasterGearItem[];
 }
 
+export interface FieldWaypoint {
+  id: string;
+  label: string;
+  lat: number;
+  lon: number;
+  elevationFt?: number;
+  accuracyMeters?: number;
+  note?: string;
+}
+
+export interface CampfireProgramSlot {
+  id: string;
+  kind: 'Opening' | 'Song' | 'Skit' | 'Run-On' | 'Minute' | 'Closing';
+  title: string;
+  leadPatrolOrRole: string; // Patrol name or adult role only — zero youth PII
+  minutes: number;
+  scoutLawVetted: boolean;
+}
+
+export type ShakedownSeasonId = 'klondike' | 'three-season' | 'hmsr-summer' | 'cub-overnight';
+
+export interface TrailFieldOpsState {
+  activeWaypointId: string;
+  waypoints: FieldWaypoint[];
+  campfireTitle: string;
+  selectedMinuteId: string;
+  campfireSlots: CampfireProgramSlot[];
+  activeShakedownSeason: ShakedownSeasonId;
+  checkedShakedownIds: Record<string, boolean>;
+  checkedLntIds: Record<string, boolean>;
+  lastLntClearanceStamp?: string;
+}
+
 export interface FieldhouseState {
   schemaVersion: number;
   themeMode?: FieldhouseThemeMode;
@@ -361,8 +394,10 @@ export interface FieldhouseState {
   fundraiserCalculator?: FundraiserBoxCalculatorState;
   quartermasterDuty?: QuartermasterDutyState;
   fieldSafety?: FieldSafetyState;
+  trailFieldOps?: TrailFieldOpsState;
   hmsrCamp: HmsrSummerCampState;
   outingCalculator: OutingCalculatorState;
   policies: PolicyReferenceCard[];
   updatedAt: string;
 }
+

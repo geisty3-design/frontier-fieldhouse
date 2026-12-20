@@ -943,6 +943,7 @@ export const App: React.FC = () => {
               fundraiserCalculator={state.fundraiserCalculator}
               fieldSafety={state.fieldSafety}
               quartermasterDuty={state.quartermasterDuty}
+              trailFieldOps={state.trailFieldOps}
               hmsrCamp={state.hmsrCamp}
               calculator={state.outingCalculator}
               onUpdateCampaign={(updatedCamp) =>
@@ -977,6 +978,12 @@ export const App: React.FC = () => {
                   quartermasterDuty: updatedQm,
                 }))
               }
+              onUpdateTrailFieldOps={(updatedTrailOps) =>
+                commitState((prev) => ({
+                  ...prev,
+                  trailFieldOps: updatedTrailOps,
+                }))
+              }
               onUpdateHmsrCamp={(updatedHmsr) =>
                 commitState((prev) => ({ ...prev, hmsrCamp: updatedHmsr }))
               }
@@ -985,6 +992,7 @@ export const App: React.FC = () => {
               }
               onOpenQrSheet={(payload) => setQrModalPayload(payload)}
               onOpenQrScanner={() => setQrScannerOpen(true)}
+              onScanGearPayload={handleScanGearItem}
               onOpenRedLantern={() => setRedLanternOpen(true)}
               onToast={showToast}
             />

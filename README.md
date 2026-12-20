@@ -41,6 +41,17 @@ Built for **Chad D. Geist** (`BSA ID: 14690091`) • **Frontier District, Hawk M
 
 ---
 
+## What's New in v3.5.0 — Pro Backcountry, NFC Crate Tap, 6-Unit Matrix & Campfire MC Suite
+
+1. **Offline GPS Waypoint, USNG/UTM Topo Grid & 911/Campmaster Dispatch Card (`Troop 377` → `Trail & Campfire`):** 1-tap hardware GPS fix (`navigator.geolocation` / Android `LocationManager`), 100% offline WGS84 → UTM Zone/Band/Easting/Northing topographic grid conversion (`18T ...`), saved HMSR & Frontier trail waypoints, offline `geo:` QR pin (`geo:lat,lon?q=lat,lon(Label)`), and 1-tap **`Copy 911 / Campmaster Location Brief`**.
+2. **6-Unit Executive Matrix & District Huddle Heatmap (`My 6 Units` → `Matrix`):** Side-by-side color-coded portfolio heatmap comparing **Packs 307, 333, 358, 585 & Troops 358, 585** across all 5 health pillars (`M`, `L`, `P`, `A`, `R`), Key-3 SAFEguarding/position training %, days since last contact, and `5+` contact goal — with 1-tap row jump, **1-Page Matrix PDF**, and **CSV export** for 6:15 PM District Commissioner huddles with Andy Rimby and Abby Wertman.
+3. **NFC Tap-to-Checkout for Chuckboxes & Klondike Stations (`Troop 377` → `Quartermaster`):** Encode and tap waterproof `NTAG213/215` NFC stickers (`FFH1|GEAR|...` / `FFH1|STATION|...`) using dual MIME (`application/vnd.com.chadgeist.frontierfieldhouse`) + Text NDEF records so both Pixel hardware home-screen tap / foreground `NfcAdapter` and Chrome Android Web NFC (`NDEFReader`) check gear out or in instantly without aiming a camera in the dark.
+4. **Campfire Program & Scoutmaster Minute Run-of-Show (`Troop 377` → `Trail & Campfire`):** Pre-seeded ~36-minute campfire energy arc (*Opening → High-Energy Song → Skits → Quiet Ember Song → Scoutmaster Minute → Vespers*) with Scout-Law/SAFEguarding skit vetting toggles, built-in 4-Minute Scoutmaster/Commissioner Minute library, 1-Page Campfire PDF, and a full-screen zero-blue-light **Red-Lantern MC Stage Teleprompter**.
+5. **Season-Aware Patrol Gear Shakedown Deck (`Troop 377` → `Trail & Campfire`):** Visual tap-tile shakedown checklists for **Winter / Klondike** (including *Zero Cotton* cold-weather check), **3-Season Trail**, **HMSR Summer Week**, and **Cub Family Overnight**, with 1-tap **1-Page Parent Packing PDF**.
+6. **Sunday Morning "Leave No Trace" Walk-Out & Campmaster Clearance Card (`Troop 377` → `Trail & Campfire`):** 6-point pre-departure sweep (*drowned cold-out fire ring, micro-trash line sweep, strained greywater sump, kybo/bear-line check, stake/pole count, trailer hitch pin/chains/lights*) that logs **`+2 Campout Nights` & `+4 Conservation Hours`** into Troop 377's annual counter and generates a QR-verifiable **Campmaster LNT Clearance Pass**.
+
+---
+
 ## What's New in v3.4.0 — Competitive Scouting Suite (Woggle + GearLog + Troop Campfire + OnX + MyScouting Upgrades)
 
 - **Woggle-Style Two-Leg Carpool Split (`⇄ Both` · `→ Fri` · `← Sun`):** Independent Friday Outbound and Sunday Return seatbelt, driver, and no-1-on-1 GTSS compliance gauges catch split parent drop-off/pickup shortfalls before camp breakdown.

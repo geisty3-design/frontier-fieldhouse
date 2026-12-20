@@ -4,6 +4,12 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.NFC" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
+    <uses-feature android:name="android.hardware.nfc" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
     <!-- Package visibility for cross-launching Geist Command Center & Pixel Voice Recognition -->
     <queries>
@@ -40,6 +46,13 @@
                 <data
                     android:scheme="frontierfieldhouse"
                     android:host="auth" />
+            </intent-filter>
+
+            <!-- Pixel Hardware NFC Tap-to-Checkout for Chuckboxes & Klondike Stations -->
+            <intent-filter>
+                <action android:name="android.nfc.action.NDEF_DISCOVERED" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/vnd.com.chadgeist.frontierfieldhouse" />
             </intent-filter>
 
             <meta-data

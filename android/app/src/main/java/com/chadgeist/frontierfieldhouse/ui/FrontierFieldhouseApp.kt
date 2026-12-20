@@ -199,6 +199,8 @@ fun FrontierFieldhouseScreen(
     onToggleDynamicColor: () -> Unit,
     shortcutAction: String?,
     onConsumeShortcutAction: () -> Unit,
+    incomingNfcPayload: String? = null,
+    onConsumeNfcPayload: () -> Unit = {},
     onUpdateState: (FieldhouseState) -> Unit,
     onExportBackup: () -> Unit,
     onExportSanitizedTemplate: () -> Unit = {},
@@ -220,6 +222,9 @@ fun FrontierFieldhouseScreen(
     var showQuickJump by remember { mutableStateOf(false) }
     var showQrScanner by remember { mutableStateOf(false) }
     var showIcsImporter by remember { mutableStateOf(false) }
+    var showNfcDialog by remember { mutableStateOf(false) }
+    var nfcWriteTitle by remember { mutableStateOf<String?>(null) }
+    var nfcWritePayload by remember { mutableStateOf<String?>(null) }
     var showContactLogger by remember { mutableStateOf(false) }
     var contactLoggerTarget by remember { mutableStateOf("pack-358") }
     var contactLoggerPrefill by remember { mutableStateOf<ContactPrefillKt?>(null) }
@@ -245,6 +250,63 @@ fun FrontierFieldhouseScreen(
             snackbarHostState.currentSnackbarData?.dismiss()
             snackbarHostState.showSnackbar(msg, duration = SnackbarDuration.Short)
         }
+    }
+
+    fun handleGearTagCheckout(gearId: String, gearLabel: String, gearCat: String, viaLabel: String = "QR") {
+        val statusCycle = listOf("Packed Ready", "Checked Out", "Returned Dry", "Needs Repair / Wet")
+        val qm = state.quartermasterDuty
+        val existing = qm.gearItems.firstOrNull {
+            it.id == gearId || it.label.equals(gearLabel, ignoreCase = true)
+        }
+        if (existing != null) {
+            val nextStatus = statusCycle[(statusCycle.indexOf(existing.status) + 1) % statusCycle.size]
+            onUpdateState(
+                state.copy(
+                    quartermasterDuty = qm.copy(
+                        gearItems = qm.gearItems.map {
+                            if (it.id == existing.id) it.copy(status = nextStatus) else it
+                        }
+                    )
+                )
+            )
+            activeTab = FieldhouseTab.TROOP_377
+            toast("[$viaLabel] ${existing.label} → $nextStatus")
+        } else {
+            val added = QuartermasterGearItem(
+                id = gearId.ifBlank { "qm-${System.currentTimeMillis()}" },
+                label = gearLabel,
+                category = gearCat,
+                status = "Checked Out"
+            )
+            onUpdateState(
+                state.copy(quartermasterDuty = qm.copy(gearItems = qm.gearItems + added))
+            )
+            activeTab = FieldhouseTab.TROOP_377
+            toast("[$viaLabel] Added & Checked Out: $gearLabel")
+        }
+    }
+
+    fun handleDecodedNfcOrQrPayload(raw: String, viaLabel: String = "NFC") {
+        val trimmed = raw.trim()
+        val parsedGear = com.chadgeist.frontierfieldhouse.util.FieldhouseV340Logic.parseScannedGearQr(trimmed)
+        if (parsedGear != null) {
+            handleGearTagCheckout(parsedGear.id, parsedGear.label, parsedGear.category, viaLabel)
+            return
+        }
+        val parsedStation = FieldhouseSeedAndCodec.parseScannedStationQr(trimmed)
+        if (parsedStation != null) {
+            val (stName, entries) = parsedStation
+            val nextMulti = state.stationJudge.multiStationScores.toMutableMap().apply {
+                put(stName, entries)
+            }
+            onUpdateState(
+                state.copy(stationJudge = state.stationJudge.copy(multiStationScores = nextMulti))
+            )
+            activeTab = FieldhouseTab.ROUNDTABLE
+            toast("[$viaLabel] Imported ${entries.size} patrol(s) from $stName")
+            return
+        }
+        toast("Unrecognized $viaLabel sticker payload")
     }
 
     fun openMonthlyDistrictReport() {
@@ -347,6 +409,13 @@ fun FrontierFieldhouseScreen(
         if (!externalToast.isNullOrBlank()) {
             toast(externalToast)
             onClearExternalToast()
+        }
+    }
+
+    LaunchedEffect(incomingNfcPayload) {
+        if (!incomingNfcPayload.isNullOrBlank()) {
+            handleDecodedNfcOrQrPayload(incomingNfcPayload, viaLabel = "Pixel NFC")
+            onConsumeNfcPayload()
         }
     }
 
@@ -487,6 +556,16 @@ fun FrontierFieldhouseScreen(
                         onUpdateState = onUpdateState,
                         onOpenQrSheet = { qrSheetPayload = it },
                         onOpenQrScanner = { showQrScanner = true },
+                        onOpenNfcScan = {
+                            nfcWriteTitle = null
+                            nfcWritePayload = null
+                            showNfcDialog = true
+                        },
+                        onWriteNfcTag = { title, payload ->
+                            nfcWriteTitle = title
+                            nfcWritePayload = payload
+                            showNfcDialog = true
+                        },
                         onOpenRedLantern = { showRedLantern = true },
                         onToast = ::toast
                     )
@@ -625,37 +704,22 @@ fun FrontierFieldhouseScreen(
             activeTab = FieldhouseTab.ROUNDTABLE
         },
         onScanGearTag = { gearId, gearLabel, gearCat ->
-            val statusCycle = listOf("Packed Ready", "Checked Out", "Returned Dry", "Needs Repair / Wet")
-            val qm = state.quartermasterDuty
-            val existing = qm.gearItems.firstOrNull {
-                it.id == gearId || it.label.equals(gearLabel, ignoreCase = true)
-            }
-            if (existing != null) {
-                val nextStatus = statusCycle[(statusCycle.indexOf(existing.status) + 1) % statusCycle.size]
-                onUpdateState(
-                    state.copy(
-                        quartermasterDuty = qm.copy(
-                            gearItems = qm.gearItems.map {
-                                if (it.id == existing.id) it.copy(status = nextStatus) else it
-                            }
-                        )
-                    )
-                )
-                activeTab = FieldhouseTab.TROOP_377
-                toast("${existing.label} → $nextStatus")
-            } else {
-                val added = QuartermasterGearItem(
-                    id = gearId.ifBlank { "qm-${System.currentTimeMillis()}" },
-                    label = gearLabel,
-                    category = gearCat,
-                    status = "Checked Out"
-                )
-                onUpdateState(
-                    state.copy(quartermasterDuty = qm.copy(gearItems = qm.gearItems + added))
-                )
-                activeTab = FieldhouseTab.TROOP_377
-                toast("Added & Checked Out: $gearLabel")
-            }
+            handleGearTagCheckout(gearId, gearLabel, gearCat, viaLabel = "QR")
+        },
+        onToast = ::toast
+    )
+
+    NfcCrateTapAndWriteDialog(
+        isOpen = showNfcDialog,
+        writeTitle = nfcWriteTitle,
+        writePayload = nfcWritePayload,
+        onDismiss = {
+            showNfcDialog = false
+            nfcWriteTitle = null
+            nfcWritePayload = null
+        },
+        onTagRead = { payload ->
+            handleDecodedNfcOrQrPayload(payload, viaLabel = "NFC")
         },
         onToast = ::toast
     )
@@ -1353,6 +1417,7 @@ private fun UnitsHubContent(
                 SegmentedSubViewBar(
                     items = listOf(
                         "portfolio" to "6 Units ($currentUnder25/6 <25d)",
+                        "matrix" to "Matrix",
                         "outreach" to "Outreach (${state.droppedYouthOutreach.totalContacted})",
                         "recognition" to "Recognition ($fivePlusMet/6)"
                     ),
@@ -2014,6 +2079,28 @@ private fun UnitsHubContent(
                         }
                     }
                 }
+
+                "matrix" -> {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(bottom = 132.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        SixUnitExecutiveMatrixBentoCard(
+                            units = state.units,
+                            contacts = state.contacts,
+                            yearWindow = activeYearWindow,
+                            commissionerName = state.profileOverride.name,
+                            onSelectUnit = { uid ->
+                                subView = "portfolio"
+                                onSelectUnit(uid, !isWideTablet)
+                            },
+                            onToast = onToast
+                        )
+                    }
+                }
             }
         }
     }
@@ -2450,6 +2537,8 @@ private fun Troop377Content(
     onUpdateState: (FieldhouseState) -> Unit,
     onOpenQrSheet: (AndroidQrSheetPayload) -> Unit,
     onOpenQrScanner: () -> Unit,
+    onOpenNfcScan: () -> Unit,
+    onWriteNfcTag: (String, String) -> Unit,
     onOpenRedLantern: () -> Unit,
     onToast: (String) -> Unit
 ) {
@@ -2501,6 +2590,7 @@ private fun Troop377Content(
             SegmentedSubViewBar(
                 items = listOf(
                     "safety" to "Outing & Safety",
+                    "trailops" to "Trail & Campfire",
                     "fundraisers" to "Fundraisers",
                     "hmsr" to "HMSR 2027",
                     "quartermaster" to "Quartermaster"
@@ -2508,6 +2598,25 @@ private fun Troop377Content(
                 selectedId = subView,
                 onSelect = { subView = it }
             )
+        }
+
+        // v3.5.0 Trail & Campfire Pro Suite (Offline GPS/UTM + Campfire MC + Seasonal Shakedown + LNT Walk-Out)
+        if (subView == "trailops") {
+            item {
+                TrailFieldOpsProColumn(
+                    ops = state.trailFieldOps,
+                    safety = state.fieldSafety,
+                    outingName = calc.outingName,
+                    onUpdateOps = { updatedOps ->
+                        onUpdateState(state.copy(trailFieldOps = updatedOps))
+                    },
+                    onUpdateSafety = { updatedSafety ->
+                        onUpdateState(state.copy(fieldSafety = updatedSafety))
+                    },
+                    onOpenQrSheet = onOpenQrSheet,
+                    onToast = onToast
+                )
+            }
         }
 
         // GTSS 30-Min Lightning Clock, SAFE Checklist, Emergency ER/Council & Camping/Service Log
@@ -2534,6 +2643,8 @@ private fun Troop377Content(
                     },
                     onOpenQrSheet = onOpenQrSheet,
                     onOpenQrScanner = onOpenQrScanner,
+                    onOpenNfcScan = onOpenNfcScan,
+                    onWriteNfcTag = onWriteNfcTag,
                     onToast = onToast
                 )
             }

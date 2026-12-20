@@ -408,6 +408,76 @@ data class QuartermasterDutyState(
     )
 )
 
+data class FieldWaypointKt(
+    val id: String,
+    val label: String,
+    val lat: Double,
+    val lon: Double,
+    val elevationFt: Int = 0,
+    val accuracyMeters: Int = 0,
+    val note: String = ""
+)
+
+data class CampfireProgramSlotKt(
+    val id: String,
+    val kind: String, // "Opening" | "Song" | "Skit" | "Run-On" | "Minute" | "Closing"
+    val title: String,
+    val leadPatrolOrRole: String, // Patrol or adult role only — zero youth PII
+    val minutes: Int = 5,
+    val scoutLawVetted: Boolean = true
+)
+
+data class TrailFieldOpsStateKt(
+    val activeWaypointId: String = "wp-hmsr-parade",
+    val waypoints: List<FieldWaypointKt> = listOf(
+        FieldWaypointKt(
+            id = "wp-hmsr-parade",
+            label = "HMSR Main Campmaster & Parade Field",
+            lat = 40.6350,
+            lon = -76.0280,
+            elevationFt = 820,
+            note = "402 Blue Mountain Rd, Schuylkill Haven, PA — Campmaster HQ"
+        ),
+        FieldWaypointKt(
+            id = "wp-klondike-st3",
+            label = "Frontier Klondike Station #3 — Hypothermia Ridge",
+            lat = 40.6384,
+            lon = -76.0242,
+            elevationFt = 945,
+            note = "North woods trail junction — sled staging & warming fly"
+        ),
+        FieldWaypointKt(
+            id = "wp-frontier-rt",
+            label = "Frontier District Roundtable & Activity Staging",
+            lat = 40.2640,
+            lon = -75.8840,
+            elevationFt = 240,
+            note = "Frontier District (Birdsboro / Exeter corridor)"
+        )
+    ),
+    val campfireTitle: String = "Troop 377 & Frontier Ridge Campfire",
+    val selectedMinuteId: String = "min-ember",
+    val campfireSlots: List<CampfireProgramSlotKt> = listOf(
+        CampfireProgramSlotKt("cf-1", "Opening", "Fire-Lighting & Scout Law Invocation", "SPL & ASPL", 4, true),
+        CampfireProgramSlotKt("cf-2", "Song", "High-Energy Campfire Opener Song", "Raven Patrol", 5, true),
+        CampfireProgramSlotKt("cf-3", "Skit", "The Invisible Bench / Lost Compass Skit", "Timberwolf Patrol", 7, true),
+        CampfireProgramSlotKt("cf-4", "Skit", "Camp Commissary Mystery Skit", "Hawk Patrol", 7, true),
+        CampfireProgramSlotKt("cf-5", "Song", "Quiet Ember Song", "Cobra Patrol", 5, true),
+        CampfireProgramSlotKt("cf-6", "Minute", "Scoutmaster / Commissioner Minute", "ASM Chad Geist", 4, true),
+        CampfireProgramSlotKt("cf-7", "Closing", "Scout Vespers & Silent Walk-Back", "All Hands", 4, true)
+    ),
+    val activeShakedownSeason: String = "klondike",
+    val checkedShakedownIds: Map<String, Boolean> = mapOf(
+        "kl-nocotton" to true,
+        "kl-boots" to true,
+        "kl-shell" to true
+    ),
+    val checkedLntIds: Map<String, Boolean> = mapOf(
+        "lnt-fire" to true
+    ),
+    val lastLntClearanceStamp: String = ""
+)
+
 data class FieldhouseState(
     val schemaVersion: Int,
     val frontierOnlyFilter: Boolean,
@@ -431,7 +501,8 @@ data class FieldhouseState(
     val quartermasterDuty: QuartermasterDutyState = QuartermasterDutyState(),
     val focusLens: String = "all",
     val privacyBlurMode: Boolean = false,
-    val aolCrossover: AolCrossoverPipelineState = AolCrossoverPipelineState()
+    val aolCrossover: AolCrossoverPipelineState = AolCrossoverPipelineState(),
+    val trailFieldOps: TrailFieldOpsStateKt = TrailFieldOpsStateKt()
 )
 
 object FieldhouseDomainLogic {

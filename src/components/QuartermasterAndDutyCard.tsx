@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Camera,
+  Nfc,
   Plus,
   Printer,
   QrCode,
@@ -9,10 +10,16 @@ import {
 } from 'lucide-react';
 import { QuartermasterDutyState, QuartermasterItemStatus } from '../types';
 import { DEFAULT_QUARTERMASTER_DUTY } from '../utils/v220DefaultsAndHelpers';
+import { parseScannedQrPayload } from '../utils/workspaceMergeAndClean';
 import {
   encodeGearQrPayload,
   openPrintableGearQrLabelsSheet,
 } from '../utils/v340Features';
+import {
+  isWebNfcSupported,
+  startWebNfcCrateScan,
+  writeWebNfcCrateTag,
+} from '../utils/v350FieldSuite';
 import { triggerHaptic } from './HeaderMilestones';
 import { QrSheetPayload } from './QrAndReportModal';
 import { PhotoBannerStrip } from './ProUiPrimitives';
@@ -22,6 +29,7 @@ interface QuartermasterAndDutyCardProps {
   onUpdateQmDuty: (updated: QuartermasterDutyState) => void;
   onOpenQrSheet: (payload: QrSheetPayload) => void;
   onOpenQrScanner?: () => void;
+  onScanGearPayload?: (gearId: string, gearLabel: string, gearCategory: string) => void;
   onToast: (msg: string) => void;
 }
 
@@ -46,6 +54,7 @@ export const QuartermasterAndDutyCard: React.FC<QuartermasterAndDutyCardProps> =
   onUpdateQmDuty,
   onOpenQrSheet,
   onOpenQrScanner,
+  onScanGearPayload,
   onToast,
 }) => {
   const qm = qmDuty || DEFAULT_QUARTERMASTER_DUTY;
@@ -53,9 +62,18 @@ export const QuartermasterAndDutyCard: React.FC<QuartermasterAndDutyCardProps> =
   const [editingPatrols, setEditingPatrols] = useState(false);
   const [newGearLabel, setNewGearLabel] = useState('');
   const [newPatrolDraft, setNewPatrolDraft] = useState('');
+  const [nfcListening, setNfcListening] = useState(false);
+  const nfcAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      nfcAbortRef.current?.abort();
+    };
+  }, []);
 
   const patrols = qm.patrolNames.length > 0 ? qm.patrolNames : ['Raven Patrol', 'Hawk Patrol'];
   const patrolAssignmentOptions = ['', ...patrols];
+  const nfcAvailable = isWebNfcSupported();
 
   const cycleGearStatus = (id: string) => {
     triggerHaptic(6);
@@ -83,6 +101,43 @@ export const QuartermasterAndDutyCard: React.FC<QuartermasterAndDutyCardProps> =
         return { ...item, assignedPatrol: next || undefined };
       }),
     });
+  };
+
+  const handleToggleNfcTapScan = async () => {
+    triggerHaptic(10);
+    if (nfcListening) {
+      nfcAbortRef.current?.abort();
+      nfcAbortRef.current = null;
+      setNfcListening(false);
+      onToast('Stopped NFC reader');
+      return;
+    }
+    if (!nfcAvailable) {
+      onToast('Web NFC requires Chrome on Android (or use the Native Pixel App NFC tap)');
+      return;
+    }
+    const ctrl = new AbortController();
+    nfcAbortRef.current = ctrl;
+    try {
+      await startWebNfcCrateScan((raw) => {
+        const parsed = parseScannedQrPayload(raw);
+        if (parsed.kind === 'gear' && onScanGearPayload) {
+          triggerHaptic(18);
+          onScanGearPayload(
+            parsed.gearId || '',
+            parsed.gearLabel || 'Quartermaster Crate',
+            parsed.gearCategory || 'Gear'
+          );
+        } else {
+          onToast(`NFC Tag: ${raw.slice(0, 48)}`);
+        }
+      }, ctrl.signal);
+      setNfcListening(true);
+      onToast('Hold Pixel near chuckbox NFC sticker to check out / check in');
+    } catch {
+      setNfcListening(false);
+      onToast('Could not start NFC reader — check Android NFC setting');
+    }
   };
 
   const buildDutyRosterSheet = () => {
@@ -120,10 +175,23 @@ export const QuartermasterAndDutyCard: React.FC<QuartermasterAndDutyCardProps> =
         imageAlt="Camp table commissary and morning coffee"
         badge="QUARTERMASTER & DINING FLY"
         title="Trailer Loadout & Patrol Duty"
-        subtitle={`${patrols.length} Patrols · QR Crate Scan & Checkout`}
+        subtitle={`${patrols.length} Patrols · NFC & QR Crate Checkout`}
         heightClass="h-36 sm:h-40"
         rightSlot={
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleToggleNfcTapScan()}
+              className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-bold ${
+                nfcListening
+                  ? 'bg-emerald-500/30 text-emerald-200 ring-1 ring-emerald-400'
+                  : 'fh-glass-pill'
+              }`}
+              title="Tap waterproof NTAG213/215 NFC chuckbox stickers"
+            >
+              <Nfc className="h-3.5 w-3.5 text-emerald-300" />
+              {nfcListening ? 'NFC Active' : 'Tap NFC'}
+            </button>
             {onOpenQrScanner && (
               <button
                 type="button"
@@ -134,7 +202,7 @@ export const QuartermasterAndDutyCard: React.FC<QuartermasterAndDutyCardProps> =
                 className="fh-glass-pill inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-bold"
               >
                 <Camera className="h-3.5 w-3.5 text-amber-300" />
-                Scan Crate
+                Scan QR
               </button>
             )}
             <button
@@ -269,6 +337,27 @@ export const QuartermasterAndDutyCard: React.FC<QuartermasterAndDutyCardProps> =
                     {item.assignedPatrol || 'Pool'}
                   </button>
 
+                  {nfcAvailable && (
+                    <button
+                      type="button"
+                      aria-label={`Write NFC sticker for ${item.label}`}
+                      title="Write to blank NTAG213/215 NFC sticker"
+                      onClick={async () => {
+                        triggerHaptic(8);
+                        try {
+                          onToast(`Hold blank NFC sticker to phone for "${item.label}"...`);
+                          await writeWebNfcCrateTag(encodeGearQrPayload(item));
+                          onToast(`Wrote NFC tag for ${item.label}`);
+                        } catch {
+                          onToast('NFC write canceled or unavailable');
+                        }
+                      }}
+                      className="fh-btn-tonal p-2 text-emerald-300"
+                    >
+                      <Nfc className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+
                   <button
                     type="button"
                     aria-label={`QR label for ${item.label}`}
@@ -286,7 +375,7 @@ export const QuartermasterAndDutyCard: React.FC<QuartermasterAndDutyCardProps> =
                           `Category: ${item.category}`,
                           `Status: ${item.status}`,
                           `Patrol Assignment: ${item.assignedPatrol || 'Trailer Pool'}`,
-                          `QR Payload: ${qrPayload}`,
+                          `QR / NFC Payload: ${qrPayload}`,
                         ].join('\n'),
                       });
                     }}
