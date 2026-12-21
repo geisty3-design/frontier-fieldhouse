@@ -14,6 +14,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import {
+  FieldCommandV360State,
   FieldSafetyState,
   FundraiserBoxCalculatorState,
   HmsrSummerCampState,
@@ -40,6 +41,12 @@ import {
 } from './ProUiPrimitives';
 import { OutingCostAndGrubmasterCard } from './FieldhouseV310Widgets';
 import { TrailFieldOpsSuite } from './FieldhouseV350Widgets';
+import {
+  AsmConferenceAndBorDeckCard,
+  FundraiserCashBoxAndCeremonySuite,
+  HmsrBellAndCampusCompassCard,
+  PatrolCommissaryAndMenuCard,
+} from './FieldhouseV360Widgets';
 import { TrailWeatherStrip } from './TrailWeatherAndIcsWidgets';
 import {
   cycleVehicleLeg,
@@ -53,6 +60,7 @@ interface Troop377TabProps {
   fieldSafety?: FieldSafetyState;
   quartermasterDuty?: QuartermasterDutyState;
   trailFieldOps?: TrailFieldOpsState;
+  fieldCommandV360?: FieldCommandV360State;
   hmsrCamp: HmsrSummerCampState;
   calculator: OutingCalculatorState;
   onUpdateCampaign: (updated: TroopEventCampaign) => void;
@@ -61,6 +69,7 @@ interface Troop377TabProps {
   onUpdateFieldSafety: (updated: FieldSafetyState) => void;
   onUpdateQuartermasterDuty: (updated: QuartermasterDutyState) => void;
   onUpdateTrailFieldOps?: (updated: TrailFieldOpsState) => void;
+  onUpdateFieldCommandV360?: (updated: FieldCommandV360State) => void;
   onUpdateHmsrCamp: (updated: HmsrSummerCampState) => void;
   onUpdateCalculator: (updated: OutingCalculatorState) => void;
   onOpenQrSheet: (payload: QrSheetPayload) => void;
@@ -70,7 +79,13 @@ interface Troop377TabProps {
   onToast: (msg: string) => void;
 }
 
-type TroopSectionId = 'safety' | 'trailops' | 'fundraisers' | 'hmsr' | 'quartermaster';
+type TroopSectionId =
+  | 'safety'
+  | 'trailops'
+  | 'fundraisers'
+  | 'hmsr'
+  | 'quartermaster'
+  | 'conferences';
 
 export const Troop377Tab: React.FC<Troop377TabProps> = ({
   campaigns,
@@ -78,6 +93,7 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
   fieldSafety,
   quartermasterDuty,
   trailFieldOps,
+  fieldCommandV360,
   hmsrCamp,
   calculator,
   onUpdateCampaign,
@@ -85,6 +101,7 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
   onUpdateFieldSafety,
   onUpdateQuartermasterDuty,
   onUpdateTrailFieldOps,
+  onUpdateFieldCommandV360,
   onUpdateHmsrCamp,
   onUpdateCalculator,
   onOpenQrSheet,
@@ -166,16 +183,16 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
 
       <TrailWeatherStrip defaultLocation="hmsr" />
 
-      {/* Focused 5-Section Switcher */}
       <SegmentedSubNav<TroopSectionId>
         active={section}
         onSelect={setSection}
         items={[
           { id: 'safety', label: 'Outing & Safety', badge: allOutingCompliant ? 'OK' : '!' },
           { id: 'trailops', label: 'Trail & Campfire' },
-          { id: 'fundraisers', label: 'Fundraisers', badge: `${totalDozens}d` },
+          { id: 'fundraisers', label: 'Events & POS', badge: `${totalDozens}d` },
           { id: 'hmsr', label: 'HMSR 2027', badge: hmsrCamp.youthAttendingCount },
-          { id: 'quartermaster', label: 'Quartermaster' },
+          { id: 'quartermaster', label: 'QM & Grub' },
+          { id: 'conferences', label: 'ASM Conferences' },
         ]}
       />
 
@@ -807,6 +824,19 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
               </div>
             ))}
           </aside>
+
+          {onUpdateFieldCommandV360 && (
+            <div className="lg:col-span-12">
+              <FundraiserCashBoxAndCeremonySuite
+                campaignTitle={
+                  visibleCampaigns[0]?.title || 'Krispy Kreme & Giving Bean Winter Fundraiser'
+                }
+                v360={fieldCommandV360}
+                onUpdateV360={onUpdateFieldCommandV360}
+                onToast={onToast}
+              />
+            </div>
+          )}
         </div>
       )}
 
@@ -1098,6 +1128,28 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
               />
             </div>
           </aside>
+
+          {onUpdateFieldCommandV360 && (
+            <div className="lg:col-span-12">
+              {(() => {
+                const activeWp =
+                  trailFieldOps?.waypoints?.find(
+                    (w) => w.id === trailFieldOps.activeWaypointId
+                  ) || trailFieldOps?.waypoints?.[0];
+                return (
+                  <HmsrBellAndCampusCompassCard
+                    activeLat={activeWp?.lat ?? 40.635}
+                    activeLon={activeWp?.lon ?? -76.028}
+                    activeLocationLabel={
+                      activeWp?.label || 'HMSR Main Campmaster & Parade Field'
+                    }
+                    v360={fieldCommandV360}
+                    onUpdateV360={onUpdateFieldCommandV360}
+                  />
+                );
+              })()}
+            </div>
+          )}
         </div>
       )}
 
@@ -1114,17 +1166,35 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
         />
       )}
 
-      {/* SUB-VIEW 4: QUARTERMASTER & PATROL DUTY MATRIX */}
+      {/* SUB-VIEW 4: QUARTERMASTER, PATROL DUTY MATRIX & GRUBMASTER COMMISSARY */}
       {section === 'quartermaster' && (
-        <QuartermasterAndDutyCard
-          qmDuty={quartermasterDuty}
-          onUpdateQmDuty={onUpdateQuartermasterDuty}
-          onOpenQrSheet={onOpenQrSheet}
-          onOpenQrScanner={onOpenQrScanner}
-          onScanGearPayload={onScanGearPayload}
-          onToast={onToast}
-        />
+        <div className="space-y-6">
+          <QuartermasterAndDutyCard
+            qmDuty={quartermasterDuty}
+            onUpdateQmDuty={onUpdateQuartermasterDuty}
+            onOpenQrSheet={onOpenQrSheet}
+            onOpenQrScanner={onOpenQrScanner}
+            onScanGearPayload={onScanGearPayload}
+            onToast={onToast}
+          />
+          {onUpdateFieldCommandV360 && (
+            <PatrolCommissaryAndMenuCard
+              patrolNames={
+                quartermasterDuty?.patrolNames && quartermasterDuty.patrolNames.length > 0
+                  ? quartermasterDuty.patrolNames
+                  : ['Raven Patrol', 'Timberwolf Patrol', 'Hawk Patrol', 'Cobra Patrol']
+              }
+              outingName={calculator.outingName}
+              v360={fieldCommandV360}
+              onUpdateV360={onUpdateFieldCommandV360}
+              onToast={onToast}
+            />
+          )}
+        </div>
       )}
+
+      {/* SUB-VIEW 5: ASM SCOUTMASTER CONFERENCE & BOARD OF REVIEW DECK */}
+      {section === 'conferences' && <AsmConferenceAndBorDeckCard onToast={onToast} />}
     </div>
   );
 };

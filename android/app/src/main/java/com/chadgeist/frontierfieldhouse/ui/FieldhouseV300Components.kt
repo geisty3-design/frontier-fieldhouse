@@ -766,6 +766,12 @@ fun UnitDossierContent(
                                     }
                                 )
                             }
+                            AdultLeaderContactDockCompose(
+                                unit = unit,
+                                leader = ldr,
+                                commissionerName = state.profileOverride.name,
+                                onToast = onToast
+                            )
                         }
                     }
 
@@ -808,6 +814,27 @@ fun UnitDossierContent(
                                 modifier = Modifier.clickable { editingRoster = true }
                             )
                         }
+                        if (unit.youthMemberCount > 0 || unit.charterExpiresOn.isNotBlank()) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                if (unit.youthMemberCount > 0) {
+                                    Text(
+                                        "Registered Youth (Agg): ${unit.youthMemberCount}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                if (unit.charterExpiresOn.isNotBlank()) {
+                                    Text(
+                                        "Renewal: ${unit.charterExpiresOn}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                        }
                     }
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -843,23 +870,67 @@ fun UnitDossierContent(
                                 modifier = Modifier.weight(0.42f)
                             )
                         }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ModernTextField(
+                                value = unit.charterExpiresOn,
+                                onValueChange = { saveUnit(unit.copy(charterExpiresOn = it)) },
+                                label = "Renewal YYYY-MM-DD",
+                                modifier = Modifier.weight(0.55f)
+                            )
+                            ModernTextField(
+                                value = if (unit.youthMemberCount > 0) unit.youthMemberCount.toString() else "",
+                                onValueChange = { v ->
+                                    saveUnit(unit.copy(youthMemberCount = v.toIntOrNull()?.coerceAtLeast(0) ?: 0))
+                                },
+                                label = "Youth Count (Agg)",
+                                modifier = Modifier.weight(0.45f)
+                            )
+                        }
                         unit.leaders.forEach { ldr ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TonalListTile {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    ModernTextField(
+                                        value = ldr.role,
+                                        onValueChange = { r ->
+                                            saveUnit(unit.copy(leaders = unit.leaders.map { if (it.id == ldr.id) it.copy(role = r) else it }))
+                                        },
+                                        label = "Role",
+                                        modifier = Modifier.weight(0.42f)
+                                    )
+                                    ModernTextField(
+                                        value = ldr.name,
+                                        onValueChange = { n ->
+                                            saveUnit(unit.copy(leaders = unit.leaders.map { if (it.id == ldr.id) it.copy(name = n) else it }))
+                                        },
+                                        label = "Leader Name",
+                                        modifier = Modifier.weight(0.58f)
+                                    )
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    ModernTextField(
+                                        value = ldr.phone,
+                                        onValueChange = { ph ->
+                                            saveUnit(unit.copy(leaders = unit.leaders.map { if (it.id == ldr.id) it.copy(phone = ph) else it }))
+                                        },
+                                        label = "Mobile",
+                                        modifier = Modifier.weight(0.5f)
+                                    )
+                                    ModernTextField(
+                                        value = ldr.yptExpiresOn,
+                                        onValueChange = { yp ->
+                                            saveUnit(unit.copy(leaders = unit.leaders.map { if (it.id == ldr.id) it.copy(yptExpiresOn = yp) else it }))
+                                        },
+                                        label = "YPT YYYY-MM-DD",
+                                        modifier = Modifier.weight(0.5f)
+                                    )
+                                }
                                 ModernTextField(
-                                    value = ldr.role,
-                                    onValueChange = { r ->
-                                        saveUnit(unit.copy(leaders = unit.leaders.map { if (it.id == ldr.id) it.copy(role = r) else it }))
+                                    value = ldr.email,
+                                    onValueChange = { em ->
+                                        saveUnit(unit.copy(leaders = unit.leaders.map { if (it.id == ldr.id) it.copy(email = em) else it }))
                                     },
-                                    label = "Role",
-                                    modifier = Modifier.weight(0.42f)
-                                )
-                                ModernTextField(
-                                    value = ldr.name,
-                                    onValueChange = { n ->
-                                        saveUnit(unit.copy(leaders = unit.leaders.map { if (it.id == ldr.id) it.copy(name = n) else it }))
-                                    },
-                                    label = "Leader Name",
-                                    modifier = Modifier.weight(0.58f)
+                                    label = "Adult Email",
+                                    modifier = Modifier.fillMaxWidth()
                                 )
                             }
                         }

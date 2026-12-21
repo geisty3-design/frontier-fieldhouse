@@ -435,6 +435,8 @@ object FieldhouseSeedAndCodec {
                     if (u.meetingAddress.isNotBlank()) put("meetingAddress", u.meetingAddress)
                     if (u.corName.isNotBlank()) put("corName", u.corName)
                     if (u.lastCorCheckIn.isNotBlank()) put("lastCorCheckIn", u.lastCorCheckIn)
+                    if (u.charterExpiresOn.isNotBlank()) put("charterExpiresOn", u.charterExpiresOn)
+                    if (u.youthMemberCount > 0) put("youthMemberCount", u.youthMemberCount)
                     put("facilityStatus", u.facilityStatus)
                     put("calendarShared", u.calendarShared)
                     put("budgetPlanReady", u.budgetPlanReady)
@@ -455,6 +457,9 @@ object FieldhouseSeedAndCodec {
                                 put("role", l.role)
                                 put("name", l.name)
                                 put("contactNote", l.contactNote)
+                                if (l.phone.isNotBlank()) put("phone", l.phone)
+                                if (l.email.isNotBlank()) put("email", l.email)
+                                if (l.yptExpiresOn.isNotBlank()) put("yptExpiresOn", l.yptExpiresOn)
                                 put("yptCurrent", l.yptCurrent)
                                 put("positionTrained", l.positionTrained)
                                 put("hazardousWeatherTrained", l.hazardousWeatherTrained)
@@ -495,6 +500,7 @@ object FieldhouseSeedAndCodec {
                     put("collaborativeGoals", c.collaborativeGoals)
                     put("followUpAction", c.followUpAction)
                     put("followUpDueDate", c.followUpDueDate)
+                    if (c.followUpCompleted) put("followUpCompleted", true)
                     put("syncedToMyScouting", c.syncedToMyScouting)
                     put("createdAt", c.createdAt)
                     put("updatedAt", c.updatedAt)
@@ -835,6 +841,109 @@ object FieldhouseSeedAndCodec {
             }
         })
 
+        root.put("fieldCommandV360", JSONObject().apply {
+            val fc360 = state.fieldCommandV360
+            put("rtAttendingUnitIds", JSONArray(fc360.rtAttendingUnitIds))
+            put("deActionQueue", JSONArray().apply {
+                fc360.deActionQueue.forEach { d ->
+                    put(JSONObject().apply {
+                        put("id", d.id)
+                        put("unitLabel", d.unitLabel)
+                        put("question", d.question)
+                        put("resolved", d.resolved)
+                        if (d.createdAt.isNotBlank()) put("createdAt", d.createdAt)
+                    })
+                }
+            })
+            put("radioChannels", JSONArray().apply {
+                fc360.radioChannels.forEach { r ->
+                    put(JSONObject().apply {
+                        put("id", r.id)
+                        put("channelLabel", r.channelLabel)
+                        put("assignment", r.assignment)
+                        put("leadAdult", r.leadAdult)
+                        put("checkedIn", r.checkedIn)
+                    })
+                }
+            })
+            put("shortTermCampChecks", JSONObject().apply {
+                fc360.shortTermCampChecks.forEach { (k, v) -> put(k, v) }
+            })
+            put("cashBox", JSONObject().apply {
+                val cb = fc360.cashBox
+                put("startingFloatDollars", cb.startingFloatDollars)
+                put("donutPricePerDozen", cb.donutPricePerDozen)
+                put("coffeePricePerBag", cb.coffeePricePerBag)
+                put("extraDozensLoaded", cb.extraDozensLoaded)
+                put("extraDozensSold", cb.extraDozensSold)
+                put("extraBagsLoaded", cb.extraBagsLoaded)
+                put("extraBagsSold", cb.extraBagsSold)
+                put("cashCollectedDollars", cb.cashCollectedDollars)
+                put("digitalVenmoChecksDollars", cb.digitalVenmoChecksDollars)
+                put("supplyReceiptsDollars", cb.supplyReceiptsDollars)
+                put("treasurerNote", cb.treasurerNote)
+            })
+            put("commissary", JSONObject().apply {
+                val cm = fc360.commissary
+                put("meals", JSONArray().apply {
+                    cm.meals.forEach { m ->
+                        put(JSONObject().apply {
+                            put("id", m.id)
+                            put("mealLabel", m.mealLabel)
+                            put("menuPlan", m.menuPlan)
+                            put("leadPatrol", m.leadPatrol)
+                        })
+                    }
+                })
+                put("patrolDietaryFlags", JSONObject().apply {
+                    cm.patrolDietaryFlags.forEach { (patrol, flags) ->
+                        put(patrol, JSONArray(flags))
+                    }
+                })
+                put("threeTubSanitizeReady", cm.threeTubSanitizeReady)
+                put("coldChainUnder40Ready", cm.coldChainUnder40Ready)
+                put("groceryItems", JSONArray().apply {
+                    cm.groceryItems.forEach { g ->
+                        put(JSONObject().apply {
+                            put("id", g.id)
+                            put("aisle", g.aisle)
+                            put("itemLabel", g.itemLabel)
+                            put("quantityNote", g.quantityNote)
+                            put("checked", g.checked)
+                        })
+                    }
+                })
+            })
+            put("hmsrBells", JSONArray().apply {
+                fc360.hmsrBells.forEach { b ->
+                    put(JSONObject().apply {
+                        put("id", b.id)
+                        put("time24", b.time24)
+                        put("label", b.label)
+                        put("locationNote", b.locationNote)
+                    })
+                }
+            })
+            put("ceremony", JSONObject().apply {
+                val cer = fc360.ceremony
+                put("ceremonyTitle", cer.ceremonyTitle)
+                put("ceremonyType", cer.ceremonyType)
+                put("slots", JSONArray().apply {
+                    cer.slots.forEach { s ->
+                        put(JSONObject().apply {
+                            put("id", s.id)
+                            put("title", s.title)
+                            put("presenterRole", s.presenterRole)
+                            put("minutes", s.minutes)
+                        })
+                    }
+                })
+                put("checkedGearIds", JSONObject().apply {
+                    cer.checkedGearIds.forEach { (k, v) -> put(k, v) }
+                })
+            })
+        })
+
         return root.toString(2)
     }
 
@@ -890,11 +999,11 @@ object FieldhouseSeedAndCodec {
                     meetingLocation = u.optString("meetingLocation"),
                     annualTargetContacts = u.optInt("annualTargetContacts", 5),
                     health = HealthPulse(
-                        membership = h?.optInt("membership", 4) ?: 4,
-                        leadership = h?.optInt("leadership", 4) ?: 4,
-                        program = h?.optInt("program", 4) ?: 4,
-                        advancement = h?.optInt("advancement", 4) ?: 4,
-                        renewalReadiness = h?.optInt("renewalReadiness", 4) ?: 4
+                        membership = h?.optInt("membership", 3) ?: 3,
+                        leadership = h?.optInt("leadership", 3) ?: 3,
+                        program = h?.optInt("program", 3) ?: 3,
+                        advancement = h?.optInt("advancement", 3) ?: 3,
+                        renewalReadiness = h?.optInt("renewalReadiness", 3) ?: 3
                     ),
                     confidentialCoachingNote = u.optString("confidentialCoachingNote"),
                     leaders = if (lArr != null) {
@@ -907,7 +1016,10 @@ object FieldhouseSeedAndCodec {
                                 contactNote = lo.optString("contactNote"),
                                 yptCurrent = lo.optBoolean("yptCurrent", true),
                                 positionTrained = lo.optBoolean("positionTrained", true),
-                                hazardousWeatherTrained = lo.optBoolean("hazardousWeatherTrained", false)
+                                hazardousWeatherTrained = lo.optBoolean("hazardousWeatherTrained", false),
+                                phone = lo.optString("phone", ""),
+                                email = lo.optString("email", ""),
+                                yptExpiresOn = lo.optString("yptExpiresOn", "")
                             )
                         }
                     } else emptyList(),
@@ -923,11 +1035,11 @@ object FieldhouseSeedAndCodec {
                             val ho = hhArr.getJSONObject(hi)
                             val sh = ho.optJSONObject("health")
                             val pulse = HealthPulse(
-                                membership = sh?.optInt("membership", 4) ?: 4,
-                                leadership = sh?.optInt("leadership", 4) ?: 4,
-                                program = sh?.optInt("program", 4) ?: 4,
-                                advancement = sh?.optInt("advancement", 4) ?: 4,
-                                renewalReadiness = sh?.optInt("renewalReadiness", 4) ?: 4
+                                membership = sh?.optInt("membership", 3) ?: 3,
+                                leadership = sh?.optInt("leadership", 3) ?: 3,
+                                program = sh?.optInt("program", 3) ?: 3,
+                                advancement = sh?.optInt("advancement", 3) ?: 3,
+                                renewalReadiness = sh?.optInt("renewalReadiness", 3) ?: 3
                             )
                             UnitHealthSnapshot(
                                 date = ho.optString("date", ""),
@@ -935,7 +1047,9 @@ object FieldhouseSeedAndCodec {
                                 health = pulse
                             )
                         }
-                    } else emptyList()
+                    } else emptyList(),
+                    charterExpiresOn = u.optString("charterExpiresOn", ""),
+                    youthMemberCount = u.optInt("youthMemberCount", 0)
                 )
             }
         } else seed.units
@@ -957,7 +1071,8 @@ object FieldhouseSeedAndCodec {
                     followUpDueDate = c.optString("followUpDueDate"),
                     syncedToMyScouting = c.optBoolean("syncedToMyScouting", false),
                     createdAt = c.optString("createdAt"),
-                    updatedAt = c.optString("updatedAt")
+                    updatedAt = c.optString("updatedAt"),
+                    followUpCompleted = c.optBoolean("followUpCompleted", false)
                 )
             }
         } else seed.contacts
@@ -1389,6 +1504,178 @@ object FieldhouseSeedAndCodec {
             )
         } else seed.trailFieldOps
 
+        val fc360Obj = root.optJSONObject("fieldCommandV360")
+        val decodedV360 = if (fc360Obj != null) {
+            val rtArr = fc360Obj.optJSONArray("rtAttendingUnitIds")
+            val rtIds = if (rtArr != null) (0 until rtArr.length()).map { rtArr.getString(it) } else emptyList()
+
+            val deArr = fc360Obj.optJSONArray("deActionQueue")
+            val deList = if (deArr != null) {
+                (0 until deArr.length()).map { idx ->
+                    val o = deArr.getJSONObject(idx)
+                    com.chadgeist.frontierfieldhouse.model.DistrictDeActionItemKt(
+                        id = o.optString("id", "deq-$idx"),
+                        unitLabel = o.optString("unitLabel", "Frontier"),
+                        question = o.optString("question", ""),
+                        resolved = o.optBoolean("resolved", false),
+                        createdAt = o.optString("createdAt", "")
+                    )
+                }
+            } else emptyList()
+
+            val radArr = fc360Obj.optJSONArray("radioChannels")
+            val radList = if (radArr != null && radArr.length() > 0) {
+                (0 until radArr.length()).map { idx ->
+                    val o = radArr.getJSONObject(idx)
+                    com.chadgeist.frontierfieldhouse.model.EventRadioChannelSlotKt(
+                        id = o.optString("id", "rad-$idx"),
+                        channelLabel = o.optString("channelLabel", "FRS/GMRS Ch 1"),
+                        assignment = o.optString("assignment", ""),
+                        leadAdult = o.optString("leadAdult", ""),
+                        checkedIn = o.optBoolean("checkedIn", false)
+                    )
+                }
+            } else seed.fieldCommandV360.radioChannels
+
+            val stcObj = fc360Obj.optJSONObject("shortTermCampChecks")
+            val stcMap = if (stcObj != null) {
+                buildMap {
+                    val keys = stcObj.keys()
+                    while (keys.hasNext()) {
+                        val k = keys.next()
+                        put(k, stcObj.optBoolean(k, false))
+                    }
+                }
+            } else emptyMap()
+
+            val cbObj = fc360Obj.optJSONObject("cashBox")
+            val cashBox = if (cbObj != null) {
+                com.chadgeist.frontierfieldhouse.model.FundraiserCashBoxStateKt(
+                    startingFloatDollars = cbObj.optInt("startingFloatDollars", 0),
+                    donutPricePerDozen = cbObj.optInt("donutPricePerDozen", 14),
+                    coffeePricePerBag = cbObj.optInt("coffeePricePerBag", 15),
+                    extraDozensLoaded = cbObj.optInt("extraDozensLoaded", 0),
+                    extraDozensSold = cbObj.optInt("extraDozensSold", 0),
+                    extraBagsLoaded = cbObj.optInt("extraBagsLoaded", 0),
+                    extraBagsSold = cbObj.optInt("extraBagsSold", 0),
+                    cashCollectedDollars = cbObj.optInt("cashCollectedDollars", 0),
+                    digitalVenmoChecksDollars = cbObj.optInt("digitalVenmoChecksDollars", 0),
+                    supplyReceiptsDollars = cbObj.optInt("supplyReceiptsDollars", 0),
+                    treasurerNote = cbObj.optString("treasurerNote", "")
+                )
+            } else seed.fieldCommandV360.cashBox
+
+            val cmObj = fc360Obj.optJSONObject("commissary")
+            val commissary = if (cmObj != null) {
+                val mealsArr = cmObj.optJSONArray("meals")
+                val mealsList = if (mealsArr != null && mealsArr.length() > 0) {
+                    (0 until mealsArr.length()).map { idx ->
+                        val mo = mealsArr.getJSONObject(idx)
+                        com.chadgeist.frontierfieldhouse.model.CampMealSlotKt(
+                            id = mo.optString("id", "meal-$idx"),
+                            mealLabel = mo.optString("mealLabel", "Camp Meal"),
+                            menuPlan = mo.optString("menuPlan", ""),
+                            leadPatrol = mo.optString("leadPatrol", "All Patrols")
+                        )
+                    }
+                } else seed.fieldCommandV360.commissary.meals
+
+                val flagsObj = cmObj.optJSONObject("patrolDietaryFlags")
+                val flagsMap = if (flagsObj != null) {
+                    buildMap {
+                        val keys = flagsObj.keys()
+                        while (keys.hasNext()) {
+                            val k = keys.next()
+                            val fa = flagsObj.optJSONArray(k)
+                            if (fa != null) {
+                                put(k, (0 until fa.length()).map { fa.getString(it) })
+                            }
+                        }
+                    }
+                } else emptyMap()
+
+                val grocArr = cmObj.optJSONArray("groceryItems")
+                val grocList = if (grocArr != null) {
+                    (0 until grocArr.length()).map { idx ->
+                        val go = grocArr.getJSONObject(idx)
+                        com.chadgeist.frontierfieldhouse.model.CommissaryGroceryItemKt(
+                            id = go.optString("id", "groc-$idx"),
+                            aisle = go.optString("aisle", "Produce"),
+                            itemLabel = go.optString("itemLabel", ""),
+                            quantityNote = go.optString("quantityNote", ""),
+                            checked = go.optBoolean("checked", false)
+                        )
+                    }
+                } else emptyList()
+
+                com.chadgeist.frontierfieldhouse.model.PatrolCommissaryStateKt(
+                    meals = mealsList,
+                    patrolDietaryFlags = flagsMap,
+                    threeTubSanitizeReady = cmObj.optBoolean("threeTubSanitizeReady", false),
+                    coldChainUnder40Ready = cmObj.optBoolean("coldChainUnder40Ready", false),
+                    groceryItems = grocList
+                )
+            } else seed.fieldCommandV360.commissary
+
+            val bellsArr = fc360Obj.optJSONArray("hmsrBells")
+            val bellsList = if (bellsArr != null && bellsArr.length() > 0) {
+                (0 until bellsArr.length()).map { idx ->
+                    val bo = bellsArr.getJSONObject(idx)
+                    com.chadgeist.frontierfieldhouse.model.HmsrBellSlotKt(
+                        id = bo.optString("id", "bell-$idx"),
+                        time24 = bo.optString("time24", "08:00"),
+                        label = bo.optString("label", "Camp Bell"),
+                        locationNote = bo.optString("locationNote", "HMSR")
+                    )
+                }
+            } else seed.fieldCommandV360.hmsrBells
+
+            val cerObj = fc360Obj.optJSONObject("ceremony")
+            val ceremony = if (cerObj != null) {
+                val cSlotsArr = cerObj.optJSONArray("slots")
+                val cSlots = if (cSlotsArr != null && cSlotsArr.length() > 0) {
+                    (0 until cSlotsArr.length()).map { idx ->
+                        val so = cSlotsArr.getJSONObject(idx)
+                        com.chadgeist.frontierfieldhouse.model.CeremonySlotKt(
+                            id = so.optString("id", "cer-$idx"),
+                            title = so.optString("title", "Ceremony Segment"),
+                            presenterRole = so.optString("presenterRole", "Troop / Pack"),
+                            minutes = so.optInt("minutes", 5)
+                        )
+                    }
+                } else seed.fieldCommandV360.ceremony.slots
+
+                val cgObj = cerObj.optJSONObject("checkedGearIds")
+                val cgMap = if (cgObj != null) {
+                    buildMap {
+                        val keys = cgObj.keys()
+                        while (keys.hasNext()) {
+                            val k = keys.next()
+                            put(k, cgObj.optBoolean(k, false))
+                        }
+                    }
+                } else emptyMap()
+
+                com.chadgeist.frontierfieldhouse.model.CeremonyProgramStateKt(
+                    ceremonyTitle = cerObj.optString("ceremonyTitle", seed.fieldCommandV360.ceremony.ceremonyTitle),
+                    ceremonyType = cerObj.optString("ceremonyType", seed.fieldCommandV360.ceremony.ceremonyType),
+                    slots = cSlots,
+                    checkedGearIds = cgMap
+                )
+            } else seed.fieldCommandV360.ceremony
+
+            com.chadgeist.frontierfieldhouse.model.FieldCommandV360StateKt(
+                rtAttendingUnitIds = rtIds,
+                deActionQueue = deList,
+                radioChannels = radList,
+                shortTermCampChecks = stcMap,
+                cashBox = cashBox,
+                commissary = commissary,
+                hmsrBells = bellsList,
+                ceremony = ceremony
+            )
+        } else seed.fieldCommandV360
+
         return normalizeLegacyBoilerplate(
             FieldhouseState(
                 schemaVersion = root.optInt("schemaVersion", 1),
@@ -1414,7 +1701,8 @@ object FieldhouseSeedAndCodec {
                 focusLens = root.optString("focusLens", "all").ifBlank { "all" },
                 privacyBlurMode = root.optBoolean("privacyBlurMode", false),
                 aolCrossover = aolCrossover,
-                trailFieldOps = decodedTrailFieldOps
+                trailFieldOps = decodedTrailFieldOps,
+                fieldCommandV360 = decodedV360
             )
         )
     }

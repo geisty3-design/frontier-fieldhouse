@@ -17,7 +17,10 @@ data class UnitLeader(
     val contactNote: String,
     val yptCurrent: Boolean = true,
     val positionTrained: Boolean = true,
-    val hazardousWeatherTrained: Boolean = false
+    val hazardousWeatherTrained: Boolean = false,
+    val phone: String = "",
+    val email: String = "",
+    val yptExpiresOn: String = ""
 )
 
 data class HealthPulse(
@@ -50,7 +53,8 @@ data class UnitContactEntry(
     val followUpDueDate: String,
     val syncedToMyScouting: Boolean,
     val createdAt: String,
-    val updatedAt: String
+    val updatedAt: String,
+    val followUpCompleted: Boolean = false
 )
 
 data class FrontierUnit(
@@ -73,7 +77,9 @@ data class FrontierUnit(
     val calendarShared: Boolean = true,
     val budgetPlanReady: Boolean = true,
     val updatedAt: String = "",
-    val healthHistory: List<UnitHealthSnapshot> = emptyList()
+    val healthHistory: List<UnitHealthSnapshot> = emptyList(),
+    val charterExpiresOn: String = "",
+    val youthMemberCount: Int = 0
 )
 
 data class DroppedYouthOutreachState(
@@ -437,6 +443,125 @@ data class TrailFieldOpsStateKt(
     val lastLntClearanceStamp: String = ""
 )
 
+data class DistrictDeActionItemKt(
+    val id: String,
+    val unitLabel: String,
+    val question: String,
+    val resolved: Boolean = false,
+    val createdAt: String = ""
+)
+
+data class EventRadioChannelSlotKt(
+    val id: String,
+    val channelLabel: String,
+    val assignment: String,
+    val leadAdult: String = "",
+    val checkedIn: Boolean = false
+)
+
+data class FundraiserCashBoxStateKt(
+    val startingFloatDollars: Int = 0,
+    val donutPricePerDozen: Int = 14,
+    val coffeePricePerBag: Int = 15,
+    val extraDozensLoaded: Int = 0,
+    val extraDozensSold: Int = 0,
+    val extraBagsLoaded: Int = 0,
+    val extraBagsSold: Int = 0,
+    val cashCollectedDollars: Int = 0,
+    val digitalVenmoChecksDollars: Int = 0,
+    val supplyReceiptsDollars: Int = 0,
+    val treasurerNote: String = ""
+)
+
+data class CampMealSlotKt(
+    val id: String,
+    val mealLabel: String,
+    val menuPlan: String = "",
+    val leadPatrol: String = "All Patrols"
+)
+
+data class CommissaryGroceryItemKt(
+    val id: String,
+    val aisle: String, // "Produce" | "Cooler & Protein" | "Dry Goods" | "Camp Fuel & Paper"
+    val itemLabel: String,
+    val quantityNote: String = "",
+    val checked: Boolean = false
+)
+
+data class PatrolCommissaryStateKt(
+    val meals: List<CampMealSlotKt> = listOf(
+        CampMealSlotKt("meal-fri", "Fri Cracker Barrel", "", "Raven Patrol"),
+        CampMealSlotKt("meal-sat-b", "Sat Breakfast", "", "Timberwolf Patrol"),
+        CampMealSlotKt("meal-sat-l", "Sat Trail Lunch", "", "Hawk Patrol"),
+        CampMealSlotKt("meal-sat-d", "Sat Camp Dinner", "", "Cobra Patrol"),
+        CampMealSlotKt("meal-sun-b", "Sun Quick Trail Breakfast", "", "All Patrols")
+    ),
+    val patrolDietaryFlags: Map<String, List<String>> = emptyMap(),
+    val threeTubSanitizeReady: Boolean = false,
+    val coldChainUnder40Ready: Boolean = false,
+    val groceryItems: List<CommissaryGroceryItemKt> = emptyList()
+)
+
+data class HmsrBellSlotKt(
+    val id: String,
+    val time24: String,
+    val label: String,
+    val locationNote: String
+)
+
+data class CeremonySlotKt(
+    val id: String,
+    val title: String,
+    val presenterRole: String,
+    val minutes: Int = 6
+)
+
+data class CeremonyProgramStateKt(
+    val ceremonyTitle: String = "Troop 377 Seasonal Court of Honor",
+    val ceremonyType: String = "Court of Honor", // "Court of Honor" | "Blue & Gold / Crossover"
+    val slots: List<CeremonySlotKt> = listOf(
+        CeremonySlotKt("cer-1", "Color Guard Opening, Scout Oath & Law Candle Lighting", "SPL & Color Guard Patrol", 6),
+        CeremonySlotKt("cer-2", "Scout, Tenderfoot, Second Class & First Class Recognitions", "SPL & ASMs", 12),
+        CeremonySlotKt("cer-3", "Star, Life & Special Outdoor Award Presentations", "Scoutmaster & Committee", 10),
+        CeremonySlotKt("cer-4", "Upcoming Campouts, Fundraiser & 2027 HMSR Preview", "Special Events Chair & PLC", 7),
+        CeremonySlotKt("cer-5", "Scoutmaster Minute, Retiring Colors & Fellowship", "Scoutmaster / ASM & Color Guard", 6)
+    ),
+    val checkedGearIds: Map<String, Boolean> = emptyMap()
+)
+
+data class FieldCommandV360StateKt(
+    val rtAttendingUnitIds: List<String> = emptyList(),
+    val deActionQueue: List<DistrictDeActionItemKt> = emptyList(),
+    val radioChannels: List<EventRadioChannelSlotKt> = listOf(
+        EventRadioChannelSlotKt("rad-ch1", "FRS/GMRS Ch 1", "Event HQ, Mayor Tent & Campmaster Net"),
+        EventRadioChannelSlotKt("rad-ch3", "FRS/GMRS Ch 3", "First-Aid Triage, Health Officer & Warming Tent"),
+        EventRadioChannelSlotKt("rad-ch5", "FRS/GMRS Ch 5", "Trail Stations & Sled Inspection Dispatch"),
+        EventRadioChannelSlotKt("rad-ch7", "FRS/GMRS Ch 7", "Parking, Trailer Staging & Check-In Gate")
+    ),
+    val shortTermCampChecks: Map<String, Boolean> = emptyMap(),
+    val cashBox: FundraiserCashBoxStateKt = FundraiserCashBoxStateKt(),
+    val commissary: PatrolCommissaryStateKt = PatrolCommissaryStateKt(),
+    val hmsrBells: List<HmsrBellSlotKt> = listOf(
+        HmsrBellSlotKt("bell-0700", "07:00", "Reveille & Morning Wash", "Campsites"),
+        HmsrBellSlotKt("bell-0740", "07:40", "Waiters Call", "Main Dining Hall"),
+        HmsrBellSlotKt("bell-0750", "07:50", "Morning Colors & Assembly", "Parade Field"),
+        HmsrBellSlotKt("bell-0800", "08:00", "Breakfast", "Main Dining Hall"),
+        HmsrBellSlotKt("bell-0900", "09:00", "Morning Program Block 1", "Program Areas"),
+        HmsrBellSlotKt("bell-1000", "10:00", "Morning Program Block 2", "Program Areas"),
+        HmsrBellSlotKt("bell-1100", "11:00", "Morning Program Block 3", "Program Areas"),
+        HmsrBellSlotKt("bell-1215", "12:15", "Lunch", "Main Dining Hall"),
+        HmsrBellSlotKt("bell-1300", "13:00", "Siesta & Leaders Roundtable", "Campsite / Admin"),
+        HmsrBellSlotKt("bell-1400", "14:00", "Afternoon Program Block 4", "Program Areas"),
+        HmsrBellSlotKt("bell-1500", "15:00", "Afternoon Program Block 5", "Program Areas"),
+        HmsrBellSlotKt("bell-1600", "16:00", "Troop Open Swim, Shoot & Patrol Time", "Pool / Ranges"),
+        HmsrBellSlotKt("bell-1745", "17:45", "Evening Retreat & Colors", "Parade Field"),
+        HmsrBellSlotKt("bell-1800", "18:00", "Dinner", "Main Dining Hall"),
+        HmsrBellSlotKt("bell-1930", "19:30", "Evening Campwide Game / OA Campfire", "Parade / OA Ring"),
+        HmsrBellSlotKt("bell-2200", "22:00", "Taps & Quiet Hours", "All Campsites")
+    ),
+    val ceremony: CeremonyProgramStateKt = CeremonyProgramStateKt()
+)
+
 data class FieldhouseState(
     val schemaVersion: Int,
     val frontierOnlyFilter: Boolean,
@@ -461,7 +586,8 @@ data class FieldhouseState(
     val focusLens: String = "all",
     val privacyBlurMode: Boolean = false,
     val aolCrossover: AolCrossoverPipelineState = AolCrossoverPipelineState(),
-    val trailFieldOps: TrailFieldOpsStateKt = TrailFieldOpsStateKt()
+    val trailFieldOps: TrailFieldOpsStateKt = TrailFieldOpsStateKt(),
+    val fieldCommandV360: FieldCommandV360StateKt = FieldCommandV360StateKt()
 )
 
 object FieldhouseDomainLogic {

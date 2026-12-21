@@ -1,4 +1,5 @@
 import { FieldhouseState } from './types';
+import { DEFAULT_FIELD_COMMAND_V360 } from './utils/v360FieldSuite';
 
 export const USER_PROFILE = {
   name: 'Chad D. Geist',
@@ -35,6 +36,7 @@ export function createInitialSeedState(): FieldhouseState {
     schemaVersion: 2,
     frontierOnlyFilter: true,
     updatedAt: new Date().toISOString(),
+    fieldCommandV360: DEFAULT_FIELD_COMMAND_V360,
     units: [
       {
         id: 'pack-307',

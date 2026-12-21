@@ -16,8 +16,11 @@ import {
 import {
   ActivityStage,
   DistrictActivityCard,
+  FieldCommandV360State,
+  FrontierUnit,
   RoundtableCadenceState,
   StationJudgeState,
+  UnitContactEntry,
 } from '../types';
 import { triggerHaptic } from './HeaderMilestones';
 import { QrSheetPayload } from './QrAndReportModal';
@@ -30,11 +33,20 @@ import {
   SegmentedSubNav,
 } from './ProUiPrimitives';
 import { TrailWeatherStrip } from './TrailWeatherAndIcsWidgets';
+import {
+  EventRadioAndShortTermPreFlightCard,
+  RoundtableRollCallAndDeQueueCard,
+} from './FieldhouseV360Widgets';
 
 interface FrontierRoundtableTabProps {
   frontierOnly: boolean;
   privacyBlurMode?: boolean;
   onToggleFrontierOnly: () => void;
+  units?: FrontierUnit[];
+  contacts?: UnitContactEntry[];
+  fieldCommandV360?: FieldCommandV360State;
+  onUpdateFieldCommandV360?: (updated: FieldCommandV360State) => void;
+  onBatchSaveContacts?: (entries: UnitContactEntry[]) => void;
   roundtable: RoundtableCadenceState;
   activities: DistrictActivityCard[];
   stationJudge?: StationJudgeState;
@@ -82,6 +94,11 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
   frontierOnly,
   privacyBlurMode = false,
   onToggleFrontierOnly,
+  units = [],
+  contacts = [],
+  fieldCommandV360,
+  onUpdateFieldCommandV360,
+  onBatchSaveContacts,
   roundtable,
   activities,
   stationJudge,
@@ -527,12 +544,36 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
               </div>
             </div>
           </section>
+
+          {onUpdateFieldCommandV360 && (
+            <div className="lg:col-span-2">
+              <RoundtableRollCallAndDeQueueCard
+                units={units}
+                contacts={contacts}
+                meetingDate={roundtable.nextMeetingDate}
+                workshopTopic={roundtable.workshopBreakoutTopic}
+                v360={fieldCommandV360}
+                onUpdateV360={onUpdateFieldCommandV360}
+                onBatchSaveContacts={(entries) => onBatchSaveContacts?.(entries)}
+                onToast={onToast}
+              />
+            </div>
+          )}
         </div>
       )}
 
       {/* SUB-VIEW 2: MAGAZINE-STYLE PHOTOGRAPHIC ACTIVITIES BOARD */}
       {section === 'activities' && (
-        <div className="space-y-4">
+        <div className="space-y-5">
+          {onUpdateFieldCommandV360 && (
+            <EventRadioAndShortTermPreFlightCard
+              eventTitle={visibleActivities[0]?.title || 'Frontier District Field Event'}
+              v360={fieldCommandV360}
+              onUpdateV360={onUpdateFieldCommandV360}
+              onToast={onToast}
+            />
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
               {STAGES.map((st) => (
@@ -583,7 +624,7 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
                   volunteerLeads: 'Chad Geist, Andy Rimby, Abby Wertman',
                   gearBins: '',
                   facilityNotes: '',
-                  patrolCount: 8,
+                  patrolCount: 0,
                   retrospectiveNotes: '',
                   checklist: [],
                 });

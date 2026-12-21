@@ -1,4 +1,4 @@
-const CACHE_NAME = 'frontier-fieldhouse-pwa-v3.5.1';
+const CACHE_NAME = 'frontier-fieldhouse-pwa-v3.6.0';
 const APP_SHELL = [
   './',
   './index.html',

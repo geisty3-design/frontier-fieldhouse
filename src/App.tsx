@@ -391,7 +391,10 @@ export const App: React.FC = () => {
             remoteContactsById.forEach((rc, id) => {
               const existing = mergedMap.get(id);
               if (!existing || rc.updatedAt > existing.updatedAt) {
-                mergedMap.set(id, rc);
+                mergedMap.set(id, {
+                  ...rc,
+                  followUpCompleted: existing?.followUpCompleted || rc.followUpCompleted,
+                });
                 changed = true;
               }
             });
@@ -884,6 +887,26 @@ export const App: React.FC = () => {
                   units: prev.units.map((u) => (u.id === updatedUnit.id ? updatedUnit : u)),
                 }))
               }
+              onReplaceUnits={(updatedUnits) =>
+                commitState((prev) => ({
+                  ...prev,
+                  units: updatedUnits,
+                }))
+              }
+              onToggleFollowUpCompleted={(contactId) =>
+                commitState((prev) => ({
+                  ...prev,
+                  contacts: prev.contacts.map((c) =>
+                    c.id === contactId
+                      ? {
+                          ...c,
+                          followUpCompleted: !c.followUpCompleted,
+                          updatedAt: new Date().toISOString(),
+                        }
+                      : c
+                  ),
+                }))
+              }
               onUpdateRecognition={(updatedRec) =>
                 commitState((prev) => ({
                   ...prev,
@@ -930,6 +953,13 @@ export const App: React.FC = () => {
               onToggleFrontierOnly={() =>
                 commitState((prev) => ({ ...prev, frontierOnlyFilter: !prev.frontierOnlyFilter }))
               }
+              units={state.units}
+              contacts={state.contacts}
+              fieldCommandV360={state.fieldCommandV360}
+              onUpdateFieldCommandV360={(updatedV360) =>
+                commitState((prev) => ({ ...prev, fieldCommandV360: updatedV360 }))
+              }
+              onBatchSaveContacts={handleSaveContacts}
               roundtable={state.roundtable}
               activities={state.districtActivities}
               stationJudge={state.stationJudge}
@@ -970,6 +1000,7 @@ export const App: React.FC = () => {
               fieldSafety={state.fieldSafety}
               quartermasterDuty={state.quartermasterDuty}
               trailFieldOps={state.trailFieldOps}
+              fieldCommandV360={state.fieldCommandV360}
               hmsrCamp={state.hmsrCamp}
               calculator={state.outingCalculator}
               onUpdateCampaign={(updatedCamp) =>
@@ -1008,6 +1039,12 @@ export const App: React.FC = () => {
                 commitState((prev) => ({
                   ...prev,
                   trailFieldOps: updatedTrailOps,
+                }))
+              }
+              onUpdateFieldCommandV360={(updatedV360) =>
+                commitState((prev) => ({
+                  ...prev,
+                  fieldCommandV360: updatedV360,
                 }))
               }
               onUpdateHmsrCamp={(updatedHmsr) =>

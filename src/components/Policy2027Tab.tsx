@@ -21,6 +21,7 @@ import {
   SegmentedSubNav,
 } from './ProUiPrimitives';
 import { Interactive2027ScenarioWizard } from './FieldhouseV310Widgets';
+import { AsmConferenceAndBorDeckCard } from './FieldhouseV360Widgets';
 
 interface Policy2027TabProps {
   policies: PolicyReferenceCard[];
@@ -37,7 +38,7 @@ const CATEGORIES: ('All' | 'Pinned' | PolicyCategory)[] = [
   'SAFEguarding & Tenting',
 ];
 
-type PolicyViewId = 'cards' | 'wizard';
+type PolicyViewId = 'cards' | 'wizard' | 'conferences';
 
 export const Policy2027Tab: React.FC<Policy2027TabProps> = ({
   policies,
@@ -216,11 +217,14 @@ export const Policy2027Tab: React.FC<Policy2027TabProps> = ({
         items={[
           { id: 'cards', label: '2027 Redlines', badge: policies.length },
           { id: 'wizard', label: 'Interactive 2027 Wizard' },
+          { id: 'conferences', label: 'ASM & BOR Deck' },
         ]}
       />
 
       {policyView === 'wizard' ? (
         <Interactive2027ScenarioWizard onToast={onToast} />
+      ) : policyView === 'conferences' ? (
+        <AsmConferenceAndBorDeckCard onToast={onToast} />
       ) : (
         <>
           {/* Clean Search & Category Filter */}

@@ -602,7 +602,128 @@ class FieldhouseLogicTest {
         assertTrue(decoded.trailFieldOps.checkedLntIds["lnt-hitch"] == true)
         assertEquals("2026-12-20 10:15", decoded.trailFieldOps.lastLntClearanceStamp)
     }
+
+    @Test
+    fun v360FieldCommandAndZeroPiiCsvSuiteWorks() {
+        val base = FieldhouseSeedAndCodec.createSeedState()
+
+        // 0. Clean Real-Data Baseline verification on v3.6.0 defaults
+        assertEquals(0, base.fieldCommandV360.rtAttendingUnitIds.size)
+        assertEquals(0, base.fieldCommandV360.deActionQueue.size)
+        assertEquals(0, base.fieldCommandV360.cashBox.startingFloatDollars)
+        assertEquals(0, base.fieldCommandV360.cashBox.extraDozensLoaded)
+        assertEquals(0, base.fieldCommandV360.cashBox.cashCollectedDollars)
+        assertEquals(0, base.fieldCommandV360.commissary.groceryItems.size)
+        assertEquals(0, FieldhouseV360Logic.computeExpirationRadarAlerts(base.units, "Chad D. Geist").size)
+
+        // 1. my.scouting CSV Importer syncs adult Key-3 & strips youth PII in RAM
+        val sampleCsv = """
+            Unit,Member Type,Position,Full Name,YPT Expiration,Position Trained,Email,Phone,Charter Expiration
+            Pack 307,Adult,Cubmaster,"Alex Rivera",01/15/2027,Yes,alex@example.org,610-555-0101,02/28/2027
+            Pack 307,Youth,Youth Member,"Secret Youth One",,,youth1@example.org,610-555-9999,02/28/2027
+            Pack 307,Youth,Cub Scout,"Secret Youth Two",,,youth2@example.org,610-555-9998,02/28/2027
+            Troop 358,Adult,Scoutmaster,"Terence Wade",2027-08-20,Yes,terence@example.org,610-555-0158,2028-02-28
+        """.trimIndent()
+
+        val csvRes = com.chadgeist.frontierfieldhouse.util.FieldhouseV360Logic.parseMyScoutingCsvToUnits(
+            csvText = sampleCsv,
+            existingUnits = base.units,
+            todayIso = "2026-12-20"
+        )
+        assertEquals(2, csvRes.adultsImportedOrUpdated)
+        assertEquals(2, csvRes.youthRowsCountedAndStripped)
+        val p307 = csvRes.updatedUnits.first { it.id == "pack-307" }
+        assertEquals("Alex Rivera", p307.leaders.first { it.role.contains("Cubmaster") }.name)
+        assertEquals("2027-01-15", p307.leaders.first { it.role.contains("Cubmaster") }.yptExpiresOn)
+        assertEquals(2, p307.youthMemberCount)
+        assertEquals("2027-02-28", p307.charterExpiresOn)
+        // Confirm zero youth names entered leader array or serialized JSON
+        val serializedAfterCsv = FieldhouseSeedAndCodec.encodeToJson(base.copy(units = csvRes.updatedUnits))
+        assertTrue(!serializedAfterCsv.contains("Secret Youth"))
+
+        // 2. 60-Day Renewal & YPT Radar catches Jan 15 YPT (26d) but ignores Aug 2027 YPT
+        val alerts = com.chadgeist.frontierfieldhouse.util.FieldhouseV360Logic.computeExpirationRadarAlerts(
+            units = csvRes.updatedUnits,
+            commissionerName = "Chad D. Geist",
+            today = LocalDate.parse("2026-12-20")
+        )
+        assertTrue(alerts.any { it.subjectLabel.contains("Alex Rivera") && it.severity == "critical-30d" })
+        assertTrue(alerts.none { it.subjectLabel.contains("Terence Wade") })
+
+        // 3. Roundtable Roll-Call 1-Tap Batch Contact Logger
+        val rtContacts = com.chadgeist.frontierfieldhouse.util.FieldhouseV360Logic.buildRoundtableRollCallContacts(
+            units = csvRes.updatedUnits,
+            attendingUnitIds = listOf("pack-307", "troop-358"),
+            existingContacts = emptyList(),
+            meetingDateIso = "2027-01-13",
+            workshopTopic = "2027 Winter Klondike Prep"
+        )
+        assertEquals(2, rtContacts.size)
+        assertEquals("District Event", rtContacts.first().contactFormat)
+
+        // 4. Fundraiser Cash Box & Treasurer Math
+        val box = com.chadgeist.frontierfieldhouse.model.FundraiserCashBoxStateKt(
+            startingFloatDollars = 100,
+            donutPricePerDozen = 14,
+            coffeePricePerBag = 15,
+            extraDozensLoaded = 10,
+            extraDozensSold = 4,
+            extraBagsLoaded = 8,
+            extraBagsSold = 2,
+            cashCollectedDollars = 86,
+            digitalVenmoChecksDollars = 45,
+            supplyReceiptsDollars = 16
+        )
+        val boxSummary = com.chadgeist.frontierfieldhouse.util.FieldhouseV360Logic.computeFundraiserCashBoxSummary(box)
+        assertEquals(6, boxSummary.extraDozensRemaining)
+        assertEquals(6, boxSummary.extraBagsRemaining)
+        assertEquals(86, boxSummary.walkUpComputedSales)
+        assertEquals(170, boxSummary.expectedCashInBox)
+        assertEquals(115, boxSummary.netTreasurerDeposit)
+
+        // 5. HMSR Bell Clock & Campus Compass Bearing
+        val bellEval = com.chadgeist.frontierfieldhouse.util.FieldhouseV360Logic.evaluateActiveHmsrBell(
+            base.fieldCommandV360.hmsrBells,
+            java.time.LocalTime.of(8, 25)
+        )
+        assertEquals("08:00", bellEval.currentBell?.time24)
+        assertEquals("09:00", bellEval.nextBell?.time24)
+        assertEquals(35, bellEval.minutesUntilNext)
+
+        val bearing = com.chadgeist.frontierfieldhouse.util.FieldhouseV360Logic.computeCompassBearingAndDistance(
+            40.6350, -76.0280, 40.6368, -76.0249
+        )
+        assertTrue(bearing.distanceYards in 250..450)
+        assertTrue(bearing.bearingDeg in 30..75)
+
+        // 6. Full FieldCommandV360StateKt JSON Round-Trip
+        val customV360 = base.fieldCommandV360.copy(
+            rtAttendingUnitIds = listOf("pack-307", "pack-358"),
+            deActionQueue = listOf(
+                com.chadgeist.frontierfieldhouse.model.DistrictDeActionItemKt(
+                    id = "deq-1",
+                    unitLabel = "Pack 358",
+                    question = "Roster sync check",
+                    resolved = false,
+                    createdAt = "2027-01-13T23:59:00Z"
+                )
+            ),
+            shortTermCampChecks = mapOf("stc-admin" to true, "stc-twodeep" to true),
+            cashBox = box
+        )
+        val enc360 = FieldhouseSeedAndCodec.encodeToJson(
+            base.copy(
+                units = csvRes.updatedUnits,
+                contacts = rtContacts.mapIndexed { idx, c -> if (idx == 0) c.copy(followUpAction = "Send flyer", followUpCompleted = true) else c },
+                fieldCommandV360 = customV360
+            )
+        )
+        val dec360 = FieldhouseSeedAndCodec.decodeFromJson(enc360)
+        assertEquals(listOf("pack-307", "pack-358"), dec360.fieldCommandV360.rtAttendingUnitIds)
+        assertEquals(1, dec360.fieldCommandV360.deActionQueue.size)
+        assertEquals(100, dec360.fieldCommandV360.cashBox.startingFloatDollars)
+        assertTrue(dec360.fieldCommandV360.shortTermCampChecks["stc-admin"] == true)
+        assertTrue(dec360.contacts.first().followUpCompleted)
+        assertEquals("610-555-0101", dec360.units.first { it.id == "pack-307" }.leaders.first().phone)
+    }
 }
-
-
-

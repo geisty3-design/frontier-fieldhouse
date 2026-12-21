@@ -1668,6 +1668,29 @@ private fun UnitsHubContent(
                                         }
                                     )
                                 }
+
+                                item {
+                                    CommissionerOpsDeckV360BentoCard(
+                                        units = state.units,
+                                        contacts = state.contacts,
+                                        commissionerName = state.profileOverride.name,
+                                        onReplaceUnits = { updated ->
+                                            onUpdateState(state.copy(units = updated))
+                                        },
+                                        onToggleFollowUpCompleted = { cid ->
+                                            val now = Instant.now().toString()
+                                            onUpdateState(
+                                                state.copy(
+                                                    contacts = state.contacts.map {
+                                                        if (it.id == cid) it.copy(followUpCompleted = !it.followUpCompleted, updatedAt = now) else it
+                                                    }
+                                                )
+                                            )
+                                        },
+                                        onSelectUnit = { uid -> onSelectUnit(uid, false) },
+                                        onToast = onToast
+                                    )
+                                }
                             }
 
                             BentoCard(
@@ -1821,6 +1844,29 @@ private fun UnitsHubContent(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
+                                )
+                            }
+
+                            item {
+                                CommissionerOpsDeckV360BentoCard(
+                                    units = state.units,
+                                    contacts = state.contacts,
+                                    commissionerName = state.profileOverride.name,
+                                    onReplaceUnits = { updated ->
+                                        onUpdateState(state.copy(units = updated))
+                                    },
+                                    onToggleFollowUpCompleted = { cid ->
+                                        val now = Instant.now().toString()
+                                        onUpdateState(
+                                            state.copy(
+                                                contacts = state.contacts.map {
+                                                    if (it.id == cid) it.copy(followUpCompleted = !it.followUpCompleted, updatedAt = now) else it
+                                                }
+                                            )
+                                        )
+                                    },
+                                    onSelectUnit = { uid -> onSelectUnit(uid, true) },
+                                    onToast = onToast
                                 )
                             }
                         }
@@ -2491,9 +2537,37 @@ private fun RoundtableHubContent(
                         )
                     }
                 }
+
+                item {
+                    RoundtableRollCallAndDeQueueBentoCard(
+                        units = state.units,
+                        contacts = state.contacts,
+                        meetingDate = rt.nextMeetingDate,
+                        workshopTopic = rt.workshopBreakoutTopic,
+                        v360 = state.fieldCommandV360,
+                        onUpdateV360 = { updated ->
+                            onUpdateState(state.copy(fieldCommandV360 = updated))
+                        },
+                        onBatchSaveContacts = { entries ->
+                            onUpdateState(state.copy(contacts = entries + state.contacts))
+                        },
+                        onToast = onToast
+                    )
+                }
             }
 
             "activities" -> {
+                item {
+                    EventRadioAndShortTermPreFlightBentoCard(
+                        eventTitle = visibleActivities.firstOrNull()?.title ?: "Frontier District Field Event",
+                        v360 = state.fieldCommandV360,
+                        onUpdateV360 = { updated ->
+                            onUpdateState(state.copy(fieldCommandV360 = updated))
+                        },
+                        onToast = onToast
+                    )
+                }
+
                 items(visibleActivities, key = { it.id }) { act ->
                     val actPhoto = when {
                         act.title.contains("Klondike", ignoreCase = true) -> R.drawable.photo_klondike_sled
@@ -2675,13 +2749,20 @@ private fun Troop377Content(
                 items = listOf(
                     "safety" to "Outing & Safety",
                     "trailops" to "Trail & Campfire",
-                    "fundraisers" to "Fundraisers",
+                    "fundraisers" to "Events & POS",
                     "hmsr" to "HMSR 2027",
-                    "quartermaster" to "Quartermaster"
+                    "quartermaster" to "QM & Grub",
+                    "conferences" to "ASM Conferences"
                 ),
                 selectedId = subView,
                 onSelect = { subView = it }
             )
+        }
+
+        if (subView == "conferences") {
+            item {
+                AsmConferenceAndBorDeckBentoCard(onToast = onToast)
+            }
         }
 
         // v3.5.0 Trail & Campfire Pro Suite (Offline GPS/UTM + Campfire MC + Seasonal Shakedown + LNT Walk-Out)
@@ -2717,7 +2798,7 @@ private fun Troop377Content(
             }
         }
 
-        // Troop 377 Quartermaster Gear Check-Out & Patrol Duty Matrix
+        // Troop 377 Quartermaster Gear Check-Out, Patrol Duty Matrix & Grubmaster Commissary
         if (subView == "quartermaster") {
             item {
                 QuartermasterAndDutyBentoCard(
@@ -2729,6 +2810,19 @@ private fun Troop377Content(
                     onOpenQrScanner = onOpenQrScanner,
                     onOpenNfcScan = onOpenNfcScan,
                     onWriteNfcTag = onWriteNfcTag,
+                    onToast = onToast
+                )
+            }
+            item {
+                PatrolCommissaryAndMenuBentoCard(
+                    patrolNames = state.quartermasterDuty.patrolNames.ifEmpty {
+                        listOf("Raven Patrol", "Timberwolf Patrol", "Hawk Patrol", "Cobra Patrol")
+                    },
+                    outingName = calc.outingName,
+                    v360 = state.fieldCommandV360,
+                    onUpdateV360 = { updated ->
+                        onUpdateState(state.copy(fieldCommandV360 = updated))
+                    },
                     onToast = onToast
                 )
             }
@@ -2914,6 +3008,17 @@ private fun Troop377Content(
                 }
             }
         }
+
+        item {
+            FundraiserCashBoxAndCeremonyBentoSuite(
+                campaignTitle = visibleCampaigns.firstOrNull()?.title ?: "Krispy Kreme & Giving Bean Winter Fundraiser",
+                v360 = state.fieldCommandV360,
+                onUpdateV360 = { updated ->
+                    onUpdateState(state.copy(fieldCommandV360 = updated))
+                },
+                onToast = onToast
+            )
+        }
         }
 
         // 2027 HMSR Summer Camp Bento Card (Photographic Banner + Visual Readiness Rings)
@@ -3030,6 +3135,17 @@ private fun Troop377Content(
                     }
                 }
             }
+        }
+
+        item {
+            val activeWp = state.trailFieldOps.waypoints.find { it.id == state.trailFieldOps.activeWaypointId }
+                ?: state.trailFieldOps.waypoints.firstOrNull()
+            HmsrBellAndCampusCompassBentoCard(
+                activeLat = activeWp?.lat ?: 40.6350,
+                activeLon = activeWp?.lon ?: -76.0280,
+                activeLocationLabel = activeWp?.label ?: "HMSR Parade Field",
+                v360 = state.fieldCommandV360
+            )
         }
         }
 
@@ -3388,7 +3504,8 @@ private fun Policy2027Content(
             SegmentedSubViewBar(
                 items = listOf(
                     "cards" to "2027 Rules & Redlines",
-                    "wizard" to "Interactive 2027 Wizard"
+                    "wizard" to "Interactive 2027 Wizard",
+                    "conferences" to "ASM & BOR Deck"
                 ),
                 selectedId = subView,
                 onSelect = { subView = it }
@@ -3426,6 +3543,10 @@ private fun Policy2027Content(
         if (subView == "wizard") {
             item {
                 Interactive2027ScenarioWizardCard(onToast = onToast)
+            }
+        } else if (subView == "conferences") {
+            item {
+                AsmConferenceAndBorDeckBentoCard(onToast = onToast)
             }
         } else {
             // Rapid Roundtable "Can We...?" Quick Verdicts

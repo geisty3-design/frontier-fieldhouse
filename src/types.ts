@@ -11,6 +11,9 @@ export interface UnitLeader {
   role: string;
   name: string;
   contactNote: string;
+  phone?: string;
+  email?: string;
+  yptExpiresOn?: string; // YYYY-MM-DD (Adult only)
   yptCurrent?: boolean;
   positionTrained?: boolean;
   hazardousWeatherTrained?: boolean;
@@ -48,6 +51,7 @@ export interface UnitContactEntry {
   collaborativeGoals: string;
   followUpAction: string;
   followUpDueDate: string;
+  followUpCompleted?: boolean;
   syncedToMyScouting: boolean;
   createdAt: string;
   updatedAt: string;
@@ -65,6 +69,8 @@ export interface FrontierUnit {
   meetingAddress?: string;
   corName?: string;
   lastCorCheckIn?: string;
+  charterExpiresOn?: string; // YYYY-MM-DD unit renewal target date
+  youthMemberCount?: number; // Aggregate count only — strictly zero youth PII
   facilityStatus?: 'Strong' | 'Needs Check-In';
   calendarShared?: boolean;
   budgetPlanReady?: boolean;
@@ -373,6 +379,99 @@ export interface TrailFieldOpsState {
   lastLntClearanceStamp?: string;
 }
 
+export interface DistrictDeActionItem {
+  id: string;
+  unitLabel: string;
+  question: string;
+  resolved: boolean;
+  createdAt: string;
+}
+
+export interface EventRadioChannelSlot {
+  id: string;
+  channelLabel: string;
+  assignment: string;
+  leadAdult: string;
+  checkedIn: boolean;
+}
+
+export interface FundraiserCashBoxState {
+  startingFloatDollars: number;
+  donutPricePerDozen: number;
+  coffeePricePerBag: number;
+  extraDozensLoaded: number;
+  extraDozensSold: number;
+  extraBagsLoaded: number;
+  extraBagsSold: number;
+  cashCollectedDollars: number;
+  digitalVenmoChecksDollars: number;
+  supplyReceiptsDollars: number;
+  treasurerNote: string;
+}
+
+export interface CampMealSlot {
+  id: string;
+  mealLabel: string;
+  menuPlan: string;
+  leadPatrol: string; // Patrol name only — zero youth PII
+}
+
+export type CommissaryAisle =
+  | 'Produce'
+  | 'Cooler & Protein'
+  | 'Dry Goods'
+  | 'Camp Fuel & Paper';
+
+export interface CommissaryGroceryItem {
+  id: string;
+  aisle: CommissaryAisle;
+  itemLabel: string;
+  quantityNote: string;
+  checked: boolean;
+}
+
+export interface PatrolCommissaryState {
+  meals: CampMealSlot[];
+  patrolDietaryFlags: Record<string, string[]>; // Keyed by Patrol name only — zero youth PII
+  threeTubSanitizeReady: boolean;
+  coldChainUnder40Ready: boolean;
+  groceryItems: CommissaryGroceryItem[];
+}
+
+export interface HmsrBellSlot {
+  id: string;
+  time24: string; // "07:00"
+  label: string;
+  locationNote: string;
+}
+
+export type CeremonyTypeId = 'Court of Honor' | 'Blue & Gold / Crossover';
+
+export interface CeremonySlot {
+  id: string;
+  title: string;
+  presenterRole: string; // Role or Patrol only — zero youth PII
+  minutes: number;
+}
+
+export interface CeremonyProgramState {
+  ceremonyTitle: string;
+  ceremonyType: CeremonyTypeId;
+  slots: CeremonySlot[];
+  checkedGearIds: Record<string, boolean>;
+}
+
+export interface FieldCommandV360State {
+  rtAttendingUnitIds: string[];
+  deActionQueue: DistrictDeActionItem[];
+  radioChannels: EventRadioChannelSlot[];
+  shortTermCampChecks: Record<string, boolean>;
+  cashBox: FundraiserCashBoxState;
+  commissary: PatrolCommissaryState;
+  hmsrBells: HmsrBellSlot[];
+  ceremony: CeremonyProgramState;
+}
+
 export interface FieldhouseState {
   schemaVersion: number;
   themeMode?: FieldhouseThemeMode;
@@ -395,9 +494,9 @@ export interface FieldhouseState {
   quartermasterDuty?: QuartermasterDutyState;
   fieldSafety?: FieldSafetyState;
   trailFieldOps?: TrailFieldOpsState;
+  fieldCommandV360?: FieldCommandV360State;
   hmsrCamp: HmsrSummerCampState;
   outingCalculator: OutingCalculatorState;
   policies: PolicyReferenceCard[];
   updatedAt: string;
 }
-

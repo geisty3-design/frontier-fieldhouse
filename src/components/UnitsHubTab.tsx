@@ -66,6 +66,10 @@ import {
 import { AolCrossoverAndTroopDirectoryCard } from './FieldhouseV310Widgets';
 import { SixUnitExecutiveMatrixCard } from './FieldhouseV350Widgets';
 import {
+  AdultLeaderContactDock,
+  CommissionerOpsDeckV360,
+} from './FieldhouseV360Widgets';
+import {
   getActiveYearWindow,
   isContactInActiveWindow,
 } from '../utils/v340Features';
@@ -86,6 +90,8 @@ interface UnitsHubTabProps {
   onSelectUnitId?: (unitId: string) => void;
   onOpenContactLogger: (unitTarget: string, prefill?: ContactLoggerPrefill) => void;
   onUpdateUnit: (updated: FrontierUnit) => void;
+  onReplaceUnits?: (updatedUnits: FrontierUnit[]) => void;
+  onToggleFollowUpCompleted?: (contactId: string) => void;
   onUpdateRecognition: (updated: CommissionerRecognitionState) => void;
   onToggleContactSynced: (contactId: string) => void;
   onMarkAllContactsSynced: () => void;
@@ -130,6 +136,8 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
   onSelectUnitId,
   onOpenContactLogger,
   onUpdateUnit,
+  onReplaceUnits,
+  onToggleFollowUpCompleted,
   onUpdateRecognition,
   onToggleContactSynced,
   onMarkAllContactsSynced,
@@ -534,47 +542,55 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                   return (
                     <div
                       key={ldr.id}
-                      className="fieldhouse-subcard px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2"
+                      className="fieldhouse-subcard px-3.5 py-2.5 text-xs space-y-1.5"
                     >
-                      <div>
-                        <strong className="font-extrabold block">{ldr.name}</strong>
-                        <span className="text-[11px]" style={{ color: 'var(--fh-ink-muted)' }}>
-                          {cleanLeaderRole(ldr.role)}
-                        </span>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <strong className="font-extrabold block">{ldr.name}</strong>
+                          <span className="text-[11px]" style={{ color: 'var(--fh-ink-muted)' }}>
+                            {cleanLeaderRole(ldr.role)}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => toggleFlag('yptCurrent', !yptOk)}
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                              yptOk
+                                ? 'bg-emerald-500/20 text-emerald-300'
+                                : 'bg-rose-500/20 text-rose-300'
+                            }`}
+                          >
+                            {yptOk ? '✓ YPT' : '! YPT'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleFlag('positionTrained', !trainedOk)}
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                              trainedOk
+                                ? 'bg-emerald-500/20 text-emerald-300'
+                                : 'bg-amber-500/20 text-amber-300'
+                            }`}
+                          >
+                            {trainedOk ? '✓ Trained' : 'Train'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => toggleFlag('hazardousWeatherTrained', !weatherOk)}
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                              weatherOk ? 'bg-sky-500/20 text-sky-300' : 'bg-black/20 opacity-70'
+                            }`}
+                          >
+                            {weatherOk ? '✓ Weather' : 'Weather'}
+                          </button>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => toggleFlag('yptCurrent', !yptOk)}
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                            yptOk
-                              ? 'bg-emerald-500/20 text-emerald-300'
-                              : 'bg-rose-500/20 text-rose-300'
-                          }`}
-                        >
-                          {yptOk ? '✓ YPT' : '! YPT'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => toggleFlag('positionTrained', !trainedOk)}
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                            trainedOk
-                              ? 'bg-emerald-500/20 text-emerald-300'
-                              : 'bg-amber-500/20 text-amber-300'
-                          }`}
-                        >
-                          {trainedOk ? '✓ Trained' : 'Train'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => toggleFlag('hazardousWeatherTrained', !weatherOk)}
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                            weatherOk ? 'bg-sky-500/20 text-sky-300' : 'bg-black/20 opacity-70'
-                          }`}
-                        >
-                          {weatherOk ? '✓ Weather' : 'Weather'}
-                        </button>
-                      </div>
+                      <AdultLeaderContactDock
+                        unit={unit}
+                        leader={ldr}
+                        commissionerName={activeProfile.name}
+                        onToast={onToast}
+                      />
                     </div>
                   );
                 })}
@@ -596,7 +612,7 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                   </div>
                 )}
 
-                <div className="fieldhouse-subcard px-3.5 py-2.5 text-xs flex items-center justify-between">
+                <div className="fieldhouse-subcard px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
                   <span style={{ color: 'var(--fh-ink-muted)' }}>Charter Rep (COR)</span>
                   <span className="font-bold">
                     {unit.corName?.trim() || (
@@ -610,9 +626,25 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                     )}
                   </span>
                 </div>
+
+                {((unit.youthMemberCount ?? 0) > 0 || Boolean(unit.charterExpiresOn?.trim())) && (
+                  <div className="fieldhouse-subcard px-3.5 py-2 text-xs flex flex-wrap items-center justify-between gap-2">
+                    {(unit.youthMemberCount ?? 0) > 0 && (
+                      <span>
+                        Registered Youth (Aggregate):{' '}
+                        <strong className="font-mono">{unit.youthMemberCount}</strong>
+                      </span>
+                    )}
+                    {unit.charterExpiresOn?.trim() && (
+                      <span className="font-mono" style={{ color: 'var(--fh-primary)' }}>
+                        Renewal: {unit.charterExpiresOn}
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
             ) : (
-              <div className="fieldhouse-subcard p-4 space-y-2">
+              <div className="fieldhouse-subcard p-4 space-y-2.5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <input
                     type="text"
@@ -678,43 +710,132 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                         updatedAt: new Date().toISOString(),
                       })
                     }
+                    title="Last COR Check-In"
                     className="fh-input text-xs"
                   />
                 </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <label className="text-[11px] space-y-1">
+                    <span style={{ color: 'var(--fh-ink-muted)' }}>Unit Renewal Target Date</span>
+                    <input
+                      type="date"
+                      value={unit.charterExpiresOn || ''}
+                      onChange={(e) =>
+                        onUpdateUnit({
+                          ...unit,
+                          charterExpiresOn: e.target.value,
+                          updatedAt: new Date().toISOString(),
+                        })
+                      }
+                      className="fh-input w-full text-xs"
+                    />
+                  </label>
+                  <label className="text-[11px] space-y-1">
+                    <span style={{ color: 'var(--fh-ink-muted)' }}>Registered Youth Count (Aggregate)</span>
+                    <input
+                      type="number"
+                      min={0}
+                      value={unit.youthMemberCount ?? ''}
+                      onChange={(e) =>
+                        onUpdateUnit({
+                          ...unit,
+                          youthMemberCount:
+                            e.target.value === '' ? undefined : Math.max(0, Number(e.target.value) || 0),
+                          updatedAt: new Date().toISOString(),
+                        })
+                      }
+                      placeholder="0"
+                      className="fh-input w-full text-xs"
+                    />
+                  </label>
+                </div>
 
-                <div className="space-y-2 pt-2" style={{ borderTop: '1px solid var(--fh-outline)' }}>
+                <div className="space-y-3 pt-2" style={{ borderTop: '1px solid var(--fh-outline)' }}>
                   {unit.leaders.map((ldr) => (
-                    <div key={ldr.id} className="grid grid-cols-12 gap-2">
-                      <input
-                        type="text"
-                        value={cleanLeaderRole(ldr.role)}
-                        onChange={(e) =>
-                          onUpdateUnit({
-                            ...unit,
-                            leaders: unit.leaders.map((x) =>
-                              x.id === ldr.id ? { ...x, role: e.target.value } : x
-                            ),
-                            updatedAt: new Date().toISOString(),
-                          })
-                        }
-                        placeholder="Role"
-                        className="fh-input col-span-5 text-xs"
-                      />
-                      <input
-                        type="text"
-                        value={isUnassignedLeaderName(ldr.name) ? '' : ldr.name}
-                        onChange={(e) =>
-                          onUpdateUnit({
-                            ...unit,
-                            leaders: unit.leaders.map((x) =>
-                              x.id === ldr.id ? { ...x, name: e.target.value } : x
-                            ),
-                            updatedAt: new Date().toISOString(),
-                          })
-                        }
-                        placeholder="Leader name"
-                        className="fh-input col-span-7 text-xs"
-                      />
+                    <div
+                      key={ldr.id}
+                      className="rounded-2xl p-2.5 space-y-2"
+                      style={{ backgroundColor: 'var(--fh-surface-low)' }}
+                    >
+                      <div className="grid grid-cols-12 gap-2">
+                        <input
+                          type="text"
+                          value={cleanLeaderRole(ldr.role)}
+                          onChange={(e) =>
+                            onUpdateUnit({
+                              ...unit,
+                              leaders: unit.leaders.map((x) =>
+                                x.id === ldr.id ? { ...x, role: e.target.value } : x
+                              ),
+                              updatedAt: new Date().toISOString(),
+                            })
+                          }
+                          placeholder="Role"
+                          className="fh-input col-span-5 text-xs"
+                        />
+                        <input
+                          type="text"
+                          value={isUnassignedLeaderName(ldr.name) ? '' : ldr.name}
+                          onChange={(e) =>
+                            onUpdateUnit({
+                              ...unit,
+                              leaders: unit.leaders.map((x) =>
+                                x.id === ldr.id ? { ...x, name: e.target.value } : x
+                              ),
+                              updatedAt: new Date().toISOString(),
+                            })
+                          }
+                          placeholder="Leader name"
+                          className="fh-input col-span-7 text-xs"
+                        />
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <input
+                          type="tel"
+                          value={ldr.phone || ''}
+                          onChange={(e) =>
+                            onUpdateUnit({
+                              ...unit,
+                              leaders: unit.leaders.map((x) =>
+                                x.id === ldr.id ? { ...x, phone: e.target.value } : x
+                              ),
+                              updatedAt: new Date().toISOString(),
+                            })
+                          }
+                          placeholder="Adult mobile"
+                          className="fh-input text-xs"
+                        />
+                        <input
+                          type="email"
+                          value={ldr.email || ''}
+                          onChange={(e) =>
+                            onUpdateUnit({
+                              ...unit,
+                              leaders: unit.leaders.map((x) =>
+                                x.id === ldr.id ? { ...x, email: e.target.value } : x
+                              ),
+                              updatedAt: new Date().toISOString(),
+                            })
+                          }
+                          placeholder="Adult email"
+                          className="fh-input text-xs"
+                        />
+                        <input
+                          type="date"
+                          value={ldr.yptExpiresOn || ''}
+                          onChange={(e) =>
+                            onUpdateUnit({
+                              ...unit,
+                              leaders: unit.leaders.map((x) =>
+                                x.id === ldr.id ? { ...x, yptExpiresOn: e.target.value } : x
+                              ),
+                              updatedAt: new Date().toISOString(),
+                            })
+                          }
+                          title="Adult SAFEguarding / YPT Expiration Date"
+                          className="fh-input text-xs"
+                        />
+                      </div>
                     </div>
                   ))}
                   <button
@@ -1170,6 +1291,25 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
               {renderDossierBody(activeDossierMetric)}
             </aside>
           )}
+
+          {/* FULL-WIDTH COMMISSIONER OPS DECK: my.scouting CSV Sync, Follow-Ups & 60-Day Radar */}
+          <div className="lg:col-span-12">
+            <CommissionerOpsDeckV360
+              units={units}
+              contacts={contacts}
+              commissionerName={activeProfile.name}
+              onReplaceUnits={(updatedUnits) => {
+                if (onReplaceUnits) {
+                  onReplaceUnits(updatedUnits);
+                } else {
+                  updatedUnits.forEach((u) => onUpdateUnit(u));
+                }
+              }}
+              onToggleFollowUpCompleted={(contactId) => onToggleFollowUpCompleted?.(contactId)}
+              onSelectUnit={(unitId) => selectUnit(unitId, true)}
+              onToast={onToast}
+            />
+          </div>
         </div>
       )}
 
