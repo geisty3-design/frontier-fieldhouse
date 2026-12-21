@@ -419,11 +419,11 @@ data class TrailFieldOpsStateKt(
         ),
         FieldWaypointKt(
             id = "wp-frontier-rt",
-            label = "Frontier District Roundtable & Activity Staging",
-            lat = 40.2640,
-            lon = -75.8840,
-            elevationFt = 240,
-            note = "Frontier District (Birdsboro / Exeter corridor)"
+            label = "Frontier District Roundtable — Christ Lutheran Church",
+            lat = 40.3621,
+            lon = -75.7457,
+            elevationFt = 380,
+            note = "325 Covered Bridge Rd, Oley, PA 19547 — 6:15 PM Commissioners / 7:00 PM RT"
         )
     ),
     val campfireTitle: String = "Troop 377 & Frontier Ridge Campfire",

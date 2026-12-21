@@ -288,7 +288,7 @@ export function createInitialSeedState(): FieldhouseState {
     milestones: [],
     roundtable: {
       nextMeetingDate: '2027-01-13',
-      location: 'Frontier District Roundtable • 2nd Wednesday',
+      location: 'Christ Lutheran Church, 325 Covered Bridge Rd, Oley, PA 19547',
       commissionerStaffAgenda: [
         {
           id: 'dc-1',

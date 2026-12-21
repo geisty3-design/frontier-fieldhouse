@@ -414,10 +414,10 @@ export const TRAIL_LOCATIONS: Record<TrailLocationId, TrailLocationSpec> = {
   },
   frontier: {
     id: 'frontier',
-    shortName: 'Frontier Dist.',
-    fullName: 'Frontier District (Birdsboro / Exeter)',
-    lat: 40.264,
-    lon: -75.884,
+    shortName: 'Frontier RT · Oley',
+    fullName: 'Frontier District RT (Christ Lutheran, Oley)',
+    lat: 40.3621,
+    lon: -75.7457,
   },
 };
 
@@ -483,7 +483,7 @@ export function computeLocalSunsetLabel(lat: number, lon: number, date = new Dat
   return sunsetDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 }
 
-const WEATHER_CACHE_PREFIX = 'ffh_nws_weather_v1_';
+const WEATHER_CACHE_PREFIX = 'ffh_nws_weather_v2_';
 
 export function loadCachedTrailWeather(locId: TrailLocationId): TrailWeatherSnapshot | null {
   try {

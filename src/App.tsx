@@ -333,8 +333,10 @@ export const App: React.FC = () => {
           if (data?.payloadJson && data?.updatedAt !== stateRef.current.updatedAt) {
             try {
               const remoteState = JSON.parse(String(data.payloadJson)) as FieldhouseState;
-              const remoteWasLegacy = (remoteState.schemaVersion || 1) < 2;
               const merged = mergeFieldhouseStates(stateRef.current, remoteState);
+              const remoteWasLegacy =
+                (remoteState.schemaVersion || 1) < 2 ||
+                remoteState.roundtable?.location !== merged.roundtable?.location;
               applyingRemoteRef.current = true;
               localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
               setState(merged);

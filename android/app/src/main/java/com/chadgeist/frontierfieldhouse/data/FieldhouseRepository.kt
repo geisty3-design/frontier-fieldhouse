@@ -174,7 +174,7 @@ object FieldhouseSeedAndCodec {
             milestones = emptyList(),
             roundtable = RoundtableCadenceState(
                 nextMeetingDate = "2027-01-13",
-                location = "Frontier District Roundtable • 2nd Wednesday",
+                location = "Christ Lutheran Church, 325 Covered Bridge Rd, Oley, PA 19547",
                 commissionerStaffAgenda = listOf(
                     ChecklistItem("dc-1", "6:15 PM — 6-Unit Contact Metrics & my.scouting Sync Check", "Review green/amber/red touchpoints with Andy Rimby."),
                     ChecklistItem("dc-2", "Frontier Dropped-Youth Outreach Rollup (28 Families)", "Share status with Andy Rimby & DE Abby Wertman: 1 paid renewal needing registrar sync, 2 bounced emails."),
@@ -1781,7 +1781,40 @@ object FieldhouseSeedAndCodec {
         "Thursdays • 7:00 PM"
     )
 
+    private val LEGACY_PLACEHOLDER_RT_LOCATIONS = setOf(
+        "",
+        "Frontier District Roundtable • 2nd Wednesday",
+        "Frontier District Roundtable Venue",
+        "Frontier District Roundtable Venue (Verify Monthly Site)",
+        "Frontier District Roundtable Venue (Verify Monthly Location)"
+    )
+
+    const val DEFAULT_FRONTIER_RT_VENUE =
+        "Christ Lutheran Church, 325 Covered Bridge Rd, Oley, PA 19547"
+
     fun normalizeLegacyBoilerplate(state: FieldhouseState): FieldhouseState {
+        val cleanedRtLocation = if (LEGACY_PLACEHOLDER_RT_LOCATIONS.contains(state.roundtable.location.trim())) {
+            DEFAULT_FRONTIER_RT_VENUE
+        } else {
+            state.roundtable.location
+        }
+
+        val cleanedTrailOps = state.trailFieldOps.copy(
+            waypoints = state.trailFieldOps.waypoints.map { wp ->
+                if (wp.id == "wp-frontier-rt" &&
+                    (kotlin.math.abs(wp.lat - 40.2640) < 0.001 || wp.note.contains("Birdsboro / Exeter"))
+                ) {
+                    wp.copy(
+                        label = "Frontier District Roundtable — Christ Lutheran Church",
+                        lat = 40.3621,
+                        lon = -75.7457,
+                        elevationFt = 380,
+                        note = "325 Covered Bridge Rd, Oley, PA 19547 — 6:15 PM Commissioners / 7:00 PM RT"
+                    )
+                } else wp
+            }
+        )
+
         val cleanedUnits = state.units.map { u ->
             val cleanedNight = cleanMeetingNight(u.meetingNight)
             u.copy(
@@ -1803,6 +1836,8 @@ object FieldhouseSeedAndCodec {
 
         if (state.schemaVersion >= 2) {
             return state.copy(
+                roundtable = state.roundtable.copy(location = cleanedRtLocation),
+                trailFieldOps = cleanedTrailOps,
                 units = cleanedUnits,
                 contacts = state.contacts.filterNot { LEGACY_DEMO_CONTACT_IDS.contains(it.id) },
                 milestones = state.milestones.filterNot { LEGACY_DEMO_MILESTONE_IDS.contains(it.id) }
@@ -1833,6 +1868,8 @@ object FieldhouseSeedAndCodec {
         return state.copy(
             schemaVersion = 2,
             updatedAt = Instant.now().toString(),
+            roundtable = state.roundtable.copy(location = cleanedRtLocation),
+            trailFieldOps = cleanedTrailOps,
             units = cleanedUnits,
             contacts = state.contacts.filterNot { LEGACY_DEMO_CONTACT_IDS.contains(it.id) },
             milestones = state.milestones.filterNot { LEGACY_DEMO_MILESTONE_IDS.contains(it.id) },

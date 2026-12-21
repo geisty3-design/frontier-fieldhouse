@@ -606,6 +606,17 @@ class FieldhouseLogicTest {
     @Test
     fun v360FieldCommandAndZeroPiiCsvSuiteWorks() {
         val base = FieldhouseSeedAndCodec.createSeedState()
+        assertEquals(
+            "Christ Lutheran Church, 325 Covered Bridge Rd, Oley, PA 19547",
+            base.roundtable.location
+        )
+        val migratedVenue = FieldhouseSeedAndCodec.normalizeLegacyBoilerplate(
+            base.copy(roundtable = base.roundtable.copy(location = "Frontier District Roundtable • 2nd Wednesday"))
+        )
+        assertEquals(
+            "Christ Lutheran Church, 325 Covered Bridge Rd, Oley, PA 19547",
+            migratedVenue.roundtable.location
+        )
 
         // 0. Clean Real-Data Baseline verification on v3.6.0 defaults
         assertEquals(0, base.fieldCommandV360.rtAttendingUnitIds.size)

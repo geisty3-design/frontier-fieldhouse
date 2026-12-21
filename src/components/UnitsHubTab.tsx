@@ -127,7 +127,7 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
   profileOverride,
   privacyBlurMode = false,
   nextRoundtableDate = '2nd Wednesday',
-  nextRoundtableLocation = 'Frontier District Roundtable Venue',
+  nextRoundtableLocation = 'Christ Lutheran Church, 325 Covered Bridge Rd, Oley, PA 19547',
   outreach,
   aolCrossover,
   onUpdateAolCrossover,

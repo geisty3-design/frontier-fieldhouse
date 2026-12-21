@@ -93,12 +93,49 @@ const LEGACY_DEMO_MEETING_NIGHTS = new Set([
   'Thursdays • 7:00 PM',
 ]);
 
+const LEGACY_PLACEHOLDER_RT_LOCATIONS = new Set([
+  '',
+  'Frontier District Roundtable • 2nd Wednesday',
+  'Frontier District Roundtable Venue',
+  'Frontier District Roundtable Venue (Verify Monthly Site)',
+  'Frontier District Roundtable Venue (Verify Monthly Location)',
+]);
+
+export const DEFAULT_FRONTIER_RT_VENUE =
+  'Christ Lutheran Church, 325 Covered Bridge Rd, Oley, PA 19547';
+
 /**
  * Normalizes legacy localStorage/Firestore states on load and upgrades schemaVersion < 2
  * to the Clean Real-Data Baseline (stripping artificial demo contacts, milestones,
  * patrol scores, and placeholder counters while keeping real user edits & 28-family outreach).
  */
 export function normalizeLegacyBoilerplate(state: FieldhouseState): FieldhouseState {
+  const cleanedRtLocation = LEGACY_PLACEHOLDER_RT_LOCATIONS.has(
+    (state.roundtable?.location || '').trim()
+  )
+    ? DEFAULT_FRONTIER_RT_VENUE
+    : state.roundtable.location;
+
+  const cleanedTrailOps = state.trailFieldOps
+    ? {
+        ...state.trailFieldOps,
+        waypoints: state.trailFieldOps.waypoints.map((wp) =>
+          wp.id === 'wp-frontier-rt' &&
+          (Math.abs(wp.lat - 40.264) < 0.001 ||
+            (wp.note || '').includes('Birdsboro / Exeter'))
+            ? {
+                ...wp,
+                label: 'Frontier District Roundtable — Christ Lutheran Church',
+                lat: 40.3621,
+                lon: -75.7457,
+                elevationFt: 380,
+                note: '325 Covered Bridge Rd, Oley, PA 19547 — 6:15 PM Commissioners / 7:00 PM RT',
+              }
+            : wp
+        ),
+      }
+    : state.trailFieldOps;
+
   const cleanedUnits = state.units.map((u) => {
     const cleanedNight = cleanMeetingNight(u.meetingNight);
     return {
@@ -129,6 +166,11 @@ export function normalizeLegacyBoilerplate(state: FieldhouseState): FieldhouseSt
   if ((state.schemaVersion || 1) >= 2) {
     return {
       ...state,
+      roundtable: {
+        ...state.roundtable,
+        location: cleanedRtLocation,
+      },
+      trailFieldOps: cleanedTrailOps,
       units: cleanedUnits,
       contacts: (state.contacts || []).filter((c) => !LEGACY_DEMO_CONTACT_IDS.has(c.id)),
       milestones: (state.milestones || []).filter((m) => !LEGACY_DEMO_MILESTONE_IDS.has(m.id)),
@@ -171,6 +213,11 @@ export function normalizeLegacyBoilerplate(state: FieldhouseState): FieldhouseSt
     ...state,
     schemaVersion: 2,
     updatedAt: new Date().toISOString(),
+    roundtable: {
+      ...state.roundtable,
+      location: cleanedRtLocation,
+    },
+    trailFieldOps: cleanedTrailOps,
     units: cleanedUnits,
     contacts: (state.contacts || []).filter((c) => !LEGACY_DEMO_CONTACT_IDS.has(c.id)),
     milestones: (state.milestones || []).filter((m) => !LEGACY_DEMO_MILESTONE_IDS.has(m.id)),

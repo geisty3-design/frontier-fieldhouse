@@ -306,7 +306,7 @@ object FieldhouseV340Logic {
     )
 
     val LOC_HMSR = TrailLocationKt("hmsr", "HMSR Camp", 40.6350, -76.0280)
-    val LOC_FRONTIER = TrailLocationKt("frontier", "Frontier Dist.", 40.2640, -75.8840)
+    val LOC_FRONTIER = TrailLocationKt("frontier", "Frontier RT · Oley", 40.3621, -75.7457)
 
     data class TrailWeatherSnapshotKt(
         val locationId: String,
