@@ -614,7 +614,7 @@ class FieldhouseLogicTest {
         assertEquals(0, base.fieldCommandV360.cashBox.extraDozensLoaded)
         assertEquals(0, base.fieldCommandV360.cashBox.cashCollectedDollars)
         assertEquals(0, base.fieldCommandV360.commissary.groceryItems.size)
-        assertEquals(0, FieldhouseV360Logic.computeExpirationRadarAlerts(base.units, "Chad D. Geist").size)
+        assertEquals(0, com.chadgeist.frontierfieldhouse.util.FieldhouseV360Logic.computeExpirationRadarAlerts(base.units, "Chad D. Geist").size)
 
         // 1. my.scouting CSV Importer syncs adult Key-3 & strips youth PII in RAM
         val sampleCsv = """
