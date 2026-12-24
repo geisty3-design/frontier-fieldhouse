@@ -734,8 +734,8 @@ object FieldhouseV400PlatformLogic {
         )
 
         // Gate 4 (15%): OKPIK Cold-Weather Shakedown
-        val okpikTotal = FieldhouseV370Logic.OKPIK_WINTER_CHECKLIST.size.coerceAtLeast(1)
-        val okpikDone = FieldhouseV370Logic.OKPIK_WINTER_CHECKLIST.count { v370.okpikCheckedIds[it.id] == true }
+        val okpikTotal = FieldhouseV370Logic.OKPIK_WINTER_ITEMS.size.coerceAtLeast(1)
+        val okpikDone = FieldhouseV370Logic.OKPIK_WINTER_ITEMS.count { v370.okpikCheckedIds[it.id] == true }
         val g4Pass = okpikDone >= ceil(okpikTotal * 0.75).toInt()
         gates.add(
             OutingLifecycleGateKt(

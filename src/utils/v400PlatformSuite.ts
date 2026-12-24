@@ -26,7 +26,7 @@ import {
 import {
   evaluateColdExposureProtocol,
   evaluateDriverManifestSafety,
-  OKPIK_WINTER_CHECKLIST,
+  OKPIK_WINTER_CHECKLIST_ITEMS,
   resolveFieldOpsV370,
 } from './v370FieldSuite';
 import {
@@ -830,15 +830,15 @@ export function evaluateTroop377OutingLifecycle(
   });
 
   // Gate 4 (15%): OKPIK / Seasonal Gear Shakedown
-  const okpikCount = OKPIK_WINTER_CHECKLIST.filter((i) => v370.okpikCheckedIds[i.id]).length;
-  const g4Pass = okpikCount >= Math.ceil(OKPIK_WINTER_CHECKLIST.length * 0.75);
+  const okpikCount = OKPIK_WINTER_CHECKLIST_ITEMS.filter((i) => v370.okpikCheckedIds[i.id]).length;
+  const g4Pass = okpikCount >= Math.ceil(OKPIK_WINTER_CHECKLIST_ITEMS.length * 0.75);
   gates.push({
     id: 'gate-shakedown',
     label: 'OKPIK Cold-Weather & Personal Gear Shakedown',
     passed: g4Pass,
     weightPct: 15,
-    earnedPct: Math.round((okpikCount / OKPIK_WINTER_CHECKLIST.length) * 15),
-    detail: `${okpikCount}/${OKPIK_WINTER_CHECKLIST.length} OKPIK cold-weather checks completed`,
+    earnedPct: Math.round((okpikCount / OKPIK_WINTER_CHECKLIST_ITEMS.length) * 15),
+    detail: `${okpikCount}/${OKPIK_WINTER_CHECKLIST_ITEMS.length} OKPIK cold-weather checks completed`,
   });
 
   // Gate 5 (10%): Patrol Commissary Sanitize & <40°F Cold Chain
