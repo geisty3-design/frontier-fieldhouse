@@ -861,6 +861,120 @@ class FieldhouseLogicTest {
         assertEquals(1, decoded.dreambeansBridge.capturedBeans.size)
         assertEquals("Winter Campfire Ember Story", decoded.dreambeansBridge.capturedBeans.first().title)
     }
+
+    @Test
+    fun v390FlagshipVoiceMapEcosystemAndForecastSuiteWorks() {
+        val base = FieldhouseSeedAndCodec.createSeedState()
+
+        // 1. Hands-Free Drive-Home Voice Debrief -> Paired 358 + Leader Matching + Relative Friday Date
+        val voice = com.chadgeist.frontierfieldhouse.util.FieldhouseV390FlagshipLogic.parseVoiceDebriefToContactDraft(
+            transcript = "Visited Pack and Troop 358 tonight, spoke with Terence and William. Den energy was awesome; planning Blue & Gold crossover; follow up Friday with 2027 GTSS sheet.",
+            units = base.units,
+            defaultUnitId = "pack-307",
+            todayIso = "2026-12-24" // Thursday -> next Friday is 2026-12-25
+        )
+        assertEquals("paired-358", voice.unitTarget)
+        assertTrue(voice.leadersSpokenWith.contains("Terence Wade"))
+        assertTrue(voice.leadersSpokenWith.contains("William Lander"))
+        assertTrue(voice.collaborativeGoals.lowercase().contains("planning"))
+        assertEquals("2026-12-25", voice.followUpDueDate)
+
+        // 2. Unit Momentum Forecast ranks all 6 units cleanly (0..100)
+        val forecasts = com.chadgeist.frontierfieldhouse.util.FieldhouseV390FlagshipLogic.computeUnitMomentumForecasts(
+            state = base,
+            todayIso = "2026-12-24"
+        )
+        assertEquals(6, forecasts.size)
+        assertTrue(forecasts.all { it.score100 in 15..100 })
+        assertTrue(forecasts.first().score100 <= forecasts.last().score100)
+
+        // 3. Offline HMSR Tactical Map Projection & QR Pin Round-Trip
+        val paradeProj = com.chadgeist.frontierfieldhouse.util.FieldhouseV390FlagshipLogic.projectHmsrLatLonToCanvas(
+            40.6350,
+            -76.0280
+        )
+        assertTrue(paradeProj.insideBounds)
+        assertTrue(paradeProj.xPct in 20f..80f)
+        assertTrue(paradeProj.yPct in 20f..80f)
+
+        val mapQr = com.chadgeist.frontierfieldhouse.util.FieldhouseV390FlagshipLogic.encodeHmsrMapPinsQr(
+            base.flagshipV390.hmsrStationPins
+        )
+        assertTrue(mapQr.startsWith("FFH1|HMSRMAP|"))
+        val decodedPins = com.chadgeist.frontierfieldhouse.util.FieldhouseV390FlagshipLogic.parseScannedHmsrMapPinsQr(mapQr)
+        assertTrue(decodedPins != null)
+        assertEquals(5, decodedPins!!.size)
+        assertEquals("ST-3", decodedPins[2].code)
+
+        // 4. Cross-App Ecosystem Packet Round-Trip (Frontier Activities Hub & Geist Command Center)
+        val actPacket = com.chadgeist.frontierfieldhouse.util.FieldhouseV390FlagshipLogic.buildFrontierActivitiesHandoffPacket(base)
+        assertTrue(actPacket.startsWith("FFH1|ECOSYSTEM|ACTIVITIES|"))
+        val parsedAct = com.chadgeist.frontierfieldhouse.util.FieldhouseV390FlagshipLogic.parseIncomingEcosystemPacket(actPacket)
+        assertTrue(parsedAct != null)
+        assertEquals("ACTIVITIES", parsedAct!!.targetChannel)
+        assertTrue(parsedAct.summaryLines.isNotEmpty())
+
+        val cmdPacket = com.chadgeist.frontierfieldhouse.util.FieldhouseV390FlagshipLogic.buildGeistCommandCenterHandoffPacket(base)
+        assertTrue(cmdPacket.startsWith("FFH1|ECOSYSTEM|COMMAND|"))
+        val parsedCmd = com.chadgeist.frontierfieldhouse.util.FieldhouseV390FlagshipLogic.parseIncomingEcosystemPacket(cmdPacket)
+        assertTrue(parsedCmd != null)
+        assertEquals("COMMAND", parsedCmd!!.targetChannel)
+
+        // 5. Confidentiality-Safe Shareable HTML Visual Brief NEVER leaks confidentialCoachingNote
+        val secretNote = "TOP_SECRET_PRIVATE_COACHING_STRUGGLE_DO_NOT_LEAK"
+        val secretState = base.copy(
+            units = base.units.map {
+                if (it.id == "pack-358") it.copy(confidentialCoachingNote = secretNote) else it
+            }
+        )
+        val htmlBrief = com.chadgeist.frontierfieldhouse.util.FieldhouseV390FlagshipLogic.buildShareableVisualBriefHtml(
+            state = secretState,
+            templateId = "unit-key3-2027-sheet",
+            targetUnitId = "pack-358",
+            todayIso = "2026-12-24"
+        )
+        assertTrue(htmlBrief.html.contains("<!DOCTYPE html>"))
+        assertTrue(htmlBrief.html.contains("Pack 358"))
+        assertFalse(htmlBrief.html.contains(secretNote))
+        assertFalse(htmlBrief.plainSummary.contains(secretNote))
+
+        // 6. Role-Separated Committee-Night Packets (6:15 DC Huddle vs Troop 377 Committee)
+        val dcPacket = com.chadgeist.frontierfieldhouse.util.FieldhouseV390FlagshipLogic.buildDistrictCommissionerHuddlePacket(
+            secretState,
+            "2026-12-24"
+        )
+        assertTrue(dcPacket.contains("Andy Rimby"))
+        assertTrue(dcPacket.contains("Abby Wertman"))
+        assertFalse(dcPacket.contains(secretNote))
+
+        val t377Packet = com.chadgeist.frontierfieldhouse.util.FieldhouseV390FlagshipLogic.buildTroop377CommitteeNightPacket(
+            secretState,
+            "2026-12-24"
+        )
+        assertTrue(t377Packet.contains("TROOP 377 COMMITTEE NIGHT"))
+        assertTrue(t377Packet.contains("Jenna Savitsky"))
+        assertFalse(t377Packet.contains("Dropped-Youth"))
+
+        // 7. Full FlagshipV390StateKt JSON Codec Round-Trip
+        val customV390 = base.flagshipV390.copy(
+            selectedMapPinId = "pin-st5",
+            lastVoiceTranscript = "Checked in with Devin on 585 winter calendar.",
+            lastEcosystemSyncStamp = "2026-12-24",
+            hmsrStationPins = base.flagshipV390.hmsrStationPins.map {
+                if (it.id == "pin-st5") it.copy(status = "Active Patrol", patrolQueueCount = 2) else it
+            }
+        )
+        val roundTripped = FieldhouseSeedAndCodec.decodeFromJson(
+            FieldhouseSeedAndCodec.encodeToJson(base.copy(flagshipV390 = customV390))
+        )
+        assertEquals("pin-st5", roundTripped.flagshipV390.selectedMapPinId)
+        assertEquals("Checked in with Devin on 585 winter calendar.", roundTripped.flagshipV390.lastVoiceTranscript)
+        assertEquals("2026-12-24", roundTripped.flagshipV390.lastEcosystemSyncStamp)
+        val st5 = roundTripped.flagshipV390.hmsrStationPins.first { it.id == "pin-st5" }
+        assertEquals("Active Patrol", st5.status)
+        assertEquals(2, st5.patrolQueueCount)
+    }
 }
+
 
 

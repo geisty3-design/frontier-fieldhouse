@@ -492,6 +492,7 @@ export function mergeFieldhouseStates(
             ),
           }
         : undefined,
+    flagshipV390: primary.flagshipV390 || local.flagshipV390 || remote.flagshipV390,
     renewalBridgingChecklist: mergeChecklistItems(
       local.renewalBridgingChecklist,
       remote.renewalBridgingChecklist,

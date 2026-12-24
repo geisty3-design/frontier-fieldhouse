@@ -11,9 +11,10 @@
     <uses-feature android:name="android.hardware.nfc" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
-    <!-- Package visibility for cross-launching Google Dreambeans, Geist Command Center & Pixel Voice -->
+    <!-- Package visibility for cross-launching Google Dreambeans, Frontier Activities Hub, Geist Command Center & Pixel Voice -->
     <queries>
         <package android:name="com.google.android.apps.labs.lotus" />
+        <package android:name="com.chadgeist.frontieractivities" />
         <package android:name="com.geist.commandcenter" />
         <intent>
             <action android:name="android.speech.RecognitionService" />

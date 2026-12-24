@@ -22,6 +22,24 @@ export interface PinnableToolMeta {
 
 export const PINNABLE_V370_TOOLS: PinnableToolMeta[] = [
   {
+    id: 'v390-voice-debrief',
+    title: 'Voice Debrief Logger',
+    tab: 'units',
+    badge: '15s Mic',
+  },
+  {
+    id: 'v390-hmsr-map',
+    title: 'HMSR Offline Station Map',
+    tab: 'roundtable',
+    badge: 'Zero Signal',
+  },
+  {
+    id: 'v390-ecosystem-bridge',
+    title: 'Activities & Command Bridge',
+    tab: 'roundtable',
+    badge: '3 Apps',
+  },
+  {
     id: 'v380-dreambeans-deck',
     title: 'Morning Beans & Dreambeans',
     tab: 'units',

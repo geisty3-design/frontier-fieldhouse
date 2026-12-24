@@ -1017,6 +1017,30 @@ object FieldhouseSeedAndCodec {
             })
         })
 
+        root.put("flagshipV390", JSONObject().apply {
+            val f390 = state.flagshipV390
+            put("selectedMapPinId", f390.selectedMapPinId)
+            put("lastVoiceTranscript", f390.lastVoiceTranscript)
+            if (f390.lastEcosystemSyncStamp.isNotBlank()) {
+                put("lastEcosystemSyncStamp", f390.lastEcosystemSyncStamp)
+            }
+            put("hmsrStationPins", JSONArray().apply {
+                f390.hmsrStationPins.forEach { p ->
+                    put(JSONObject().apply {
+                        put("id", p.id)
+                        put("code", p.code)
+                        put("title", p.title)
+                        put("lat", p.lat)
+                        put("lon", p.lon)
+                        put("status", p.status)
+                        put("hasWarmingTent", p.hasWarmingTent)
+                        put("patrolQueueCount", p.patrolQueueCount)
+                        if (p.leadNote.isNotBlank()) put("leadNote", p.leadNote)
+                    })
+                }
+            })
+        })
+
         return root.toString(2)
     }
 
@@ -1875,6 +1899,34 @@ object FieldhouseSeedAndCodec {
             )
         } else seed.dreambeansBridge
 
+        val f390Obj = root.optJSONObject("flagshipV390")
+        val decodedFlagshipV390 = if (f390Obj != null) {
+            val pinsArr = f390Obj.optJSONArray("hmsrStationPins")
+            val pinsList = if (pinsArr != null && pinsArr.length() > 0) {
+                (0 until pinsArr.length()).map { idx ->
+                    val po = pinsArr.getJSONObject(idx)
+                    com.chadgeist.frontierfieldhouse.model.HmsrTacticalStationPinKt(
+                        id = po.optString("id", "pin-st${idx + 1}"),
+                        code = po.optString("code", "ST-${idx + 1}"),
+                        title = po.optString("title", "Klondike Station ${idx + 1}"),
+                        lat = po.optDouble("lat", 40.6350),
+                        lon = po.optDouble("lon", -76.0280),
+                        status = po.optString("status", "Open"),
+                        hasWarmingTent = po.optBoolean("hasWarmingTent", false),
+                        patrolQueueCount = maxOf(0, po.optInt("patrolQueueCount", 0)),
+                        leadNote = po.optString("leadNote", "")
+                    )
+                }
+            } else seed.flagshipV390.hmsrStationPins
+
+            com.chadgeist.frontierfieldhouse.model.FlagshipV390StateKt(
+                selectedMapPinId = f390Obj.optString("selectedMapPinId", "pin-st3").ifBlank { "pin-st3" },
+                hmsrStationPins = pinsList,
+                lastVoiceTranscript = f390Obj.optString("lastVoiceTranscript", ""),
+                lastEcosystemSyncStamp = f390Obj.optString("lastEcosystemSyncStamp", "")
+            )
+        } else seed.flagshipV390
+
         return normalizeLegacyBoilerplate(
             FieldhouseState(
                 schemaVersion = root.optInt("schemaVersion", 1),
@@ -1903,7 +1955,8 @@ object FieldhouseSeedAndCodec {
                 trailFieldOps = decodedTrailFieldOps,
                 fieldCommandV360 = decodedV360,
                 fieldOpsV370 = decodedV370,
-                dreambeansBridge = decodedDreambeans
+                dreambeansBridge = decodedDreambeans,
+                flagshipV390 = decodedFlagshipV390
             )
         )
     }
@@ -2237,6 +2290,14 @@ object FieldhouseSeedAndCodec {
             }
         }
 
+        val mergedPins = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.HmsrTacticalStationPinKt>()
+        local.flagshipV390.hmsrStationPins.forEach { mergedPins[it.id] = it }
+        remote.flagshipV390.hmsrStationPins.forEach { rp ->
+            if (!mergedPins.containsKey(rp.id) || remoteNewer) {
+                mergedPins[rp.id] = rp
+            }
+        }
+
         return normalizeLegacyBoilerplate(
             primary.copy(
                 schemaVersion = 2,
@@ -2251,6 +2312,9 @@ object FieldhouseSeedAndCodec {
                 fieldOpsV370 = primary.fieldOpsV370,
                 dreambeansBridge = primary.dreambeansBridge.copy(
                     capturedBeans = mergedBeans.values.sortedByDescending { it.createdAt }
+                ),
+                flagshipV390 = primary.flagshipV390.copy(
+                    hmsrStationPins = mergedPins.values.toList().ifEmpty { primary.flagshipV390.hmsrStationPins }
                 ),
                 updatedAt = maxOf(local.updatedAt, remote.updatedAt)
             )

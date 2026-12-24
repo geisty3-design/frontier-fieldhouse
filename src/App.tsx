@@ -62,6 +62,13 @@ import {
 import { IcsCalendarImportModal } from './components/TrailWeatherAndIcsWidgets';
 import { FieldDensityAndPinnedBar } from './components/FieldhouseV370Widgets';
 import { FieldhouseV380DreambeansDeck } from './components/FieldhouseV380DreambeansDeck';
+import {
+  CrossAppEcosystemBridgeCard,
+  DriveHomeVoiceDebriefCard,
+  OfflineHmsrTacticalMapCard,
+  UnitMomentumForecastCard,
+  VisualBriefAndCommitteeSuite,
+} from './components/FieldhouseV390FlagshipWidgets';
 import { buildMonthlyFrontierReport } from './utils/coachingAndSchedule';
 import {
   DEFAULT_FIELD_SAFETY,
@@ -1004,230 +1011,322 @@ export const App: React.FC = () => {
           />
 
           {activeTab === 'units' && (
-            <UnitsHubTab
-              units={state.units}
-              contacts={state.contacts}
-              recognition={state.commissionerRecognition}
-              profileOverride={state.profileOverride}
-              privacyBlurMode={Boolean(state.privacyBlurMode)}
-              nextRoundtableDate={state.roundtable.nextMeetingDate}
-              nextRoundtableLocation={state.roundtable.location}
-              outreach={state.droppedYouthOutreach}
-              aolCrossover={state.aolCrossover}
-              onUpdateAolCrossover={(updatedAol) =>
-                commitState((prev) => ({ ...prev, aolCrossover: updatedAol }))
-              }
-              fieldOpsV370={state.fieldOpsV370}
-              onUpdateFieldOpsV370={(updatedV370) =>
-                commitState((prev) => ({ ...prev, fieldOpsV370: updatedV370 }))
-              }
-              jumpTargetId={jumpTargetId}
-              renewalChecklist={state.renewalBridgingChecklist}
-              selectedUnitId={selectedUnitId}
-              onSelectUnitId={setSelectedUnitId}
-              onOpenContactLogger={(unitTarget, prefill) => {
-                setContactTargetUnit(unitTarget);
-                setContactPrefill(prefill ?? null);
-                setContactModalOpen(true);
-              }}
-              onUpdateUnit={(updatedUnit) =>
-                commitState((prev) => ({
-                  ...prev,
-                  units: prev.units.map((u) => (u.id === updatedUnit.id ? updatedUnit : u)),
-                }))
-              }
-              onReplaceUnits={(updatedUnits) =>
-                commitState((prev) => ({
-                  ...prev,
-                  units: updatedUnits,
-                }))
-              }
-              onToggleFollowUpCompleted={(contactId) =>
-                commitState((prev) => ({
-                  ...prev,
-                  contacts: prev.contacts.map((c) =>
-                    c.id === contactId
-                      ? {
-                          ...c,
-                          followUpCompleted: !c.followUpCompleted,
-                          updatedAt: new Date().toISOString(),
-                        }
-                      : c
-                  ),
-                }))
-              }
-              onUpdateRecognition={(updatedRec) =>
-                commitState((prev) => ({
-                  ...prev,
-                  commissionerRecognition: updatedRec,
-                }))
-              }
-              onToggleContactSynced={handleToggleContactSynced}
-              onMarkAllContactsSynced={handleMarkAllContactsSynced}
-              onUpdateOutreach={(updatedOutreach) =>
-                commitState((prev) => ({ ...prev, droppedYouthOutreach: updatedOutreach }))
-              }
-              onToggleRenewalItem={(itemId) =>
-                commitState((prev) => ({
-                  ...prev,
-                  renewalBridgingChecklist: prev.renewalBridgingChecklist.map((item) =>
-                    item.id === itemId ? { ...item, completed: !item.completed } : item
-                  ),
-                }))
-              }
-              onAddRenewalItem={(label, dueDate) =>
-                commitState((prev) => ({
-                  ...prev,
-                  renewalBridgingChecklist: [
-                    ...prev.renewalBridgingChecklist,
-                    {
-                      id: `ren-${Date.now()}`,
-                      label,
-                      completed: false,
-                      dueDate: dueDate || undefined,
-                    },
-                  ],
-                }))
-              }
-              onOpenQrSheet={(payload) => setQrModalPayload(payload)}
-              onOpenMonthlyReport={openMonthlyDistrictReport}
-              onToast={showToast}
-            />
+            <div className="space-y-7">
+              <DriveHomeVoiceDebriefCard
+                state={state}
+                selectedUnitId={selectedUnitId}
+                onUpdateV390={(updatedV390) =>
+                  commitState((prev) => ({ ...prev, flagshipV390: updatedV390 }), false)
+                }
+                onInstantSaveContacts={handleSaveContacts}
+                onOpenFullContactLogger={(unitTarget, prefill) => {
+                  setContactTargetUnit(unitTarget);
+                  setContactPrefill(prefill);
+                  setContactModalOpen(true);
+                }}
+                onToast={showToast}
+              />
+
+              <UnitsHubTab
+                units={state.units}
+                contacts={state.contacts}
+                recognition={state.commissionerRecognition}
+                profileOverride={state.profileOverride}
+                privacyBlurMode={Boolean(state.privacyBlurMode)}
+                nextRoundtableDate={state.roundtable.nextMeetingDate}
+                nextRoundtableLocation={state.roundtable.location}
+                outreach={state.droppedYouthOutreach}
+                aolCrossover={state.aolCrossover}
+                onUpdateAolCrossover={(updatedAol) =>
+                  commitState((prev) => ({ ...prev, aolCrossover: updatedAol }))
+                }
+                fieldOpsV370={state.fieldOpsV370}
+                onUpdateFieldOpsV370={(updatedV370) =>
+                  commitState((prev) => ({ ...prev, fieldOpsV370: updatedV370 }))
+                }
+                jumpTargetId={jumpTargetId}
+                renewalChecklist={state.renewalBridgingChecklist}
+                selectedUnitId={selectedUnitId}
+                onSelectUnitId={setSelectedUnitId}
+                onOpenContactLogger={(unitTarget, prefill) => {
+                  setContactTargetUnit(unitTarget);
+                  setContactPrefill(prefill ?? null);
+                  setContactModalOpen(true);
+                }}
+                onUpdateUnit={(updatedUnit) =>
+                  commitState((prev) => ({
+                    ...prev,
+                    units: prev.units.map((u) => (u.id === updatedUnit.id ? updatedUnit : u)),
+                  }))
+                }
+                onReplaceUnits={(updatedUnits) =>
+                  commitState((prev) => ({
+                    ...prev,
+                    units: updatedUnits,
+                  }))
+                }
+                onToggleFollowUpCompleted={(contactId) =>
+                  commitState((prev) => ({
+                    ...prev,
+                    contacts: prev.contacts.map((c) =>
+                      c.id === contactId
+                        ? {
+                            ...c,
+                            followUpCompleted: !c.followUpCompleted,
+                            updatedAt: new Date().toISOString(),
+                          }
+                        : c
+                    ),
+                  }))
+                }
+                onUpdateRecognition={(updatedRec) =>
+                  commitState((prev) => ({
+                    ...prev,
+                    commissionerRecognition: updatedRec,
+                  }))
+                }
+                onToggleContactSynced={handleToggleContactSynced}
+                onMarkAllContactsSynced={handleMarkAllContactsSynced}
+                onUpdateOutreach={(updatedOutreach) =>
+                  commitState((prev) => ({ ...prev, droppedYouthOutreach: updatedOutreach }))
+                }
+                onToggleRenewalItem={(itemId) =>
+                  commitState((prev) => ({
+                    ...prev,
+                    renewalBridgingChecklist: prev.renewalBridgingChecklist.map((item) =>
+                      item.id === itemId ? { ...item, completed: !item.completed } : item
+                    ),
+                  }))
+                }
+                onAddRenewalItem={(label, dueDate) =>
+                  commitState((prev) => ({
+                    ...prev,
+                    renewalBridgingChecklist: [
+                      ...prev.renewalBridgingChecklist,
+                      {
+                        id: `ren-${Date.now()}`,
+                        label,
+                        completed: false,
+                        dueDate: dueDate || undefined,
+                      },
+                    ],
+                  }))
+                }
+                onOpenQrSheet={(payload) => setQrModalPayload(payload)}
+                onOpenMonthlyReport={openMonthlyDistrictReport}
+                onToast={showToast}
+              />
+
+              <UnitMomentumForecastCard
+                state={state}
+                onSelectUnit={(uid) => {
+                  setSelectedUnitId(uid);
+                  window.scrollTo({ top: 320, behavior: 'smooth' });
+                }}
+                onStartCoachingLog={(uid, recommendedMove) => {
+                  setContactTargetUnit(uid);
+                  setContactPrefill({
+                    goals: recommendedMove,
+                    followUp: 'Check progress before next Oley Roundtable',
+                  });
+                  setContactModalOpen(true);
+                }}
+              />
+
+              <VisualBriefAndCommitteeSuite
+                state={state}
+                defaultCommitteeRole="district"
+                onOpenReportModal={(payload) => setQrModalPayload(payload)}
+                onToast={showToast}
+              />
+            </div>
           )}
 
           {activeTab === 'roundtable' && (
-            <FrontierRoundtableTab
-              frontierOnly={state.frontierOnlyFilter}
-              privacyBlurMode={Boolean(state.privacyBlurMode)}
-              onToggleFrontierOnly={() =>
-                commitState((prev) => ({ ...prev, frontierOnlyFilter: !prev.frontierOnlyFilter }))
-              }
-              units={state.units}
-              contacts={state.contacts}
-              milestones={state.milestones}
-              onAddMilestone={(ms) => {
-                commitState((prev) => ({
-                  ...prev,
-                  milestones: [...prev.milestones.filter((m) => m.id !== ms.id), ms].sort(
-                    (a, b) => a.date.localeCompare(b.date)
-                  ),
-                }));
-                showToast(`Added "${ms.title}" (${ms.date}) to 14-day radar`);
-              }}
-              fieldCommandV360={state.fieldCommandV360}
-              onUpdateFieldCommandV360={(updatedV360) =>
-                commitState((prev) => ({ ...prev, fieldCommandV360: updatedV360 }))
-              }
-              fieldOpsV370={state.fieldOpsV370}
-              onUpdateFieldOpsV370={(updatedV370) =>
-                commitState((prev) => ({ ...prev, fieldOpsV370: updatedV370 }))
-              }
-              jumpTargetId={jumpTargetId}
-              onBatchSaveContacts={handleSaveContacts}
-              roundtable={state.roundtable}
-              activities={state.districtActivities}
-              stationJudge={state.stationJudge}
-              onUpdateRoundtable={(updatedRt) =>
-                commitState((prev) => ({ ...prev, roundtable: updatedRt }))
-              }
-              onUpdateActivity={(updatedAct) =>
-                commitState((prev) => ({
-                  ...prev,
-                  districtActivities: prev.districtActivities.map((a) =>
-                    a.id === updatedAct.id ? updatedAct : a
-                  ),
-                }))
-              }
-              onAddActivity={(createdAct) =>
-                commitState((prev) => ({
-                  ...prev,
-                  districtActivities: [createdAct, ...prev.districtActivities],
-                }))
-              }
-              onUpdateStationJudge={(updatedStationJudge) =>
-                commitState((prev) => ({
-                  ...prev,
-                  stationJudge: updatedStationJudge,
-                }))
-              }
-              onOpenQrSheet={(payload) => setQrModalPayload(payload)}
-              onOpenQrScanner={() => setQrScannerOpen(true)}
-              onOpenMonthlyReport={openMonthlyDistrictReport}
-              onToast={showToast}
-            />
+            <div className="space-y-7">
+              <FrontierRoundtableTab
+                frontierOnly={state.frontierOnlyFilter}
+                privacyBlurMode={Boolean(state.privacyBlurMode)}
+                onToggleFrontierOnly={() =>
+                  commitState((prev) => ({ ...prev, frontierOnlyFilter: !prev.frontierOnlyFilter }))
+                }
+                units={state.units}
+                contacts={state.contacts}
+                milestones={state.milestones}
+                onAddMilestone={(ms) => {
+                  commitState((prev) => ({
+                    ...prev,
+                    milestones: [...prev.milestones.filter((m) => m.id !== ms.id), ms].sort(
+                      (a, b) => a.date.localeCompare(b.date)
+                    ),
+                  }));
+                  showToast(`Added "${ms.title}" (${ms.date}) to 14-day radar`);
+                }}
+                fieldCommandV360={state.fieldCommandV360}
+                onUpdateFieldCommandV360={(updatedV360) =>
+                  commitState((prev) => ({ ...prev, fieldCommandV360: updatedV360 }))
+                }
+                fieldOpsV370={state.fieldOpsV370}
+                onUpdateFieldOpsV370={(updatedV370) =>
+                  commitState((prev) => ({ ...prev, fieldOpsV370: updatedV370 }))
+                }
+                jumpTargetId={jumpTargetId}
+                onBatchSaveContacts={handleSaveContacts}
+                roundtable={state.roundtable}
+                activities={state.districtActivities}
+                stationJudge={state.stationJudge}
+                onUpdateRoundtable={(updatedRt) =>
+                  commitState((prev) => ({ ...prev, roundtable: updatedRt }))
+                }
+                onUpdateActivity={(updatedAct) =>
+                  commitState((prev) => ({
+                    ...prev,
+                    districtActivities: prev.districtActivities.map((a) =>
+                      a.id === updatedAct.id ? updatedAct : a
+                    ),
+                  }))
+                }
+                onAddActivity={(createdAct) =>
+                  commitState((prev) => ({
+                    ...prev,
+                    districtActivities: [createdAct, ...prev.districtActivities],
+                  }))
+                }
+                onUpdateStationJudge={(updatedStationJudge) =>
+                  commitState((prev) => ({
+                    ...prev,
+                    stationJudge: updatedStationJudge,
+                  }))
+                }
+                onOpenQrSheet={(payload) => setQrModalPayload(payload)}
+                onOpenQrScanner={() => setQrScannerOpen(true)}
+                onOpenMonthlyReport={openMonthlyDistrictReport}
+                onToast={showToast}
+              />
+
+              <OfflineHmsrTacticalMapCard
+                v390={state.flagshipV390}
+                onUpdateV390={(updatedV390) =>
+                  commitState((prev) => ({ ...prev, flagshipV390: updatedV390 }))
+                }
+                onOpenQrSheet={(payload) => setQrModalPayload(payload)}
+                onToast={showToast}
+              />
+
+              <CrossAppEcosystemBridgeCard
+                state={state}
+                onApplyImportedPacket={(updatedActivities, addedMilestones) => {
+                  commitState((prev) => ({
+                    ...prev,
+                    districtActivities: updatedActivities || prev.districtActivities,
+                    milestones: addedMilestones
+                      ? [...prev.milestones, ...addedMilestones].sort((a, b) =>
+                          a.date.localeCompare(b.date)
+                        )
+                      : prev.milestones,
+                  }));
+                }}
+                onToast={showToast}
+              />
+
+              <VisualBriefAndCommitteeSuite
+                state={state}
+                defaultCommitteeRole="district"
+                onOpenReportModal={(payload) => setQrModalPayload(payload)}
+                onToast={showToast}
+              />
+            </div>
           )}
 
           {activeTab === 'troop377' && (
-            <Troop377Tab
-              campaigns={state.troopCampaigns}
-              fundraiserCalculator={state.fundraiserCalculator}
-              fieldSafety={state.fieldSafety}
-              quartermasterDuty={state.quartermasterDuty}
-              trailFieldOps={state.trailFieldOps}
-              fieldCommandV360={state.fieldCommandV360}
-              fieldOpsV370={state.fieldOpsV370}
-              onUpdateFieldOpsV370={(updatedV370) =>
-                commitState((prev) => ({ ...prev, fieldOpsV370: updatedV370 }))
-              }
-              jumpTargetId={jumpTargetId}
-              hmsrCamp={state.hmsrCamp}
-              calculator={state.outingCalculator}
-              onUpdateCampaign={(updatedCamp) =>
-                commitState((prev) => ({
-                  ...prev,
-                  troopCampaigns: prev.troopCampaigns.map((c) =>
-                    c.id === updatedCamp.id ? updatedCamp : c
-                  ),
-                }))
-              }
-              onAddCampaign={(createdCamp) =>
-                commitState((prev) => ({
-                  ...prev,
-                  troopCampaigns: [createdCamp, ...prev.troopCampaigns],
-                }))
-              }
-              onUpdateFundraiserCalculator={(updatedBoxCalc) =>
-                commitState((prev) => ({
-                  ...prev,
-                  fundraiserCalculator: updatedBoxCalc,
-                }))
-              }
-              onUpdateFieldSafety={(updatedSafety) =>
-                commitState((prev) => ({
-                  ...prev,
-                  fieldSafety: updatedSafety,
-                }))
-              }
-              onUpdateQuartermasterDuty={(updatedQm) =>
-                commitState((prev) => ({
-                  ...prev,
-                  quartermasterDuty: updatedQm,
-                }))
-              }
-              onUpdateTrailFieldOps={(updatedTrailOps) =>
-                commitState((prev) => ({
-                  ...prev,
-                  trailFieldOps: updatedTrailOps,
-                }))
-              }
-              onUpdateFieldCommandV360={(updatedV360) =>
-                commitState((prev) => ({
-                  ...prev,
-                  fieldCommandV360: updatedV360,
-                }))
-              }
-              onUpdateHmsrCamp={(updatedHmsr) =>
-                commitState((prev) => ({ ...prev, hmsrCamp: updatedHmsr }))
-              }
-              onUpdateCalculator={(updatedCalc) =>
-                commitState((prev) => ({ ...prev, outingCalculator: updatedCalc }))
-              }
-              onOpenQrSheet={(payload) => setQrModalPayload(payload)}
-              onOpenQrScanner={() => setQrScannerOpen(true)}
-              onScanGearPayload={handleScanGearItem}
-              onOpenRedLantern={() => setRedLanternOpen(true)}
-              onToast={showToast}
-            />
+            <div className="space-y-7">
+              <Troop377Tab
+                campaigns={state.troopCampaigns}
+                fundraiserCalculator={state.fundraiserCalculator}
+                fieldSafety={state.fieldSafety}
+                quartermasterDuty={state.quartermasterDuty}
+                trailFieldOps={state.trailFieldOps}
+                fieldCommandV360={state.fieldCommandV360}
+                fieldOpsV370={state.fieldOpsV370}
+                onUpdateFieldOpsV370={(updatedV370) =>
+                  commitState((prev) => ({ ...prev, fieldOpsV370: updatedV370 }))
+                }
+                jumpTargetId={jumpTargetId}
+                hmsrCamp={state.hmsrCamp}
+                calculator={state.outingCalculator}
+                onUpdateCampaign={(updatedCamp) =>
+                  commitState((prev) => ({
+                    ...prev,
+                    troopCampaigns: prev.troopCampaigns.map((c) =>
+                      c.id === updatedCamp.id ? updatedCamp : c
+                    ),
+                  }))
+                }
+                onAddCampaign={(createdCamp) =>
+                  commitState((prev) => ({
+                    ...prev,
+                    troopCampaigns: [createdCamp, ...prev.troopCampaigns],
+                  }))
+                }
+                onUpdateFundraiserCalculator={(updatedBoxCalc) =>
+                  commitState((prev) => ({
+                    ...prev,
+                    fundraiserCalculator: updatedBoxCalc,
+                  }))
+                }
+                onUpdateFieldSafety={(updatedSafety) =>
+                  commitState((prev) => ({
+                    ...prev,
+                    fieldSafety: updatedSafety,
+                  }))
+                }
+                onUpdateQuartermasterDuty={(updatedQm) =>
+                  commitState((prev) => ({
+                    ...prev,
+                    quartermasterDuty: updatedQm,
+                  }))
+                }
+                onUpdateTrailFieldOps={(updatedTrailOps) =>
+                  commitState((prev) => ({
+                    ...prev,
+                    trailFieldOps: updatedTrailOps,
+                  }))
+                }
+                onUpdateFieldCommandV360={(updatedV360) =>
+                  commitState((prev) => ({
+                    ...prev,
+                    fieldCommandV360: updatedV360,
+                  }))
+                }
+                onUpdateHmsrCamp={(updatedHmsr) =>
+                  commitState((prev) => ({ ...prev, hmsrCamp: updatedHmsr }))
+                }
+                onUpdateCalculator={(updatedCalc) =>
+                  commitState((prev) => ({ ...prev, outingCalculator: updatedCalc }))
+                }
+                onOpenQrSheet={(payload) => setQrModalPayload(payload)}
+                onOpenQrScanner={() => setQrScannerOpen(true)}
+                onScanGearPayload={handleScanGearItem}
+                onOpenRedLantern={() => setRedLanternOpen(true)}
+                onToast={showToast}
+              />
+
+              <OfflineHmsrTacticalMapCard
+                v390={state.flagshipV390}
+                onUpdateV390={(updatedV390) =>
+                  commitState((prev) => ({ ...prev, flagshipV390: updatedV390 }))
+                }
+                onOpenQrSheet={(payload) => setQrModalPayload(payload)}
+                onToast={showToast}
+              />
+
+              <VisualBriefAndCommitteeSuite
+                state={state}
+                defaultCommitteeRole="troop377"
+                onOpenReportModal={(payload) => setQrModalPayload(payload)}
+                onToast={showToast}
+              />
+            </div>
           )}
 
           {activeTab === 'policy2027' && (

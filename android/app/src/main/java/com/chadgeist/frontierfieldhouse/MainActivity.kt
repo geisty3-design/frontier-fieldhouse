@@ -42,6 +42,15 @@ class MainActivity : ComponentActivity() {
     private var incomingAuthUri by mutableStateOf<Uri?>(null)
     private var incomingNfcPayload by mutableStateOf<String?>(null)
     private var incomingSharedBean by mutableStateOf<com.chadgeist.frontierfieldhouse.model.CapturedBeanItemKt?>(null)
+    private var incomingEcosystemRaw by mutableStateOf<String?>(null)
+
+    private fun extractEcosystemPacketFromIntent(intent: Intent?): String? {
+        if (intent == null) return null
+        val direct = intent.getStringExtra("ffh_ecosystem_packet")?.trim().orEmpty()
+        if (direct.startsWith("FFH1|ECOSYSTEM|")) return direct
+        val shared = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
+        return shared.takeIf { it.startsWith("FFH1|ECOSYSTEM|") }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -54,8 +63,13 @@ class MainActivity : ComponentActivity() {
         }
         com.chadgeist.frontierfieldhouse.util.FieldhouseV350Logic
             .extractPayloadFromNfcIntent(intent)?.let { incomingNfcPayload = it }
-        com.chadgeist.frontierfieldhouse.util.FieldhouseV380DreambeansLogic
-            .extractSharedBeanFromIntent(intent)?.let { incomingSharedBean = it }
+        val eco = extractEcosystemPacketFromIntent(intent)
+        if (eco != null) {
+            incomingEcosystemRaw = eco
+        } else {
+            com.chadgeist.frontierfieldhouse.util.FieldhouseV380DreambeansLogic
+                .extractSharedBeanFromIntent(intent)?.let { incomingSharedBean = it }
+        }
 
         AutopilotUpdateScheduler.syncSchedule(
             applicationContext,
@@ -100,6 +114,33 @@ class MainActivity : ComponentActivity() {
                     } else if (announceResult) {
                         statusBanner = outcome.message
                     }
+                }
+            }
+
+            // Handle incoming FFH1|ECOSYSTEM| packet from Frontier Activities Hub or Geist Command Center
+            LaunchedEffect(incomingEcosystemRaw) {
+                val raw = incomingEcosystemRaw ?: return@LaunchedEffect
+                incomingEcosystemRaw = null
+                val parsed = com.chadgeist.frontierfieldhouse.util.FieldhouseV390FlagshipLogic
+                    .parseIncomingEcosystemPacket(raw)
+                if (parsed != null) {
+                    var next = appState
+                    parsed.patrolCountUpdate?.let { upd ->
+                        next = next.copy(
+                            districtActivities = next.districtActivities.map { act ->
+                                if (act.title.contains(upd.activityTitleContains, ignoreCase = true)) {
+                                    act.copy(patrolCount = upd.patrolCount)
+                                } else act
+                            }
+                        )
+                    }
+                    next = next.copy(
+                        flagshipV390 = next.flagshipV390.copy(
+                            lastEcosystemSyncStamp = LocalDate.now().toString()
+                        )
+                    )
+                    appState = repository.saveState(next)
+                    statusBanner = "Synced sibling app packet from ${parsed.sourceApp}"
                 }
             }
 
@@ -277,9 +318,14 @@ class MainActivity : ComponentActivity() {
         com.chadgeist.frontierfieldhouse.util.FieldhouseV350Logic
             .extractPayloadFromNfcIntent(intent)
             ?.let { incomingNfcPayload = it }
-        com.chadgeist.frontierfieldhouse.util.FieldhouseV380DreambeansLogic
-            .extractSharedBeanFromIntent(intent)
-            ?.let { incomingSharedBean = it }
+        val eco = extractEcosystemPacketFromIntent(intent)
+        if (eco != null) {
+            incomingEcosystemRaw = eco
+        } else {
+            com.chadgeist.frontierfieldhouse.util.FieldhouseV380DreambeansLogic
+                .extractSharedBeanFromIntent(intent)
+                ?.let { incomingSharedBean = it }
+        }
     }
 
     private fun extractShortcutAction(intent: Intent?): String? {

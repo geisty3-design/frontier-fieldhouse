@@ -1842,6 +1842,32 @@ private fun UnitsHubContent(
                                         onToast = onToast
                                     )
                                 }
+
+                                item {
+                                    DriveHomeVoiceDebriefBentoCard(
+                                        state = state,
+                                        defaultUnitId = selectedUnitId,
+                                        onUpdateV390 = { updated ->
+                                            onUpdateState(state.copy(flagshipV390 = updated))
+                                        },
+                                        onSaveVoiceEntries = { newEntries ->
+                                            onUpdateState(state.copy(contacts = newEntries + state.contacts))
+                                            onToast("Saved ${newEntries.size} voice contact log(s)")
+                                        },
+                                        onOpenInContactLogger = { target, prefill ->
+                                            onOpenContactLogger(target, prefill)
+                                        },
+                                        onToast = onToast
+                                    )
+                                }
+
+                                item {
+                                    UnitMomentumForecastBentoCard(
+                                        state = state,
+                                        onSelectUnit = { uid -> onSelectUnit(uid, false) },
+                                        onLogUnit = { uid -> onOpenContactLogger(uid, null) }
+                                    )
+                                }
                             }
 
                             BentoCard(
@@ -1908,6 +1934,24 @@ private fun UnitsHubContent(
                                     onRouteBeanToRoundtable = onRouteBeanToRoundtable,
                                     onRouteBeanToUnitFollowUp = onRouteBeanToUnitFollowUp,
                                     onRouteBeanToTroop377Task = onRouteBeanToTroop377Task,
+                                    onToast = onToast
+                                )
+                            }
+
+                            item {
+                                DriveHomeVoiceDebriefBentoCard(
+                                    state = state,
+                                    defaultUnitId = selectedUnitId,
+                                    onUpdateV390 = { updated ->
+                                        onUpdateState(state.copy(flagshipV390 = updated))
+                                    },
+                                    onSaveVoiceEntries = { newEntries ->
+                                        onUpdateState(state.copy(contacts = newEntries + state.contacts))
+                                        onToast("Saved ${newEntries.size} voice contact log(s)")
+                                    },
+                                    onOpenInContactLogger = { target, prefill ->
+                                        onOpenContactLogger(target, prefill)
+                                    },
                                     onToast = onToast
                                 )
                             }
@@ -2017,6 +2061,14 @@ private fun UnitsHubContent(
                             }
 
                             item {
+                                UnitMomentumForecastBentoCard(
+                                    state = state,
+                                    onSelectUnit = { uid -> onSelectUnit(uid, true) },
+                                    onLogUnit = { uid -> onOpenContactLogger(uid, null) }
+                                )
+                            }
+
+                            item {
                                 CommissionerOpsDeckV360BentoCard(
                                     units = state.units,
                                     contacts = state.contacts,
@@ -2059,6 +2111,15 @@ private fun UnitsHubContent(
                                     onUpdateV370 = { updated ->
                                         onUpdateState(state.copy(fieldOpsV370 = updated))
                                     },
+                                    onToast = onToast
+                                )
+                            }
+
+                            item {
+                                VisualBriefAndCommitteeBentoSuite(
+                                    state = state,
+                                    defaultTemplateId = "unit-key3-2027-sheet",
+                                    defaultCommitteeRole = "dc-huddle",
                                     onToast = onToast
                                 )
                             }
@@ -2765,9 +2826,47 @@ private fun RoundtableHubContent(
                         onToast = onToast
                     )
                 }
+
+                item {
+                    CrossAppEcosystemBridgeBentoCard(
+                        state = state,
+                        onUpdateState = onUpdateState,
+                        onOpenQrSheet = onOpenQrSheet,
+                        onToast = onToast
+                    )
+                }
+
+                item {
+                    VisualBriefAndCommitteeBentoSuite(
+                        state = state,
+                        defaultTemplateId = "klondike-station-card",
+                        defaultCommitteeRole = "dc-huddle",
+                        onToast = onToast
+                    )
+                }
             }
 
             "activities" -> {
+                item {
+                    OfflineHmsrTacticalMapBentoCard(
+                        v390 = state.flagshipV390,
+                        onUpdateV390 = { updated ->
+                            onUpdateState(state.copy(flagshipV390 = updated))
+                        },
+                        onOpenQrSheet = onOpenQrSheet,
+                        onToast = onToast
+                    )
+                }
+
+                item {
+                    CrossAppEcosystemBridgeBentoCard(
+                        state = state,
+                        onUpdateState = onUpdateState,
+                        onOpenQrSheet = onOpenQrSheet,
+                        onToast = onToast
+                    )
+                }
+
                 item {
                     EventRadioAndShortTermPreFlightBentoCard(
                         eventTitle = visibleActivities.firstOrNull()?.title ?: "Frontier District Field Event",
@@ -3262,10 +3361,30 @@ private fun Troop377Content(
                 onToast = onToast
             )
         }
+
+        item {
+            VisualBriefAndCommitteeBentoSuite(
+                state = state,
+                defaultTemplateId = "feb8-delivery-crew",
+                defaultCommitteeRole = "troop-377",
+                onToast = onToast
+            )
+        }
         }
 
         // 2027 HMSR Summer Camp Bento Card (Photographic Banner + Visual Readiness Rings)
         if (subView == "hmsr") {
+        item {
+            OfflineHmsrTacticalMapBentoCard(
+                v390 = state.flagshipV390,
+                onUpdateV390 = { updated ->
+                    onUpdateState(state.copy(flagshipV390 = updated))
+                },
+                onOpenQrSheet = onOpenQrSheet,
+                onToast = onToast
+            )
+        }
+
         item {
             BentoCard {
                 PhotographicCardBanner(

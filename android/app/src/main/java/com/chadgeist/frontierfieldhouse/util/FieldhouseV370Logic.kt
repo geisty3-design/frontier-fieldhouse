@@ -74,8 +74,11 @@ object FieldhouseV370Logic {
     val PINNABLE_TOOLS = listOf(
         PinnableToolMetaKt("v370-cutover", "Jan 1 Cutover Triage", FieldhouseTab.UNITS, "6 Units"),
         PinnableToolMetaKt("v370-pacing-2027", "2027 Service Plan", FieldhouseTab.UNITS, "Jan–Dec"),
+        PinnableToolMetaKt("v390-voice-debrief", "Voice Visit Debrief", FieldhouseTab.UNITS, "Mic"),
         PinnableToolMetaKt("v370-frontier-venues", "Frontier 2027 Venues", FieldhouseTab.ROUNDTABLE, "HMC 528"),
         PinnableToolMetaKt("v370-klondike-ops", "Klondike Wind-Chill", FieldhouseTab.ROUNDTABLE, "Jan 16"),
+        PinnableToolMetaKt("v390-hmsr-map", "Offline HMSR Map", FieldhouseTab.ROUNDTABLE, "Topo"),
+        PinnableToolMetaKt("v390-ecosystem-bridge", "Pixel App Bridge", FieldhouseTab.ROUNDTABLE, "Sync"),
         PinnableToolMetaKt("v370-feb8-shifts", "Feb 8 Delivery Crew", FieldhouseTab.TROOP_377, "Troop 377"),
         PinnableToolMetaKt("v370-okpik-manifest", "OKPIK & Drivers", FieldhouseTab.TROOP_377, "Winter")
     )

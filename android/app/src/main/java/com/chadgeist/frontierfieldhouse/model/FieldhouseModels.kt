@@ -662,6 +662,81 @@ data class DreambeansBridgeStateKt(
     val capturedBeans: List<CapturedBeanItemKt> = emptyList()
 )
 
+data class HmsrTacticalStationPinKt(
+    val id: String,
+    val code: String,
+    val title: String,
+    val lat: Double,
+    val lon: Double,
+    val status: String = "Open", // "Open" | "Active Patrol" | "Warming Tent" | "Hold"
+    val hasWarmingTent: Boolean = false,
+    val patrolQueueCount: Int = 0, // Aggregate count only — zero youth PII
+    val leadNote: String = ""
+)
+
+data class FlagshipV390StateKt(
+    val selectedMapPinId: String = "pin-st3",
+    val hmsrStationPins: List<HmsrTacticalStationPinKt> = listOf(
+        HmsrTacticalStationPinKt(
+            id = "pin-st1",
+            code = "ST-1",
+            title = "Sled Inspection & Check-In Gate",
+            lat = 40.6344,
+            lon = -76.0291,
+            status = "Open",
+            hasWarmingTent = true,
+            patrolQueueCount = 0,
+            leadNote = "Verify 7-point sled gear checklist & buddy tags"
+        ),
+        HmsrTacticalStationPinKt(
+            id = "pin-st2",
+            code = "ST-2",
+            title = "Fire-Building & Boiling Water Challenge",
+            lat = 40.6369,
+            lon = -76.0289,
+            status = "Open",
+            hasWarmingTent = false,
+            patrolQueueCount = 0,
+            leadNote = "Natural tinder + snow base platform"
+        ),
+        HmsrTacticalStationPinKt(
+            id = "pin-st3",
+            code = "ST-3",
+            title = "Hypothermia & SAM Splint Ridge Rescue",
+            lat = 40.6384,
+            lon = -76.0242,
+            status = "Open",
+            hasWarmingTent = true,
+            patrolQueueCount = 0,
+            leadNote = "North Woods junction — FRS Ch 3 medical link"
+        ),
+        HmsrTacticalStationPinKt(
+            id = "pin-st4",
+            code = "ST-4",
+            title = "Compass Azimuth & Two-Man Crosscut Saw",
+            lat = 40.6375,
+            lon = -76.0261,
+            status = "Open",
+            hasWarmingTent = false,
+            patrolQueueCount = 0,
+            leadNote = "Eye/glove PPE check before saw clock starts"
+        ),
+        HmsrTacticalStationPinKt(
+            id = "pin-st5",
+            code = "ST-5",
+            title = "Ice-Rescue Throw Bag & Lashing Tripod",
+            lat = 40.6342,
+            lon = -76.0247,
+            status = "Open",
+            hasWarmingTent = true,
+            patrolQueueCount = 0,
+            leadNote = "Shoreline throw-zone only — zero ice entry"
+        )
+    ),
+    val lastVoiceTranscript: String = "",
+    val lastEcosystemSyncStamp: String = ""
+)
+
 data class FieldhouseState(
     val schemaVersion: Int,
     val frontierOnlyFilter: Boolean,
@@ -689,7 +764,8 @@ data class FieldhouseState(
     val trailFieldOps: TrailFieldOpsStateKt = TrailFieldOpsStateKt(),
     val fieldCommandV360: FieldCommandV360StateKt = FieldCommandV360StateKt(),
     val fieldOpsV370: FieldOpsV370StateKt = FieldOpsV370StateKt(),
-    val dreambeansBridge: DreambeansBridgeStateKt = DreambeansBridgeStateKt()
+    val dreambeansBridge: DreambeansBridgeStateKt = DreambeansBridgeStateKt(),
+    val flagshipV390: FlagshipV390StateKt = FlagshipV390StateKt()
 )
 
 object FieldhouseDomainLogic {

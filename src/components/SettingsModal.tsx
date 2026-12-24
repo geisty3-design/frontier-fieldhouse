@@ -24,7 +24,7 @@ import {
 } from '../utils/v220DefaultsAndHelpers';
 import { SnapshotVaultSection } from './FieldhouseV310Widgets';
 
-const APP_VERSION = '3.8.0';
+const APP_VERSION = '3.9.0';
 const DEFAULT_GITHUB_REPO = 'geisty3-design/frontier-fieldhouse';
 
 interface SettingsModalProps {

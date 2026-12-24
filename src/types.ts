@@ -535,6 +535,27 @@ export interface DreambeansBridgeState {
   capturedBeans: CapturedBeanItem[];
 }
 
+export type HmsrStationStatus = 'Open' | 'Active Patrol' | 'Warming Tent' | 'Hold';
+
+export interface HmsrTacticalStationPin {
+  id: string;
+  code: string; // e.g. "ST-1"
+  title: string;
+  lat: number;
+  lon: number;
+  status: HmsrStationStatus;
+  hasWarmingTent: boolean;
+  patrolQueueCount: number; // Aggregate count only — zero youth PII
+  leadNote?: string;
+}
+
+export interface FlagshipV390State {
+  selectedMapPinId: string;
+  hmsrStationPins: HmsrTacticalStationPin[];
+  lastVoiceTranscript: string;
+  lastEcosystemSyncStamp?: string;
+}
+
 export interface FieldhouseState {
   schemaVersion: number;
   themeMode?: FieldhouseThemeMode;
@@ -560,10 +581,12 @@ export interface FieldhouseState {
   fieldCommandV360?: FieldCommandV360State;
   fieldOpsV370?: FieldOpsV370State;
   dreambeansBridge?: DreambeansBridgeState;
+  flagshipV390?: FlagshipV390State;
   hmsrCamp: HmsrSummerCampState;
   outingCalculator: OutingCalculatorState;
   policies: PolicyReferenceCard[];
   updatedAt: string;
 }
+
 
 
