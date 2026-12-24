@@ -39,6 +39,38 @@ private fun v370Copy(context: Context, label: String, text: String) {
 }
 
 @Composable
+private fun V370CounterRow(
+    label: String,
+    count: Int,
+    onDelta: (Int) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.weight(1f)
+        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            SmallActionPill(text = "−", onClick = { onDelta(-1) })
+            Text(
+                text = count.toString(),
+                style = MaterialTheme.typography.titleSmall,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.ExtraBold
+            )
+            SmallActionPill(text = "+", onClick = { onDelta(1) })
+        }
+    }
+}
+
+@Composable
 fun FieldDensityAndPinnedBarCompose(
     v370: FieldOpsV370StateKt,
     activeTab: FieldhouseTab,
@@ -570,12 +602,12 @@ fun KlondikeWinterOpsAndMayorBentoCard(
 
         if (!isCollapsed) {
             TonalListTile {
-                CounterRow(
+                V370CounterRow(
                     label = "Ambient Temp (°F)",
                     count = v370.klondikeTempF,
                     onDelta = { d -> onUpdateV370(v370.copy(klondikeTempF = v370.klondikeTempF + d * 2)) }
                 )
-                CounterRow(
+                V370CounterRow(
                     label = "Ridge Wind (mph)",
                     count = v370.klondikeWindMph,
                     onDelta = { d -> onUpdateV370(v370.copy(klondikeWindMph = maxOf(0, v370.klondikeWindMph + d * 2))) }
@@ -869,7 +901,7 @@ fun WinterOkpikAndDriverManifestBentoCard(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                CounterRow(
+                V370CounterRow(
                     label = "Youth Seat Count (Minimum 2 if 1 Adult)",
                     count = youthSeatsDraft,
                     onDelta = { d -> youthSeatsDraft = maxOf(0, youthSeatsDraft + d) }
