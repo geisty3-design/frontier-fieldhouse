@@ -1946,6 +1946,27 @@ private fun UnitsHubContent(
                                 }
 
                                 item {
+                                    CommissionerCorpsCoverageAndRelayBentoCard(
+                                        state = state,
+                                        senderName = state.profileOverride.name,
+                                        onUpdateV410 = { updated ->
+                                            onUpdateState(state.copy(districtOpsV410 = updated))
+                                        },
+                                        onToast = onToast
+                                    )
+                                }
+
+                                item {
+                                    VolunteerRecognitionSpotterBentoCard(
+                                        state = state,
+                                        onUpdateV410 = { updated ->
+                                            onUpdateState(state.copy(districtOpsV410 = updated))
+                                        },
+                                        onToast = onToast
+                                    )
+                                }
+
+                                item {
                                     CommissionerVaultAndCheckpointsBentoCard(
                                         state = state,
                                         onSetPrivacyBlurMode = { locked ->
@@ -2214,6 +2235,27 @@ private fun UnitsHubContent(
                                     selectedUnitId = selectedUnitId,
                                     onSelectUnitId = { uid -> onSelectUnit(uid, false) },
                                     onUpdateState = onUpdateState,
+                                    onToast = onToast
+                                )
+                            }
+
+                            item {
+                                CommissionerCorpsCoverageAndRelayBentoCard(
+                                    state = state,
+                                    senderName = state.profileOverride.name,
+                                    onUpdateV410 = { updated ->
+                                        onUpdateState(state.copy(districtOpsV410 = updated))
+                                    },
+                                    onToast = onToast
+                                )
+                            }
+
+                            item {
+                                VolunteerRecognitionSpotterBentoCard(
+                                    state = state,
+                                    onUpdateV410 = { updated ->
+                                        onUpdateState(state.copy(districtOpsV410 = updated))
+                                    },
                                     onToast = onToast
                                 )
                             }
@@ -2702,6 +2744,51 @@ private fun RoundtableHubContent(
         when (subView) {
             "cadence" -> {
                 item {
+                    Frontier44UnitMasterDirectoryBentoCard(
+                        state = state,
+                        onUpdateV410 = { updated ->
+                            onUpdateState(state.copy(districtOpsV410 = updated))
+                        },
+                        onQueuePatrolForEvent = { patrolLabel ->
+                            val existing = state.stationJudge.expectedPatrols
+                            if (existing.none { it.unitAndPatrolName.equals(patrolLabel, ignoreCase = true) }) {
+                                val nextList = existing + StationPatrolDispatchItem(
+                                    id = "disp-${System.currentTimeMillis()}",
+                                    unitAndPatrolName = patrolLabel,
+                                    status = "En Route"
+                                )
+                                onUpdateState(
+                                    state.copy(
+                                        stationJudge = state.stationJudge.copy(expectedPatrols = nextList)
+                                    )
+                                )
+                            }
+                        },
+                        onToast = onToast
+                    )
+                }
+
+                item {
+                    HybridRoundtableProducerBentoCard(
+                        state = state,
+                        onUpdateV410 = { updated ->
+                            onUpdateState(state.copy(districtOpsV410 = updated))
+                        },
+                        onToast = onToast
+                    )
+                }
+
+                item {
+                    VolunteerRecognitionSpotterBentoCard(
+                        state = state,
+                        onUpdateV410 = { updated ->
+                            onUpdateState(state.copy(districtOpsV410 = updated))
+                        },
+                        onToast = onToast
+                    )
+                }
+
+                item {
                     BentoCard {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -2968,6 +3055,23 @@ private fun RoundtableHubContent(
 
             "activities" -> {
                 item {
+                    ScoutQuestAndSpringCommandBentoCard(
+                        state = state,
+                        onUpdateV410 = { updated ->
+                            onUpdateState(state.copy(districtOpsV410 = updated))
+                        },
+                        onEnsureScoutQuestActivity = { card ->
+                            if (state.districtActivities.none { it.id == card.id }) {
+                                onUpdateState(
+                                    state.copy(districtActivities = listOf(card) + state.districtActivities)
+                                )
+                            }
+                        },
+                        onToast = onToast
+                    )
+                }
+
+                item {
                     OfflineHmsrTacticalMapBentoCard(
                         v390 = state.flagshipV390,
                         onUpdateV390 = { updated ->
@@ -3198,6 +3302,16 @@ private fun Troop377Content(
                 state = state,
                 onUpdateQuartermaster = { updatedQm ->
                     onUpdateState(state.copy(quartermasterDuty = updatedQm))
+                },
+                onToast = onToast
+            )
+        }
+
+        item {
+            Troop377CrossoverAndEarlyBirdBentoCard(
+                state = state,
+                onUpdateV410 = { updated ->
+                    onUpdateState(state.copy(districtOpsV410 = updated))
                 },
                 onToast = onToast
             )

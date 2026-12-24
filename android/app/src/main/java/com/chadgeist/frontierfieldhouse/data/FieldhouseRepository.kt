@@ -1104,6 +1104,71 @@ object FieldhouseSeedAndCodec {
             })
         })
 
+        val d410 = state.districtOpsV410
+        root.put("districtOpsV410", JSONObject().apply {
+            put("unitMetaOverrides", JSONObject().apply {
+                d410.unitMetaOverrides.forEach { (code, ov) ->
+                    put(code, JSONObject().apply {
+                        if (ov.corridorNote.isNotBlank()) put("corridorNote", ov.corridorNote)
+                        if (ov.meetingNightNote.isNotBlank()) put("meetingNightNote", ov.meetingNightNote)
+                        if (ov.assignedUc.isNotBlank()) put("assignedUc", ov.assignedUc)
+                    })
+                }
+            })
+            put("rtPresentUnitCodes", JSONArray(d410.rtPresentUnitCodes))
+            put("rtAttendanceHistoryByMonth", JSONObject().apply {
+                d410.rtAttendanceHistoryByMonth.forEach { (month, codes) ->
+                    put(month, JSONArray(codes))
+                }
+            })
+            put("selectedMatchUnitCodes", JSONArray(d410.selectedMatchUnitCodes))
+            put("hybridStreamChecks", JSONObject().apply {
+                d410.hybridStreamChecks.forEach { (k, v) -> put(k, v) }
+            })
+            put("spotlightUnitCode", d410.spotlightUnitCode)
+            put("spotlightWinNote", d410.spotlightWinNote)
+            put("rtPresenterPipeline", JSONArray().apply {
+                d410.rtPresenterPipeline.forEach { slot ->
+                    put(JSONObject().apply {
+                        put("id", slot.id)
+                        put("monthLabel", slot.monthLabel)
+                        put("topicTitle", slot.topicTitle)
+                        put("presenterName", slot.presenterName)
+                        put("rtStaffLead", slot.rtStaffLead)
+                        put("status", slot.status)
+                    })
+                }
+            })
+            put("volunteerRecognitionLog", JSONArray().apply {
+                d410.volunteerRecognitionLog.forEach { entry ->
+                    put(JSONObject().apply {
+                        put("id", entry.id)
+                        put("date", entry.date)
+                        put("adultVolunteerName", entry.adultVolunteerName)
+                        put("unitCode", entry.unitCode)
+                        put("awardTrack", entry.awardTrack)
+                        put("citationNote", entry.citationNote)
+                        put("updatedAt", entry.updatedAt)
+                    })
+                }
+            })
+            put("scoutQuestStationHostCodes", JSONArray(d410.scoutQuestStationHostCodes))
+            put("scoutQuestAolPackCodes", JSONArray(d410.scoutQuestAolPackCodes))
+            put("troop377CrossoverFeederCounts", JSONArray().apply {
+                d410.troop377CrossoverFeederCounts.forEach { fc ->
+                    put(JSONObject().apply {
+                        put("packCode", fc.packCode)
+                        put("expectedAolCount", fc.expectedAolCount)
+                        put("visitCompleted", fc.visitCompleted)
+                    })
+                }
+            })
+            put("troop377Jan31EarlyBirdCount", d410.troop377Jan31EarlyBirdCount)
+            put("troop377OrientationChecks", JSONObject().apply {
+                d410.troop377OrientationChecks.forEach { (k, v) -> put(k, v) }
+            })
+        })
+
         return root.toString(2)
     }
 
@@ -2072,6 +2137,139 @@ object FieldhouseSeedAndCodec {
             )
         } else seed.platformV400
 
+        val d410Obj = root.optJSONObject("districtOpsV410")
+        val decodedDistrictV410 = if (d410Obj != null) {
+            val ovObj = d410Obj.optJSONObject("unitMetaOverrides")
+            val ovMap = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.FrontierMasterUnitMetaOverrideKt>()
+            if (ovObj != null) {
+                val keys = ovObj.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    val o = ovObj.optJSONObject(k)
+                    if (o != null) {
+                        ovMap[k] = com.chadgeist.frontierfieldhouse.model.FrontierMasterUnitMetaOverrideKt(
+                            corridorNote = o.optString("corridorNote", ""),
+                            meetingNightNote = o.optString("meetingNightNote", ""),
+                            assignedUc = o.optString("assignedUc", "")
+                        )
+                    }
+                }
+            }
+
+            val rtPresArr = d410Obj.optJSONArray("rtPresentUnitCodes")
+            val rtPres = if (rtPresArr != null) {
+                (0 until rtPresArr.length()).map { rtPresArr.optString(it) }.filter { it.isNotBlank() }
+            } else emptyList()
+
+            val histObj = d410Obj.optJSONObject("rtAttendanceHistoryByMonth")
+            val histMap = LinkedHashMap<String, List<String>>()
+            if (histObj != null) {
+                val keys = histObj.keys()
+                while (keys.hasNext()) {
+                    val m = keys.next()
+                    val arr = histObj.optJSONArray(m)
+                    if (arr != null) {
+                        histMap[m] = (0 until arr.length()).map { arr.optString(it) }.filter { it.isNotBlank() }
+                    }
+                }
+            }
+
+            val matchArr = d410Obj.optJSONArray("selectedMatchUnitCodes")
+            val matchCodes = if (matchArr != null) {
+                (0 until matchArr.length()).map { matchArr.optString(it) }.filter { it.isNotBlank() }.take(3)
+            } else seed.districtOpsV410.selectedMatchUnitCodes
+
+            val hybObj = d410Obj.optJSONObject("hybridStreamChecks")
+            val hybMap = LinkedHashMap<String, Boolean>()
+            if (hybObj != null) {
+                val keys = hybObj.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    hybMap[k] = hybObj.optBoolean(k, false)
+                }
+            }
+
+            val pipeArr = d410Obj.optJSONArray("rtPresenterPipeline")
+            val pipeline = if (pipeArr != null && pipeArr.length() > 0) {
+                (0 until pipeArr.length()).map { idx ->
+                    val po = pipeArr.getJSONObject(idx)
+                    com.chadgeist.frontierfieldhouse.model.RtPresenterPipelineSlotKt(
+                        id = po.optString("id", "rtp-$idx"),
+                        monthLabel = po.optString("monthLabel", "Month"),
+                        topicTitle = po.optString("topicTitle", "Topic"),
+                        presenterName = po.optString("presenterName", "Presenter TBD"),
+                        rtStaffLead = po.optString("rtStaffLead", "Chad Geist"),
+                        status = po.optString("status", "Invited")
+                    )
+                }
+            } else seed.districtOpsV410.rtPresenterPipeline
+
+            val volArr = d410Obj.optJSONArray("volunteerRecognitionLog")
+            val volLog = if (volArr != null) {
+                (0 until volArr.length()).map { idx ->
+                    val vo = volArr.getJSONObject(idx)
+                    com.chadgeist.frontierfieldhouse.model.VolunteerRecognitionSpotEntryKt(
+                        id = vo.optString("id", "spot-$idx"),
+                        date = vo.optString("date", ""),
+                        adultVolunteerName = vo.optString("adultVolunteerName", ""),
+                        unitCode = vo.optString("unitCode", "Frontier District"),
+                        awardTrack = vo.optString("awardTrack", "Frontiersman Award"),
+                        citationNote = vo.optString("citationNote", ""),
+                        updatedAt = vo.optString("updatedAt", "")
+                    )
+                }
+            } else emptyList()
+
+            val sqHostsArr = d410Obj.optJSONArray("scoutQuestStationHostCodes")
+            val sqHosts = if (sqHostsArr != null) {
+                (0 until sqHostsArr.length()).map { sqHostsArr.optString(it) }.filter { it.isNotBlank() }
+            } else emptyList()
+
+            val sqPacksArr = d410Obj.optJSONArray("scoutQuestAolPackCodes")
+            val sqPacks = if (sqPacksArr != null) {
+                (0 until sqPacksArr.length()).map { sqPacksArr.optString(it) }.filter { it.isNotBlank() }
+            } else emptyList()
+
+            val feedArr = d410Obj.optJSONArray("troop377CrossoverFeederCounts")
+            val feeders = if (feedArr != null && feedArr.length() > 0) {
+                (0 until feedArr.length()).map { idx ->
+                    val fo = feedArr.getJSONObject(idx)
+                    com.chadgeist.frontierfieldhouse.model.Troop377FeederPackCountKt(
+                        packCode = fo.optString("packCode", "P-333F"),
+                        expectedAolCount = maxOf(0, fo.optInt("expectedAolCount", 0)),
+                        visitCompleted = fo.optBoolean("visitCompleted", false)
+                    )
+                }
+            } else seed.districtOpsV410.troop377CrossoverFeederCounts
+
+            val oriObj = d410Obj.optJSONObject("troop377OrientationChecks")
+            val oriMap = LinkedHashMap<String, Boolean>()
+            if (oriObj != null) {
+                val keys = oriObj.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    oriMap[k] = oriObj.optBoolean(k, false)
+                }
+            }
+
+            com.chadgeist.frontierfieldhouse.model.DistrictOpsV410StateKt(
+                unitMetaOverrides = ovMap,
+                rtPresentUnitCodes = rtPres,
+                rtAttendanceHistoryByMonth = histMap,
+                selectedMatchUnitCodes = matchCodes,
+                hybridStreamChecks = hybMap,
+                spotlightUnitCode = d410Obj.optString("spotlightUnitCode", "P-333F").ifBlank { "P-333F" },
+                spotlightWinNote = d410Obj.optString("spotlightWinNote", ""),
+                rtPresenterPipeline = pipeline,
+                volunteerRecognitionLog = volLog,
+                scoutQuestStationHostCodes = sqHosts,
+                scoutQuestAolPackCodes = sqPacks,
+                troop377CrossoverFeederCounts = feeders,
+                troop377Jan31EarlyBirdCount = maxOf(0, d410Obj.optInt("troop377Jan31EarlyBirdCount", 0)),
+                troop377OrientationChecks = oriMap
+            )
+        } else seed.districtOpsV410
+
         return normalizeLegacyBoilerplate(
             FieldhouseState(
                 schemaVersion = root.optInt("schemaVersion", 1),
@@ -2102,7 +2300,8 @@ object FieldhouseSeedAndCodec {
                 fieldOpsV370 = decodedV370,
                 dreambeansBridge = decodedDreambeans,
                 flagshipV390 = decodedFlagshipV390,
-                platformV400 = decodedPlatformV400
+                platformV400 = decodedPlatformV400,
+                districtOpsV410 = decodedDistrictV410
             )
         )
     }
@@ -2461,6 +2660,31 @@ object FieldhouseSeedAndCodec {
             }
         }
 
+        val mergedMetaOverrides = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.FrontierMasterUnitMetaOverrideKt>()
+        local.districtOpsV410.unitMetaOverrides.forEach { (k, v) -> mergedMetaOverrides[k] = v }
+        remote.districtOpsV410.unitMetaOverrides.forEach { (k, v) ->
+            if (!mergedMetaOverrides.containsKey(k) || remoteNewer) {
+                mergedMetaOverrides[k] = v
+            }
+        }
+
+        val mergedRtHistory = LinkedHashMap<String, List<String>>()
+        local.districtOpsV410.rtAttendanceHistoryByMonth.forEach { (k, v) -> mergedRtHistory[k] = v }
+        remote.districtOpsV410.rtAttendanceHistoryByMonth.forEach { (k, v) ->
+            if (!mergedRtHistory.containsKey(k) || remoteNewer) {
+                mergedRtHistory[k] = v
+            }
+        }
+
+        val mergedVolunteerLog = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.VolunteerRecognitionSpotEntryKt>()
+        local.districtOpsV410.volunteerRecognitionLog.forEach { mergedVolunteerLog[it.id] = it }
+        remote.districtOpsV410.volunteerRecognitionLog.forEach { rv ->
+            val lv = mergedVolunteerLog[rv.id]
+            if (lv == null || rv.updatedAt > lv.updatedAt || (rv.updatedAt == lv.updatedAt && remoteNewer)) {
+                mergedVolunteerLog[rv.id] = rv
+            }
+        }
+
         return normalizeLegacyBoilerplate(
             primary.copy(
                 schemaVersion = 2,
@@ -2482,6 +2706,11 @@ object FieldhouseSeedAndCodec {
                 platformV400 = primary.platformV400.copy(
                     unitServicePlanGoals = mergedUspGoals.values.toList(),
                     checkpoints = mergedCheckpoints.values.sortedByDescending { it.createdAt }.take(12)
+                ),
+                districtOpsV410 = primary.districtOpsV410.copy(
+                    unitMetaOverrides = mergedMetaOverrides,
+                    rtAttendanceHistoryByMonth = mergedRtHistory,
+                    volunteerRecognitionLog = mergedVolunteerLog.values.sortedByDescending { it.date }
                 ),
                 updatedAt = maxOf(local.updatedAt, remote.updatedAt)
             )

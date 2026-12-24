@@ -786,6 +786,92 @@ data class PlatformV400StateKt(
     val klondikeRotationStartedEpochMs: Long? = null
 )
 
+data class FrontierMasterUnitMetaOverrideKt(
+    val corridorNote: String = "",
+    val meetingNightNote: String = "",
+    val assignedUc: String = ""
+)
+
+data class VolunteerRecognitionSpotEntryKt(
+    val id: String,
+    val date: String,
+    val adultVolunteerName: String, // Adult volunteer only — strictly zero youth PII
+    val unitCode: String,
+    val awardTrack: String = "Frontiersman Award",
+    val citationNote: String,
+    val updatedAt: String = ""
+)
+
+data class RtPresenterPipelineSlotKt(
+    val id: String,
+    val monthLabel: String,
+    val topicTitle: String,
+    val presenterName: String,
+    val rtStaffLead: String = "Chad Geist",
+    val status: String = "Confirmed" // "Confirmed" | "Invited" | "Needs Lead"
+)
+
+data class Troop377FeederPackCountKt(
+    val packCode: String,
+    val expectedAolCount: Int = 0, // Aggregate count only — zero youth PII
+    val visitCompleted: Boolean = false
+)
+
+data class DistrictOpsV410StateKt(
+    val unitMetaOverrides: Map<String, FrontierMasterUnitMetaOverrideKt> = emptyMap(),
+    val rtPresentUnitCodes: List<String> = emptyList(),
+    val rtAttendanceHistoryByMonth: Map<String, List<String>> = emptyMap(),
+    val selectedMatchUnitCodes: List<String> = listOf("T-377F", "T-307F", "T-529B"),
+    val hybridStreamChecks: Map<String, Boolean> = emptyMap(),
+    val spotlightUnitCode: String = "P-333F",
+    val spotlightWinNote: String = "",
+    val rtPresenterPipeline: List<RtPresenterPipelineSlotKt> = listOf(
+        RtPresenterPipelineSlotKt(
+            id = "rtp-jan",
+            monthLabel = "Jan 2027",
+            topicTitle = "2027 GTSS & GTA Grandfathering + Klondike Sled Prep",
+            presenterName = "Guest Speaker & Activities Staff",
+            rtStaffLead = "Andy Rimby & Chad Geist",
+            status = "Confirmed"
+        ),
+        RtPresenterPipelineSlotKt(
+            id = "rtp-feb",
+            monthLabel = "Feb 2027",
+            topicTitle = "Blue & Gold / AOL-to-Troop Bridging & HMSR Early-Bird Push",
+            presenterName = "February Guest Presenter",
+            rtStaffLead = "Andy Rimby",
+            status = "Confirmed"
+        ),
+        RtPresenterPipelineSlotKt(
+            id = "rtp-mar",
+            monthLabel = "Mar 2027",
+            topicTitle = "Scout Quest (\"Merit Badges to Careers\") & Spring BALOO / IOLS Prep",
+            presenterName = "Al Tomaselli & Andrew Heizmann",
+            rtStaffLead = "Chad Geist",
+            status = "Invited"
+        ),
+        RtPresenterPipelineSlotKt(
+            id = "rtp-apr",
+            monthLabel = "Apr 2027",
+            topicTitle = "Daniel Boone Day Camp, HMSR Medical Part C & Spring Recruiting",
+            presenterName = "Randy Harders & Abby Wertman",
+            rtStaffLead = "RT Staff Quarterly Team",
+            status = "Needs Lead"
+        )
+    ),
+    val volunteerRecognitionLog: List<VolunteerRecognitionSpotEntryKt> = emptyList(),
+    val scoutQuestStationHostCodes: List<String> = emptyList(),
+    val scoutQuestAolPackCodes: List<String> = emptyList(),
+    val troop377CrossoverFeederCounts: List<Troop377FeederPackCountKt> = listOf(
+        Troop377FeederPackCountKt("P-333F", 0, false),
+        Troop377FeederPackCountKt("P-307F", 0, false),
+        Troop377FeederPackCountKt("P-508F", 0, false),
+        Troop377FeederPackCountKt("P-358B", 0, false)
+    ),
+    val troop377Jan31EarlyBirdCount: Int = 0,
+    val troop377OrientationChecks: Map<String, Boolean> = emptyMap()
+)
+
 data class FieldhouseState(
     val schemaVersion: Int,
     val frontierOnlyFilter: Boolean,
@@ -815,7 +901,8 @@ data class FieldhouseState(
     val fieldOpsV370: FieldOpsV370StateKt = FieldOpsV370StateKt(),
     val dreambeansBridge: DreambeansBridgeStateKt = DreambeansBridgeStateKt(),
     val flagshipV390: FlagshipV390StateKt = FlagshipV390StateKt(),
-    val platformV400: PlatformV400StateKt = PlatformV400StateKt()
+    val platformV400: PlatformV400StateKt = PlatformV400StateKt(),
+    val districtOpsV410: DistrictOpsV410StateKt = DistrictOpsV410StateKt()
 )
 
 object FieldhouseDomainLogic {

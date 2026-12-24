@@ -1159,6 +1159,92 @@ class FieldhouseLogicTest {
         assertEquals(listOf("ST-1", "ST-2"), decodedV400.patrolTrailAccountability.first().clearedStationCodes)
         assertEquals(1798000000000L, decodedV400.klondikeRotationStartedEpochMs)
     }
+
+    @Test
+    fun v410Frontier44UnitDirectoryHybridProducerAwardSpotterAndCrossoverWorks() {
+        val base = FieldhouseSeedAndCodec.createSeedState()
+
+        // 1. Verify exact 44 Frontier District (District 05) units: 18 Packs + 26 Troops/0022
+        val all44 = com.chadgeist.frontierfieldhouse.util.FieldhouseV410DistrictLogic.FRONTIER_DISTRICT_44_UNITS
+        assertEquals(44, all44.size)
+        val packs = all44.filter { it.program == "Pack" }
+        val troops = all44.filter { it.program == "Troop" }
+        assertEquals(18, packs.size)
+        assertEquals(26, troops.size)
+        assertTrue(packs.any { it.designation == "101F" && it.modelTag == "Family (F)" })
+        assertTrue(packs.any { it.designation == "358B" && it.isChadsAssignedSix })
+        assertTrue(troops.any { it.designation == "377F" && it.isTroop377Home && it.modelTag == "Family (F)" })
+        assertTrue(troops.any { it.designation == "101G" && it.modelTag == "Girls (G)" })
+        assertTrue(troops.any { it.designation == "0022" && it.modelTag == "Crew / 0022" })
+
+        // 2. Clean real-data baseline on v4.1.0 defaults
+        assertEquals(0, base.districtOpsV410.rtPresentUnitCodes.size)
+        assertEquals(0, base.districtOpsV410.troop377Jan31EarlyBirdCount)
+        assertEquals(0, base.districtOpsV410.volunteerRecognitionLog.size)
+
+        // 3. Roll-Call % & 3+ Month Absence Outreach Queue
+        val customV410 = base.districtOpsV410.copy(
+            rtPresentUnitCodes = listOf("P-307F", "P-333F", "T-377F", "T-0022"),
+            rtAttendanceHistoryByMonth = mapOf(
+                "2026-10" to listOf("P-307F", "T-377F"),
+                "2026-11" to listOf("P-333F", "T-377F"),
+                "2026-12" to listOf("P-358B", "T-377F")
+            ),
+            spotlightUnitCode = "P-307F",
+            spotlightWinNote = "Hosted winter STEM hike",
+            scoutQuestStationHostCodes = listOf("T-377F", "T-529B"),
+            scoutQuestAolPackCodes = listOf("P-333F"),
+            troop377Jan31EarlyBirdCount = 6,
+            volunteerRecognitionLog = listOf(
+                com.chadgeist.frontierfieldhouse.model.VolunteerRecognitionSpotEntryKt(
+                    id = "spot-1",
+                    date = "2026-12-24",
+                    adultVolunteerName = "Al Tomaselli",
+                    unitCode = "Troop 503F",
+                    awardTrack = "Frontiersman Award",
+                    citationNote = "Stepped up to coordinate Scout Quest & District Activities",
+                    updatedAt = "2026-12-24T19:00:00Z"
+                )
+            )
+        )
+        val metrics = com.chadgeist.frontierfieldhouse.util.FieldhouseV410DistrictLogic.computeFrontierRollCallMetrics(customV410)
+        assertEquals(4, metrics.presentCount)
+        assertEquals(2, metrics.presentPacksCount)
+        assertEquals(2, metrics.presentTroopsCount)
+        assertTrue(metrics.missingThreePlusMonthsCodes.contains("P-101F"))
+        assertFalse(metrics.missingThreePlusMonthsCodes.contains("P-307F"))
+
+        // 4. AOL Matchmaker, Hybrid FB Live Post, UC Relay, Award Packet & Troop 377F Welcome HTML
+        val stateWith410 = base.copy(districtOpsV410 = customV410)
+        val resolved = com.chadgeist.frontierfieldhouse.util.FieldhouseV410DistrictLogic.getResolvedFrontier44Units(stateWith410)
+        val matchCard = com.chadgeist.frontierfieldhouse.util.FieldhouseV410DistrictLogic.buildAolAndFamilyMatchSheetText(
+            resolved,
+            listOf("T-377F", "T-307F", "T-529B"),
+            "Spring AOL Crossover"
+        )
+        assertTrue(matchCard.contains("Troop 377F"))
+        assertTrue(matchCard.contains("Zero Youth PII"))
+
+        val fbPost = com.chadgeist.frontierfieldhouse.util.FieldhouseV410DistrictLogic.buildHybridFacebookLiveStreamPost(stateWith410)
+        assertTrue(fbPost.contains("Pack 307F — Hosted winter STEM hike"))
+        assertTrue(fbPost.contains("Christ Lutheran Church"))
+
+        val nomPkt = com.chadgeist.frontierfieldhouse.util.FieldhouseV410DistrictLogic.buildVolunteerNominationPacketText(customV410.volunteerRecognitionLog)
+        assertTrue(nomPkt.contains("FRONTIERSMAN AWARD (1)"))
+        assertTrue(nomPkt.contains("Al Tomaselli"))
+
+        val welcomeHtml = com.chadgeist.frontierfieldhouse.util.FieldhouseV410DistrictLogic.buildTroop377WelcomePocketHtml(stateWith410)
+        assertTrue(welcomeHtml.contains("Welcome to Troop 377F!"))
+        assertFalse(welcomeHtml.contains(base.units.first().confidentialCoachingNote))
+
+        // 5. Full JSON Encode/Decode & Workspace Merge Round-Trip
+        val decoded = FieldhouseSeedAndCodec.decodeFromJson(FieldhouseSeedAndCodec.encodeToJson(stateWith410))
+        assertEquals(listOf("P-307F", "P-333F", "T-377F", "T-0022"), decoded.districtOpsV410.rtPresentUnitCodes)
+        assertEquals(6, decoded.districtOpsV410.troop377Jan31EarlyBirdCount)
+        assertEquals(1, decoded.districtOpsV410.volunteerRecognitionLog.size)
+        assertEquals("Al Tomaselli", decoded.districtOpsV410.volunteerRecognitionLog.first().adultVolunteerName)
+        assertEquals(3, decoded.districtOpsV410.rtAttendanceHistoryByMonth.size)
+    }
 }
 
 

@@ -518,6 +518,28 @@ export function mergeFieldhouseStates(
               .slice(0, 12),
           }
         : undefined,
+    districtOpsV410:
+      primary.districtOpsV410 || local.districtOpsV410 || remote.districtOpsV410
+        ? {
+            ...(local.districtOpsV410 || remote.districtOpsV410 || primary.districtOpsV410!),
+            ...(primary.districtOpsV410 || {}),
+            unitMetaOverrides: {
+              ...(local.districtOpsV410?.unitMetaOverrides || {}),
+              ...(remote.districtOpsV410?.unitMetaOverrides || {}),
+              ...(primary.districtOpsV410?.unitMetaOverrides || {}),
+            },
+            rtAttendanceHistoryByMonth: {
+              ...(local.districtOpsV410?.rtAttendanceHistoryByMonth || {}),
+              ...(remote.districtOpsV410?.rtAttendanceHistoryByMonth || {}),
+              ...(primary.districtOpsV410?.rtAttendanceHistoryByMonth || {}),
+            },
+            volunteerRecognitionLog: mergeByIdWithTimestamp(
+              local.districtOpsV410?.volunteerRecognitionLog || [],
+              remote.districtOpsV410?.volunteerRecognitionLog || [],
+              remoteIsNewer
+            ).sort((a, b) => (b.date || '').localeCompare(a.date || '')),
+          }
+        : undefined,
     renewalBridgingChecklist: mergeChecklistItems(
       local.renewalBridgingChecklist,
       remote.renewalBridgingChecklist,

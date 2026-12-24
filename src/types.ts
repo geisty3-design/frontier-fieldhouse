@@ -619,6 +619,65 @@ export interface PlatformV400State {
   klondikeRotationStartedEpochMs: number | null;
 }
 
+export type FrontierUnitProgram = 'Pack' | 'Troop';
+export type FrontierUnitModelTag = 'Family (F)' | 'Boys (B)' | 'Girls (G)' | 'Crew / 0022';
+
+export interface FrontierMasterUnitMetaOverride {
+  corridorNote?: string;
+  meetingNightNote?: string;
+  assignedUc?: string;
+}
+
+export type AwardNominationTrack =
+  | 'Frontiersman Award'
+  | 'District Award of Merit'
+  | 'Silver Beaver'
+  | 'Thank-You Note';
+
+export interface VolunteerRecognitionSpotEntry {
+  id: string;
+  date: string; // YYYY-MM-DD
+  adultVolunteerName: string; // Adult volunteer only — strictly zero youth PII
+  unitCode: string; // e.g. "P-307F", "T-377F", "District"
+  awardTrack: AwardNominationTrack;
+  citationNote: string;
+  updatedAt: string;
+}
+
+export type RtPresenterStatus = 'Confirmed' | 'Invited' | 'Needs Lead';
+
+export interface RtPresenterPipelineSlot {
+  id: string;
+  monthLabel: string;
+  topicTitle: string;
+  presenterName: string;
+  rtStaffLead: string;
+  status: RtPresenterStatus;
+}
+
+export interface Troop377FeederPackCount {
+  packCode: string; // e.g. "P-333F"
+  expectedAolCount: number; // Aggregate count only — zero youth PII
+  visitCompleted: boolean;
+}
+
+export interface DistrictOpsV410State {
+  unitMetaOverrides: Record<string, FrontierMasterUnitMetaOverride>; // keyed by unitCode e.g. "P-307F"
+  rtPresentUnitCodes: string[]; // Tonight's checked-in unitCodes out of the 44 Frontier units
+  rtAttendanceHistoryByMonth: Record<string, string[]>; // "YYYY-MM" -> unitCodes[]
+  selectedMatchUnitCodes: string[]; // Up to 3 units for parent visit sheet
+  hybridStreamChecks: Record<string, boolean>;
+  spotlightUnitCode: string;
+  spotlightWinNote: string;
+  rtPresenterPipeline: RtPresenterPipelineSlot[];
+  volunteerRecognitionLog: VolunteerRecognitionSpotEntry[];
+  scoutQuestStationHostCodes: string[]; // Troop unitCodes hosting stations at Fleetwood Park
+  scoutQuestAolPackCodes: string[]; // Pack unitCodes invited with AOL dens
+  troop377CrossoverFeederCounts: Troop377FeederPackCount[];
+  troop377Jan31EarlyBirdCount: number; // Aggregate count only — zero youth PII
+  troop377OrientationChecks: Record<string, boolean>;
+}
+
 export interface FieldhouseState {
   schemaVersion: number;
   themeMode?: FieldhouseThemeMode;
@@ -646,6 +705,7 @@ export interface FieldhouseState {
   dreambeansBridge?: DreambeansBridgeState;
   flagshipV390?: FlagshipV390State;
   platformV400?: PlatformV400State;
+  districtOpsV410?: DistrictOpsV410State;
   hmsrCamp: HmsrSummerCampState;
   outingCalculator: OutingCalculatorState;
   policies: PolicyReferenceCard[];

@@ -22,6 +22,24 @@ export interface PinnableToolMeta {
 
 export const PINNABLE_V370_TOOLS: PinnableToolMeta[] = [
   {
+    id: 'v410-frontier-44-directory',
+    title: 'Frontier 44-Unit Roll-Call',
+    tab: 'roundtable',
+    badge: 'v4.1 44 Units',
+  },
+  {
+    id: 'v410-hybrid-rt-producer',
+    title: 'Hybrid FB Live & Spotlight',
+    tab: 'roundtable',
+    badge: 'v4.1 Oley RT',
+  },
+  {
+    id: 'v410-troop377-crossover-kit',
+    title: 'Troop 377F Crossover Kit',
+    tab: 'troop377',
+    badge: 'v4.1 Jan 31',
+  },
+  {
     id: 'v400-usp-builder',
     title: 'Unit Service Plan Builder',
     tab: 'units',

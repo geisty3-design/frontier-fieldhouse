@@ -78,6 +78,14 @@ import {
   UnitServicePlanBuilderCard,
 } from './components/FieldhouseV400PlatformWidgets';
 import {
+  CommissionerCorpsCoverageAndRelayCard,
+  Frontier44UnitMasterDirectoryCard,
+  HybridRoundtableProducerCard,
+  ScoutQuestAndSpringCommandCard,
+  Troop377CrossoverAndEarlyBirdCard,
+  VolunteerRecognitionSpotterCard,
+} from './components/FieldhouseV410DistrictWidgets';
+import {
   buildMonthlyFrontierReport,
   DEFAULT_COMMISSIONER_RECOGNITION,
 } from './utils/coachingAndSchedule';
@@ -1208,6 +1216,23 @@ export const App: React.FC = () => {
                 onToast={showToast}
               />
 
+              <CommissionerCorpsCoverageAndRelayCard
+                state={state}
+                senderName={activeProfile.name}
+                onUpdateV410={(updatedV410) =>
+                  commitState((prev) => ({ ...prev, districtOpsV410: updatedV410 }))
+                }
+                onToast={showToast}
+              />
+
+              <VolunteerRecognitionSpotterCard
+                state={state}
+                onUpdateV410={(updatedV410) =>
+                  commitState((prev) => ({ ...prev, districtOpsV410: updatedV410 }))
+                }
+                onToast={showToast}
+              />
+
               <CommissionerVaultAndCheckpointsCard
                 state={state}
                 privacyBlurMode={Boolean(state.privacyBlurMode)}
@@ -1235,6 +1260,49 @@ export const App: React.FC = () => {
 
           {activeTab === 'roundtable' && (
             <div className="space-y-7">
+              <Frontier44UnitMasterDirectoryCard
+                state={state}
+                onUpdateV410={(updatedV410) =>
+                  commitState((prev) => ({ ...prev, districtOpsV410: updatedV410 }))
+                }
+                onQueuePatrolForEvent={(patrolLabel) =>
+                  commitState((prev) => {
+                    const sj = prev.stationJudge || DEFAULT_STATION_JUDGE;
+                    const existing = sj.expectedPatrols || [];
+                    if (
+                      existing.some(
+                        (p) => p.unitAndPatrolName.toLowerCase() === patrolLabel.toLowerCase()
+                      )
+                    ) {
+                      return prev;
+                    }
+                    return {
+                      ...prev,
+                      stationJudge: {
+                        ...sj,
+                        expectedPatrols: [
+                          ...existing,
+                          {
+                            id: `disp-${Date.now()}`,
+                            unitAndPatrolName: patrolLabel,
+                            status: 'En Route',
+                          },
+                        ],
+                      },
+                    };
+                  })
+                }
+                onToast={showToast}
+              />
+
+              <HybridRoundtableProducerCard
+                state={state}
+                onUpdateV410={(updatedV410) =>
+                  commitState((prev) => ({ ...prev, districtOpsV410: updatedV410 }))
+                }
+                onToast={showToast}
+              />
+
               <FrontierRoundtableTab
                 frontierOnly={state.frontierOnlyFilter}
                 privacyBlurMode={Boolean(state.privacyBlurMode)}
@@ -1295,6 +1363,31 @@ export const App: React.FC = () => {
                 onToast={showToast}
               />
 
+              <ScoutQuestAndSpringCommandCard
+                state={state}
+                onUpdateV410={(updatedV410) =>
+                  commitState((prev) => ({ ...prev, districtOpsV410: updatedV410 }))
+                }
+                onEnsureScoutQuestActivity={(card) =>
+                  commitState((prev) => {
+                    if (prev.districtActivities.some((a) => a.id === card.id)) return prev;
+                    return {
+                      ...prev,
+                      districtActivities: [card, ...prev.districtActivities],
+                    };
+                  })
+                }
+                onToast={showToast}
+              />
+
+              <VolunteerRecognitionSpotterCard
+                state={state}
+                onUpdateV410={(updatedV410) =>
+                  commitState((prev) => ({ ...prev, districtOpsV410: updatedV410 }))
+                }
+                onToast={showToast}
+              />
+
               <MayorHqRaceControlCard
                 state={state}
                 onUpdateV400={(updatedV400) =>
@@ -1344,6 +1437,14 @@ export const App: React.FC = () => {
                 state={state}
                 onUpdateQuartermaster={(updatedQm) =>
                   commitState((prev) => ({ ...prev, quartermasterDuty: updatedQm }))
+                }
+                onToast={showToast}
+              />
+
+              <Troop377CrossoverAndEarlyBirdCard
+                state={state}
+                onUpdateV410={(updatedV410) =>
+                  commitState((prev) => ({ ...prev, districtOpsV410: updatedV410 }))
                 }
                 onToast={showToast}
               />
