@@ -11,8 +11,9 @@
     <uses-feature android:name="android.hardware.nfc" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
-    <!-- Package visibility for cross-launching Geist Command Center & Pixel Voice Recognition -->
+    <!-- Package visibility for cross-launching Google Dreambeans, Geist Command Center & Pixel Voice -->
     <queries>
+        <package android:name="com.google.android.apps.labs.lotus" />
         <package android:name="com.geist.commandcenter" />
         <intent>
             <action android:name="android.speech.RecognitionService" />
@@ -46,6 +47,13 @@
                 <data
                     android:scheme="frontierfieldhouse"
                     android:host="auth" />
+            </intent-filter>
+
+            <!-- Native Android Share-Sheet Receiver for Google Dreambeans / Gemini / Circle-to-Search Ideas -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
             </intent-filter>
 
             <!-- Pixel Hardware NFC Tap-to-Checkout for Chuckboxes & Klondike Stations -->

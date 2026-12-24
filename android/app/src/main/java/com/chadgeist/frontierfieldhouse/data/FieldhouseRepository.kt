@@ -997,6 +997,26 @@ object FieldhouseSeedAndCodec {
             })
         })
 
+        root.put("dreambeansBridge", JSONObject().apply {
+            val db = state.dreambeansBridge
+            put("digestRecipientEmail", db.digestRecipientEmail)
+            put("lastBrewReadDate", db.lastBrewReadDate)
+            put("brewShuffleSeed", db.brewShuffleSeed)
+            put("deckExpanded", db.deckExpanded)
+            put("capturedBeans", JSONArray().apply {
+                db.capturedBeans.forEach { b ->
+                    put(JSONObject().apply {
+                        put("id", b.id)
+                        put("title", b.title)
+                        put("body", b.body)
+                        put("sourceLabel", b.sourceLabel)
+                        put("routedTo", b.routedTo)
+                        put("createdAt", b.createdAt)
+                    })
+                }
+            })
+        })
+
         return root.toString(2)
     }
 
@@ -1829,6 +1849,32 @@ object FieldhouseSeedAndCodec {
             )
         } else seed.fieldOpsV370
 
+        val dbObj = root.optJSONObject("dreambeansBridge")
+        val decodedDreambeans = if (dbObj != null) {
+            val beansArr = dbObj.optJSONArray("capturedBeans")
+            val beansList = if (beansArr != null) {
+                (0 until beansArr.length()).map { idx ->
+                    val bo = beansArr.getJSONObject(idx)
+                    com.chadgeist.frontierfieldhouse.model.CapturedBeanItemKt(
+                        id = bo.optString("id", "bean-$idx"),
+                        title = bo.optString("title", "Captured Dreambeans Spark"),
+                        body = bo.optString("body", ""),
+                        sourceLabel = bo.optString("sourceLabel", "Google Dreambeans Share"),
+                        routedTo = bo.optString("routedTo", "inbox"),
+                        createdAt = bo.optString("createdAt", "")
+                    )
+                }
+            } else emptyList()
+
+            com.chadgeist.frontierfieldhouse.model.DreambeansBridgeStateKt(
+                digestRecipientEmail = dbObj.optString("digestRecipientEmail", "geisty3@gmail.com").ifBlank { "geisty3@gmail.com" },
+                lastBrewReadDate = dbObj.optString("lastBrewReadDate", ""),
+                brewShuffleSeed = dbObj.optInt("brewShuffleSeed", 0),
+                deckExpanded = dbObj.optBoolean("deckExpanded", true),
+                capturedBeans = beansList
+            )
+        } else seed.dreambeansBridge
+
         return normalizeLegacyBoilerplate(
             FieldhouseState(
                 schemaVersion = root.optInt("schemaVersion", 1),
@@ -1856,7 +1902,8 @@ object FieldhouseSeedAndCodec {
                 aolCrossover = aolCrossover,
                 trailFieldOps = decodedTrailFieldOps,
                 fieldCommandV360 = decodedV360,
-                fieldOpsV370 = decodedV370
+                fieldOpsV370 = decodedV370,
+                dreambeansBridge = decodedDreambeans
             )
         )
     }
@@ -2182,6 +2229,14 @@ object FieldhouseSeedAndCodec {
             sledInspectionItems = primary.stationJudge.sledInspectionItems
         )
 
+        val mergedBeans = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.CapturedBeanItemKt>()
+        local.dreambeansBridge.capturedBeans.forEach { mergedBeans[it.id] = it }
+        remote.dreambeansBridge.capturedBeans.forEach { rb ->
+            if (!mergedBeans.containsKey(rb.id) || remoteNewer) {
+                mergedBeans[rb.id] = rb
+            }
+        }
+
         return normalizeLegacyBoilerplate(
             primary.copy(
                 schemaVersion = 2,
@@ -2194,6 +2249,9 @@ object FieldhouseSeedAndCodec {
                 trailFieldOps = primary.trailFieldOps,
                 fieldCommandV360 = primary.fieldCommandV360,
                 fieldOpsV370 = primary.fieldOpsV370,
+                dreambeansBridge = primary.dreambeansBridge.copy(
+                    capturedBeans = mergedBeans.values.sortedByDescending { it.createdAt }
+                ),
                 updatedAt = maxOf(local.updatedAt, remote.updatedAt)
             )
         )

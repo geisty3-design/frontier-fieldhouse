@@ -61,6 +61,7 @@ import {
 } from './components/CommandPaletteAndScannerModal';
 import { IcsCalendarImportModal } from './components/TrailWeatherAndIcsWidgets';
 import { FieldDensityAndPinnedBar } from './components/FieldhouseV370Widgets';
+import { FieldhouseV380DreambeansDeck } from './components/FieldhouseV380DreambeansDeck';
 import { buildMonthlyFrontierReport } from './utils/coachingAndSchedule';
 import {
   DEFAULT_FIELD_SAFETY,
@@ -76,6 +77,10 @@ import {
 import { saveSnapshotToVault } from './utils/v310Helpers';
 import { mergeImportedMilestones } from './utils/v340Features';
 import { resolveFieldOpsV370 } from './utils/v370FieldSuite';
+import {
+  createCapturedBeanFromShare,
+  resolveDreambeansBridge,
+} from './utils/v380DreambeansSuite';
 
 const STORAGE_KEY = 'frontier_fieldhouse_state_v1';
 
@@ -280,6 +285,54 @@ export const App: React.FC = () => {
     },
     [pushWorkspaceToFirestore]
   );
+
+  // Capture incoming PWA Web Share Target (?share_title=...&share_text=...&share_url=...) or ?action=dreambeans
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const shareTitle = params.get('share_title') || '';
+    const shareText = params.get('share_text') || '';
+    const shareUrl = params.get('share_url') || '';
+    const action = params.get('action');
+
+    if (shareTitle || shareText || shareUrl) {
+      const captured = createCapturedBeanFromShare(
+        shareTitle,
+        shareText,
+        shareUrl,
+        'Shared from Google Dreambeans / Android'
+      );
+      params.delete('share_title');
+      params.delete('share_text');
+      params.delete('share_url');
+      const cleanQ = params.toString();
+      window.history.replaceState(
+        {},
+        '',
+        `${window.location.pathname}${cleanQ ? `?${cleanQ}` : ''}`
+      );
+      if (captured) {
+        commitState((prev) => {
+          const cur = resolveDreambeansBridge(prev.dreambeansBridge);
+          return {
+            ...prev,
+            dreambeansBridge: {
+              ...cur,
+              deckExpanded: true,
+              capturedBeans: [captured, ...cur.capturedBeans],
+            },
+          };
+        });
+        showToast(`Caught shared Dreambeans spark: "${captured.title}"`);
+      }
+      setTimeout(() => {
+        document.getElementById('v380-dreambeans-deck')?.scrollIntoView({ behavior: 'smooth' });
+      }, 150);
+    } else if (action === 'dreambeans') {
+      setTimeout(() => {
+        document.getElementById('v380-dreambeans-deck')?.scrollIntoView({ behavior: 'smooth' });
+      }, 150);
+    }
+  }, [commitState, showToast]);
 
   const handleUndo = useCallback(() => {
     const previous = undoStackRef.current.shift();
@@ -884,6 +937,70 @@ export const App: React.FC = () => {
                 });
               }, 120);
             }}
+          />
+
+          {/* v3.8.0 Morning Fieldhouse 3-Bean Deck & Two-Way Google Dreambeans Bridge */}
+          <FieldhouseV380DreambeansDeck
+            state={state}
+            userEmail={currentUser?.email ?? null}
+            onUpdateBridge={(updatedBridge) =>
+              commitState((prev) => ({ ...prev, dreambeansBridge: updatedBridge }))
+            }
+            onNavigateBeanAction={(targetTab, unitId) => {
+              setActiveTab(targetTab);
+              if (unitId) setSelectedUnitId(unitId);
+            }}
+            onRouteBeanToRoundtable={(bean) => {
+              commitState((prev) => ({
+                ...prev,
+                roundtable: {
+                  ...prev.roundtable,
+                  workshopTakeaways: `${prev.roundtable.workshopTakeaways}\n• [Dreambeans Spark] ${bean.title}: ${bean.body}`.trim(),
+                },
+              }));
+              setActiveTab('roundtable');
+              showToast('Routed Dreambeans spark into Frontier Roundtable Takeaways');
+            }}
+            onRouteBeanToUnitFollowUp={(bean) => {
+              setActiveTab('units');
+              setContactTargetUnit(selectedUnitId || 'pack-358');
+              setContactPrefill({
+                goals: `[Dreambeans Idea] ${bean.title}: ${bean.body}`,
+                followUp: `Share idea with unit Key 3 (${bean.title})`,
+              });
+              setContactModalOpen(true);
+            }}
+            onRouteBeanToTroop377Task={(bean) => {
+              commitState((prev) => {
+                const firstActiveIdx = prev.troopCampaigns.findIndex(
+                  (c) => c.status === 'Active'
+                );
+                const idx = firstActiveIdx >= 0 ? firstActiveIdx : 0;
+                return {
+                  ...prev,
+                  troopCampaigns: prev.troopCampaigns.map((camp, i) =>
+                    i !== idx
+                      ? camp
+                      : {
+                          ...camp,
+                          checklist: [
+                            ...camp.checklist,
+                            {
+                              id: `bean-tk-${Date.now()}`,
+                              label: `[Bean] ${bean.title}`,
+                              detail: bean.body,
+                              completed: false,
+                              assignee: 'Chad Geist',
+                            },
+                          ],
+                        }
+                  ),
+                };
+              });
+              setActiveTab('troop377');
+              showToast('Added Dreambeans spark to Troop 377 campaign checklist');
+            }}
+            onToast={showToast}
           />
 
           {activeTab === 'units' && (

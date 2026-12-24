@@ -645,6 +645,23 @@ data class FieldOpsV370StateKt(
     val driverManifest: List<WinterDriverManifestRowKt> = emptyList()
 )
 
+data class CapturedBeanItemKt(
+    val id: String,
+    val title: String,
+    val body: String,
+    val sourceLabel: String = "Google Dreambeans Share",
+    val routedTo: String = "inbox",
+    val createdAt: String = ""
+)
+
+data class DreambeansBridgeStateKt(
+    val digestRecipientEmail: String = "geisty3@gmail.com",
+    val lastBrewReadDate: String = "",
+    val brewShuffleSeed: Int = 0,
+    val deckExpanded: Boolean = true,
+    val capturedBeans: List<CapturedBeanItemKt> = emptyList()
+)
+
 data class FieldhouseState(
     val schemaVersion: Int,
     val frontierOnlyFilter: Boolean,
@@ -671,7 +688,8 @@ data class FieldhouseState(
     val aolCrossover: AolCrossoverPipelineState = AolCrossoverPipelineState(),
     val trailFieldOps: TrailFieldOpsStateKt = TrailFieldOpsStateKt(),
     val fieldCommandV360: FieldCommandV360StateKt = FieldCommandV360StateKt(),
-    val fieldOpsV370: FieldOpsV370StateKt = FieldOpsV370StateKt()
+    val fieldOpsV370: FieldOpsV370StateKt = FieldOpsV370StateKt(),
+    val dreambeansBridge: DreambeansBridgeStateKt = DreambeansBridgeStateKt()
 )
 
 object FieldhouseDomainLogic {

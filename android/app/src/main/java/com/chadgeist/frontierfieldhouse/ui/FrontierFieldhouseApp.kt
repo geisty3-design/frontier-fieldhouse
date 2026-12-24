@@ -201,6 +201,8 @@ fun FrontierFieldhouseScreen(
     onConsumeShortcutAction: () -> Unit,
     incomingNfcPayload: String? = null,
     onConsumeNfcPayload: () -> Unit = {},
+    incomingSharedBean: CapturedBeanItemKt? = null,
+    onConsumeSharedBean: () -> Unit = {},
     onUpdateState: (FieldhouseState) -> Unit,
     onExportBackup: () -> Unit,
     onExportSanitizedTemplate: () -> Unit = {},
@@ -232,6 +234,8 @@ fun FrontierFieldhouseScreen(
     var showRedLantern by remember { mutableStateOf(false) }
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showOtaUpdateDialog by remember { mutableStateOf(false) }
+    var showDreambeansSheet by remember { mutableStateOf(false) }
+    var forceDreambeansSyncOpen by remember { mutableStateOf(false) }
 
     // OTA Auto-Update State
     var autoCheckUpdates by remember { mutableStateOf(AppUpdater.isAutoCheckEnabled(context)) }
@@ -250,6 +254,64 @@ fun FrontierFieldhouseScreen(
             snackbarHostState.currentSnackbarData?.dismiss()
             snackbarHostState.showSnackbar(msg, duration = SnackbarDuration.Short)
         }
+    }
+
+    // Automatically capture incoming Android Share Sheet text (Google Dreambeans / Gemini / Circle-to-Search)
+    LaunchedEffect(incomingSharedBean) {
+        val shared = incomingSharedBean ?: return@LaunchedEffect
+        onConsumeSharedBean()
+        val nextBridge = state.dreambeansBridge.copy(
+            deckExpanded = true,
+            capturedBeans = listOf(shared) + state.dreambeansBridge.capturedBeans
+        )
+        onUpdateState(state.copy(dreambeansBridge = nextBridge))
+        forceDreambeansSyncOpen = true
+        showDreambeansSheet = true
+        toast("Caught shared Dreambeans spark: ${shared.title}")
+    }
+
+    fun routeCapturedBeanToRoundtable(bean: CapturedBeanItemKt) {
+        val updatedTakeaways = "${state.roundtable.workshopTakeaways}\n• [Dreambeans Spark] ${bean.title}: ${bean.body}".trim()
+        onUpdateState(
+            state.copy(
+                roundtable = state.roundtable.copy(workshopTakeaways = updatedTakeaways)
+            )
+        )
+        activeTab = FieldhouseTab.ROUNDTABLE
+        showDreambeansSheet = false
+        toast("Routed Dreambeans spark to Frontier Roundtable Takeaways")
+    }
+
+    fun routeCapturedBeanToUnitLog(bean: CapturedBeanItemKt) {
+        activeTab = FieldhouseTab.UNITS
+        contactLoggerTarget = selectedUnitId
+        contactLoggerPrefill = ContactPrefillKt(
+            strengths = "",
+            goals = "[Dreambeans Idea] ${bean.title}: ${bean.body}",
+            followUp = "Share idea with unit Key 3 (${bean.title})"
+        )
+        showDreambeansSheet = false
+        showContactLogger = true
+    }
+
+    fun routeCapturedBeanToTroop377(bean: CapturedBeanItemKt) {
+        val activeIdx = state.troopCampaigns.indexOfFirst { it.status == "Active" }.let { if (it >= 0) it else 0 }
+        val updatedCampaigns = state.troopCampaigns.mapIndexed { idx, camp ->
+            if (idx != activeIdx) camp
+            else camp.copy(
+                checklist = camp.checklist + ChecklistItem(
+                    id = "bean-tk-${System.currentTimeMillis()}",
+                    label = "[Bean] ${bean.title}",
+                    detail = bean.body,
+                    completed = false,
+                    assignee = "Chad Geist"
+                )
+            )
+        }
+        onUpdateState(state.copy(troopCampaigns = updatedCampaigns))
+        activeTab = FieldhouseTab.TROOP_377
+        showDreambeansSheet = false
+        toast("Added Dreambeans spark to Troop 377 checklist")
     }
 
     fun handleGearTagCheckout(gearId: String, gearLabel: String, gearCat: String, viaLabel: String = "QR") {
@@ -525,6 +587,12 @@ fun FrontierFieldhouseScreen(
             FieldDensityAndPinnedBarCompose(
                 v370 = state.fieldOpsV370,
                 activeTab = activeTab,
+                capturedBeansCount = state.dreambeansBridge.capturedBeans.size,
+                onOpenDreambeansSheet = {
+                    tap()
+                    forceDreambeansSyncOpen = true
+                    showDreambeansSheet = true
+                },
                 onUpdateV370 = { updated ->
                     onUpdateState(state.copy(fieldOpsV370 = updated))
                 },
@@ -542,12 +610,17 @@ fun FrontierFieldhouseScreen(
                 when (activeTab) {
                     FieldhouseTab.UNITS -> UnitsHubContent(
                         state = state,
+                        cloudEmail = cloudAccount?.email,
                         selectedUnitId = selectedUnitId,
                         openMobileSheet = openDossierOnPhone,
                         onSelectUnit = { id, openSheet ->
                             selectedUnitId = id
                             openDossierOnPhone = openSheet
                         },
+                        onNavigateTab = { targetTab -> activeTab = targetTab },
+                        onRouteBeanToRoundtable = ::routeCapturedBeanToRoundtable,
+                        onRouteBeanToUnitFollowUp = ::routeCapturedBeanToUnitLog,
+                        onRouteBeanToTroop377Task = ::routeCapturedBeanToTroop377,
                         onDismissMobileSheet = { openDossierOnPhone = false },
                         onUpdateState = onUpdateState,
                         onOpenContactLogger = { target, prefill ->
@@ -687,6 +760,43 @@ fun FrontierFieldhouseScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+
+    if (showDreambeansSheet) {
+        ModalBottomSheet(
+            onDismissRequest = {
+                showDreambeansSheet = false
+                forceDreambeansSyncOpen = false
+            },
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 18.dp, vertical = 8.dp)
+                    .padding(bottom = 36.dp)
+            ) {
+                MorningDreambeansDeckBentoCard(
+                    state = state,
+                    cloudEmail = cloudAccount?.email,
+                    forceShowSyncDrawer = forceDreambeansSyncOpen,
+                    onUpdateBridge = { updated ->
+                        onUpdateState(state.copy(dreambeansBridge = updated))
+                    },
+                    onNavigateBeanAction = { targetTab, uid ->
+                        activeTab = targetTab
+                        if (uid != null) selectedUnitId = uid
+                        showDreambeansSheet = false
+                    },
+                    onRouteBeanToRoundtable = ::routeCapturedBeanToRoundtable,
+                    onRouteBeanToUnitFollowUp = ::routeCapturedBeanToUnitLog,
+                    onRouteBeanToTroop377Task = ::routeCapturedBeanToTroop377,
+                    onToast = ::toast
+                )
             }
         }
     }
@@ -1409,9 +1519,14 @@ private fun SpatialTopHeader(
 @Composable
 private fun UnitsHubContent(
     state: FieldhouseState,
+    cloudEmail: String? = null,
     selectedUnitId: String,
     openMobileSheet: Boolean,
     onSelectUnit: (String, Boolean) -> Unit,
+    onNavigateTab: (FieldhouseTab) -> Unit = {},
+    onRouteBeanToRoundtable: (CapturedBeanItemKt) -> Unit = {},
+    onRouteBeanToUnitFollowUp: (CapturedBeanItemKt) -> Unit = {},
+    onRouteBeanToTroop377Task: (CapturedBeanItemKt) -> Unit = {},
     onDismissMobileSheet: () -> Unit,
     onUpdateState: (FieldhouseState) -> Unit,
     onOpenContactLogger: (String, ContactPrefillKt?) -> Unit,
@@ -1776,6 +1891,24 @@ private fun UnitsHubContent(
                                             onClick = { onOpenContactLogger(selectedUnitId, null) }
                                         )
                                     }
+                                )
+                            }
+
+                            item {
+                                MorningDreambeansDeckBentoCard(
+                                    state = state,
+                                    cloudEmail = cloudEmail,
+                                    onUpdateBridge = { updated ->
+                                        onUpdateState(state.copy(dreambeansBridge = updated))
+                                    },
+                                    onNavigateBeanAction = { targetTab, uid ->
+                                        if (uid != null) onSelectUnit(uid, true)
+                                        onNavigateTab(targetTab)
+                                    },
+                                    onRouteBeanToRoundtable = onRouteBeanToRoundtable,
+                                    onRouteBeanToUnitFollowUp = onRouteBeanToUnitFollowUp,
+                                    onRouteBeanToTroop377Task = onRouteBeanToTroop377Task,
+                                    onToast = onToast
                                 )
                             }
 

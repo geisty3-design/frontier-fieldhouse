@@ -815,5 +815,52 @@ class FieldhouseLogicTest {
         assertTrue(decoded.fieldOpsV370.okpikCheckedIds["okpik-pad"] == true)
         assertEquals(1, decoded.fieldOpsV370.driverManifest.size)
     }
+
+    @Test
+    fun v380DreambeansBridgeAndMorningBrewWorks() {
+        val base = FieldhouseSeedAndCodec.createSeedState()
+        assertEquals("geisty3@gmail.com", base.dreambeansBridge.digestRecipientEmail)
+
+        // 1. Finite 3-Bean Morning Brew generates exactly 3 Scouting stories
+        val beans = com.chadgeist.frontierfieldhouse.util.FieldhouseV380DreambeansLogic.brewMorningScoutingBeans(
+            state = base,
+            todayIso = "2026-12-24"
+        )
+        assertEquals(3, beans.size)
+        assertTrue(beans[1].story.contains("Christ Lutheran Church"))
+
+        // 2. Outbound Gmail signal digest contains zero youth PII guardrail & Frontier context
+        val (subj, body) = com.chadgeist.frontierfieldhouse.util.FieldhouseV380DreambeansLogic.buildOutboundDreambeansSignalDigest(
+            state = base,
+            todayIso = "2026-12-24"
+        )
+        assertTrue(subj.contains("Dreambeans Scouting Signal"))
+        assertTrue(body.contains("zero youth personal data"))
+        assertTrue(body.contains("Christ Lutheran Church"))
+
+        // 3. Incoming Share-Sheet capture & JSON round-trip persistence
+        val caught = com.chadgeist.frontierfieldhouse.util.FieldhouseV380DreambeansLogic.createCapturedBeanFromShare(
+            rawTitle = "Winter Campfire Ember Story",
+            rawText = "Great 3-minute analogy connecting dry tinder preparation to Patrol Leader Council planning.",
+            sourceLabel = "Shared via Pixel Share Sheet",
+            nowIso = "2026-12-24T07:30:00Z"
+        )
+        assertTrue(caught != null)
+
+        val updatedBridge = base.dreambeansBridge.copy(
+            lastBrewReadDate = "2026-12-24",
+            brewShuffleSeed = 2,
+            deckExpanded = false,
+            capturedBeans = listOf(caught!!)
+        )
+        val encoded = FieldhouseSeedAndCodec.encodeToJson(base.copy(dreambeansBridge = updatedBridge))
+        val decoded = FieldhouseSeedAndCodec.decodeFromJson(encoded)
+        assertEquals("2026-12-24", decoded.dreambeansBridge.lastBrewReadDate)
+        assertEquals(2, decoded.dreambeansBridge.brewShuffleSeed)
+        assertEquals(false, decoded.dreambeansBridge.deckExpanded)
+        assertEquals(1, decoded.dreambeansBridge.capturedBeans.size)
+        assertEquals("Winter Campfire Ember Story", decoded.dreambeansBridge.capturedBeans.first().title)
+    }
 }
+
 

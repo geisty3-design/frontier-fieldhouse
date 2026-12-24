@@ -516,6 +516,25 @@ export interface FieldOpsV370State {
   driverManifest: WinterDriverManifestRow[];
 }
 
+export type CapturedBeanTarget = 'inbox' | 'roundtable' | 'unit-followup' | 'troop377';
+
+export interface CapturedBeanItem {
+  id: string;
+  title: string;
+  body: string;
+  sourceLabel: string; // e.g. "Google Dreambeans Share", "Clipboard Catch", "Quick Note"
+  routedTo: CapturedBeanTarget;
+  createdAt: string;
+}
+
+export interface DreambeansBridgeState {
+  digestRecipientEmail: string;
+  lastBrewReadDate: string; // YYYY-MM-DD when user finishes the finite 3-bean deck
+  brewShuffleSeed: number;
+  deckExpanded: boolean;
+  capturedBeans: CapturedBeanItem[];
+}
+
 export interface FieldhouseState {
   schemaVersion: number;
   themeMode?: FieldhouseThemeMode;
@@ -540,9 +559,11 @@ export interface FieldhouseState {
   trailFieldOps?: TrailFieldOpsState;
   fieldCommandV360?: FieldCommandV360State;
   fieldOpsV370?: FieldOpsV370State;
+  dreambeansBridge?: DreambeansBridgeState;
   hmsrCamp: HmsrSummerCampState;
   outingCalculator: OutingCalculatorState;
   policies: PolicyReferenceCard[];
   updatedAt: string;
 }
+
 

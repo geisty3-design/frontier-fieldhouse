@@ -41,6 +41,7 @@ class MainActivity : ComponentActivity() {
     private var launchShortcutAction by mutableStateOf<String?>(null)
     private var incomingAuthUri by mutableStateOf<Uri?>(null)
     private var incomingNfcPayload by mutableStateOf<String?>(null)
+    private var incomingSharedBean by mutableStateOf<com.chadgeist.frontierfieldhouse.model.CapturedBeanItemKt?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -53,6 +54,8 @@ class MainActivity : ComponentActivity() {
         }
         com.chadgeist.frontierfieldhouse.util.FieldhouseV350Logic
             .extractPayloadFromNfcIntent(intent)?.let { incomingNfcPayload = it }
+        com.chadgeist.frontierfieldhouse.util.FieldhouseV380DreambeansLogic
+            .extractSharedBeanFromIntent(intent)?.let { incomingSharedBean = it }
 
         AutopilotUpdateScheduler.syncSchedule(
             applicationContext,
@@ -214,6 +217,8 @@ class MainActivity : ComponentActivity() {
                     onConsumeShortcutAction = { launchShortcutAction = null },
                     incomingNfcPayload = incomingNfcPayload,
                     onConsumeNfcPayload = { incomingNfcPayload = null },
+                    incomingSharedBean = incomingSharedBean,
+                    onConsumeSharedBean = { incomingSharedBean = null },
                     onUpdateState = { updated ->
                         undoStack.add(0, appState)
                         if (undoStack.size > 8) undoStack.removeAt(undoStack.lastIndex)
@@ -272,6 +277,9 @@ class MainActivity : ComponentActivity() {
         com.chadgeist.frontierfieldhouse.util.FieldhouseV350Logic
             .extractPayloadFromNfcIntent(intent)
             ?.let { incomingNfcPayload = it }
+        com.chadgeist.frontierfieldhouse.util.FieldhouseV380DreambeansLogic
+            .extractSharedBeanFromIntent(intent)
+            ?.let { incomingSharedBean = it }
     }
 
     private fun extractShortcutAction(intent: Intent?): String? {

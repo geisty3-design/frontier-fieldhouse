@@ -74,6 +74,8 @@ private fun V370CounterRow(
 fun FieldDensityAndPinnedBarCompose(
     v370: FieldOpsV370StateKt,
     activeTab: FieldhouseTab,
+    capturedBeansCount: Int = 0,
+    onOpenDreambeansSheet: () -> Unit = {},
     onUpdateV370: (FieldOpsV370StateKt) -> Unit,
     onJumpToTab: (FieldhouseTab) -> Unit
 ) {
@@ -99,6 +101,12 @@ fun FieldDensityAndPinnedBarCompose(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            SmallActionPill(
+                text = if (capturedBeansCount > 0) "☕ Beans ($capturedBeansCount)" else "☕ Beans",
+                containerColor = Gold400.copy(alpha = 0.22f),
+                contentColor = Gold400,
+                onClick = onOpenDreambeansSheet
+            )
             Icon(
                 imageVector = Icons.Rounded.Star,
                 contentDescription = "Pinned Shortcuts",

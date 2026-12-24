@@ -22,6 +22,12 @@ export interface PinnableToolMeta {
 
 export const PINNABLE_V370_TOOLS: PinnableToolMeta[] = [
   {
+    id: 'v380-dreambeans-deck',
+    title: 'Morning Beans & Dreambeans',
+    tab: 'units',
+    badge: '3 Beans',
+  },
+  {
     id: 'v370-cutover',
     title: 'Jan 1, 2027 Cutover Triage',
     tab: 'units',
