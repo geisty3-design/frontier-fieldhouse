@@ -744,10 +744,11 @@ class FieldhouseLogicTest {
         assertEquals("full", base.fieldOpsV370.viewDensity)
         assertEquals(5, com.chadgeist.frontierfieldhouse.util.FieldhouseV370Logic.VERIFIED_FRONTIER_2027_DIRECTORY.size)
 
-        // 1. NWS Wind Chill formula verification (20°F at 15 mph -> ~6°F, Amber Caution 30m rotation)
+        // 1. NWS Wind Chill formula verification (20°F at 15 mph -> ~6°F warning; 10°F at 20 mph -> ~-9°F extreme)
         val cold = com.chadgeist.frontierfieldhouse.util.FieldhouseV370Logic.evaluateColdExposureProtocol(20, 15)
         assertTrue(cold.windChillF in 4..8)
-        assertEquals("warning", com.chadgeist.frontierfieldhouse.util.FieldhouseV370Logic.evaluateColdExposureProtocol(10, 20).tier)
+        assertEquals("warning", com.chadgeist.frontierfieldhouse.util.FieldhouseV370Logic.evaluateColdExposureProtocol(15, 15).tier)
+        assertEquals("extreme", com.chadgeist.frontierfieldhouse.util.FieldhouseV370Logic.evaluateColdExposureProtocol(10, 20).tier)
 
         // 2. 2027 Annual Service Plan Grid counts paired 358 co-visits
         val sample2027Contacts = listOf(
