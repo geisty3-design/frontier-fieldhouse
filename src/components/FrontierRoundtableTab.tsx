@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Camera,
   Check,
@@ -16,7 +16,9 @@ import {
 import {
   ActivityStage,
   DistrictActivityCard,
+  DistrictMilestone,
   FieldCommandV360State,
+  FieldOpsV370State,
   FrontierUnit,
   RoundtableCadenceState,
   StationJudgeState,
@@ -37,6 +39,10 @@ import {
   EventRadioAndShortTermPreFlightCard,
   RoundtableRollCallAndDeQueueCard,
 } from './FieldhouseV360Widgets';
+import {
+  KlondikeWinterOpsAndMayorPackCard,
+  VerifiedFrontierVenuesDirectoryCard,
+} from './FieldhouseV370Widgets';
 
 interface FrontierRoundtableTabProps {
   frontierOnly: boolean;
@@ -44,8 +50,13 @@ interface FrontierRoundtableTabProps {
   onToggleFrontierOnly: () => void;
   units?: FrontierUnit[];
   contacts?: UnitContactEntry[];
+  milestones?: DistrictMilestone[];
+  onAddMilestone?: (ms: DistrictMilestone) => void;
   fieldCommandV360?: FieldCommandV360State;
   onUpdateFieldCommandV360?: (updated: FieldCommandV360State) => void;
+  fieldOpsV370?: FieldOpsV370State;
+  onUpdateFieldOpsV370?: (updated: FieldOpsV370State) => void;
+  jumpTargetId?: string | null;
   onBatchSaveContacts?: (entries: UnitContactEntry[]) => void;
   roundtable: RoundtableCadenceState;
   activities: DistrictActivityCard[];
@@ -96,8 +107,13 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
   onToggleFrontierOnly,
   units = [],
   contacts = [],
+  milestones = [],
+  onAddMilestone,
   fieldCommandV360,
   onUpdateFieldCommandV360,
+  fieldOpsV370,
+  onUpdateFieldOpsV370,
+  jumpTargetId,
   onBatchSaveContacts,
   roundtable,
   activities,
@@ -122,6 +138,13 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
   const [newActTitle, setNewActTitle] = useState('');
   const [newActDate, setNewActDate] = useState('');
   const [newActFrontier, setNewActFrontier] = useState(true);
+
+  useEffect(() => {
+    if (!jumpTargetId) return;
+    const baseId = jumpTargetId.split(':')[0];
+    if (baseId === 'v370-frontier-venues') setSection('cadence');
+    if (baseId === 'v370-klondike-ops') setSection('judge');
+  }, [jumpTargetId]);
 
   const hiddenCouncilCount = activities.filter((a) => !a.isFrontier).length;
   const visibleActivities = activities.filter((act) => {
@@ -546,7 +569,7 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
           </section>
 
           {onUpdateFieldCommandV360 && (
-            <div className="lg:col-span-2">
+            <div className="lg:col-span-12">
               <RoundtableRollCallAndDeQueueCard
                 units={units}
                 contacts={contacts}
@@ -555,6 +578,19 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
                 v360={fieldCommandV360}
                 onUpdateV360={onUpdateFieldCommandV360}
                 onBatchSaveContacts={(entries) => onBatchSaveContacts?.(entries)}
+                onToast={onToast}
+              />
+            </div>
+          )}
+
+          {onUpdateFieldOpsV370 && (
+            <div className="lg:col-span-12">
+              <VerifiedFrontierVenuesDirectoryCard
+                existingMilestones={milestones}
+                v370={fieldOpsV370}
+                onUpdateV370={onUpdateFieldOpsV370}
+                onAddMilestone={onAddMilestone}
+                onAddActivity={onAddActivity}
                 onToast={onToast}
               />
             </div>
@@ -841,15 +877,26 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
         </div>
       )}
 
-      {/* SUB-VIEW 3: LIVE STATION JUDGE & MAYOR QR CAMERA TABULATOR */}
+      {/* SUB-VIEW 3: LIVE STATION JUDGE, KLONDIKE WINTER OPS & MAYOR QR CAMERA TABULATOR */}
       {section === 'judge' && (
-        <StationJudgeCard
-          stationJudge={stationJudge}
-          onUpdateStationJudge={onUpdateStationJudge}
-          onOpenQrSheet={onOpenQrSheet}
-          onOpenQrScanner={onOpenQrScanner}
-          onToast={onToast}
-        />
+        <div className="space-y-6">
+          {onUpdateFieldOpsV370 && (
+            <KlondikeWinterOpsAndMayorPackCard
+              stationJudge={stationJudge}
+              v370={fieldOpsV370}
+              onUpdateV370={onUpdateFieldOpsV370}
+              onOpenQrSheet={onOpenQrSheet}
+              onToast={onToast}
+            />
+          )}
+          <StationJudgeCard
+            stationJudge={stationJudge}
+            onUpdateStationJudge={onUpdateStationJudge}
+            onOpenQrSheet={onOpenQrSheet}
+            onOpenQrScanner={onOpenQrScanner}
+            onToast={onToast}
+          />
+        </div>
       )}
     </div>
   );

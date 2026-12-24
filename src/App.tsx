@@ -34,6 +34,7 @@ import {
   DistrictMilestone,
   FieldhouseState,
   FieldhouseThemeMode,
+  FieldOpsV370State,
   FocusLensId,
   QuartermasterItemStatus,
   StationJudgeEntry,
@@ -59,6 +60,7 @@ import {
   QrCameraScannerModal,
 } from './components/CommandPaletteAndScannerModal';
 import { IcsCalendarImportModal } from './components/TrailWeatherAndIcsWidgets';
+import { FieldDensityAndPinnedBar } from './components/FieldhouseV370Widgets';
 import { buildMonthlyFrontierReport } from './utils/coachingAndSchedule';
 import {
   DEFAULT_FIELD_SAFETY,
@@ -73,6 +75,7 @@ import {
 } from './utils/workspaceMergeAndClean';
 import { saveSnapshotToVault } from './utils/v310Helpers';
 import { mergeImportedMilestones } from './utils/v340Features';
+import { resolveFieldOpsV370 } from './utils/v370FieldSuite';
 
 const STORAGE_KEY = 'frontier_fieldhouse_state_v1';
 
@@ -116,6 +119,7 @@ export const App: React.FC = () => {
   const [redLanternOpen, setRedLanternOpen] = useState(false);
   const [nativeAuthMode, setNativeAuthMode] = useState<boolean>(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [jumpTargetId, setJumpTargetId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [canUndo, setCanUndo] = useState(false);
   const [isOnline, setIsOnline] = useState<boolean>(
@@ -134,10 +138,12 @@ export const App: React.FC = () => {
 
   const themeMode: FieldhouseThemeMode = state.themeMode || 'pine';
   const focusLens: FocusLensId = state.focusLens || 'all';
+  const viewDensity = resolveFieldOpsV370(state.fieldOpsV370).viewDensity;
   const activeProfile = resolveActiveProfile(state.profileOverride);
 
   useEffect(() => {
     document.documentElement.dataset.theme = themeMode;
+    document.documentElement.dataset.density = viewDensity;
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
       metaTheme.setAttribute(
@@ -145,7 +151,7 @@ export const App: React.FC = () => {
         themeMode === 'daylight' ? '#f2f6f3' : themeMode === 'campfire' ? '#0c0907' : '#09130f'
       );
     }
-  }, [themeMode]);
+  }, [themeMode, viewDensity]);
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -861,6 +867,25 @@ export const App: React.FC = () => {
             onOpenQrScanner={() => setQrScannerOpen(true)}
           />
 
+          {/* v3.7.0 Pinned One-Thumb Shortcuts & Compact/Full Field Density Bar */}
+          <FieldDensityAndPinnedBar
+            v370={state.fieldOpsV370}
+            activeTab={activeTab}
+            onUpdateV370={(updatedV370: FieldOpsV370State) =>
+              commitState((prev) => ({ ...prev, fieldOpsV370: updatedV370 }), false)
+            }
+            onJumpToPinnedTool={(targetTab, cardId) => {
+              setActiveTab(targetTab);
+              setJumpTargetId(`${cardId}:${Date.now()}`);
+              setTimeout(() => {
+                document.getElementById(cardId)?.scrollIntoView({
+                  behavior: 'smooth',
+                  block: 'start',
+                });
+              }, 120);
+            }}
+          />
+
           {activeTab === 'units' && (
             <UnitsHubTab
               units={state.units}
@@ -875,6 +900,11 @@ export const App: React.FC = () => {
               onUpdateAolCrossover={(updatedAol) =>
                 commitState((prev) => ({ ...prev, aolCrossover: updatedAol }))
               }
+              fieldOpsV370={state.fieldOpsV370}
+              onUpdateFieldOpsV370={(updatedV370) =>
+                commitState((prev) => ({ ...prev, fieldOpsV370: updatedV370 }))
+              }
+              jumpTargetId={jumpTargetId}
               renewalChecklist={state.renewalBridgingChecklist}
               selectedUnitId={selectedUnitId}
               onSelectUnitId={setSelectedUnitId}
@@ -957,10 +987,25 @@ export const App: React.FC = () => {
               }
               units={state.units}
               contacts={state.contacts}
+              milestones={state.milestones}
+              onAddMilestone={(ms) => {
+                commitState((prev) => ({
+                  ...prev,
+                  milestones: [...prev.milestones.filter((m) => m.id !== ms.id), ms].sort(
+                    (a, b) => a.date.localeCompare(b.date)
+                  ),
+                }));
+                showToast(`Added "${ms.title}" (${ms.date}) to 14-day radar`);
+              }}
               fieldCommandV360={state.fieldCommandV360}
               onUpdateFieldCommandV360={(updatedV360) =>
                 commitState((prev) => ({ ...prev, fieldCommandV360: updatedV360 }))
               }
+              fieldOpsV370={state.fieldOpsV370}
+              onUpdateFieldOpsV370={(updatedV370) =>
+                commitState((prev) => ({ ...prev, fieldOpsV370: updatedV370 }))
+              }
+              jumpTargetId={jumpTargetId}
               onBatchSaveContacts={handleSaveContacts}
               roundtable={state.roundtable}
               activities={state.districtActivities}
@@ -1003,6 +1048,11 @@ export const App: React.FC = () => {
               quartermasterDuty={state.quartermasterDuty}
               trailFieldOps={state.trailFieldOps}
               fieldCommandV360={state.fieldCommandV360}
+              fieldOpsV370={state.fieldOpsV370}
+              onUpdateFieldOpsV370={(updatedV370) =>
+                commitState((prev) => ({ ...prev, fieldOpsV370: updatedV370 }))
+              }
+              jumpTargetId={jumpTargetId}
               hmsrCamp={state.hmsrCamp}
               calculator={state.outingCalculator}
               onUpdateCampaign={(updatedCamp) =>

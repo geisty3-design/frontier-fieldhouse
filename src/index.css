@@ -268,3 +268,26 @@
 .pb-dock-safe {
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
+
+/* v3.7.0 Compact Field View — fast one-handed thumb scrolling in dim basements or snow trails */
+[data-density='compact'] .fh-photo-stage {
+  border-radius: 22px;
+}
+
+[data-density='compact'] .fh-photo-stage img {
+  max-height: 118px;
+  object-fit: cover;
+}
+
+[data-density='compact'] .fieldhouse-card {
+  border-radius: 20px;
+}
+
+[data-density='compact'] .fieldhouse-subcard {
+  border-radius: 14px;
+}
+
+[data-density='compact'] main {
+  gap: 1rem;
+}
+

@@ -944,6 +944,59 @@ object FieldhouseSeedAndCodec {
             })
         })
 
+        root.put("fieldOpsV370", JSONObject().apply {
+            val f370 = state.fieldOpsV370
+            put("viewDensity", f370.viewDensity)
+            put("pinnedCardIds", JSONArray(f370.pinnedCardIds))
+            put("collapsedCardIds", JSONArray(f370.collapsedCardIds))
+            put("cutoverChecksByUnit", JSONObject().apply {
+                f370.cutoverChecksByUnit.forEach { (uid, chk) ->
+                    put(uid, JSONObject().apply {
+                        put("graceRosterCleared", chk.graceRosterCleared)
+                        put("key3YptVerified", chk.key3YptVerified)
+                        put("gtss2027Shared", chk.gtss2027Shared)
+                        put("gtaGrandfatheringBriefed", chk.gtaGrandfatheringBriefed)
+                    })
+                }
+            })
+            put("plannedVisitMonths2027", JSONObject().apply {
+                f370.plannedVisitMonths2027.forEach { (uid, months) ->
+                    put(uid, JSONArray(months))
+                }
+            })
+            put("klondikeTempF", f370.klondikeTempF)
+            put("klondikeWindMph", f370.klondikeWindMph)
+            put("klondikeWarmupMinutes", f370.klondikeWarmupMinutes)
+            put("fundraiserShifts", JSONArray().apply {
+                f370.fundraiserShifts.forEach { s ->
+                    put(JSONObject().apply {
+                        put("id", s.id)
+                        put("windowLabel", s.windowLabel)
+                        put("stationTitle", s.stationTitle)
+                        put("leadCollaborator", s.leadCollaborator)
+                        put("status", s.status)
+                        put("notes", s.notes)
+                    })
+                }
+            })
+            put("okpikCheckedIds", JSONObject().apply {
+                f370.okpikCheckedIds.forEach { (k, v) -> put(k, v) }
+            })
+            put("driverManifest", JSONArray().apply {
+                f370.driverManifest.forEach { r ->
+                    put(JSONObject().apply {
+                        put("id", r.id)
+                        put("driverName", r.driverName)
+                        put("vehicleLabel", r.vehicleLabel)
+                        put("leg", r.leg)
+                        put("youthSeatsAssigned", r.youthSeatsAssigned)
+                        put("adultCountInVehicle", r.adultCountInVehicle)
+                        put("yptAndInsuranceVerified", r.yptAndInsuranceVerified)
+                    })
+                }
+            })
+        })
+
         return root.toString(2)
     }
 
@@ -1676,6 +1729,106 @@ object FieldhouseSeedAndCodec {
             )
         } else seed.fieldCommandV360
 
+        val f370Obj = root.optJSONObject("fieldOpsV370")
+        val decodedV370 = if (f370Obj != null) {
+            val density = if (f370Obj.optString("viewDensity") == "compact") "compact" else "full"
+            val pinnedArr = f370Obj.optJSONArray("pinnedCardIds")
+            val pinnedIds = if (pinnedArr != null) {
+                (0 until pinnedArr.length()).map { pinnedArr.optString(it) }.filter { it.isNotBlank() }
+            } else seed.fieldOpsV370.pinnedCardIds
+
+            val collapsedArr = f370Obj.optJSONArray("collapsedCardIds")
+            val collapsedIds = if (collapsedArr != null) {
+                (0 until collapsedArr.length()).map { collapsedArr.optString(it) }.filter { it.isNotBlank() }
+            } else emptyList()
+
+            val cutMap = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.UnitCutoverChecksKt>()
+            val cutObj = f370Obj.optJSONObject("cutoverChecksByUnit")
+            if (cutObj != null) {
+                val keys = cutObj.keys()
+                while (keys.hasNext()) {
+                    val uid = keys.next()
+                    val co = cutObj.optJSONObject(uid)
+                    if (co != null) {
+                        cutMap[uid] = com.chadgeist.frontierfieldhouse.model.UnitCutoverChecksKt(
+                            graceRosterCleared = co.optBoolean("graceRosterCleared", false),
+                            key3YptVerified = co.optBoolean("key3YptVerified", false),
+                            gtss2027Shared = co.optBoolean("gtss2027Shared", false),
+                            gtaGrandfatheringBriefed = co.optBoolean("gtaGrandfatheringBriefed", false)
+                        )
+                    }
+                }
+            }
+
+            val plannedMap = LinkedHashMap<String, List<Int>>(seed.fieldOpsV370.plannedVisitMonths2027)
+            val plannedObj = f370Obj.optJSONObject("plannedVisitMonths2027")
+            if (plannedObj != null) {
+                val keys = plannedObj.keys()
+                while (keys.hasNext()) {
+                    val uid = keys.next()
+                    val arr = plannedObj.optJSONArray(uid)
+                    if (arr != null) {
+                        plannedMap[uid] = (0 until arr.length()).map { arr.optInt(it) }.filter { it in 1..12 }
+                    }
+                }
+            }
+
+            val shArr = f370Obj.optJSONArray("fundraiserShifts")
+            val shifts = if (shArr != null && shArr.length() > 0) {
+                (0 until shArr.length()).map { idx ->
+                    val so = shArr.getJSONObject(idx)
+                    com.chadgeist.frontierfieldhouse.model.FundraiserShiftSlotKt(
+                        id = so.optString("id", "sh-$idx"),
+                        windowLabel = so.optString("windowLabel", "08:00 AM"),
+                        stationTitle = so.optString("stationTitle", "Delivery Table"),
+                        leadCollaborator = so.optString("leadCollaborator", "Chad Geist"),
+                        status = so.optString("status", "Assigned"),
+                        notes = so.optString("notes", "")
+                    )
+                }
+            } else seed.fieldOpsV370.fundraiserShifts
+
+            val okpikMap = LinkedHashMap<String, Boolean>()
+            val okpikObj = f370Obj.optJSONObject("okpikCheckedIds")
+            if (okpikObj != null) {
+                val keys = okpikObj.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    okpikMap[k] = okpikObj.optBoolean(k, false)
+                }
+            }
+
+            val drvArr = f370Obj.optJSONArray("driverManifest")
+            val drivers = if (drvArr != null) {
+                (0 until drvArr.length()).map { idx ->
+                    val dro = drvArr.getJSONObject(idx)
+                    com.chadgeist.frontierfieldhouse.model.WinterDriverManifestRowKt(
+                        id = dro.optString("id", "drv-$idx"),
+                        driverName = dro.optString("driverName", "Adult Driver"),
+                        vehicleLabel = dro.optString("vehicleLabel", "Vehicle"),
+                        leg = dro.optString("leg", "both"),
+                        youthSeatsAssigned = dro.optInt("youthSeatsAssigned", 0),
+                        adultCountInVehicle = maxOf(1, dro.optInt("adultCountInVehicle", 1)),
+                        yptAndInsuranceVerified = dro.optBoolean("yptAndInsuranceVerified", true)
+                    )
+                }
+            } else emptyList()
+
+            com.chadgeist.frontierfieldhouse.model.FieldOpsV370StateKt(
+                viewDensity = density,
+                pinnedCardIds = pinnedIds,
+                collapsedCardIds = collapsedIds,
+                cutoverChecksByUnit = cutMap,
+                plannedVisitMonths2027 = plannedMap,
+                klondikeTempF = f370Obj.optInt("klondikeTempF", 26),
+                klondikeWindMph = f370Obj.optInt("klondikeWindMph", 14),
+                klondikeWarmupMinutes = f370Obj.optInt("klondikeWarmupMinutes", 30),
+                fundraiserShifts = shifts,
+                okpikCheckedIds = okpikMap,
+                driverManifest = drivers
+            )
+        } else seed.fieldOpsV370
+
         return normalizeLegacyBoilerplate(
             FieldhouseState(
                 schemaVersion = root.optInt("schemaVersion", 1),
@@ -1702,7 +1855,8 @@ object FieldhouseSeedAndCodec {
                 privacyBlurMode = root.optBoolean("privacyBlurMode", false),
                 aolCrossover = aolCrossover,
                 trailFieldOps = decodedTrailFieldOps,
-                fieldCommandV360 = decodedV360
+                fieldCommandV360 = decodedV360,
+                fieldOpsV370 = decodedV370
             )
         )
     }
@@ -2038,6 +2192,8 @@ object FieldhouseSeedAndCodec {
                 stationJudge = mergedJudge,
                 aolCrossover = primary.aolCrossover,
                 trailFieldOps = primary.trailFieldOps,
+                fieldCommandV360 = primary.fieldCommandV360,
+                fieldOpsV370 = primary.fieldOpsV370,
                 updatedAt = maxOf(local.updatedAt, remote.updatedAt)
             )
         )

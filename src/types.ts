@@ -472,6 +472,50 @@ export interface FieldCommandV360State {
   ceremony: CeremonyProgramState;
 }
 
+export type ViewDensityMode = 'full' | 'compact';
+
+export interface UnitCutoverChecks {
+  graceRosterCleared: boolean;
+  key3YptVerified: boolean;
+  gtss2027Shared: boolean;
+  gtaGrandfatheringBriefed: boolean;
+}
+
+export type FundraiserShiftStatus = 'Open' | 'Assigned' | 'Checked In';
+
+export interface FundraiserShiftSlot {
+  id: string;
+  windowLabel: string;
+  stationTitle: string;
+  leadCollaborator: string;
+  status: FundraiserShiftStatus;
+  notes?: string;
+}
+
+export interface WinterDriverManifestRow {
+  id: string;
+  driverName: string; // Adult driver only — zero youth PII
+  vehicleLabel: string;
+  leg: VehicleLeg;
+  youthSeatsAssigned: number; // Aggregate seat count only — zero youth PII
+  adultCountInVehicle: number;
+  yptAndInsuranceVerified: boolean;
+}
+
+export interface FieldOpsV370State {
+  viewDensity: ViewDensityMode;
+  pinnedCardIds: string[];
+  collapsedCardIds: string[];
+  cutoverChecksByUnit: Record<string, UnitCutoverChecks>;
+  plannedVisitMonths2027: Record<string, number[]>; // unitId -> 1..12 month numbers
+  klondikeTempF: number;
+  klondikeWindMph: number;
+  klondikeWarmupMinutes: number;
+  fundraiserShifts: FundraiserShiftSlot[];
+  okpikCheckedIds: Record<string, boolean>;
+  driverManifest: WinterDriverManifestRow[];
+}
+
 export interface FieldhouseState {
   schemaVersion: number;
   themeMode?: FieldhouseThemeMode;
@@ -495,8 +539,10 @@ export interface FieldhouseState {
   fieldSafety?: FieldSafetyState;
   trailFieldOps?: TrailFieldOpsState;
   fieldCommandV360?: FieldCommandV360State;
+  fieldOpsV370?: FieldOpsV370State;
   hmsrCamp: HmsrSummerCampState;
   outingCalculator: OutingCalculatorState;
   policies: PolicyReferenceCard[];
   updatedAt: string;
 }
+

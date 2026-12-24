@@ -21,6 +21,7 @@ import {
   ChecklistItem,
   CommissionerRecognitionState,
   DroppedYouthOutreachState,
+  FieldOpsV370State,
   FrontierUnit,
   ScouterProfileOverride,
   UnitContactEntry,
@@ -70,6 +71,10 @@ import {
   CommissionerOpsDeckV360,
 } from './FieldhouseV360Widgets';
 import {
+  AnnualServicePlan2027GridCard,
+  Jan2027CutoverTriageCard,
+} from './FieldhouseV370Widgets';
+import {
   getActiveYearWindow,
   isContactInActiveWindow,
 } from '../utils/v340Features';
@@ -85,6 +90,9 @@ interface UnitsHubTabProps {
   outreach: DroppedYouthOutreachState;
   aolCrossover?: AolCrossoverPipelineState;
   onUpdateAolCrossover?: (updated: AolCrossoverPipelineState) => void;
+  fieldOpsV370?: FieldOpsV370State;
+  onUpdateFieldOpsV370?: (updated: FieldOpsV370State) => void;
+  jumpTargetId?: string | null;
   renewalChecklist: ChecklistItem[];
   selectedUnitId?: string;
   onSelectUnitId?: (unitId: string) => void;
@@ -131,6 +139,9 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
   outreach,
   aolCrossover,
   onUpdateAolCrossover,
+  fieldOpsV370,
+  onUpdateFieldOpsV370,
+  jumpTargetId,
   renewalChecklist,
   selectedUnitId: controlledUnitId,
   onSelectUnitId,
@@ -173,6 +184,14 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
       setInternalUnitId(controlledUnitId);
     }
   }, [controlledUnitId]);
+
+  useEffect(() => {
+    if (!jumpTargetId) return;
+    const baseId = jumpTargetId.split(':')[0];
+    if (baseId === 'v370-cutover' || baseId === 'v370-pacing-2027') {
+      setSection('portfolio');
+    }
+  }, [jumpTargetId]);
 
   const activeProfile = resolveActiveProfile(profileOverride);
   const rec = recognition || DEFAULT_COMMISSIONER_RECOGNITION;
@@ -1310,6 +1329,26 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
               onToast={onToast}
             />
           </div>
+
+          {onUpdateFieldOpsV370 && (
+            <div className="lg:col-span-12 space-y-6">
+              <Jan2027CutoverTriageCard
+                units={units}
+                commissionerName={activeProfile.name}
+                v370={fieldOpsV370}
+                onUpdateV370={onUpdateFieldOpsV370}
+                onToast={onToast}
+              />
+              <AnnualServicePlan2027GridCard
+                units={units}
+                contacts={contacts}
+                v370={fieldOpsV370}
+                onUpdateV370={onUpdateFieldOpsV370}
+                onOpenContactLogger={(target) => onOpenContactLogger(target)}
+                onToast={onToast}
+              />
+            </div>
+          )}
         </div>
       )}
 

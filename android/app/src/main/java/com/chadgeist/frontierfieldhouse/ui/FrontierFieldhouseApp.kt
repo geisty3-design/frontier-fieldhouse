@@ -522,6 +522,18 @@ fun FrontierFieldhouseScreen(
                 }
             }
 
+            FieldDensityAndPinnedBarCompose(
+                v370 = state.fieldOpsV370,
+                activeTab = activeTab,
+                onUpdateV370 = { updated ->
+                    onUpdateState(state.copy(fieldOpsV370 = updated))
+                },
+                onJumpToTab = { targetTab ->
+                    tap()
+                    activeTab = targetTab
+                }
+            )
+
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1691,6 +1703,30 @@ private fun UnitsHubContent(
                                         onToast = onToast
                                     )
                                 }
+
+                                item {
+                                    Jan2027CutoverTriageBentoCard(
+                                        units = state.units,
+                                        commissionerName = state.profileOverride.name,
+                                        v370 = state.fieldOpsV370,
+                                        onUpdateV370 = { updated ->
+                                            onUpdateState(state.copy(fieldOpsV370 = updated))
+                                        },
+                                        onToast = onToast
+                                    )
+                                }
+
+                                item {
+                                    AnnualServicePlan2027BentoCard(
+                                        units = state.units,
+                                        contacts = state.contacts,
+                                        v370 = state.fieldOpsV370,
+                                        onUpdateV370 = { updated ->
+                                            onUpdateState(state.copy(fieldOpsV370 = updated))
+                                        },
+                                        onToast = onToast
+                                    )
+                                }
                             }
 
                             BentoCard(
@@ -1866,6 +1902,30 @@ private fun UnitsHubContent(
                                         )
                                     },
                                     onSelectUnit = { uid -> onSelectUnit(uid, true) },
+                                    onToast = onToast
+                                )
+                            }
+
+                            item {
+                                Jan2027CutoverTriageBentoCard(
+                                    units = state.units,
+                                    commissionerName = state.profileOverride.name,
+                                    v370 = state.fieldOpsV370,
+                                    onUpdateV370 = { updated ->
+                                        onUpdateState(state.copy(fieldOpsV370 = updated))
+                                    },
+                                    onToast = onToast
+                                )
+                            }
+
+                            item {
+                                AnnualServicePlan2027BentoCard(
+                                    units = state.units,
+                                    contacts = state.contacts,
+                                    v370 = state.fieldOpsV370,
+                                    onUpdateV370 = { updated ->
+                                        onUpdateState(state.copy(fieldOpsV370 = updated))
+                                    },
                                     onToast = onToast
                                 )
                             }
@@ -2554,6 +2614,24 @@ private fun RoundtableHubContent(
                         onToast = onToast
                     )
                 }
+
+                item {
+                    VerifiedFrontierVenuesBentoCard(
+                        existingMilestones = state.milestones,
+                        v370 = state.fieldOpsV370,
+                        onUpdateV370 = { updated ->
+                            onUpdateState(state.copy(fieldOpsV370 = updated))
+                        },
+                        onAddMilestone = { ms ->
+                            val merged = (state.milestones.filterNot { it.id == ms.id } + ms).sortedBy { it.date }
+                            onUpdateState(state.copy(milestones = merged))
+                        },
+                        onAddActivity = { act ->
+                            onUpdateState(state.copy(districtActivities = listOf(act) + state.districtActivities))
+                        },
+                        onToast = onToast
+                    )
+                }
             }
 
             "activities" -> {
@@ -2671,6 +2749,18 @@ private fun RoundtableHubContent(
             }
 
             "judge" -> {
+                item {
+                    KlondikeWinterOpsAndMayorBentoCard(
+                        stationJudge = state.stationJudge,
+                        v370 = state.fieldOpsV370,
+                        onUpdateV370 = { updated ->
+                            onUpdateState(state.copy(fieldOpsV370 = updated))
+                        },
+                        onOpenQrSheet = onOpenQrSheet,
+                        onToast = onToast
+                    )
+                }
+
                 item {
                     StationJudgeBentoCard(
                         stationJudge = state.stationJudge,
@@ -2793,6 +2883,16 @@ private fun Troop377Content(
                         onUpdateState(state.copy(fieldSafety = updatedSafety))
                     },
                     onOpenRedLantern = onOpenRedLantern,
+                    onToast = onToast
+                )
+            }
+            item {
+                WinterOkpikAndDriverManifestBentoCard(
+                    outingName = calc.outingName,
+                    v370 = state.fieldOpsV370,
+                    onUpdateV370 = { updated ->
+                        onUpdateState(state.copy(fieldOpsV370 = updated))
+                    },
                     onToast = onToast
                 )
             }
@@ -3007,6 +3107,16 @@ private fun Troop377Content(
                     )
                 }
             }
+        }
+
+        item {
+            Feb8FundraiserShiftBoardBentoCard(
+                v370 = state.fieldOpsV370,
+                onUpdateV370 = { updated ->
+                    onUpdateState(state.copy(fieldOpsV370 = updated))
+                },
+                onToast = onToast
+            )
         }
 
         item {

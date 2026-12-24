@@ -479,6 +479,7 @@ export function mergeFieldhouseStates(
     trailFieldOps: primary.trailFieldOps || local.trailFieldOps || remote.trailFieldOps,
     fieldCommandV360:
       primary.fieldCommandV360 || local.fieldCommandV360 || remote.fieldCommandV360,
+    fieldOpsV370: primary.fieldOpsV370 || local.fieldOpsV370 || remote.fieldOpsV370,
     renewalBridgingChecklist: mergeChecklistItems(
       local.renewalBridgingChecklist,
       remote.renewalBridgingChecklist,

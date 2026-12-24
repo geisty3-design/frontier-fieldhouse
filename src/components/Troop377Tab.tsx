@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Car,
@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import {
   FieldCommandV360State,
+  FieldOpsV370State,
   FieldSafetyState,
   FundraiserBoxCalculatorState,
   HmsrSummerCampState,
@@ -47,6 +48,10 @@ import {
   HmsrBellAndCampusCompassCard,
   PatrolCommissaryAndMenuCard,
 } from './FieldhouseV360Widgets';
+import {
+  Feb8FundraiserShiftBoardCard,
+  WinterOkpikAndDriverManifestCard,
+} from './FieldhouseV370Widgets';
 import { TrailWeatherStrip } from './TrailWeatherAndIcsWidgets';
 import {
   cycleVehicleLeg,
@@ -61,6 +66,9 @@ interface Troop377TabProps {
   quartermasterDuty?: QuartermasterDutyState;
   trailFieldOps?: TrailFieldOpsState;
   fieldCommandV360?: FieldCommandV360State;
+  fieldOpsV370?: FieldOpsV370State;
+  onUpdateFieldOpsV370?: (updated: FieldOpsV370State) => void;
+  jumpTargetId?: string | null;
   hmsrCamp: HmsrSummerCampState;
   calculator: OutingCalculatorState;
   onUpdateCampaign: (updated: TroopEventCampaign) => void;
@@ -94,6 +102,9 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
   quartermasterDuty,
   trailFieldOps,
   fieldCommandV360,
+  fieldOpsV370,
+  onUpdateFieldOpsV370,
+  jumpTargetId,
   hmsrCamp,
   calculator,
   onUpdateCampaign,
@@ -111,6 +122,13 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
   onToast,
 }) => {
   const [section, setSection] = useState<TroopSectionId>('safety');
+
+  useEffect(() => {
+    if (!jumpTargetId) return;
+    const baseId = jumpTargetId.split(':')[0];
+    if (baseId === 'v370-feb8-shifts') setSection('fundraisers');
+    if (baseId === 'v370-okpik-manifest') setSection('safety');
+  }, [jumpTargetId]);
   const boxCalc = fundraiserCalculator || DEFAULT_FUNDRAISER_CALCULATOR;
   const [selectedCollaborator, setSelectedCollaborator] = useState<TroopCollaborator | 'All'>(
     'All'
@@ -569,6 +587,17 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
               onToast={onToast}
             />
           </div>
+
+          {onUpdateFieldOpsV370 && (
+            <div className="lg:col-span-12">
+              <WinterOkpikAndDriverManifestCard
+                outingName={calculator.outingName}
+                v370={fieldOpsV370}
+                onUpdateV370={onUpdateFieldOpsV370}
+                onToast={onToast}
+              />
+            </div>
+          )}
         </div>
       )}
 
@@ -824,6 +853,16 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
               </div>
             ))}
           </aside>
+
+          {onUpdateFieldOpsV370 && (
+            <div className="lg:col-span-12">
+              <Feb8FundraiserShiftBoardCard
+                v370={fieldOpsV370}
+                onUpdateV370={onUpdateFieldOpsV370}
+                onToast={onToast}
+              />
+            </div>
+          )}
 
           {onUpdateFieldCommandV360 && (
             <div className="lg:col-span-12">

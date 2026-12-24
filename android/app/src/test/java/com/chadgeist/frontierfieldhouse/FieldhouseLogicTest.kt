@@ -737,4 +737,82 @@ class FieldhouseLogicTest {
         assertTrue(dec360.contacts.first().followUpCompleted)
         assertEquals("610-555-0101", dec360.units.first { it.id == "pack-307" }.leaders.first().phone)
     }
+
+    @Test
+    fun v370WinterCutoverPacingAndKlondikeSuiteWorks() {
+        val base = FieldhouseSeedAndCodec.createSeedState()
+        assertEquals("full", base.fieldOpsV370.viewDensity)
+        assertEquals(5, com.chadgeist.frontierfieldhouse.util.FieldhouseV370Logic.VERIFIED_FRONTIER_2027_DIRECTORY.size)
+
+        // 1. NWS Wind Chill formula verification (20°F at 15 mph -> ~6°F, Amber Caution 30m rotation)
+        val cold = com.chadgeist.frontierfieldhouse.util.FieldhouseV370Logic.evaluateColdExposureProtocol(20, 15)
+        assertTrue(cold.windChillF in 4..8)
+        assertEquals("warning", com.chadgeist.frontierfieldhouse.util.FieldhouseV370Logic.evaluateColdExposureProtocol(10, 20).tier)
+
+        // 2. 2027 Annual Service Plan Grid counts paired 358 co-visits
+        val sample2027Contacts = listOf(
+            com.chadgeist.frontierfieldhouse.model.UnitContactEntry(
+                id = "c1", unitId = "pack-358", unitName = "Pack 358", contactDate = "2027-01-20",
+                contactFormat = "In-Person Visit", leadersSpokenWith = "Terence Wade",
+                strengthsObserved = "Strong den program", collaborativeGoals = "Blue & Gold",
+                followUpAction = "", followUpDueDate = "", syncedToMyScouting = false,
+                createdAt = "2027-01-20T00:00:00Z", updatedAt = "2027-01-20T00:00:00Z"
+            ),
+            com.chadgeist.frontierfieldhouse.model.UnitContactEntry(
+                id = "c2", unitId = "troop-358", unitName = "Troop 358", contactDate = "2027-01-20",
+                contactFormat = "In-Person Visit", leadersSpokenWith = "William Lander",
+                strengthsObserved = "Klondike prep", collaborativeGoals = "Crossover",
+                followUpAction = "", followUpDueDate = "", syncedToMyScouting = false,
+                createdAt = "2027-01-20T00:00:00Z", updatedAt = "2027-01-20T00:00:00Z"
+            )
+        )
+        val grid = com.chadgeist.frontierfieldhouse.util.FieldhouseV370Logic.compute2027AnnualServiceGrid(
+            base.units, sample2027Contacts, base.fieldOpsV370.plannedVisitMonths2027
+        )
+        assertEquals(2, grid.totalLogged2027)
+        assertEquals(1, grid.pairedVisitsLogged2027)
+
+        // 3. Adult Driver Manifest 1-on-1 conflict detection (1 adult + 1 youth = conflict; 1 adult + 2 youth = pass)
+        val badFleet = listOf(
+            com.chadgeist.frontierfieldhouse.model.WinterDriverManifestRowKt(
+                id = "d1", driverName = "Chad Geist", vehicleLabel = "SUV",
+                youthSeatsAssigned = 1, adultCountInVehicle = 1
+            )
+        )
+        assertTrue(com.chadgeist.frontierfieldhouse.util.FieldhouseV370Logic.evaluateDriverManifestSafety(badFleet).hasOneOnOneConflict)
+
+        val goodFleet = listOf(
+            com.chadgeist.frontierfieldhouse.model.WinterDriverManifestRowKt(
+                id = "d2", driverName = "Chad Geist", vehicleLabel = "SUV",
+                youthSeatsAssigned = 3, adultCountInVehicle = 1
+            )
+        )
+        assertTrue(!com.chadgeist.frontierfieldhouse.util.FieldhouseV370Logic.evaluateDriverManifestSafety(goodFleet).hasOneOnOneConflict)
+
+        // 4. Full FieldOpsV370StateKt JSON Round-Trip
+        val updatedV370 = base.fieldOpsV370.copy(
+            viewDensity = "compact",
+            pinnedCardIds = listOf("v370-cutover", "v370-feb8-shifts"),
+            cutoverChecksByUnit = mapOf(
+                "pack-358" to com.chadgeist.frontierfieldhouse.model.UnitCutoverChecksKt(
+                    graceRosterCleared = true,
+                    key3YptVerified = true,
+                    gtss2027Shared = true,
+                    gtaGrandfatheringBriefed = true
+                )
+            ),
+            klondikeTempF = 18,
+            klondikeWindMph = 16,
+            okpikCheckedIds = mapOf("okpik-clean-dry" to true, "okpik-pad" to true),
+            driverManifest = goodFleet
+        )
+        val encoded = FieldhouseSeedAndCodec.encodeToJson(base.copy(fieldOpsV370 = updatedV370))
+        val decoded = FieldhouseSeedAndCodec.decodeFromJson(encoded)
+        assertEquals("compact", decoded.fieldOpsV370.viewDensity)
+        assertEquals(4, decoded.fieldOpsV370.cutoverChecksByUnit["pack-358"]?.completedCount)
+        assertEquals(18, decoded.fieldOpsV370.klondikeTempF)
+        assertTrue(decoded.fieldOpsV370.okpikCheckedIds["okpik-pad"] == true)
+        assertEquals(1, decoded.fieldOpsV370.driverManifest.size)
+    }
 }
+

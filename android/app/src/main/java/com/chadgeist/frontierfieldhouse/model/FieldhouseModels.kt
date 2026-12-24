@@ -562,6 +562,89 @@ data class FieldCommandV360StateKt(
     val ceremony: CeremonyProgramStateKt = CeremonyProgramStateKt()
 )
 
+data class UnitCutoverChecksKt(
+    val graceRosterCleared: Boolean = false,
+    val key3YptVerified: Boolean = false,
+    val gtss2027Shared: Boolean = false,
+    val gtaGrandfatheringBriefed: Boolean = false
+) {
+    val completedCount: Int
+        get() = listOf(graceRosterCleared, key3YptVerified, gtss2027Shared, gtaGrandfatheringBriefed).count { it }
+}
+
+data class FundraiserShiftSlotKt(
+    val id: String,
+    val windowLabel: String,
+    val stationTitle: String,
+    val leadCollaborator: String,
+    val status: String = "Assigned", // "Open" | "Assigned" | "Checked In"
+    val notes: String = ""
+)
+
+data class WinterDriverManifestRowKt(
+    val id: String,
+    val driverName: String, // Adult driver only — zero youth PII
+    val vehicleLabel: String,
+    val leg: String = "both", // "both" | "outbound" | "return"
+    val youthSeatsAssigned: Int = 0, // Aggregate seat count only — zero youth PII
+    val adultCountInVehicle: Int = 1,
+    val yptAndInsuranceVerified: Boolean = true
+)
+
+data class FieldOpsV370StateKt(
+    val viewDensity: String = "full", // "full" | "compact"
+    val pinnedCardIds: List<String> = listOf("v370-cutover", "v370-klondike-ops"),
+    val collapsedCardIds: List<String> = emptyList(),
+    val cutoverChecksByUnit: Map<String, UnitCutoverChecksKt> = emptyMap(),
+    val plannedVisitMonths2027: Map<String, List<Int>> = mapOf(
+        "pack-307" to listOf(1, 3, 5, 9, 11),
+        "pack-333" to listOf(1, 3, 5, 9, 11),
+        "pack-358" to listOf(1, 2, 4, 9, 11),
+        "troop-358" to listOf(1, 2, 4, 9, 11),
+        "pack-585" to listOf(1, 2, 5, 10, 12),
+        "troop-585" to listOf(1, 2, 5, 10, 12)
+    ),
+    val klondikeTempF: Int = 26,
+    val klondikeWindMph: Int = 14,
+    val klondikeWarmupMinutes: Int = 30,
+    val fundraiserShifts: List<FundraiserShiftSlotKt> = listOf(
+        FundraiserShiftSlotKt(
+            id = "sh-unload",
+            windowLabel = "06:30 – 07:15 AM",
+            stationTitle = "Truck Unload & Master Case Count",
+            leadCollaborator = "Chad Geist",
+            status = "Assigned",
+            notes = "Verify Krispy Kreme master dozens & Giving Bean case count"
+        ),
+        FundraiserShiftSlotKt(
+            id = "sh-sort",
+            windowLabel = "07:15 – 08:15 AM",
+            stationTitle = "Patrol Table Pairing (Donuts + Coffee)",
+            leadCollaborator = "Lauren Brensinger",
+            status = "Assigned",
+            notes = "Stage labeled family stacks alphabetically with two-deep floor coverage"
+        ),
+        FundraiserShiftSlotKt(
+            id = "sh-curb",
+            windowLabel = "08:15 – 10:30 AM",
+            stationTitle = "Family Curbside Check-Out & Sign-Off",
+            leadCollaborator = "Ryan Parsons",
+            status = "Assigned",
+            notes = "Scout-in-uniform runners in buddy pairs; initial master pickup sheet"
+        ),
+        FundraiserShiftSlotKt(
+            id = "sh-pos",
+            windowLabel = "08:15 – 11:00 AM",
+            stationTitle = "Walk-Up Extra-Box POS & Treasurer Audit",
+            leadCollaborator = "Caryn",
+            status = "Assigned",
+            notes = "Track extra dozens/bags & dual-adult cash box sign-off with Jenna Savitsky"
+        )
+    ),
+    val okpikCheckedIds: Map<String, Boolean> = emptyMap(),
+    val driverManifest: List<WinterDriverManifestRowKt> = emptyList()
+)
+
 data class FieldhouseState(
     val schemaVersion: Int,
     val frontierOnlyFilter: Boolean,
@@ -587,7 +670,8 @@ data class FieldhouseState(
     val privacyBlurMode: Boolean = false,
     val aolCrossover: AolCrossoverPipelineState = AolCrossoverPipelineState(),
     val trailFieldOps: TrailFieldOpsStateKt = TrailFieldOpsStateKt(),
-    val fieldCommandV360: FieldCommandV360StateKt = FieldCommandV360StateKt()
+    val fieldCommandV360: FieldCommandV360StateKt = FieldCommandV360StateKt(),
+    val fieldOpsV370: FieldOpsV370StateKt = FieldOpsV370StateKt()
 )
 
 object FieldhouseDomainLogic {
