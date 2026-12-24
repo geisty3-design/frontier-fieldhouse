@@ -556,6 +556,69 @@ export interface FlagshipV390State {
   lastEcosystemSyncStamp?: string;
 }
 
+export type MissionModeId =
+  | 'standard'
+  | 'unit-visit-night'
+  | 'oley-rt-night'
+  | 'hmsr-klondike-command'
+  | 'feb8-fundraiser-dock';
+
+export type UspGoalStatus = 'Active' | 'Milestone Met' | 'Celebrated';
+
+export type UspGoalCategory =
+  | 'Membership & Renewal'
+  | 'Key-3 & Leadership'
+  | 'Outdoor & Program'
+  | 'Advancement & Bridging';
+
+export interface UnitServicePlanMilestone {
+  id: string;
+  label: string;
+  done: boolean;
+}
+
+export interface UnitServicePlanGoal {
+  id: string;
+  unitId: string;
+  title: string;
+  category: UspGoalCategory;
+  targetDate: string; // YYYY-MM-DD
+  status: UspGoalStatus;
+  unitOwnerRole: string; // Adult Key-3 role only — zero youth PII
+  collaborativeSupportNote: string; // Shared unit-facing support step (never confidential notes)
+  milestones: UnitServicePlanMilestone[];
+  updatedAt: string;
+}
+
+export interface FieldCheckpointEntry {
+  id: string;
+  label: string;
+  createdAt: string;
+  contactsCount: number;
+  unitsUnder25Count: number;
+  uspGoalsCount: number;
+  patrolsScoredCount: number;
+  outingReadinessPct: number;
+  snapshotJson: string;
+}
+
+export interface PatrolTrailCheckIn {
+  patrolName: string; // Unit + Patrol name only — zero youth PII
+  clearedStationCodes: string[];
+  lastSeenHHMM: string;
+}
+
+export interface PlatformV400State {
+  missionMode: MissionModeId;
+  vaultPinHash: string;
+  vaultPasskeyCredentialId?: string;
+  vaultAutoLockConfidential: boolean;
+  checkpoints: FieldCheckpointEntry[];
+  unitServicePlanGoals: UnitServicePlanGoal[];
+  patrolTrailAccountability: PatrolTrailCheckIn[];
+  klondikeRotationStartedEpochMs: number | null;
+}
+
 export interface FieldhouseState {
   schemaVersion: number;
   themeMode?: FieldhouseThemeMode;
@@ -582,6 +645,7 @@ export interface FieldhouseState {
   fieldOpsV370?: FieldOpsV370State;
   dreambeansBridge?: DreambeansBridgeState;
   flagshipV390?: FlagshipV390State;
+  platformV400?: PlatformV400State;
   hmsrCamp: HmsrSummerCampState;
   outingCalculator: OutingCalculatorState;
   policies: PolicyReferenceCard[];

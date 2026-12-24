@@ -69,7 +69,18 @@ import {
   UnitMomentumForecastCard,
   VisualBriefAndCommitteeSuite,
 } from './components/FieldhouseV390FlagshipWidgets';
-import { buildMonthlyFrontierReport } from './utils/coachingAndSchedule';
+import {
+  CommissionerVaultAndCheckpointsCard,
+  MayorHqRaceControlCard,
+  MissionModeCockpitCard,
+  Policy2027FieldRefereeSuite,
+  Troop377OutingAutopilotCard,
+  UnitServicePlanBuilderCard,
+} from './components/FieldhouseV400PlatformWidgets';
+import {
+  buildMonthlyFrontierReport,
+  DEFAULT_COMMISSIONER_RECOGNITION,
+} from './utils/coachingAndSchedule';
 import {
   DEFAULT_FIELD_SAFETY,
   DEFAULT_QUARTERMASTER_DUTY,
@@ -805,6 +816,18 @@ export const App: React.FC = () => {
           onSelectFocusLens={handleSelectFocusLens}
           privacyBlurMode={Boolean(state.privacyBlurMode)}
           onTogglePrivacyBlur={() => {
+            const v400 = state.platformV400;
+            const hasLock = Boolean(v400?.vaultPinHash || v400?.vaultPasskeyCredentialId);
+            if (state.privacyBlurMode && hasLock) {
+              setActiveTab('units');
+              setTimeout(() => {
+                document
+                  .getElementById('v400-vault-checkpoints')
+                  ?.scrollIntoView({ behavior: 'smooth' });
+              }, 120);
+              showToast('Commissioner Vault locked — unlock with Biometric Passkey or PIN');
+              return;
+            }
             const nextVal = !state.privacyBlurMode;
             commitState((prev) => ({ ...prev, privacyBlurMode: nextVal }), false);
             showToast(
@@ -910,6 +933,32 @@ export const App: React.FC = () => {
               }));
               showToast('Removed schedule item');
             }}
+          />
+
+          {/* v4.0.0 Role-Aware Mission Mode Switcher & Unified Today Cockpit */}
+          <MissionModeCockpitCard
+            state={state}
+            onUpdateV400={(updatedV400) =>
+              commitState((prev) => ({ ...prev, platformV400: updatedV400 }), false)
+            }
+            onNavigateAction={(targetTab, domId) => {
+              setActiveTab(targetTab);
+              if (domId) {
+                setJumpTargetId(`${domId}:${Date.now()}`);
+                setTimeout(() => {
+                  document
+                    .getElementById(domId)
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 140);
+              }
+            }}
+            onOpenQuickContact={() => {
+              setContactTargetUnit(selectedUnitId || 'pack-358');
+              setContactPrefill(null);
+              setContactModalOpen(true);
+            }}
+            onOpenQrScanner={() => setQrScannerOpen(true)}
+            onToast={showToast}
           />
 
           {/* Context-Aware Role Focus Lens Cockpit */}
@@ -1133,6 +1182,48 @@ export const App: React.FC = () => {
                 }}
               />
 
+              <UnitServicePlanBuilderCard
+                state={state}
+                selectedUnitId={selectedUnitId}
+                onSelectUnitId={setSelectedUnitId}
+                onUpdateV400={(updatedV400) =>
+                  commitState((prev) => ({ ...prev, platformV400: updatedV400 }))
+                }
+                onIncrementUspRecognitionCount={(unitId, count) =>
+                  commitState((prev) => {
+                    const rec =
+                      prev.commissionerRecognition || DEFAULT_COMMISSIONER_RECOGNITION;
+                    return {
+                      ...prev,
+                      commissionerRecognition: {
+                        ...rec,
+                        unitServicePlanCheckins: {
+                          ...rec.unitServicePlanCheckins,
+                          [unitId]: count,
+                        },
+                      },
+                    };
+                  })
+                }
+                onToast={showToast}
+              />
+
+              <CommissionerVaultAndCheckpointsCard
+                state={state}
+                privacyBlurMode={Boolean(state.privacyBlurMode)}
+                onSetPrivacyBlurMode={(locked) =>
+                  commitState((prev) => ({ ...prev, privacyBlurMode: locked }), false)
+                }
+                onUpdateV400={(updatedV400) =>
+                  commitState((prev) => ({ ...prev, platformV400: updatedV400 }))
+                }
+                onRestoreCheckpointState={(restored, label) => {
+                  commitState(() => normalizeLegacyBoilerplate(restored));
+                  showToast(`Restored checkpoint: "${label}"`);
+                }}
+                onToast={showToast}
+              />
+
               <VisualBriefAndCommitteeSuite
                 state={state}
                 defaultCommitteeRole="district"
@@ -1204,6 +1295,15 @@ export const App: React.FC = () => {
                 onToast={showToast}
               />
 
+              <MayorHqRaceControlCard
+                state={state}
+                onUpdateV400={(updatedV400) =>
+                  commitState((prev) => ({ ...prev, platformV400: updatedV400 }))
+                }
+                onOpenQrScanner={() => setQrScannerOpen(true)}
+                onToast={showToast}
+              />
+
               <OfflineHmsrTacticalMapCard
                 v390={state.flagshipV390}
                 onUpdateV390={(updatedV390) =>
@@ -1240,6 +1340,14 @@ export const App: React.FC = () => {
 
           {activeTab === 'troop377' && (
             <div className="space-y-7">
+              <Troop377OutingAutopilotCard
+                state={state}
+                onUpdateQuartermaster={(updatedQm) =>
+                  commitState((prev) => ({ ...prev, quartermasterDuty: updatedQm }))
+                }
+                onToast={showToast}
+              />
+
               <Troop377Tab
                 campaigns={state.troopCampaigns}
                 fundraiserCalculator={state.fundraiserCalculator}
@@ -1330,18 +1438,22 @@ export const App: React.FC = () => {
           )}
 
           {activeTab === 'policy2027' && (
-            <Policy2027Tab
-              policies={state.policies}
-              onTogglePin={(policyId) =>
-                commitState((prev) => ({
-                  ...prev,
-                  policies: prev.policies.map((p) =>
-                    p.id === policyId ? { ...p, pinned: !p.pinned } : p
-                  ),
-                }))
-              }
-              onToast={showToast}
-            />
+            <div className="space-y-7">
+              <Policy2027FieldRefereeSuite onToast={showToast} />
+
+              <Policy2027Tab
+                policies={state.policies}
+                onTogglePin={(policyId) =>
+                  commitState((prev) => ({
+                    ...prev,
+                    policies: prev.policies.map((p) =>
+                      p.id === policyId ? { ...p, pinned: !p.pinned } : p
+                    ),
+                  }))
+                }
+                onToast={showToast}
+              />
+            </div>
           )}
         </main>
       </div>

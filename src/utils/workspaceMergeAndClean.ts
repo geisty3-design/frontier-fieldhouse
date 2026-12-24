@@ -493,6 +493,31 @@ export function mergeFieldhouseStates(
           }
         : undefined,
     flagshipV390: primary.flagshipV390 || local.flagshipV390 || remote.flagshipV390,
+    platformV400:
+      primary.platformV400 || local.platformV400 || remote.platformV400
+        ? {
+            ...(local.platformV400 || remote.platformV400 || primary.platformV400!),
+            ...(primary.platformV400 || {}),
+            unitServicePlanGoals: mergeByIdWithTimestamp(
+              local.platformV400?.unitServicePlanGoals || [],
+              remote.platformV400?.unitServicePlanGoals || [],
+              remoteIsNewer
+            ),
+            checkpoints: mergeByIdWithTimestamp(
+              (local.platformV400?.checkpoints || []).map((c) => ({
+                ...c,
+                updatedAt: c.createdAt,
+              })),
+              (remote.platformV400?.checkpoints || []).map((c) => ({
+                ...c,
+                updatedAt: c.createdAt,
+              })),
+              remoteIsNewer
+            )
+              .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''))
+              .slice(0, 12),
+          }
+        : undefined,
     renewalBridgingChecklist: mergeChecklistItems(
       local.renewalBridgingChecklist,
       remote.renewalBridgingChecklist,

@@ -22,6 +22,30 @@ export interface PinnableToolMeta {
 
 export const PINNABLE_V370_TOOLS: PinnableToolMeta[] = [
   {
+    id: 'v400-usp-builder',
+    title: 'Unit Service Plan Builder',
+    tab: 'units',
+    badge: 'v4.0 USP',
+  },
+  {
+    id: 'v400-mayor-race-control',
+    title: 'Mayor HQ Race & Certificates',
+    tab: 'roundtable',
+    badge: 'v4.0 HQ',
+  },
+  {
+    id: 'v400-outing-autopilot',
+    title: 'Outing 0–100% Autopilot',
+    tab: 'troop377',
+    badge: 'v4.0 Go/No-Go',
+  },
+  {
+    id: 'v400-policy-referee',
+    title: '2027 Tenting & GTA Referee',
+    tab: 'policy2027',
+    badge: 'v4.0 Cite',
+  },
+  {
     id: 'v390-voice-debrief',
     title: 'Voice Debrief Logger',
     tab: 'units',

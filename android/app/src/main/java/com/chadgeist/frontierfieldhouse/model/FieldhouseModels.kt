@@ -342,7 +342,8 @@ data class MultiStationStandingKt(
     val stationsCompleted: Int,
     val totalPoints: Int,
     val averagePerStation: Double,
-    val spiritPoints: Int
+    val spiritPoints: Int,
+    val patrolMethodPoints: Int = 0
 )
 
 data class FieldSafetyState(
@@ -737,6 +738,54 @@ data class FlagshipV390StateKt(
     val lastEcosystemSyncStamp: String = ""
 )
 
+data class UnitServicePlanMilestoneKt(
+    val id: String,
+    val label: String,
+    val done: Boolean = false
+)
+
+data class UnitServicePlanGoalKt(
+    val id: String,
+    val unitId: String,
+    val title: String,
+    val category: String = "Membership & Renewal",
+    val targetDate: String = "2027-03-15",
+    val status: String = "Active", // "Active" | "Milestone Met" | "Celebrated"
+    val unitOwnerRole: String = "Key 3 Leadership Team",
+    val collaborativeSupportNote: String = "",
+    val milestones: List<UnitServicePlanMilestoneKt> = emptyList(),
+    val updatedAt: String = ""
+)
+
+data class FieldCheckpointEntryKt(
+    val id: String,
+    val label: String,
+    val createdAt: String,
+    val contactsCount: Int = 0,
+    val unitsUnder25Count: Int = 0,
+    val uspGoalsCount: Int = 0,
+    val patrolsScoredCount: Int = 0,
+    val outingReadinessPct: Int = 0,
+    val snapshotJson: String = ""
+)
+
+data class PatrolTrailCheckInKt(
+    val patrolName: String, // Unit + Patrol name only — zero youth PII
+    val clearedStationCodes: List<String> = emptyList(),
+    val lastSeenHHMM: String = "--:--"
+)
+
+data class PlatformV400StateKt(
+    val missionMode: String = "standard", // "standard" | "unit-visit-night" | "oley-rt-night" | "hmsr-klondike-command" | "feb8-fundraiser-dock"
+    val vaultPinHash: String = "",
+    val vaultPasskeyCredentialId: String = "",
+    val vaultAutoLockConfidential: Boolean = false,
+    val checkpoints: List<FieldCheckpointEntryKt> = emptyList(),
+    val unitServicePlanGoals: List<UnitServicePlanGoalKt> = emptyList(),
+    val patrolTrailAccountability: List<PatrolTrailCheckInKt> = emptyList(),
+    val klondikeRotationStartedEpochMs: Long? = null
+)
+
 data class FieldhouseState(
     val schemaVersion: Int,
     val frontierOnlyFilter: Boolean,
@@ -765,7 +814,8 @@ data class FieldhouseState(
     val fieldCommandV360: FieldCommandV360StateKt = FieldCommandV360StateKt(),
     val fieldOpsV370: FieldOpsV370StateKt = FieldOpsV370StateKt(),
     val dreambeansBridge: DreambeansBridgeStateKt = DreambeansBridgeStateKt(),
-    val flagshipV390: FlagshipV390StateKt = FlagshipV390StateKt()
+    val flagshipV390: FlagshipV390StateKt = FlagshipV390StateKt(),
+    val platformV400: PlatformV400StateKt = PlatformV400StateKt()
 )
 
 object FieldhouseDomainLogic {

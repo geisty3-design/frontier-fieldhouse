@@ -974,7 +974,193 @@ class FieldhouseLogicTest {
         assertEquals("Active Patrol", st5.status)
         assertEquals(2, st5.patrolQueueCount)
     }
+
+    @Test
+    fun v400MajorPlatformMissionVaultUspMayorAutopilotAndRefereeWorks() {
+        val base = FieldhouseSeedAndCodec.createSeedState()
+
+        // 1. Mission Mode Cockpit generates 3 role-prioritized tiles across all 5 modes
+        com.chadgeist.frontierfieldhouse.util.FieldhouseV400PlatformLogic.MISSION_MODES.forEach { mode ->
+            val modeState = base.copy(
+                platformV400 = base.platformV400.copy(missionMode = mode.id)
+            )
+            val tiles = com.chadgeist.frontierfieldhouse.util.FieldhouseV400PlatformLogic.buildMissionCockpitTiles(
+                modeState,
+                "2026-12-24"
+            )
+            assertEquals(3, tiles.size)
+        }
+
+        // 2. Commissioner Vault deterministic cross-platform FNV-1a PIN hash & Time-Machine Checkpoint Diff
+        val pinHash = com.chadgeist.frontierfieldhouse.util.FieldhouseV400PlatformLogic.hashVaultPin("2027")
+        assertTrue(pinHash.startsWith("fnv1a:"))
+        assertEquals(14, pinHash.length)
+        assertTrue(com.chadgeist.frontierfieldhouse.util.FieldhouseV400PlatformLogic.verifyVaultPin("2027", pinHash))
+        assertFalse(com.chadgeist.frontierfieldhouse.util.FieldhouseV400PlatformLogic.verifyVaultPin("9999", pinHash))
+
+        val cp = com.chadgeist.frontierfieldhouse.util.FieldhouseV400PlatformLogic.createFieldCheckpoint(
+            base,
+            "Jan 1 Cutover Baseline",
+            "2026-12-24T12:00:00Z"
+        )
+        val afterOneContact = base.copy(
+            contacts = listOf(
+                com.chadgeist.frontierfieldhouse.model.UnitContactEntry(
+                    id = "c-v4",
+                    unitId = "pack-358",
+                    unitName = "Pack 358",
+                    contactDate = "2026-12-24",
+                    contactFormat = "In-Person Visit",
+                    leadersSpokenWith = "Terence Wade",
+                    strengthsObserved = "Strong den energy",
+                    collaborativeGoals = "Spring AOL visit",
+                    followUpAction = "Check in",
+                    followUpDueDate = "2027-01-10",
+                    syncedToMyScouting = false,
+                    createdAt = "2026-12-24T12:05:00Z",
+                    updatedAt = "2026-12-24T12:05:00Z"
+                )
+            )
+        )
+        val diff = com.chadgeist.frontierfieldhouse.util.FieldhouseV400PlatformLogic.computeCheckpointDiff(
+            afterOneContact,
+            cp,
+            "2026-12-24"
+        )
+        assertEquals(1, diff.contactsDelta)
+        assertEquals(1, diff.unitsUnder25Delta)
+
+        // 3. Unit Service Plan Co-Builder & Confidentiality Guardrail (NEVER leaks confidentialCoachingNote)
+        val secretStruggle = "CONFIDENTIAL_INTERNAL_COMMITTEE_CONFLICT_NEVER_SHARE"
+        val p358 = base.units.first { it.id == "pack-358" }.copy(confidentialCoachingNote = secretStruggle)
+        val tpl = com.chadgeist.frontierfieldhouse.util.FieldhouseV400PlatformLogic.USP_COACHING_TEMPLATES.first {
+            it.id == "usp-tpl-aol-crossover"
+        }
+        val uspGoal = com.chadgeist.frontierfieldhouse.util.FieldhouseV400PlatformLogic.createUspGoalFromTemplate(
+            p358,
+            tpl,
+            "2027-03-01",
+            "2026-12-24T12:00:00Z"
+        )
+        val myScoutingUsp = com.chadgeist.frontierfieldhouse.util.FieldhouseV400PlatformLogic.formatUnitServicePlanForMyScouting(
+            p358,
+            listOf(uspGoal),
+            base,
+            "2026-12-24"
+        )
+        val key3Usp = com.chadgeist.frontierfieldhouse.util.FieldhouseV400PlatformLogic.formatKey3UnitGoalSheet(
+            p358,
+            listOf(uspGoal),
+            base
+        )
+        assertTrue(myScoutingUsp.contains("Arrow of Light"))
+        assertFalse(myScoutingUsp.contains(secretStruggle))
+        assertFalse(key3Usp.contains(secretStruggle))
+
+        // 4. Mayor HQ Race Control 3-Tier Tie-Breaker & HTML Award Certificate
+        val tiedJudge = base.stationJudge.copy(
+            entries = listOf(
+                com.chadgeist.frontierfieldhouse.model.StationJudgeEntry(
+                    id = "e1", unitAndPatrolName = "Troop 358 Wolf",
+                    patrolMethodScore = 22, technicalSkillScore = 25, scoutSpiritScore = 23, safetyGearScore = 20 // 90 total, 23 spirit
+                ),
+                com.chadgeist.frontierfieldhouse.model.StationJudgeEntry(
+                    id = "e2", unitAndPatrolName = "Troop 377 Raven",
+                    patrolMethodScore = 21, technicalSkillScore = 24, scoutSpiritScore = 25, safetyGearScore = 20 // 90 total, 25 spirit -> wins tie-break #1!
+                )
+            )
+        )
+        val raceRows = com.chadgeist.frontierfieldhouse.util.FieldhouseV400PlatformLogic.computeMayorHqRaceStandings(
+            base.copy(stationJudge = tiedJudge)
+        )
+        assertEquals(2, raceRows.size)
+        assertEquals("Troop 377 Raven", raceRows[0].unitAndPatrolName)
+        assertEquals(1, raceRows[0].rank)
+        assertTrue(raceRows[1].tieBreakReason.contains("Scout Spirit"))
+
+        val cert = com.chadgeist.frontierfieldhouse.util.FieldhouseV400PlatformLogic.buildPatrolAwardCertificateHtml(
+            "2027 Frontier Klondike Derby",
+            raceRows[0],
+            base,
+            "2027-01-16"
+        )
+        assertTrue(cert.html.contains("1st Place Gold Sled Honor"))
+        assertTrue(cert.html.contains("Troop 377 Raven"))
+
+        // 5. Troop 377 Outing Lifecycle Autopilot catches "Needs Repair / Wet" carry-forward gear
+        val wetGearState = base.copy(
+            quartermasterDuty = base.quartermasterDuty.copy(
+                gearItems = base.quartermasterDuty.gearItems.mapIndexed { idx, g ->
+                    if (idx == 0) g.copy(status = "Needs Repair / Wet") else g
+                }
+            )
+        )
+        val lifecycle = com.chadgeist.frontierfieldhouse.util.FieldhouseV400PlatformLogic.evaluateTroop377OutingLifecycle(wetGearState)
+        assertEquals(1, lifecycle.carryForwardRepairs.size)
+        assertTrue(lifecycle.readinessPct in 0..100)
+
+        // 6. Interactive 2027 Tenting/Truddy Matrix & GTA 7.0.4.3 Grandfathering Referee
+        val tentVerdict = com.chadgeist.frontierfieldhouse.util.FieldhouseV400PlatformLogic.evaluateYouthTentingAndBuddyMatrix(
+            com.chadgeist.frontierfieldhouse.util.FieldhouseV400PlatformLogic.TentingAndBuddyMatrixInputKt(
+                maleAge10to11 = 2,
+                femaleAge10to11 = 1,
+                adultLeadersAndParents = 3,
+                tentCapacityPerYouthTent = 2
+            )
+        )
+        assertEquals(1, tentVerdict.maleYouthTents)
+        assertEquals(1, tentVerdict.femaleYouthTents)
+        assertEquals(3, tentVerdict.separateAdultTents)
+        assertEquals(1, tentVerdict.mixedGenderTruddiesOf3)
+        assertEquals(0, tentVerdict.isolatedYouthCount)
+        assertTrue(tentVerdict.compliant)
+
+        val blockedGrace = com.chadgeist.frontierfieldhouse.util.FieldhouseV400PlatformLogic.evaluateGta2027GrandfatheringReferee(
+            com.chadgeist.frontierfieldhouse.util.FieldhouseV400PlatformLogic.Gta2027RefereeInputKt(
+                itemType = "Rank Advancement",
+                workStartedBeforeJan1_2027 = true,
+                registrationCurrentlyActiveUnexpired = false
+            )
+        )
+        assertEquals("blocked-unregistered", blockedGrace.status)
+
+        val grandfatheredMb = com.chadgeist.frontierfieldhouse.util.FieldhouseV400PlatformLogic.evaluateGta2027GrandfatheringReferee(
+            com.chadgeist.frontierfieldhouse.util.FieldhouseV400PlatformLogic.Gta2027RefereeInputKt(
+                itemType = "Merit Badge",
+                workStartedBeforeJan1_2027 = true,
+                registrationCurrentlyActiveUnexpired = true
+            )
+        )
+        assertEquals("grandfathered-2026", grandfatheredMb.status)
+
+        // 7. Full PlatformV400StateKt JSON Codec Round-Trip
+        val customV400 = com.chadgeist.frontierfieldhouse.model.PlatformV400StateKt(
+            missionMode = "hmsr-klondike-command",
+            vaultPinHash = pinHash,
+            vaultAutoLockConfidential = true,
+            checkpoints = listOf(cp),
+            unitServicePlanGoals = listOf(uspGoal),
+            patrolTrailAccountability = listOf(
+                com.chadgeist.frontierfieldhouse.model.PatrolTrailCheckInKt(
+                    patrolName = "Troop 377 Raven",
+                    clearedStationCodes = listOf("ST-1", "ST-2"),
+                    lastSeenHHMM = "10:30"
+                )
+            ),
+            klondikeRotationStartedEpochMs = 1798000000000L
+        )
+        val decodedV400 = FieldhouseSeedAndCodec.decodeFromJson(
+            FieldhouseSeedAndCodec.encodeToJson(base.copy(platformV400 = customV400))
+        ).platformV400
+        assertEquals("hmsr-klondike-command", decodedV400.missionMode)
+        assertEquals(pinHash, decodedV400.vaultPinHash)
+        assertEquals(1, decodedV400.checkpoints.size)
+        assertEquals(1, decodedV400.unitServicePlanGoals.size)
+        assertEquals(listOf("ST-1", "ST-2"), decodedV400.patrolTrailAccountability.first().clearedStationCodes)
+        assertEquals(1798000000000L, decodedV400.klondikeRotationStartedEpochMs)
+    }
 }
+
 
 
 

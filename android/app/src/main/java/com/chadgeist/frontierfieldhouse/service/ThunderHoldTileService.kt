@@ -23,12 +23,15 @@ class ThunderHoldTileService : TileService() {
         runCatching {
             val repo = FieldhouseRepository(applicationContext)
             val current = repo.loadState()
+            val nowMs = System.currentTimeMillis()
             val updated = current.copy(
                 fieldSafety = current.fieldSafety.copy(
-                    lastThunderEpochMs = System.currentTimeMillis()
+                    lastThunderEpochMs = nowMs
                 )
             )
             repo.saveState(updated)
+            com.chadgeist.frontierfieldhouse.util.FieldhouseActiveTimerNotifier
+                .startThunderHoldNotification(applicationContext, nowMs)
             FieldhouseWidgetProvider.refreshAllWidgets(applicationContext)
         }
         refreshTile()

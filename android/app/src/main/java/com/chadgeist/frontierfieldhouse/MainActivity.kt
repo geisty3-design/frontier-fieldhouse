@@ -33,6 +33,7 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val ACTION_LOG_CONTACT = "com.chadgeist.frontierfieldhouse.ACTION_LOG_CONTACT"
+        const val ACTION_VOICE_DEBRIEF = "com.chadgeist.frontierfieldhouse.ACTION_VOICE_DEBRIEF"
         const val ACTION_RULE_CHECKER = "com.chadgeist.frontierfieldhouse.ACTION_RULE_CHECKER"
         const val ACTION_RED_LANTERN = "com.chadgeist.frontierfieldhouse.ACTION_RED_LANTERN"
         private const val UI_PREFS = "frontier_fieldhouse_ui_prefs"
@@ -331,6 +332,7 @@ class MainActivity : ComponentActivity() {
     private fun extractShortcutAction(intent: Intent?): String? {
         return when (intent?.action) {
             ACTION_LOG_CONTACT -> ACTION_LOG_CONTACT
+            ACTION_VOICE_DEBRIEF -> ACTION_VOICE_DEBRIEF
             ACTION_RULE_CHECKER -> ACTION_RULE_CHECKER
             ACTION_RED_LANTERN -> ACTION_RED_LANTERN
             else -> null

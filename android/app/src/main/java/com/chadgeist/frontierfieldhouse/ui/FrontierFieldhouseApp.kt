@@ -384,12 +384,37 @@ fun FrontierFieldhouseScreen(
     }
 
     fun triggerThunderHoldReset() {
+        val nowMs = System.currentTimeMillis()
         onUpdateState(
             state.copy(
-                fieldSafety = state.fieldSafety.copy(lastThunderEpochMs = System.currentTimeMillis())
+                fieldSafety = state.fieldSafety.copy(lastThunderEpochMs = nowMs)
             )
         )
-        toast("Started 30:00 GTSS lightning hold")
+        com.chadgeist.frontierfieldhouse.util.FieldhouseActiveTimerNotifier
+            .startThunderHoldNotification(context, nowMs)
+        toast("Started 30:00 GTSS lightning hold + status-bar timer")
+    }
+
+    val widgetVoiceLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { res ->
+        if (res.resultCode == Activity.RESULT_OK) {
+            val spoken = res.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull()
+                ?.trim()
+                .orEmpty()
+            if (spoken.isNotBlank()) {
+                onUpdateState(
+                    state.copy(
+                        flagshipV390 = state.flagshipV390.copy(lastVoiceTranscript = spoken),
+                        platformV400 = state.platformV400.copy(missionMode = "unit-visit-night")
+                    )
+                )
+                activeTab = FieldhouseTab.UNITS
+                toast("Parsed drive-home voice debrief — review & save below")
+            }
+        }
     }
 
     fun triggerApkDownloadAndInstall(downloadUrl: String, tagName: String) {
@@ -490,6 +515,25 @@ fun FrontierFieldhouseScreen(
                 showContactLogger = true
                 onConsumeShortcutAction()
             }
+            MainActivity.ACTION_VOICE_DEBRIEF -> {
+                activeTab = FieldhouseTab.UNITS
+                onConsumeShortcutAction()
+                runCatching {
+                    val speech = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(
+                            RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                            RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+                        )
+                        putExtra(
+                            RecognizerIntent.EXTRA_PROMPT,
+                            "Speak unit visit debrief (e.g. Visited Pack & Troop 358, spoke with Terence...)"
+                        )
+                    }
+                    widgetVoiceLauncher.launch(speech)
+                }.onFailure {
+                    toast("Type or dictate your visit debrief in the Voice Debrief card")
+                }
+            }
             MainActivity.ACTION_RULE_CHECKER -> {
                 activeTab = FieldhouseTab.TROOP_377
                 onConsumeShortcutAction()
@@ -530,9 +574,14 @@ fun FrontierFieldhouseScreen(
                     }
                 },
                 onTogglePrivacyBlur = {
-                    val next = !state.privacyBlurMode
-                    onUpdateState(state.copy(privacyBlurMode = next))
-                    toast(if (next) "Tabletop Privacy Shield ON — confidential notes masked" else "Tabletop Privacy Shield OFF")
+                    if (state.privacyBlurMode && state.platformV400.vaultPinHash.isNotBlank()) {
+                        activeTab = FieldhouseTab.UNITS
+                        toast("Commissioner Vault locked — unlock with Pixel Biometrics or PIN")
+                    } else {
+                        val next = !state.privacyBlurMode
+                        onUpdateState(state.copy(privacyBlurMode = next))
+                        toast(if (next) "Tabletop Privacy Shield ON — confidential notes masked" else "Tabletop Privacy Shield OFF")
+                    }
                 },
                 onCycleThemeMode = onCycleThemeMode,
                 onToggleDynamicColor = onToggleDynamicColor,
@@ -558,6 +607,23 @@ fun FrontierFieldhouseScreen(
                     toast("Removed schedule item")
                 }
             )
+
+            Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+                MissionModeCockpitBentoCard(
+                    state = state,
+                    onUpdateV400 = { updated ->
+                        onUpdateState(state.copy(platformV400 = updated))
+                    },
+                    onNavigateTab = { activeTab = it },
+                    onOpenQuickLog = {
+                        contactLoggerTarget = selectedUnitId
+                        contactLoggerPrefill = null
+                        showContactLogger = true
+                    },
+                    onOpenQrScanner = { showQrScanner = true },
+                    onToast = ::toast
+                )
+            }
 
             if (state.focusLens != "all") {
                 Box(
@@ -1868,6 +1934,33 @@ private fun UnitsHubContent(
                                         onLogUnit = { uid -> onOpenContactLogger(uid, null) }
                                     )
                                 }
+
+                                item {
+                                    UnitServicePlanBuilderBentoCard(
+                                        state = state,
+                                        selectedUnitId = selectedUnitId,
+                                        onSelectUnitId = { uid -> onSelectUnit(uid, false) },
+                                        onUpdateState = onUpdateState,
+                                        onToast = onToast
+                                    )
+                                }
+
+                                item {
+                                    CommissionerVaultAndCheckpointsBentoCard(
+                                        state = state,
+                                        onSetPrivacyBlurMode = { locked ->
+                                            onUpdateState(state.copy(privacyBlurMode = locked))
+                                        },
+                                        onUpdateV400 = { updated ->
+                                            onUpdateState(state.copy(platformV400 = updated))
+                                        },
+                                        onRestoreCheckpoint = { restored, label ->
+                                            onUpdateState(restored)
+                                            onToast("Restored checkpoint: \"$label\"")
+                                        },
+                                        onToast = onToast
+                                    )
+                                }
                             }
 
                             BentoCard(
@@ -2110,6 +2203,33 @@ private fun UnitsHubContent(
                                     v370 = state.fieldOpsV370,
                                     onUpdateV370 = { updated ->
                                         onUpdateState(state.copy(fieldOpsV370 = updated))
+                                    },
+                                    onToast = onToast
+                                )
+                            }
+
+                            item {
+                                UnitServicePlanBuilderBentoCard(
+                                    state = state,
+                                    selectedUnitId = selectedUnitId,
+                                    onSelectUnitId = { uid -> onSelectUnit(uid, false) },
+                                    onUpdateState = onUpdateState,
+                                    onToast = onToast
+                                )
+                            }
+
+                            item {
+                                CommissionerVaultAndCheckpointsBentoCard(
+                                    state = state,
+                                    onSetPrivacyBlurMode = { locked ->
+                                        onUpdateState(state.copy(privacyBlurMode = locked))
+                                    },
+                                    onUpdateV400 = { updated ->
+                                        onUpdateState(state.copy(platformV400 = updated))
+                                    },
+                                    onRestoreCheckpoint = { restored, label ->
+                                        onUpdateState(restored)
+                                        onToast("Restored checkpoint: \"$label\"")
                                     },
                                     onToast = onToast
                                 )
@@ -2982,6 +3102,17 @@ private fun RoundtableHubContent(
 
             "judge" -> {
                 item {
+                    MayorHqRaceControlBentoCard(
+                        state = state,
+                        onUpdateV400 = { updated ->
+                            onUpdateState(state.copy(platformV400 = updated))
+                        },
+                        onOpenQrScanner = onOpenQrScanner,
+                        onToast = onToast
+                    )
+                }
+
+                item {
                     KlondikeWinterOpsAndMayorBentoCard(
                         stationJudge = state.stationJudge,
                         v370 = state.fieldOpsV370,
@@ -3063,6 +3194,16 @@ private fun Troop377Content(
         }
 
         item {
+            Troop377OutingAutopilotBentoCard(
+                state = state,
+                onUpdateQuartermaster = { updatedQm ->
+                    onUpdateState(state.copy(quartermasterDuty = updatedQm))
+                },
+                onToast = onToast
+            )
+        }
+
+        item {
             TrailWeatherAndSunsetStrip(defaultLocationId = "hmsr")
         }
 
@@ -3112,7 +3253,13 @@ private fun Troop377Content(
                 FieldSafetyAndLightningBentoCard(
                     safety = state.fieldSafety,
                     onUpdateSafety = { updatedSafety ->
+                        val prevThunder = state.fieldSafety.lastThunderEpochMs
+                        val nextThunder = updatedSafety.lastThunderEpochMs
                         onUpdateState(state.copy(fieldSafety = updatedSafety))
+                        if (nextThunder != null && nextThunder != prevThunder) {
+                            com.chadgeist.frontierfieldhouse.util.FieldhouseActiveTimerNotifier
+                                .startThunderHoldNotification(context, nextThunder)
+                        }
                     },
                     onOpenRedLantern = onOpenRedLantern,
                     onToast = onToast
@@ -3866,7 +4013,8 @@ private fun Policy2027Content(
             SegmentedSubViewBar(
                 items = listOf(
                     "cards" to "2027 Rules & Redlines",
-                    "wizard" to "Interactive 2027 Wizard",
+                    "referee" to "v4.0 Field Referee",
+                    "wizard" to "Scenario Wizard",
                     "conferences" to "ASM & BOR Deck"
                 ),
                 selectedId = subView,
@@ -3875,6 +4023,9 @@ private fun Policy2027Content(
         }
 
         if (subView == "cards") {
+            item {
+                Policy2027FieldRefereeBentoSuite(onToast = onToast)
+            }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     ModernTextField(
@@ -3902,7 +4053,11 @@ private fun Policy2027Content(
             }
         }
 
-        if (subView == "wizard") {
+        if (subView == "referee") {
+            item {
+                Policy2027FieldRefereeBentoSuite(onToast = onToast)
+            }
+        } else if (subView == "wizard") {
             item {
                 Interactive2027ScenarioWizardCard(onToast = onToast)
             }

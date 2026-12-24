@@ -1041,6 +1041,69 @@ object FieldhouseSeedAndCodec {
             })
         })
 
+        root.put("platformV400", JSONObject().apply {
+            val p400 = state.platformV400
+            put("missionMode", p400.missionMode)
+            put("vaultPinHash", p400.vaultPinHash)
+            if (p400.vaultPasskeyCredentialId.isNotBlank()) {
+                put("vaultPasskeyCredentialId", p400.vaultPasskeyCredentialId)
+            }
+            put("vaultAutoLockConfidential", p400.vaultAutoLockConfidential)
+            if (p400.klondikeRotationStartedEpochMs != null) {
+                put("klondikeRotationStartedEpochMs", p400.klondikeRotationStartedEpochMs)
+            } else {
+                put("klondikeRotationStartedEpochMs", JSONObject.NULL)
+            }
+            put("checkpoints", JSONArray().apply {
+                p400.checkpoints.forEach { cp ->
+                    put(JSONObject().apply {
+                        put("id", cp.id)
+                        put("label", cp.label)
+                        put("createdAt", cp.createdAt)
+                        put("contactsCount", cp.contactsCount)
+                        put("unitsUnder25Count", cp.unitsUnder25Count)
+                        put("uspGoalsCount", cp.uspGoalsCount)
+                        put("patrolsScoredCount", cp.patrolsScoredCount)
+                        put("outingReadinessPct", cp.outingReadinessPct)
+                        put("snapshotJson", cp.snapshotJson)
+                    })
+                }
+            })
+            put("unitServicePlanGoals", JSONArray().apply {
+                p400.unitServicePlanGoals.forEach { g ->
+                    put(JSONObject().apply {
+                        put("id", g.id)
+                        put("unitId", g.unitId)
+                        put("title", g.title)
+                        put("category", g.category)
+                        put("targetDate", g.targetDate)
+                        put("status", g.status)
+                        put("unitOwnerRole", g.unitOwnerRole)
+                        put("collaborativeSupportNote", g.collaborativeSupportNote)
+                        put("updatedAt", g.updatedAt)
+                        put("milestones", JSONArray().apply {
+                            g.milestones.forEach { m ->
+                                put(JSONObject().apply {
+                                    put("id", m.id)
+                                    put("label", m.label)
+                                    put("done", m.done)
+                                })
+                            }
+                        })
+                    })
+                }
+            })
+            put("patrolTrailAccountability", JSONArray().apply {
+                p400.patrolTrailAccountability.forEach { pt ->
+                    put(JSONObject().apply {
+                        put("patrolName", pt.patrolName)
+                        put("clearedStationCodes", JSONArray(pt.clearedStationCodes))
+                        put("lastSeenHHMM", pt.lastSeenHHMM)
+                    })
+                }
+            })
+        })
+
         return root.toString(2)
     }
 
@@ -1927,6 +1990,88 @@ object FieldhouseSeedAndCodec {
             )
         } else seed.flagshipV390
 
+        val p400Obj = root.optJSONObject("platformV400")
+        val decodedPlatformV400 = if (p400Obj != null) {
+            val cpArr = p400Obj.optJSONArray("checkpoints")
+            val cps = if (cpArr != null) {
+                (0 until cpArr.length()).map { idx ->
+                    val co = cpArr.getJSONObject(idx)
+                    com.chadgeist.frontierfieldhouse.model.FieldCheckpointEntryKt(
+                        id = co.optString("id", "cp-$idx"),
+                        label = co.optString("label", "Checkpoint ${idx + 1}"),
+                        createdAt = co.optString("createdAt", ""),
+                        contactsCount = co.optInt("contactsCount", 0),
+                        unitsUnder25Count = co.optInt("unitsUnder25Count", 0),
+                        uspGoalsCount = co.optInt("uspGoalsCount", 0),
+                        patrolsScoredCount = co.optInt("patrolsScoredCount", 0),
+                        outingReadinessPct = co.optInt("outingReadinessPct", 0),
+                        snapshotJson = co.optString("snapshotJson", "")
+                    )
+                }
+            } else emptyList()
+
+            val uspArr = p400Obj.optJSONArray("unitServicePlanGoals")
+            val uspGoals = if (uspArr != null) {
+                (0 until uspArr.length()).map { idx ->
+                    val go = uspArr.getJSONObject(idx)
+                    val msArrG = go.optJSONArray("milestones")
+                    val msList = if (msArrG != null) {
+                        (0 until msArrG.length()).map { mi ->
+                            val mo = msArrG.getJSONObject(mi)
+                            com.chadgeist.frontierfieldhouse.model.UnitServicePlanMilestoneKt(
+                                id = mo.optString("id", "ms-$mi"),
+                                label = mo.optString("label", ""),
+                                done = mo.optBoolean("done", false)
+                            )
+                        }
+                    } else emptyList()
+                    com.chadgeist.frontierfieldhouse.model.UnitServicePlanGoalKt(
+                        id = go.optString("id", "usp-$idx"),
+                        unitId = go.optString("unitId", "pack-358"),
+                        title = go.optString("title", "Unit Service Plan Goal"),
+                        category = go.optString("category", "Membership & Renewal"),
+                        targetDate = go.optString("targetDate", "2027-03-15"),
+                        status = go.optString("status", "Active"),
+                        unitOwnerRole = go.optString("unitOwnerRole", "Key 3 Leadership Team"),
+                        collaborativeSupportNote = go.optString("collaborativeSupportNote", ""),
+                        milestones = msList,
+                        updatedAt = go.optString("updatedAt", "")
+                    )
+                }
+            } else emptyList()
+
+            val ptArr = p400Obj.optJSONArray("patrolTrailAccountability")
+            val patrolTrail = if (ptArr != null) {
+                (0 until ptArr.length()).map { idx ->
+                    val po = ptArr.getJSONObject(idx)
+                    val codesArr = po.optJSONArray("clearedStationCodes")
+                    val codes = if (codesArr != null) {
+                        (0 until codesArr.length()).map { codesArr.optString(it) }.filter { it.isNotBlank() }
+                    } else emptyList()
+                    com.chadgeist.frontierfieldhouse.model.PatrolTrailCheckInKt(
+                        patrolName = po.optString("patrolName", "Patrol ${idx + 1}"),
+                        clearedStationCodes = codes,
+                        lastSeenHHMM = po.optString("lastSeenHHMM", "--:--")
+                    )
+                }
+            } else emptyList()
+
+            val rotEpoch = if (p400Obj.has("klondikeRotationStartedEpochMs") && !p400Obj.isNull("klondikeRotationStartedEpochMs")) {
+                p400Obj.optLong("klondikeRotationStartedEpochMs", 0L).takeIf { it > 0L }
+            } else null
+
+            com.chadgeist.frontierfieldhouse.model.PlatformV400StateKt(
+                missionMode = p400Obj.optString("missionMode", "standard").ifBlank { "standard" },
+                vaultPinHash = p400Obj.optString("vaultPinHash", ""),
+                vaultPasskeyCredentialId = p400Obj.optString("vaultPasskeyCredentialId", ""),
+                vaultAutoLockConfidential = p400Obj.optBoolean("vaultAutoLockConfidential", false),
+                checkpoints = cps,
+                unitServicePlanGoals = uspGoals,
+                patrolTrailAccountability = patrolTrail,
+                klondikeRotationStartedEpochMs = rotEpoch
+            )
+        } else seed.platformV400
+
         return normalizeLegacyBoilerplate(
             FieldhouseState(
                 schemaVersion = root.optInt("schemaVersion", 1),
@@ -1956,7 +2101,8 @@ object FieldhouseSeedAndCodec {
                 fieldCommandV360 = decodedV360,
                 fieldOpsV370 = decodedV370,
                 dreambeansBridge = decodedDreambeans,
-                flagshipV390 = decodedFlagshipV390
+                flagshipV390 = decodedFlagshipV390,
+                platformV400 = decodedPlatformV400
             )
         )
     }
@@ -2298,6 +2444,23 @@ object FieldhouseSeedAndCodec {
             }
         }
 
+        val mergedUspGoals = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.UnitServicePlanGoalKt>()
+        local.platformV400.unitServicePlanGoals.forEach { mergedUspGoals[it.id] = it }
+        remote.platformV400.unitServicePlanGoals.forEach { rg ->
+            val lg = mergedUspGoals[rg.id]
+            if (lg == null || rg.updatedAt > lg.updatedAt || (rg.updatedAt == lg.updatedAt && remoteNewer)) {
+                mergedUspGoals[rg.id] = rg
+            }
+        }
+
+        val mergedCheckpoints = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.FieldCheckpointEntryKt>()
+        local.platformV400.checkpoints.forEach { mergedCheckpoints[it.id] = it }
+        remote.platformV400.checkpoints.forEach { rcp ->
+            if (!mergedCheckpoints.containsKey(rcp.id) || remoteNewer) {
+                mergedCheckpoints[rcp.id] = rcp
+            }
+        }
+
         return normalizeLegacyBoilerplate(
             primary.copy(
                 schemaVersion = 2,
@@ -2315,6 +2478,10 @@ object FieldhouseSeedAndCodec {
                 ),
                 flagshipV390 = primary.flagshipV390.copy(
                     hmsrStationPins = mergedPins.values.toList().ifEmpty { primary.flagshipV390.hmsrStationPins }
+                ),
+                platformV400 = primary.platformV400.copy(
+                    unitServicePlanGoals = mergedUspGoals.values.toList(),
+                    checkpoints = mergedCheckpoints.values.sortedByDescending { it.createdAt }.take(12)
                 ),
                 updatedAt = maxOf(local.updatedAt, remote.updatedAt)
             )
@@ -2374,7 +2541,8 @@ object FieldhouseSeedAndCodec {
                             stationsCompleted = 1,
                             totalPoints = e.totalScore,
                             averagePerStation = e.totalScore.toDouble(),
-                            spiritPoints = e.scoutSpiritScore
+                            spiritPoints = e.scoutSpiritScore,
+                            patrolMethodPoints = e.patrolMethodScore
                         )
                     } else {
                         val nextCount = prev.stationsCompleted + 1
@@ -2383,7 +2551,8 @@ object FieldhouseSeedAndCodec {
                             stationsCompleted = nextCount,
                             totalPoints = nextTotal,
                             averagePerStation = ((nextTotal.toDouble() / nextCount) * 10.0).toInt() / 10.0,
-                            spiritPoints = prev.spiritPoints + e.scoutSpiritScore
+                            spiritPoints = prev.spiritPoints + e.scoutSpiritScore,
+                            patrolMethodPoints = prev.patrolMethodPoints + e.patrolMethodScore
                         )
                     }
                 }
@@ -2392,6 +2561,7 @@ object FieldhouseSeedAndCodec {
         return agg.values.sortedWith(
             compareByDescending<MultiStationStandingKt> { it.totalPoints }
                 .thenByDescending { it.spiritPoints }
+                .thenByDescending { it.patrolMethodPoints }
         )
     }
 }

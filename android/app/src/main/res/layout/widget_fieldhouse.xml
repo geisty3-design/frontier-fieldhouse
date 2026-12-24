@@ -9,10 +9,12 @@
 
     <TextView
         android:id="@+id/widget_eyebrow"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="FRONTIER FIELDHOUSE • HMC"
-        android:textColor="#76D39E"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="FRONTIER FIELDHOUSE v4.0 • COMMAND"
+        android:textColor="#F3BE58"
         android:textSize="10sp"
         android:textStyle="bold" />
 
@@ -25,7 +27,7 @@
         android:maxLines="1"
         android:text="6-Unit Portfolio Pulse"
         android:textColor="#EDF5F0"
-        android:textSize="15sp"
+        android:textSize="14.5sp"
         android:textStyle="bold" />
 
     <TextView
@@ -36,9 +38,9 @@
         android:layout_weight="1"
         android:ellipsize="end"
         android:maxLines="2"
-        android:text="Frontier District &amp; Troop 377 Ready"
+        android:text="Oley RT &amp; Troop 377 Ready"
         android:textColor="#B8D4C5"
-        android:textSize="11.5sp" />
+        android:textSize="11sp" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -51,40 +53,54 @@
             android:id="@+id/widget_btn_log"
             android:layout_width="0dp"
             android:layout_height="34dp"
-            android:layout_marginEnd="4dp"
-            android:layout_weight="1.1"
+            android:layout_marginEnd="3dp"
+            android:layout_weight="1"
             android:background="@drawable/widget_pill_gold"
             android:gravity="center"
             android:text="+ Log"
             android:textColor="#0A1A13"
-            android:textSize="11.5sp"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_btn_voice"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_marginStart="3dp"
+            android:layout_marginEnd="3dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_pill_tonal"
+            android:gravity="center"
+            android:text="🎙 Voice"
+            android:textColor="#86EFAC"
+            android:textSize="11sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/widget_btn_thunder"
             android:layout_width="0dp"
             android:layout_height="34dp"
-            android:layout_marginStart="4dp"
-            android:layout_marginEnd="4dp"
-            android:layout_weight="1"
+            android:layout_marginStart="3dp"
+            android:layout_marginEnd="3dp"
+            android:layout_weight="0.95"
             android:background="@drawable/widget_pill_tonal"
             android:gravity="center"
             android:text="⚡ 30m"
             android:textColor="#F3BE58"
-            android:textSize="11.5sp"
+            android:textSize="11sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/widget_btn_rules"
             android:layout_width="0dp"
             android:layout_height="34dp"
-            android:layout_marginStart="4dp"
-            android:layout_weight="1.1"
+            android:layout_marginStart="3dp"
+            android:layout_weight="1"
             android:background="@drawable/widget_pill_tonal"
             android:gravity="center"
-            android:text="Red Light"
+            android:text="Lantern"
             android:textColor="#FCA5A5"
-            android:textSize="11.5sp"
+            android:textSize="11sp"
             android:textStyle="bold" />
     </LinearLayout>
 
