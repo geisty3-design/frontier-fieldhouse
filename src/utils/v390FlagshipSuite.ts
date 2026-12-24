@@ -18,7 +18,7 @@ import {
   computeCompassBearingAndDistance,
   computeExpirationRadarAlerts,
   computeFundraiserCashBoxSummary,
-  resolveFieldCommandV360,
+  ensureFieldCommandV360,
 } from './v360FieldSuite';
 import {
   countUnitCutoverCompleted,
@@ -562,7 +562,7 @@ export interface ParsedEcosystemPacket {
 }
 
 export function buildFrontierActivitiesHandoffPacket(state: FieldhouseState): string {
-  const v360 = resolveFieldCommandV360(state.fieldCommandV360);
+  const v360 = ensureFieldCommandV360(state.fieldCommandV360);
   const v370 = resolveFieldOpsV370(state.fieldOpsV370);
   const v390 = resolveFlagshipV390(state.flagshipV390);
   const cold = evaluateColdExposureProtocol(v370.klondikeTempF, v370.klondikeWindMph);
@@ -735,7 +735,7 @@ export function buildShareableVisualBriefHtml(
   targetUnitId = 'pack-358'
 ): { filename: string; title: string; html: string; plainSummary: string } {
   const profile = resolveActiveProfile(state.profileOverride);
-  const v360 = resolveFieldCommandV360(state.fieldCommandV360);
+  const v360 = ensureFieldCommandV360(state.fieldCommandV360);
   const v370 = resolveFieldOpsV370(state.fieldOpsV370);
   const v390 = resolveFlagshipV390(state.flagshipV390);
   const boxCalc = state.fundraiserCalculator || DEFAULT_FUNDRAISER_CALCULATOR;
@@ -931,7 +931,7 @@ export function buildDistrictCommissionerHuddlePacket(
 ): string {
   const profile = resolveActiveProfile(state.profileOverride);
   const rec = state.commissionerRecognition || DEFAULT_COMMISSIONER_RECOGNITION;
-  const v360 = resolveFieldCommandV360(state.fieldCommandV360);
+  const v360 = ensureFieldCommandV360(state.fieldCommandV360);
   const forecasts = computeUnitMomentumForecasts(state, todayIso);
   const outreach = state.droppedYouthOutreach;
   const totalOutreach =
@@ -986,7 +986,7 @@ export function buildTroop377CommitteeNightPacket(
 ): string {
   const profile = resolveActiveProfile(state.profileOverride);
   const boxCalc = state.fundraiserCalculator || DEFAULT_FUNDRAISER_CALCULATOR;
-  const v360 = resolveFieldCommandV360(state.fieldCommandV360);
+  const v360 = ensureFieldCommandV360(state.fieldCommandV360);
   const v370 = resolveFieldOpsV370(state.fieldOpsV370);
   const cashSummary = computeFundraiserCashBoxSummary(v360.cashBox);
   const twoLeg = evaluateTwoLegCarpool(state.outingCalculator);
