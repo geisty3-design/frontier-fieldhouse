@@ -374,6 +374,7 @@ object PhoneWearSyncBridge {
                     existingBays + com.chadgeist.frontierfieldhouse.model.DeliveryPickupBayLotKt(
                         id = bayId,
                         bayLabel = payload.optString("bayLabel", bayId).ifBlank { bayId },
+                        leadAdult = "Chad Geist",
                         sortedReady = sortedReady,
                         pickedUpComplete = pickedUpComplete
                     )

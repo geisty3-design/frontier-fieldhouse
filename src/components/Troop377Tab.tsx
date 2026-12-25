@@ -676,6 +676,8 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                     keyDateLabel: newCampaignDate.trim() || 'Upcoming · Troop 377',
                     cutoffNote: '',
                     sortingAndDeliveryPlan: '',
+                    summaryNotes: '',
+                    targetUnitsOrGoal: '',
                     currentProgressLabel: 'Active planning',
                     collaborators: ['Chad Geist'],
                     checklist: [],

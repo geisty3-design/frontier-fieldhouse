@@ -404,9 +404,9 @@ class FieldhouseLogicTest {
 
         // 5. Codec Round-Trip for v3.1.0 State
         val customTroops = listOf(
-            com.chadgeist.frontierfieldhouse.model.FrontierTroopBridgeOption("tr-358", "Troop 358B", "", "", "", ""),
-            com.chadgeist.frontierfieldhouse.model.FrontierTroopBridgeOption("tr-585", "Troop 585F", "", "", "", ""),
-            com.chadgeist.frontierfieldhouse.model.FrontierTroopBridgeOption("tr-377", "Troop 377F", "", "", "", "")
+            com.chadgeist.frontierfieldhouse.model.FrontierTroopDirectoryEntry("tr-358", "Troop 358B", "", "", "", ""),
+            com.chadgeist.frontierfieldhouse.model.FrontierTroopDirectoryEntry("tr-585", "Troop 585F", "", "", "", ""),
+            com.chadgeist.frontierfieldhouse.model.FrontierTroopDirectoryEntry("tr-377", "Troop 377F", "", "", "", "")
         )
         val modified = base.copy(
             privacyBlurMode = true,
@@ -522,7 +522,7 @@ class FieldhouseLogicTest {
         // 4. GearLog-Style QR Chuckbox/Tent Tag Codec Round-Trip + JSON Persistence
         val chuckbox = com.chadgeist.frontierfieldhouse.model.QuartermasterGearItem(
             id = "qm-chuck-1",
-            name = "Patrol Chuckbox #1",
+            label = "Patrol Chuckbox #1",
             category = "Commissary",
             status = "Packed Ready",
             assignedPatrol = "Raven Patrol"
@@ -975,15 +975,18 @@ class FieldhouseLogicTest {
                 if (it.id == "pack-358") it.copy(confidentialCoachingNote = secretNote) else it
             },
             troopCampaigns = listOf(
-                com.chadgeist.frontierfieldhouse.model.TroopCampaign(
+                com.chadgeist.frontierfieldhouse.model.TroopEventCampaign(
                     id = "camp-test",
                     title = "Winter Fundraiser",
-                    status = "active",
+                    status = "Active",
                     keyDateLabel = "Feb 8, 2027",
                     cutoffNote = "",
-                    logisticsSummary = "Staging Hall",
+                    sortingAndDeliveryPlan = "Staging Hall",
+                    summaryNotes = "",
                     collaborators = listOf("Jenna Savitsky", "Chad Geist"),
-                    tasks = emptyList()
+                    targetUnitsOrGoal = "Troop 377",
+                    currentProgressLabel = "Active",
+                    checklist = emptyList()
                 )
             )
         )
@@ -1153,7 +1156,7 @@ class FieldhouseLogicTest {
                 gearItems = listOf(
                     com.chadgeist.frontierfieldhouse.model.QuartermasterGearItem(
                         id = "qm-tent-1",
-                        name = "Patrol Tent #1",
+                        label = "Patrol Tent #1",
                         category = "Shelter",
                         status = "Needs Repair / Wet",
                         assignedPatrol = "Troop 377"
@@ -1526,7 +1529,7 @@ class FieldhouseLogicTest {
     fun v450CleanSlateAndGmailCalendarSyncParserWorks() {
         val base = FieldhouseSeedAndCodec.createSeedState()
         assertEquals(3, base.schemaVersion)
-        assertTrue(base.units.all { it.leaders.isEmpty() && it.meetingNight.isEmpty() && it.charterOrg.isEmpty() })
+        assertTrue(base.units.all { it.leaders.isEmpty() && it.meetingNight.isEmpty() && it.charteredOrg.isEmpty() })
         assertTrue(base.districtActivities.isEmpty())
         assertTrue(base.troopCampaigns.isEmpty())
         assertTrue(base.fieldOpsV430.deliveryDayBays.isEmpty())

@@ -299,7 +299,7 @@ object FieldhouseGmailCalendarSync {
                 date = c.dateIso,
                 category = c.category,
                 isFrontier = c.isFrontier,
-                updatedAt = nowIso
+                location = c.location
             )
         }
         val (mergedMs, _) = FieldhouseV340Logic.mergeImportedMilestones(state.milestones, incomingMs)
@@ -336,8 +336,7 @@ object FieldhouseGmailCalendarSync {
                                 facilityNotes = c.location,
                                 patrolCount = 0,
                                 retrospectiveNotes = "",
-                                checklist = emptyList(),
-                                updatedAt = nowIso
+                                checklist = emptyList()
                             )
                         ) + nextActivities
                     }
@@ -352,10 +351,11 @@ object FieldhouseGmailCalendarSync {
                                 keyDateLabel = c.dateIso,
                                 cutoffNote = "",
                                 sortingAndDeliveryPlan = c.location,
-                                currentProgressLabel = "Synced from Google Calendar",
+                                summaryNotes = "",
                                 collaborators = listOf("Chad Geist"),
-                                checklist = emptyList(),
-                                updatedAt = nowIso
+                                targetUnitsOrGoal = "Troop 377",
+                                currentProgressLabel = "Synced from Google Calendar",
+                                checklist = emptyList()
                             )
                         ) + nextCampaigns
                     }
@@ -400,6 +400,7 @@ object FieldhouseGmailCalendarSync {
                             id = "ldr-${System.currentTimeMillis()}",
                             role = candidate.inferredRole,
                             name = candidate.senderName,
+                            contactNote = candidate.senderEmail.ifBlank { "Synced from Gmail" },
                             email = candidate.senderEmail
                         ),
                         updatedAt = nowIso
@@ -445,8 +446,7 @@ object FieldhouseGmailCalendarSync {
                         facilityNotes = "",
                         patrolCount = 0,
                         retrospectiveNotes = candidate.snippet,
-                        checklist = emptyList(),
-                        updatedAt = nowIso
+                        checklist = emptyList()
                     )
                 ) + nextActivities
             }
@@ -459,10 +459,11 @@ object FieldhouseGmailCalendarSync {
                         keyDateLabel = candidate.dateIso,
                         cutoffNote = "",
                         sortingAndDeliveryPlan = candidate.snippet,
-                        currentProgressLabel = "Synced from Gmail",
+                        summaryNotes = "",
                         collaborators = listOf("Chad Geist"),
-                        checklist = emptyList(),
-                        updatedAt = nowIso
+                        targetUnitsOrGoal = "Troop 377",
+                        currentProgressLabel = "Synced from Gmail",
+                        checklist = emptyList()
                     )
                 ) + nextCampaigns
             }
@@ -472,8 +473,7 @@ object FieldhouseGmailCalendarSync {
                     title = candidate.subject,
                     date = candidate.dateIso,
                     category = "Commissioner",
-                    isFrontier = true,
-                    updatedAt = nowIso
+                    isFrontier = true
                 )
                 nextMilestones = FieldhouseV340Logic.mergeImportedMilestones(nextMilestones, listOf(ms)).merged
             }

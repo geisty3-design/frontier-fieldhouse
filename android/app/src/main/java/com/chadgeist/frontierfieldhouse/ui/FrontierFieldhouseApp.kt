@@ -340,8 +340,10 @@ fun FrontierFieldhouseScreen(
                     keyDateLabel = "Troop 377 Planning",
                     cutoffNote = "",
                     sortingAndDeliveryPlan = bean.body,
-                    currentProgressLabel = "Active planning",
+                    summaryNotes = "",
                     collaborators = listOf("Chad Geist"),
+                    targetUnitsOrGoal = "Troop 377",
+                    currentProgressLabel = "Active planning",
                     checklist = listOf(newItem)
                 )
             )
@@ -3550,8 +3552,10 @@ private fun Troop377Content(
                                         keyDateLabel = newCampDate.trim().ifBlank { "Upcoming · Troop 377" },
                                         cutoffNote = "",
                                         sortingAndDeliveryPlan = "",
-                                        currentProgressLabel = "Active planning",
+                                        summaryNotes = "",
                                         collaborators = listOf("Chad Geist"),
+                                        targetUnitsOrGoal = "Troop 377",
+                                        currentProgressLabel = "Active planning",
                                         checklist = emptyList()
                                     )
                                     onUpdateState(state.copy(troopCampaigns = listOf(created) + state.troopCampaigns))

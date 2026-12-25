@@ -3,11 +3,12 @@ import {
   DistrictActivityCard,
   DistrictMilestone,
   FrontierUnit,
-  MilestoneCategory,
   TroopEventCampaign,
   UnitContactEntry,
   UnitLeader,
 } from '../types';
+
+export type MilestoneCategory = DistrictMilestone['category'];
 
 export type CalendarImportTarget =
   | 'milestone'
@@ -91,7 +92,7 @@ function classifyMilestoneCategory(text: string): {
     return { category: 'Roundtable', isFrontier: true };
   }
   if (/\brenewal|\brecharter|\bypt|\bsafeguarding|\bgtss/.test(lower)) {
-    return { category: 'Policy', isFrontier: true };
+    return { category: '2027 Policy', isFrontier: true };
   }
   if (detectMatchedPortfolioUnitId(lower) || /\bcommissioner/.test(lower)) {
     return { category: 'Commissioner', isFrontier: true };
@@ -423,7 +424,8 @@ export function upsertUnitLeaderFromGmailCandidate(
     if (u.id !== targetId) return u;
     const exists = u.leaders.some(
       (l) =>
-        (item.senderEmail && l.email.toLowerCase() === item.senderEmail.toLowerCase()) ||
+        (item.senderEmail &&
+          (l.email || '').toLowerCase() === item.senderEmail.toLowerCase()) ||
         l.name.toLowerCase() === item.senderName.toLowerCase()
     );
     if (exists) return u;
@@ -431,6 +433,7 @@ export function upsertUnitLeaderFromGmailCandidate(
       id: `ldr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       role: item.inferredRole,
       name: item.senderName,
+      contactNote: item.senderEmail || 'Synced from Gmail',
       email: item.senderEmail,
     };
     return {
@@ -460,7 +463,6 @@ export function buildDistrictActivityFromSyncItem(params: {
     patrolCount: 0,
     retrospectiveNotes: params.notes || '',
     checklist: [],
-    updatedAt: new Date().toISOString(),
   };
 }
 
@@ -477,10 +479,11 @@ export function buildTroop377EventFromSyncItem(params: {
     keyDateLabel: params.dateLabel,
     cutoffNote: '',
     sortingAndDeliveryPlan: params.notes || '',
+    summaryNotes: '',
+    targetUnitsOrGoal: 'Troop 377',
     currentProgressLabel: 'Synced from Google Workspace',
     collaborators: ['Chad Geist'],
     checklist: [],
-    updatedAt: new Date().toISOString(),
   };
 }
 
@@ -497,6 +500,5 @@ export function buildMilestoneFromSyncItem(params: {
     date: params.dateIso,
     category: params.category,
     isFrontier: params.isFrontier,
-    updatedAt: new Date().toISOString(),
   };
 }

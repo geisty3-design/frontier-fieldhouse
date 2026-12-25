@@ -541,7 +541,7 @@ export const DeliveryDayTailgateDispatchCard: React.FC<{
                 coffeeBagsOrdered: 0,
                 sortedReady: false,
                 pickedUpComplete: false,
-                notes: '',
+                varianceNote: '',
               },
             ],
           });
