@@ -1012,7 +1012,7 @@ fun RtLiveTopicPollAndIcsBentoCard(
                             startHHMM = "18:15",
                             endHHMM = "20:30",
                             location = state.roundtable.location,
-                            description = "6:15 PM DC Meeting (Andy Rimby & Abby Wertman) • 7:00 PM Frontier RT (${state.roundtable.breakoutTopic})"
+                            description = "6:15 PM DC Meeting (Andy Rimby & Abby Wertman) • 7:00 PM Frontier RT (${state.roundtable.workshopBreakoutTopic})"
                         )
                         v430ShareFile(
                             context = context,

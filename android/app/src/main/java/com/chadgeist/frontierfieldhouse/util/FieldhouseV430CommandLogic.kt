@@ -245,7 +245,7 @@ object FieldhouseV430CommandLogic {
                     FRONTIER DISTRICT (05) ROUNDTABLE
                     Date: ${rt.nextMeetingDate} | Venue: ${rt.location}
                     Theme: ${rt.workshopMonthTheme}
-                    Breakout: ${rt.breakoutTopic}
+                    Breakout: ${rt.workshopBreakoutTopic}
                     6:15 PM Commissioner Staff | 7:00 PM General & Breakouts
                 """.trimIndent().take(420)
             ),
