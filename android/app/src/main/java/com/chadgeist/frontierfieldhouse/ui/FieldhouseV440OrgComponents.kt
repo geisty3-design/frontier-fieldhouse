@@ -241,7 +241,7 @@ fun SingleUnitDedicatedAndroidView(
     var unitSubTab by remember(unit.id) { mutableStateOf("overview") }
 
     val siblingUnit = remember(unit.id, state.units) {
-        if (unit.pairedGroup.isNotBlank()) {
+        if (!unit.pairedGroup.isNullOrBlank()) {
             state.units.firstOrNull { it.pairedGroup == unit.pairedGroup && it.id != unit.id }
         } else null
     }
@@ -334,7 +334,7 @@ fun SingleUnitDedicatedAndroidView(
                         onClick = { onOpenContactLogger(unit.id, null) },
                         modifier = Modifier.weight(1f)
                     )
-                    if (unit.pairedGroup.isNotBlank()) {
+                    if (!unit.pairedGroup.isNullOrBlank()) {
                         SmallActionPill(
                             text = "+ Paired ${unit.pairedGroup}",
                             containerColor = MaterialTheme.colorScheme.secondaryContainer,
