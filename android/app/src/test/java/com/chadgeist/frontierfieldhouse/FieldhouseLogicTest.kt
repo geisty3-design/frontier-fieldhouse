@@ -286,17 +286,19 @@ class FieldhouseLogicTest {
                 judgeNote = "Great teamwork"
             )
         )
+        val testStationName = "Station 1 — Hypothermia Ridge"
         val qrPayload = FieldhouseSeedAndCodec.encodeStationQrPayload(
-            base.stationJudge.activeStationName,
+            testStationName,
             stationEntries
         )
         assertTrue(qrPayload.startsWith("FFH1|STATION|"))
         val parsed = FieldhouseSeedAndCodec.parseScannedStationQr(qrPayload)
         assertTrue(parsed != null)
-        assertEquals(base.stationJudge.activeStationName, parsed!!.first)
+        assertEquals(testStationName, parsed!!.first)
         assertEquals(1, parsed.second.size)
 
         val multiJudge = base.stationJudge.copy(
+            activeStationName = testStationName,
             entries = stationEntries,
             multiStationScores = mapOf(
                 "Station 2 — Ice Rescue" to listOf(
