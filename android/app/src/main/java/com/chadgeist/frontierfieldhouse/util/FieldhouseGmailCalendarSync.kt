@@ -475,7 +475,7 @@ object FieldhouseGmailCalendarSync {
                     category = "Commissioner",
                     isFrontier = true
                 )
-                nextMilestones = FieldhouseV340Logic.mergeImportedMilestones(nextMilestones, listOf(ms)).merged
+                nextMilestones = FieldhouseV340Logic.mergeImportedMilestones(nextMilestones, listOf(ms)).first
             }
         }
 
