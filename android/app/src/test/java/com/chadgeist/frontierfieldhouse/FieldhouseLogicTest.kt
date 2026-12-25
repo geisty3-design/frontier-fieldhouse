@@ -925,24 +925,22 @@ class FieldhouseLogicTest {
             com.chadgeist.frontierfieldhouse.model.HmsrTacticalStationPinKt(
                 id = "pin-st3",
                 code = "ST-3",
-                stationName = "Hypothermia Ridge",
+                title = "Hypothermia Ridge",
                 lat = 40.6378,
                 lon = -76.0242,
-                status = "Ready",
-                mayorLead = "Station Lead",
+                status = "Open",
                 patrolQueueCount = 0,
-                fieldNote = "Test pin"
+                leadNote = "Test pin"
             ),
             com.chadgeist.frontierfieldhouse.model.HmsrTacticalStationPinKt(
                 id = "pin-st5",
                 code = "ST-5",
-                stationName = "Bear Bag & Knot Relay",
+                title = "Bear Bag & Knot Relay",
                 lat = 40.6334,
                 lon = -76.0264,
-                status = "Ready",
-                mayorLead = "Station Lead",
+                status = "Open",
                 patrolQueueCount = 0,
-                fieldNote = "Test pin"
+                leadNote = "Test pin"
             )
         )
         val mapQr = com.chadgeist.frontierfieldhouse.util.FieldhouseV390FlagshipLogic.encodeHmsrMapPinsQr(
