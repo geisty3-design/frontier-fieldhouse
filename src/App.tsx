@@ -86,6 +86,14 @@ import {
   VolunteerRecognitionSpotterCard,
 } from './components/FieldhouseV410DistrictWidgets';
 import {
+  DeliveryDayTailgateDispatchCard,
+  Interactive2027PolicySimulatorCard,
+  Jan1CorCutoverTriageCard,
+  OfflineDaylightAlmanacAndEapCard,
+  OfflineQrFieldhouseBeamCard,
+  RtLiveTopicPollAndIcsCard,
+} from './components/FieldhouseV430CommandWidgets';
+import {
   buildMonthlyFrontierReport,
   DEFAULT_COMMISSIONER_RECOGNITION,
 } from './utils/coachingAndSchedule';
@@ -1216,6 +1224,14 @@ export const App: React.FC = () => {
                 onToast={showToast}
               />
 
+              <Jan1CorCutoverTriageCard
+                state={state}
+                onUpdateV430={(updatedV430) =>
+                  commitState((prev) => ({ ...prev, fieldOpsV430: updatedV430 }))
+                }
+                onToast={showToast}
+              />
+
               <CommissionerCorpsCoverageAndRelayCard
                 state={state}
                 senderName={activeProfile.name}
@@ -1300,6 +1316,23 @@ export const App: React.FC = () => {
                 onUpdateV410={(updatedV410) =>
                   commitState((prev) => ({ ...prev, districtOpsV410: updatedV410 }))
                 }
+                onToast={showToast}
+              />
+
+              <RtLiveTopicPollAndIcsCard
+                state={state}
+                onUpdateV430={(updatedV430) =>
+                  commitState((prev) => ({ ...prev, fieldOpsV430: updatedV430 }))
+                }
+                onUpdateV410={(updatedV410) =>
+                  commitState((prev) => ({ ...prev, districtOpsV410: updatedV410 }))
+                }
+                onToast={showToast}
+              />
+
+              <OfflineQrFieldhouseBeamCard
+                state={state}
+                onImportStationPacket={handleImportScannedStation}
                 onToast={showToast}
               />
 
@@ -1441,6 +1474,22 @@ export const App: React.FC = () => {
                 onToast={showToast}
               />
 
+              <DeliveryDayTailgateDispatchCard
+                state={state}
+                onUpdateV430={(updatedV430) =>
+                  commitState((prev) => ({ ...prev, fieldOpsV430: updatedV430 }))
+                }
+                onToast={showToast}
+              />
+
+              <OfflineDaylightAlmanacAndEapCard
+                state={state}
+                onUpdateV430={(updatedV430) =>
+                  commitState((prev) => ({ ...prev, fieldOpsV430: updatedV430 }))
+                }
+                onToast={showToast}
+              />
+
               <Troop377CrossoverAndEarlyBirdCard
                 state={state}
                 onUpdateV410={(updatedV410) =>
@@ -1540,6 +1589,8 @@ export const App: React.FC = () => {
 
           {activeTab === 'policy2027' && (
             <div className="space-y-7">
+              <Interactive2027PolicySimulatorCard onToast={showToast} />
+
               <Policy2027FieldRefereeSuite onToast={showToast} />
 
               <Policy2027Tab

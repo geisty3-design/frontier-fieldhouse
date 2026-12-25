@@ -10,6 +10,7 @@ import android.os.VibratorManager
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -25,6 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.platform.LocalContext
@@ -47,6 +50,7 @@ import com.chadgeist.frontierfieldhouse.wear.BuildConfig
 import com.chadgeist.frontierfieldhouse.wear.data.*
 import com.chadgeist.frontierfieldhouse.wear.sync.WearSyncClient
 import com.chadgeist.frontierfieldhouse.wear.update.WearAppUpdater
+import com.chadgeist.frontierfieldhouse.wear.util.WearCommandLogic
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -353,6 +357,36 @@ fun WearFieldhouseApp(
                         onBanner = { bannerText = it }
                     )
                 }
+
+                composable("tailgate") {
+                    LaunchedEffect(Unit) { onSetKeepScreenOn(false) }
+                    WearDeliveryTailgateScreen(
+                        snapshot = snapshot,
+                        onUpdateSnapshot = { WearFieldhouseStore.saveSnapshot(context, it) },
+                        onBanner = { bannerText = it }
+                    )
+                }
+
+                composable("qr") {
+                    DisposableEffect(Unit) {
+                        onSetKeepScreenOn(true)
+                        onDispose { onSetKeepScreenOn(false) }
+                    }
+                    WearOfflineQrBeamScreen(snapshot = snapshot)
+                }
+
+                composable("verdict") {
+                    LaunchedEffect(Unit) { onSetKeepScreenOn(false) }
+                    Wear2027VerdictScreen()
+                }
+
+                composable("eap") {
+                    LaunchedEffect(Unit) { onSetKeepScreenOn(false) }
+                    WearDaylightAndEapScreen(
+                        snapshot = snapshot,
+                        onUpdateSnapshot = { WearFieldhouseStore.saveSnapshot(context, it) }
+                    )
+                }
             }
 
             if (bannerText != null) {
@@ -537,6 +571,56 @@ private fun WearHomeHubScreen(
                 label = { Text("HMSR & Troop 377F", fontWeight = FontWeight.Bold) },
                 secondaryLabel = {
                     Text("${nextBell.time24} ${nextBell.label} · ${snapshot.troop377ReadinessPct}%", maxLines = 1)
+                },
+                colors = ChipDefaults.chipColors(backgroundColor = PineSurface),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        item {
+            val loadedCount = snapshot.deliveryBays.count { it.pickedUpComplete }
+            Chip(
+                onClick = { onNavigate("tailgate") },
+                icon = { Icon(Icons.Rounded.LocalShipping, contentDescription = null, tint = SageMint) },
+                label = { Text("Feb 8 Tailgate Tally", fontWeight = FontWeight.Bold) },
+                secondaryLabel = {
+                    Text("$loadedCount/${snapshot.deliveryBays.size} Bays Loaded · Krispy/Bean", maxLines = 1)
+                },
+                colors = ChipDefaults.chipColors(backgroundColor = PineSurface),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        item {
+            Chip(
+                onClick = { onNavigate("qr") },
+                icon = { Icon(Icons.Rounded.QrCode2, contentDescription = null, tint = AmberGold) },
+                label = { Text("Wrist QR Beam", fontWeight = FontWeight.Bold) },
+                secondaryLabel = { Text("Offline Oley RT · 2027 GTSS · T377", maxLines = 1) },
+                colors = ChipDefaults.chipColors(backgroundColor = PineSurface),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        item {
+            Chip(
+                onClick = { onNavigate("verdict") },
+                icon = { Icon(Icons.Rounded.Gavel, contentDescription = null, tint = SageMint) },
+                label = { Text("2027 Rule Verdict", fontWeight = FontWeight.Bold) },
+                secondaryLabel = { Text("Tenting · 2-Deep · GTA 7.0.4.3", maxLines = 1) },
+                colors = ChipDefaults.chipColors(backgroundColor = PineSurface),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        item {
+            val daylight = WearCommandLogic.computeOfflineDaylight(snapshot.eapVenueId)
+            Chip(
+                onClick = { onNavigate("eap") },
+                icon = { Icon(Icons.Rounded.WbSunny, contentDescription = null, tint = AmberGold) },
+                label = { Text("Daylight & EAP", fontWeight = FontWeight.Bold) },
+                secondaryLabel = {
+                    Text("Sunset ${daylight.sunsetHHMM} · Dusk ${daylight.duskHHMM}", maxLines = 1)
                 },
                 colors = ChipDefaults.chipColors(backgroundColor = PineSurface),
                 modifier = Modifier.fillMaxWidth()
@@ -1558,6 +1642,420 @@ private fun WearOtaUpdateScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             )
+        }
+    }
+}
+
+// ============================================================================
+// SCREEN 8: FEB 8, 2027 DELIVERY-DAY TAILGATE TALLY (SYNCED WITH PHONE)
+// ============================================================================
+
+@Composable
+private fun WearDeliveryTailgateScreen(
+    snapshot: WearFieldhouseSnapshot,
+    onUpdateSnapshot: (WearFieldhouseSnapshot) -> Unit,
+    onBanner: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val sortedCount = snapshot.deliveryBays.count { it.sortedReady }
+    val loadedCount = snapshot.deliveryBays.count { it.pickedUpComplete }
+
+    CrownAwareWatchPage {
+        item {
+            ListHeader {
+                Text("Feb 8 Tailgate", color = AmberGold, fontWeight = FontWeight.ExtraBold)
+            }
+        }
+
+        item {
+            Text(
+                text = "Sorted $sortedCount/${snapshot.deliveryBays.size} · Loaded $loadedCount/${snapshot.deliveryBays.size}",
+                color = SageMint,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        items(snapshot.deliveryBays) { bay ->
+            val (nextSorted, nextLoaded, statusText) = when {
+                bay.pickedUpComplete -> Triple(false, false, "LOADED ✓")
+                bay.sortedReady -> Triple(true, true, "SORTED")
+                else -> Triple(true, false, "STAGING")
+            }
+            val bgColor = when {
+                bay.pickedUpComplete -> SageMint
+                bay.sortedReady -> AmberGold
+                else -> PineSurface
+            }
+            val fgColor = if (bay.pickedUpComplete || bay.sortedReady) PineBlack else TextCream
+
+            Chip(
+                onClick = {
+                    pulseWristHaptic(context)
+                    val now = System.currentTimeMillis()
+                    val updated = snapshot.deliveryBays.map {
+                        if (it.id == bay.id) it.copy(sortedReady = nextSorted, pickedUpComplete = nextLoaded) else it
+                    }
+                    onUpdateSnapshot(snapshot.copy(deliveryBays = updated))
+                    WearSyncClient.dispatchActionToPhone(
+                        context,
+                        WearOutboxAction(
+                            id = "wact-bay-${bay.id}-$now",
+                            type = "TOGGLE_DELIVERY_BAY_STATUS",
+                            createdEpochMs = now,
+                            payload = JSONObject()
+                                .put("bayId", bay.id)
+                                .put("sortedReady", nextSorted)
+                                .put("pickedUpComplete", nextLoaded)
+                        )
+                    )
+                    val nextLabel = when {
+                        nextLoaded -> "LOADED ✓"
+                        nextSorted -> "SORTED"
+                        else -> "STAGING"
+                    }
+                    onBanner("${bay.leadAdult} → $nextLabel")
+                },
+                label = {
+                    Text(
+                        "${bay.leadAdult} · $statusText",
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1
+                    )
+                },
+                secondaryLabel = {
+                    Text(
+                        "${bay.glazedDoz}G/${bay.assortedDoz}A doz · ${bay.coffeeBags} bags",
+                        maxLines = 1
+                    )
+                },
+                colors = ChipDefaults.chipColors(
+                    backgroundColor = bgColor,
+                    contentColor = fgColor
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+// ============================================================================
+// SCREEN 9: 100% OFFLINE WRIST QR BEAM (CHURCH BASEMENTS & CAMPSITES)
+// ============================================================================
+
+@Composable
+private fun WearOfflineQrBeamScreen(
+    snapshot: WearFieldhouseSnapshot
+) {
+    val context = LocalContext.current
+    val cards = remember(snapshot.nextRtDate, snapshot.rtVenue) {
+        listOf(
+            "Oley RT" to "FRONTIER RT (${snapshot.nextRtDate})\n${snapshot.rtVenue}\n6:15 PM DC | 7:00 PM RT",
+            "2027 GTSS" to "2027 GTSS REDLINES\n2-Deep 21+ (no MBC-only)\nFemale 21+ OVERNIGHT\nNo E-Scooters/E-Bikes\nGTA 7.0.4.3 pre-Jan 1 OK",
+            "Troop 377F" to "WELCOME TO TROOP 377F\nFrontier District, HMC\nCampouts, Feb 8 Fundraiser & 2027 HMSR Summer Camp"
+        )
+    }
+    var idx by remember { mutableIntStateOf(0) }
+    val active = cards[idx % cards.size]
+    val matrix = remember(active.second) { WearCommandLogic.encodeQrMatrix(active.second) }
+
+    CrownAwareWatchPage {
+        item {
+            CompactChip(
+                onClick = {
+                    pulseWristHaptic(context)
+                    idx = (idx + 1) % cards.size
+                },
+                label = {
+                    Text(
+                        "QR: ${active.first} (${idx + 1}/${cards.size})",
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                },
+                colors = ChipDefaults.chipColors(
+                    backgroundColor = AmberGold,
+                    contentColor = PineBlack
+                )
+            )
+        }
+
+        item {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(126.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color.White)
+                        .padding(7.dp)
+                ) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val n = matrix.size
+                        if (n == 0) return@Canvas
+                        val cell = size.minDimension / n.toFloat()
+                        for (r in 0 until n) {
+                            for (c in 0 until n) {
+                                if (matrix[r][c]) {
+                                    drawRect(
+                                        color = Color(0xFF060E0B),
+                                        topLeft = Offset(c * cell, r * cell),
+                                        size = Size(cell + 0.35f, cell + 0.35f)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Text(
+                text = "Tap gold pill to switch card",
+                color = TextMuted,
+                fontSize = 10.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+// ============================================================================
+// SCREEN 10: 3-TAP 2027 GTSS & GTA 7.0.4.3 WRIST VERDICT REFEREE
+// ============================================================================
+
+@Composable
+private fun Wear2027VerdictScreen() {
+    val context = LocalContext.current
+    val topics = listOf("tenting" to "Tenting", "leadership" to "2-Deep / Female", "gta" to "Jan 1 GTA")
+    var topicIdx by remember { mutableIntStateOf(0) }
+    val topic = topics[topicIdx % topics.size]
+
+    var optA by remember { mutableStateOf(true) }
+    var optB by remember { mutableStateOf(false) }
+    var ageGap by remember { mutableIntStateOf(1) }
+
+    val verdict = remember(topic.first, optA, optB, ageGap) {
+        WearCommandLogic.evaluateWrist2027Verdict(topic.first, optA, optB, ageGap)
+    }
+    val verdictBg = when (verdict.level) {
+        "PASS" -> Color(0xFF064E3B)
+        "CAUTION" -> Color(0xFF78350F)
+        else -> Color(0xFF7F1D1D)
+    }
+
+    CrownAwareWatchPage {
+        item {
+            Chip(
+                onClick = {
+                    pulseWristHaptic(context)
+                    topicIdx = (topicIdx + 1) % topics.size
+                },
+                label = { Text("Topic: ${topic.second}", fontWeight = FontWeight.ExtraBold) },
+                secondaryLabel = { Text("Tap to switch rule", maxLines = 1) },
+                colors = ChipDefaults.chipColors(backgroundColor = PineSurfaceHigh),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        when (topic.first) {
+            "tenting" -> {
+                item {
+                    Chip(
+                        onClick = {
+                            pulseWristHaptic(context)
+                            optA = !optA
+                        },
+                        label = { Text(if (optA) "Adult in Tent: YES" else "Youth-Only Tent") },
+                        colors = ChipDefaults.chipColors(backgroundColor = PineSurface),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                if (optA) {
+                    item {
+                        Chip(
+                            onClick = {
+                                pulseWristHaptic(context)
+                                optB = !optB
+                            },
+                            label = { Text(if (optB) "Cub Parent/Own Child" else "Scouts BSA / Other") },
+                            colors = ChipDefaults.chipColors(backgroundColor = PineSurface),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                } else {
+                    item {
+                        Chip(
+                            onClick = {
+                                pulseWristHaptic(context)
+                                ageGap = (ageGap + 1) % 5
+                            },
+                            label = { Text("Same Gender · Gap: ${ageGap}y") },
+                            colors = ChipDefaults.chipColors(backgroundColor = PineSurface),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+
+            "leadership" -> {
+                item {
+                    Chip(
+                        onClick = {
+                            pulseWristHaptic(context)
+                            optA = !optA
+                        },
+                        label = { Text(if (optA) "2+ Unit 21+ (Non-MBC)" else "<2 Unit Leaders 21+") },
+                        colors = ChipDefaults.chipColors(backgroundColor = PineSurface),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                item {
+                    Chip(
+                        onClick = {
+                            pulseWristHaptic(context)
+                            optB = !optB
+                        },
+                        label = { Text(if (optB) "Overnight Female (No F21+)" else "Daytime or Female 21+ OK") },
+                        colors = ChipDefaults.chipColors(backgroundColor = PineSurface),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+
+            else -> {
+                item {
+                    Chip(
+                        onClick = {
+                            pulseWristHaptic(context)
+                            optA = !optA
+                        },
+                        label = { Text(if (optA) "Underway Pre-Jan 1, 2027" else "Started On/After Jan 1") },
+                        colors = ChipDefaults.chipColors(backgroundColor = PineSurface),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        }
+
+        item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(verdictBg)
+                    .padding(10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = verdict.headline,
+                    color = TextCream,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = verdict.detail,
+                    color = TextCream,
+                    fontSize = 10.sp,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+}
+
+// ============================================================================
+// SCREEN 11: OFFLINE DAYLIGHT ALMANAC & POCKET EAP (HMSR / OLEY / FLEETWOOD)
+// ============================================================================
+
+@Composable
+private fun WearDaylightAndEapScreen(
+    snapshot: WearFieldhouseSnapshot,
+    onUpdateSnapshot: (WearFieldhouseSnapshot) -> Unit
+) {
+    val context = LocalContext.current
+    val venues = listOf("hmsr", "oley-rt", "fleetwood-park")
+    val curIdx = venues.indexOf(snapshot.eapVenueId).takeIf { it >= 0 } ?: 0
+    val daylight = remember(snapshot.eapVenueId) {
+        WearCommandLogic.computeOfflineDaylight(snapshot.eapVenueId)
+    }
+
+    CrownAwareWatchPage {
+        item {
+            Chip(
+                onClick = {
+                    pulseWristHaptic(context)
+                    val nextId = venues[(curIdx + 1) % venues.size]
+                    onUpdateSnapshot(snapshot.copy(eapVenueId = nextId))
+                },
+                label = { Text(daylight.shortName, fontWeight = FontWeight.ExtraBold, maxLines = 1) },
+                secondaryLabel = { Text("Tap to cycle venue", maxLines = 1) },
+                colors = ChipDefaults.chipColors(backgroundColor = PineSurfaceHigh),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(PineSurface)
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = "Dawn ${daylight.dawnHHMM} · Rise ${daylight.sunriseHHMM}",
+                    color = AmberGold,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    text = "Sunset ${daylight.sunsetHHMM} · Dusk ${daylight.duskHHMM}",
+                    color = SageMint,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+
+        item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color(0xFF3F1515))
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = "EAP & EMS CORRIDOR",
+                    color = AmberGold,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    text = daylight.emsCorridor,
+                    color = TextCream,
+                    fontSize = 10.sp
+                )
+                Text(
+                    text = "Rally: ${snapshot.eapRallyPointNote}",
+                    color = TextMuted,
+                    fontSize = 10.sp
+                )
+            }
         }
     }
 }

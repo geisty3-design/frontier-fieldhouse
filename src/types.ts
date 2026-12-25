@@ -678,6 +678,50 @@ export interface DistrictOpsV410State {
   troop377OrientationChecks: Record<string, boolean>;
 }
 
+export interface UnitJan1CorTriageItem {
+  unitId: string; // e.g. 'pack-307'
+  corSignoffReady: boolean;
+  key3ActiveAndSafeguardingCurrent: boolean;
+  councilSyncExceptionsCount: number; // Aggregate count only — zero youth PII
+  charterAgreementDate: string; // YYYY-MM-DD or ''
+  feb2028CycleBriefed: boolean;
+}
+
+export interface DeliveryPickupBayLot {
+  id: string;
+  bayLabel: string; // Adult/Patrol bay label only — strictly zero youth PII
+  leadAdult: string;
+  glazedDozensOrdered: number;
+  assortedDozensOrdered: number;
+  coffeeBagsOrdered: number;
+  sortedReady: boolean;
+  pickedUpComplete: boolean;
+  varianceNote: string;
+}
+
+export type FieldVenueAlmanacId = 'hmsr' | 'oley-rt' | 'fleetwood-park';
+
+export interface RtTopicPollOption {
+  id: string;
+  topicTitle: string;
+  votes: number; // Real live show-of-hands tally — baseline 0
+}
+
+export interface FieldOpsV430State {
+  corTriageByUnit: Record<string, UnitJan1CorTriageItem>;
+  deliveryDayBays: DeliveryPickupBayLot[];
+  masterTruckVerified: boolean;
+  glazeStagingStartedEpochMs: number | null;
+  deliveryVarianceSummary: string;
+  selectedAlmanacVenueId: FieldVenueAlmanacId;
+  almanacDateIso: string; // YYYY-MM-DD
+  eapRangerOrVenueContact: string;
+  eapHealthOfficerRole: string;
+  eapRallyPointNote: string;
+  eapIncidentChecks: Record<string, boolean>;
+  rtTopicPollOptions: RtTopicPollOption[];
+}
+
 export interface FieldhouseState {
   schemaVersion: number;
   themeMode?: FieldhouseThemeMode;
@@ -706,11 +750,9 @@ export interface FieldhouseState {
   flagshipV390?: FlagshipV390State;
   platformV400?: PlatformV400State;
   districtOpsV410?: DistrictOpsV410State;
+  fieldOpsV430?: FieldOpsV430State;
   hmsrCamp: HmsrSummerCampState;
   outingCalculator: OutingCalculatorState;
   policies: PolicyReferenceCard[];
   updatedAt: string;
 }
-
-
-

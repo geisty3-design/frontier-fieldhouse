@@ -144,6 +144,22 @@ object PhoneWearSyncBridge {
                     })
                 }
             })
+            put("deliveryBays", JSONArray().apply {
+                state.fieldOpsV430.deliveryDayBays.forEach { b ->
+                    put(JSONObject().apply {
+                        put("id", b.id)
+                        put("bayLabel", b.bayLabel)
+                        put("leadAdult", b.leadAdult)
+                        put("glazedDoz", b.glazedDozensOrdered)
+                        put("assortedDoz", b.assortedDozensOrdered)
+                        put("coffeeBags", b.coffeeBagsOrdered)
+                        put("sortedReady", b.sortedReady)
+                        put("pickedUpComplete", b.pickedUpComplete)
+                    })
+                }
+            })
+            put("eapVenueId", state.fieldOpsV430.selectedAlmanacVenueId)
+            put("eapRallyPointNote", state.fieldOpsV430.eapRallyPointNote)
             put("lastPhoneSyncEpochMs", System.currentTimeMillis())
             put("connectedPhoneName", phoneLabel)
         }.toString()
@@ -344,6 +360,32 @@ object PhoneWearSyncBridge {
                         updatedAt = nowIso
                     ),
                     "Pixel Watch 4 scored $patrolName: ${newEntry.totalScore}/100",
+                    true
+                )
+            }
+
+            "TOGGLE_DELIVERY_BAY_STATUS" -> {
+                val bayId = payload.optString("bayId", "").trim()
+                if (bayId.isBlank()) return Triple(state, "Missing bay ID", false)
+                val sortedReady = payload.optBoolean("sortedReady", false)
+                val pickedUpComplete = payload.optBoolean("pickedUpComplete", false)
+                val updatedBays = state.fieldOpsV430.deliveryDayBays.map { b ->
+                    if (b.id == bayId) {
+                        b.copy(sortedReady = sortedReady, pickedUpComplete = pickedUpComplete)
+                    } else b
+                }
+                val bayName = updatedBays.firstOrNull { it.id == bayId }?.bayLabel ?: bayId
+                val stLabel = when {
+                    pickedUpComplete -> "LOADED ✓"
+                    sortedReady -> "SORTED"
+                    else -> "STAGING"
+                }
+                Triple(
+                    state.copy(
+                        fieldOpsV430 = state.fieldOpsV430.copy(deliveryDayBays = updatedBays),
+                        updatedAt = nowIso
+                    ),
+                    "Pixel Watch 4 Tailgate: $bayName → $stLabel",
                     true
                 )
             }

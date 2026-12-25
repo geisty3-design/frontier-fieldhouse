@@ -1371,6 +1371,84 @@ class FieldhouseLogicTest {
         org.junit.Assert.assertFalse(beamMutated)
         assertTrue(beamSummary.contains("OTA APK beam"))
     }
+
+    @Test
+    fun v430CommandSuiteAndWatchTailgateWork() {
+        val base = FieldhouseSeedAndCodec.createSeedState()
+
+        // 1. Jan 1, 2027 COR Triage brief never leaks confidentialCoachingNote
+        val secretMarker = "CONFIDENTIAL_DO_NOT_LEAK_430"
+        val withSecret = base.copy(
+            units = base.units.mapIndexed { idx, u ->
+                if (idx == 0) u.copy(confidentialCoachingNote = secretMarker) else u
+            }
+        )
+        val corBrief = com.chadgeist.frontierfieldhouse.util.FieldhouseV430CommandLogic
+            .buildJan1CorCutoverBriefForDistrict(withSecret, java.time.LocalDate.of(2026, 12, 25))
+        org.junit.Assert.assertFalse(corBrief.contains(secretMarker))
+        assertTrue(corBrief.contains("7 day(s)"))
+
+        // 2. 2027 Policy Simulator: Scouts BSA parent tenting STOP, Cub parent PASS, MBC-only excluded, E-scooter STOP
+        val sbsaParentTent = com.chadgeist.frontierfieldhouse.util.FieldhouseV430CommandLogic
+            .evaluateTentingScenario2027("Scouts BSA", true, true, true, 14, 13, false)
+        assertEquals("STOP", sbsaParentTent.level)
+
+        val cubParentTent = com.chadgeist.frontierfieldhouse.util.FieldhouseV430CommandLogic
+            .evaluateTentingScenario2027("Cub Scouts", true, true, true, 9, 9, false)
+        assertEquals("PASS", cubParentTent.level)
+
+        val mbcExcluded = com.chadgeist.frontierfieldhouse.util.FieldhouseV430CommandLogic
+            .evaluateLeadershipAndActivityScenario2027(2, 1, false, false, false, false)
+        assertEquals("STOP", mbcExcluded.level)
+
+        val daytimeFemalePass = com.chadgeist.frontierfieldhouse.util.FieldhouseV430CommandLogic
+            .evaluateLeadershipAndActivityScenario2027(2, 0, false, true, false, false)
+        assertEquals("PASS", daytimeFemalePass.level)
+
+        val eScooterStop = com.chadgeist.frontierfieldhouse.util.FieldhouseV430CommandLogic
+            .evaluateLeadershipAndActivityScenario2027(3, 0, false, false, true, true)
+        assertEquals("STOP", eScooterStop.level)
+
+        // 3. Offline NOAA Daylight Almanac (Winter EST vs Summer EDT at HMSR) & Manual .ICS
+        val hmsrJan = com.chadgeist.frontierfieldhouse.util.FieldhouseV430CommandLogic
+            .computeOfflineDaylightAlmanac("hmsr", "2027-01-16")
+        val hmsrJul = com.chadgeist.frontierfieldhouse.util.FieldhouseV430CommandLogic
+            .computeOfflineDaylightAlmanac("hmsr", "2027-07-15")
+        org.junit.Assert.assertFalse(hmsrJan.isDst)
+        assertTrue(hmsrJul.isDst)
+        assertTrue(hmsrJul.totalDaylightMinutes > hmsrJan.totalDaylightMinutes + 240)
+
+        val ics = com.chadgeist.frontierfieldhouse.util.FieldhouseV430CommandLogic.buildManualSingleEventIcs(
+            uidSuffix = "oley-rt",
+            title = "Frontier District Roundtable",
+            dateIso = "2027-01-13",
+            startHHMM = "18:15",
+            endHHMM = "20:30",
+            location = "Christ Lutheran Church, Oley",
+            description = "Monthly RT"
+        )
+        assertTrue(ics.contains("DTSTART:20270113T181500"))
+
+        // 4. Pixel Watch 4 TOGGLE_DELIVERY_BAY_STATUS action + FieldOpsV430StateKt JSON round-trip
+        val bayAct = org.json.JSONObject().apply {
+            put("id", "wact-bay-a")
+            put("type", "TOGGLE_DELIVERY_BAY_STATUS")
+            put(
+                "payload",
+                org.json.JSONObject()
+                    .put("bayId", "bay-a")
+                    .put("sortedReady", true)
+                    .put("pickedUpComplete", true)
+            )
+        }
+        val (afterBay, _, bayMutated) = com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge
+            .applyWatchActionToState(base, bayAct, null)
+        assertTrue(bayMutated)
+        assertTrue(afterBay.fieldOpsV430.deliveryDayBays.first { it.id == "bay-a" }.pickedUpComplete)
+
+        val decoded430 = FieldhouseSeedAndCodec.decodeFromJson(FieldhouseSeedAndCodec.encodeToJson(afterBay))
+        assertTrue(decoded430.fieldOpsV430.deliveryDayBays.first { it.id == "bay-a" }.pickedUpComplete)
+    }
 }
 
 

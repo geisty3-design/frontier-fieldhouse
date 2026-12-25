@@ -41,6 +41,17 @@ data class WearOutboxAction(
     val payload: JSONObject
 )
 
+data class WearDeliveryBay(
+    val id: String,
+    val bayLabel: String,
+    val leadAdult: String,
+    val glazedDoz: Int = 0,
+    val assortedDoz: Int = 0,
+    val coffeeBags: Int = 0,
+    val sortedReady: Boolean = false,
+    val pickedUpComplete: Boolean = false
+)
+
 data class WearFieldhouseSnapshot(
     val units: List<WearUnitPulse>,
     val rtPresentUnitCodes: List<String>,
@@ -60,7 +71,10 @@ data class WearFieldhouseSnapshot(
     val troop377OutingName: String,
     val hmsrBells: List<WearHmsrBell>,
     val lastPhoneSyncEpochMs: Long,
-    val connectedPhoneName: String
+    val connectedPhoneName: String,
+    val deliveryBays: List<WearDeliveryBay> = WearFieldhouseStore.DEFAULT_DELIVERY_BAYS,
+    val eapVenueId: String = "hmsr",
+    val eapRallyPointNote: String = "Main Parade Field Flagpole"
 )
 
 object WearFieldhouseStore {
@@ -74,6 +88,14 @@ object WearFieldhouseStore {
     const val PATH_WATCH_OUTBOX = "/fieldhouse/watch_outbox"
     const val PATH_PHONE_ACK = "/fieldhouse/phone_ack"
     const val PATH_WATCH_APK_BEAM = "/fieldhouse/watch_apk_beam"
+
+    val DEFAULT_DELIVERY_BAYS = listOf(
+        WearDeliveryBay("bay-a", "Bay A • Pickup 1", "Jenna Savitsky"),
+        WearDeliveryBay("bay-b", "Bay B • Pickup 2", "Caryn"),
+        WearDeliveryBay("bay-c", "Bay C • Pickup 3", "Lauren Brensinger"),
+        WearDeliveryBay("bay-d", "Bay D • Pickup 4", "Ryan Parsons"),
+        WearDeliveryBay("bay-e", "Bay E • Extra", "Chad Geist")
+    )
 
     val PACK_DESIGNATIONS = listOf(
         "101F", "103F", "180F", "307F", "333F", "358B",
@@ -187,7 +209,10 @@ object WearFieldhouseStore {
             troop377OutingName = "Troop 377F Outing",
             hmsrBells = DEFAULT_HMSR_BELLS,
             lastPhoneSyncEpochMs = 0L,
-            connectedPhoneName = ""
+            connectedPhoneName = "",
+            deliveryBays = DEFAULT_DELIVERY_BAYS,
+            eapVenueId = "hmsr",
+            eapRallyPointNote = "Main Parade Field Flagpole"
         )
     }
 
@@ -233,6 +258,22 @@ object WearFieldhouseStore {
                     })
                 }
             })
+            put("deliveryBays", JSONArray().apply {
+                snap.deliveryBays.forEach { b ->
+                    put(JSONObject().apply {
+                        put("id", b.id)
+                        put("bayLabel", b.bayLabel)
+                        put("leadAdult", b.leadAdult)
+                        put("glazedDoz", b.glazedDoz)
+                        put("assortedDoz", b.assortedDoz)
+                        put("coffeeBags", b.coffeeBags)
+                        put("sortedReady", b.sortedReady)
+                        put("pickedUpComplete", b.pickedUpComplete)
+                    })
+                }
+            })
+            put("eapVenueId", snap.eapVenueId)
+            put("eapRallyPointNote", snap.eapRallyPointNote)
             put("lastPhoneSyncEpochMs", snap.lastPhoneSyncEpochMs)
             put("connectedPhoneName", snap.connectedPhoneName)
         }.toString()
@@ -303,6 +344,23 @@ object WearFieldhouseStore {
                 }
             } else base.hmsrBells
 
+            val baysArr = o.optJSONArray("deliveryBays")
+            val bays = if (baysArr != null && baysArr.length() > 0) {
+                (0 until baysArr.length()).map { idx ->
+                    val b = baysArr.getJSONObject(idx)
+                    WearDeliveryBay(
+                        id = b.optString("id", "bay-$idx"),
+                        bayLabel = b.optString("bayLabel", "Bay ${idx + 1}"),
+                        leadAdult = b.optString("leadAdult", "Troop 377F"),
+                        glazedDoz = b.optInt("glazedDoz", 0),
+                        assortedDoz = b.optInt("assortedDoz", 0),
+                        coffeeBags = b.optInt("coffeeBags", 0),
+                        sortedReady = b.optBoolean("sortedReady", false),
+                        pickedUpComplete = b.optBoolean("pickedUpComplete", false)
+                    )
+                }
+            } else base.deliveryBays
+
             fun optNullableLong(key: String): Long? {
                 if (!o.has(key) || o.isNull(key)) return null
                 val v = o.optLong(key, 0L)
@@ -328,7 +386,10 @@ object WearFieldhouseStore {
                 troop377OutingName = o.optString("troop377OutingName", base.troop377OutingName),
                 hmsrBells = bells,
                 lastPhoneSyncEpochMs = o.optLong("lastPhoneSyncEpochMs", 0L),
-                connectedPhoneName = o.optString("connectedPhoneName", "")
+                connectedPhoneName = o.optString("connectedPhoneName", ""),
+                deliveryBays = bays,
+                eapVenueId = o.optString("eapVenueId", base.eapVenueId).ifBlank { "hmsr" },
+                eapRallyPointNote = o.optString("eapRallyPointNote", base.eapRallyPointNote)
             )
         } catch (_: Exception) {
             base

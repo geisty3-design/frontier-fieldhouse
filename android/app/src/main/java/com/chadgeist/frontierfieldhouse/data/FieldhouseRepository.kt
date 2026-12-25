@@ -1169,6 +1169,57 @@ object FieldhouseSeedAndCodec {
             })
         })
 
+        val f430 = state.fieldOpsV430
+        root.put("fieldOpsV430", JSONObject().apply {
+            put("corTriageByUnit", JSONObject().apply {
+                f430.corTriageByUnit.forEach { (uid, item) ->
+                    put(uid, JSONObject().apply {
+                        put("unitId", uid)
+                        put("corSignoffReady", item.corSignoffReady)
+                        put("key3ActiveAndSafeguardingCurrent", item.key3ActiveAndSafeguardingCurrent)
+                        put("councilSyncExceptionsCount", item.councilSyncExceptionsCount)
+                        put("charterAgreementDate", item.charterAgreementDate)
+                        put("feb2028CycleBriefed", item.feb2028CycleBriefed)
+                    })
+                }
+            })
+            put("deliveryDayBays", JSONArray().apply {
+                f430.deliveryDayBays.forEach { b ->
+                    put(JSONObject().apply {
+                        put("id", b.id)
+                        put("bayLabel", b.bayLabel)
+                        put("leadAdult", b.leadAdult)
+                        put("glazedDozensOrdered", b.glazedDozensOrdered)
+                        put("assortedDozensOrdered", b.assortedDozensOrdered)
+                        put("coffeeBagsOrdered", b.coffeeBagsOrdered)
+                        put("sortedReady", b.sortedReady)
+                        put("pickedUpComplete", b.pickedUpComplete)
+                        put("varianceNote", b.varianceNote)
+                    })
+                }
+            })
+            put("masterTruckVerified", f430.masterTruckVerified)
+            put("glazeStagingStartedEpochMs", f430.glazeStagingStartedEpochMs ?: JSONObject.NULL)
+            put("deliveryVarianceSummary", f430.deliveryVarianceSummary)
+            put("selectedAlmanacVenueId", f430.selectedAlmanacVenueId)
+            put("almanacDateIso", f430.almanacDateIso)
+            put("eapRangerOrVenueContact", f430.eapRangerOrVenueContact)
+            put("eapHealthOfficerRole", f430.eapHealthOfficerRole)
+            put("eapRallyPointNote", f430.eapRallyPointNote)
+            put("eapIncidentChecks", JSONObject().apply {
+                f430.eapIncidentChecks.forEach { (k, v) -> put(k, v) }
+            })
+            put("rtTopicPollOptions", JSONArray().apply {
+                f430.rtTopicPollOptions.forEach { opt ->
+                    put(JSONObject().apply {
+                        put("id", opt.id)
+                        put("topicTitle", opt.topicTitle)
+                        put("votes", opt.votes)
+                    })
+                }
+            })
+        })
+
         return root.toString(2)
     }
 
@@ -2270,6 +2321,83 @@ object FieldhouseSeedAndCodec {
             )
         } else seed.districtOpsV410
 
+        val f430Obj = root.optJSONObject("fieldOpsV430")
+        val decodedFieldOpsV430 = if (f430Obj != null) {
+            val corMap = seed.fieldOpsV430.corTriageByUnit.toMutableMap()
+            val corObj = f430Obj.optJSONObject("corTriageByUnit")
+            if (corObj != null) {
+                val keys = corObj.keys()
+                while (keys.hasNext()) {
+                    val uid = keys.next()
+                    val o = corObj.optJSONObject(uid) ?: continue
+                    corMap[uid] = UnitJan1CorTriageItemKt(
+                        unitId = uid,
+                        corSignoffReady = o.optBoolean("corSignoffReady", false),
+                        key3ActiveAndSafeguardingCurrent = o.optBoolean("key3ActiveAndSafeguardingCurrent", false),
+                        councilSyncExceptionsCount = maxOf(0, o.optInt("councilSyncExceptionsCount", 0)),
+                        charterAgreementDate = o.optString("charterAgreementDate", ""),
+                        feb2028CycleBriefed = o.optBoolean("feb2028CycleBriefed", false)
+                    )
+                }
+            }
+            val baysArr = f430Obj.optJSONArray("deliveryDayBays")
+            val bays = if (baysArr != null && baysArr.length() > 0) {
+                (0 until baysArr.length()).mapNotNull { idx ->
+                    val b = baysArr.optJSONObject(idx) ?: return@mapNotNull null
+                    DeliveryPickupBayLotKt(
+                        id = b.optString("id", "bay-$idx"),
+                        bayLabel = b.optString("bayLabel", "Bay ${idx + 1}"),
+                        leadAdult = b.optString("leadAdult", "Troop 377F Team"),
+                        glazedDozensOrdered = maxOf(0, b.optInt("glazedDozensOrdered", 0)),
+                        assortedDozensOrdered = maxOf(0, b.optInt("assortedDozensOrdered", 0)),
+                        coffeeBagsOrdered = maxOf(0, b.optInt("coffeeBagsOrdered", 0)),
+                        sortedReady = b.optBoolean("sortedReady", false),
+                        pickedUpComplete = b.optBoolean("pickedUpComplete", false),
+                        varianceNote = b.optString("varianceNote", "")
+                    )
+                }
+            } else seed.fieldOpsV430.deliveryDayBays
+
+            val eapChecks = LinkedHashMap<String, Boolean>()
+            val eapObj = f430Obj.optJSONObject("eapIncidentChecks")
+            if (eapObj != null) {
+                val keys = eapObj.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    eapChecks[k] = eapObj.optBoolean(k, false)
+                }
+            }
+
+            val pollArr = f430Obj.optJSONArray("rtTopicPollOptions")
+            val pollOpts = if (pollArr != null && pollArr.length() > 0) {
+                (0 until pollArr.length()).mapNotNull { idx ->
+                    val o = pollArr.optJSONObject(idx) ?: return@mapNotNull null
+                    val title = o.optString("topicTitle", "").trim()
+                    if (title.isBlank()) null
+                    else RtTopicPollOptionKt(
+                        id = o.optString("id", "poll-$idx"),
+                        topicTitle = title,
+                        votes = maxOf(0, o.optInt("votes", 0))
+                    )
+                }.ifEmpty { seed.fieldOpsV430.rtTopicPollOptions }
+            } else seed.fieldOpsV430.rtTopicPollOptions
+
+            FieldOpsV430StateKt(
+                corTriageByUnit = corMap,
+                deliveryDayBays = bays,
+                masterTruckVerified = f430Obj.optBoolean("masterTruckVerified", false),
+                glazeStagingStartedEpochMs = if (f430Obj.isNull("glazeStagingStartedEpochMs")) null else f430Obj.optLong("glazeStagingStartedEpochMs"),
+                deliveryVarianceSummary = f430Obj.optString("deliveryVarianceSummary", ""),
+                selectedAlmanacVenueId = f430Obj.optString("selectedAlmanacVenueId", "hmsr").ifBlank { "hmsr" },
+                almanacDateIso = f430Obj.optString("almanacDateIso", seed.fieldOpsV430.almanacDateIso).ifBlank { seed.fieldOpsV430.almanacDateIso },
+                eapRangerOrVenueContact = f430Obj.optString("eapRangerOrVenueContact", seed.fieldOpsV430.eapRangerOrVenueContact),
+                eapHealthOfficerRole = f430Obj.optString("eapHealthOfficerRole", seed.fieldOpsV430.eapHealthOfficerRole),
+                eapRallyPointNote = f430Obj.optString("eapRallyPointNote", seed.fieldOpsV430.eapRallyPointNote),
+                eapIncidentChecks = eapChecks,
+                rtTopicPollOptions = pollOpts
+            )
+        } else seed.fieldOpsV430
+
         return normalizeLegacyBoilerplate(
             FieldhouseState(
                 schemaVersion = root.optInt("schemaVersion", 1),
@@ -2301,7 +2429,8 @@ object FieldhouseSeedAndCodec {
                 dreambeansBridge = decodedDreambeans,
                 flagshipV390 = decodedFlagshipV390,
                 platformV400 = decodedPlatformV400,
-                districtOpsV410 = decodedDistrictV410
+                districtOpsV410 = decodedDistrictV410,
+                fieldOpsV430 = decodedFieldOpsV430
             )
         )
     }
@@ -2711,6 +2840,10 @@ object FieldhouseSeedAndCodec {
                     unitMetaOverrides = mergedMetaOverrides,
                     rtAttendanceHistoryByMonth = mergedRtHistory,
                     volunteerRecognitionLog = mergedVolunteerLog.values.sortedByDescending { it.date }
+                ),
+                fieldOpsV430 = primary.fieldOpsV430.copy(
+                    corTriageByUnit = local.fieldOpsV430.corTriageByUnit + remote.fieldOpsV430.corTriageByUnit + primary.fieldOpsV430.corTriageByUnit,
+                    eapIncidentChecks = local.fieldOpsV430.eapIncidentChecks + remote.fieldOpsV430.eapIncidentChecks + primary.fieldOpsV430.eapIncidentChecks
                 ),
                 updatedAt = maxOf(local.updatedAt, remote.updatedAt)
             )

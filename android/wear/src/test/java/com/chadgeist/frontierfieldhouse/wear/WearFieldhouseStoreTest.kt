@@ -80,5 +80,35 @@ class WearFieldhouseStoreTest {
         org.junit.Assert.assertFalse(
             com.chadgeist.frontierfieldhouse.wear.update.WearAppUpdater.isRemoteVersionNewer("4.2.1", "4.2.1")
         )
+
+        // 5. v4.3.0: Verify Wrist QR Matrix, Offline HMSR Daylight Almanac, 2027 Verdict & Tailgate Bays
+        val qr = com.chadgeist.frontierfieldhouse.wear.util.WearCommandLogic.encodeQrMatrix("FRONTIER FIELDHOUSE OLEY RT")
+        assertTrue(qr.size >= 21)
+        assertTrue(qr[0][0] && qr[0][qr.size - 1] && qr[qr.size - 1][0])
+
+        val janDaylight = com.chadgeist.frontierfieldhouse.wear.util.WearCommandLogic.computeOfflineDaylight(
+            "hmsr",
+            java.time.LocalDate.of(2027, 1, 16)
+        )
+        assertTrue(janDaylight.sunriseHHMM.startsWith("07:"))
+        assertTrue(janDaylight.sunsetHHMM.startsWith("17:"))
+
+        val stopAdultTent = com.chadgeist.frontierfieldhouse.wear.util.WearCommandLogic.evaluateWrist2027Verdict(
+            topic = "tenting",
+            optionA = true, // adult in tent
+            optionB = false // Scouts BSA
+        )
+        assertEquals("STOP", stopAdultTent.level)
+
+        val baysSnap = snap.copy(
+            deliveryBays = snap.deliveryBays.mapIndexed { idx, b ->
+                if (idx == 0) b.copy(glazedDoz = 14, sortedReady = true, pickedUpComplete = true) else b
+            },
+            eapVenueId = "oley-rt"
+        )
+        val decBays = WearFieldhouseStore.decodeSnapshot(WearFieldhouseStore.encodeSnapshot(baysSnap))
+        assertEquals("oley-rt", decBays.eapVenueId)
+        assertEquals(14, decBays.deliveryBays.first().glazedDoz)
+        assertTrue(decBays.deliveryBays.first().pickedUpComplete)
     }
 }

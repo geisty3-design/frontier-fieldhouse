@@ -872,6 +872,62 @@ data class DistrictOpsV410StateKt(
     val troop377OrientationChecks: Map<String, Boolean> = emptyMap()
 )
 
+data class UnitJan1CorTriageItemKt(
+    val unitId: String,
+    val corSignoffReady: Boolean = false,
+    val key3ActiveAndSafeguardingCurrent: Boolean = false,
+    val councilSyncExceptionsCount: Int = 0, // Aggregate count only — zero youth PII
+    val charterAgreementDate: String = "",
+    val feb2028CycleBriefed: Boolean = false
+)
+
+data class DeliveryPickupBayLotKt(
+    val id: String,
+    val bayLabel: String, // Adult/Patrol bay label only — zero youth PII
+    val leadAdult: String,
+    val glazedDozensOrdered: Int = 0,
+    val assortedDozensOrdered: Int = 0,
+    val coffeeBagsOrdered: Int = 0,
+    val sortedReady: Boolean = false,
+    val pickedUpComplete: Boolean = false,
+    val varianceNote: String = ""
+)
+
+data class RtTopicPollOptionKt(
+    val id: String,
+    val topicTitle: String,
+    val votes: Int = 0
+)
+
+data class FieldOpsV430StateKt(
+    val corTriageByUnit: Map<String, UnitJan1CorTriageItemKt> = listOf(
+        "pack-307", "pack-333", "pack-358", "troop-358", "pack-585", "troop-585"
+    ).associateWith { UnitJan1CorTriageItemKt(unitId = it) },
+    val deliveryDayBays: List<DeliveryPickupBayLotKt> = listOf(
+        DeliveryPickupBayLotKt("bay-a", "Bay A • Patrol / Family Pickup 1", "Jenna Savitsky"),
+        DeliveryPickupBayLotKt("bay-b", "Bay B • Patrol / Family Pickup 2", "Caryn"),
+        DeliveryPickupBayLotKt("bay-c", "Bay C • Patrol / Family Pickup 3", "Lauren Brensinger"),
+        DeliveryPickupBayLotKt("bay-d", "Bay D • Patrol / Family Pickup 4", "Ryan Parsons"),
+        DeliveryPickupBayLotKt("bay-e", "Bay E • Extra / Walk-Up Reserve", "Chad Geist")
+    ),
+    val masterTruckVerified: Boolean = false,
+    val glazeStagingStartedEpochMs: Long? = null,
+    val deliveryVarianceSummary: String = "",
+    val selectedAlmanacVenueId: String = "hmsr", // "hmsr" | "oley-rt" | "fleetwood-park"
+    val almanacDateIso: String = LocalDate.now().toString(),
+    val eapRangerOrVenueContact: String = "HMSR Campmaster / Ranger Desk (set live duty # on arrival)",
+    val eapHealthOfficerRole: String = "Unit Health Officer & Two-Deep Lead",
+    val eapRallyPointNote: String = "Main Parade Field Flagpole (Primary) • Dining Hall Porch (Severe Weather)",
+    val eapIncidentChecks: Map<String, Boolean> = emptyMap(),
+    val rtTopicPollOptions: List<RtTopicPollOptionKt> = listOf(
+        RtTopicPollOptionKt("poll-gtss2027", "2027 GTSS & Advancement Grandfathering Q&A", 0),
+        RtTopicPollOptionKt("poll-aol-bridge", "AOL-to-Troop Crossover & Spring Recruiting Playbook", 0),
+        RtTopicPollOptionKt("poll-hmsr-med", "HMSR Summer Camp Prep & Medical Part C Clinic Tips", 0),
+        RtTopicPollOptionKt("poll-feb2028", "Preparing for Unit-Managed Feb 2028 Common Renewal Cycle", 0),
+        RtTopicPollOptionKt("poll-scoutquest", "Scout Quest (\"Merit Badges to Careers\") Station Hosting", 0)
+    )
+)
+
 data class FieldhouseState(
     val schemaVersion: Int,
     val frontierOnlyFilter: Boolean,
@@ -902,7 +958,8 @@ data class FieldhouseState(
     val dreambeansBridge: DreambeansBridgeStateKt = DreambeansBridgeStateKt(),
     val flagshipV390: FlagshipV390StateKt = FlagshipV390StateKt(),
     val platformV400: PlatformV400StateKt = PlatformV400StateKt(),
-    val districtOpsV410: DistrictOpsV410StateKt = DistrictOpsV410StateKt()
+    val districtOpsV410: DistrictOpsV410StateKt = DistrictOpsV410StateKt(),
+    val fieldOpsV430: FieldOpsV430StateKt = FieldOpsV430StateKt()
 )
 
 object FieldhouseDomainLogic {

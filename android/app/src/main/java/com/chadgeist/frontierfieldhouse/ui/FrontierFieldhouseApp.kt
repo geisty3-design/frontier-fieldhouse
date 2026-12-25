@@ -1946,6 +1946,16 @@ private fun UnitsHubContent(
                                 }
 
                                 item {
+                                    Jan1CorCutoverTriageBentoCard(
+                                        state = state,
+                                        onUpdateV430 = { updated ->
+                                            onUpdateState(state.copy(fieldOpsV430 = updated))
+                                        },
+                                        onToast = onToast
+                                    )
+                                }
+
+                                item {
                                     CommissionerCorpsCoverageAndRelayBentoCard(
                                         state = state,
                                         senderName = state.profileOverride.name,
@@ -2242,6 +2252,16 @@ private fun UnitsHubContent(
                                     selectedUnitId = selectedUnitId,
                                     onSelectUnitId = { uid -> onSelectUnit(uid, false) },
                                     onUpdateState = onUpdateState,
+                                    onToast = onToast
+                                )
+                            }
+
+                            item {
+                                Jan1CorCutoverTriageBentoCard(
+                                    state = state,
+                                    onUpdateV430 = { updated ->
+                                        onUpdateState(state.copy(fieldOpsV430 = updated))
+                                    },
                                     onToast = onToast
                                 )
                             }
@@ -2793,6 +2813,38 @@ private fun RoundtableHubContent(
                 }
 
                 item {
+                    RtLiveTopicPollAndIcsBentoCard(
+                        state = state,
+                        onUpdateV430 = { updated ->
+                            onUpdateState(state.copy(fieldOpsV430 = updated))
+                        },
+                        onUpdateV410 = { updated ->
+                            onUpdateState(state.copy(districtOpsV410 = updated))
+                        },
+                        onToast = onToast
+                    )
+                }
+
+                item {
+                    OfflineQrFieldhouseBeamBentoCard(
+                        state = state,
+                        onImportStationPacket = { stName, importedEntries ->
+                            val sj = state.stationJudge
+                            val nextMulti = sj.multiStationScores.toMutableMap().apply {
+                                put(stName, importedEntries)
+                            }
+                            onUpdateState(
+                                state.copy(
+                                    stationJudge = sj.copy(multiStationScores = nextMulti)
+                                )
+                            )
+                            onToast("Imported ${importedEntries.size} patrol score(s) from $stName")
+                        },
+                        onToast = onToast
+                    )
+                }
+
+                item {
                     VolunteerRecognitionSpotterBentoCard(
                         state = state,
                         onUpdateV410 = { updated ->
@@ -3316,6 +3368,26 @@ private fun Troop377Content(
                 state = state,
                 onUpdateQuartermaster = { updatedQm ->
                     onUpdateState(state.copy(quartermasterDuty = updatedQm))
+                },
+                onToast = onToast
+            )
+        }
+
+        item {
+            DeliveryDayTailgateDispatchBentoCard(
+                state = state,
+                onUpdateV430 = { updated ->
+                    onUpdateState(state.copy(fieldOpsV430 = updated))
+                },
+                onToast = onToast
+            )
+        }
+
+        item {
+            OfflineDaylightAlmanacAndEapBentoCard(
+                state = state,
+                onUpdateV430 = { updated ->
+                    onUpdateState(state.copy(fieldOpsV430 = updated))
                 },
                 onToast = onToast
             )
@@ -4151,6 +4223,9 @@ private fun Policy2027Content(
         }
 
         if (subView == "cards") {
+            item {
+                Policy2027CanWeDoThisSimulatorBentoCard(onToast = onToast)
+            }
             item {
                 Policy2027FieldRefereeBentoSuite(onToast = onToast)
             }

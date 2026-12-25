@@ -540,6 +540,23 @@ export function mergeFieldhouseStates(
             ).sort((a, b) => (b.date || '').localeCompare(a.date || '')),
           }
         : undefined,
+    fieldOpsV430:
+      primary.fieldOpsV430 || local.fieldOpsV430 || remote.fieldOpsV430
+        ? {
+            ...(local.fieldOpsV430 || remote.fieldOpsV430 || primary.fieldOpsV430!),
+            ...(primary.fieldOpsV430 || {}),
+            corTriageByUnit: {
+              ...(local.fieldOpsV430?.corTriageByUnit || {}),
+              ...(remote.fieldOpsV430?.corTriageByUnit || {}),
+              ...(primary.fieldOpsV430?.corTriageByUnit || {}),
+            },
+            eapIncidentChecks: {
+              ...(local.fieldOpsV430?.eapIncidentChecks || {}),
+              ...(remote.fieldOpsV430?.eapIncidentChecks || {}),
+              ...(primary.fieldOpsV430?.eapIncidentChecks || {}),
+            },
+          }
+        : undefined,
     renewalBridgingChecklist: mergeChecklistItems(
       local.renewalBridgingChecklist,
       remote.renewalBridgingChecklist,

@@ -1336,7 +1336,7 @@ fun PixelWatch4CompanionBentoCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "V4.2.1 • PIXEL WATCH 4 WEAR OS + WRIST OTA AUTO-UPDATER",
+                        text = "V4.3.0 • PIXEL WATCH 4 WEAR OS + WRIST OTA AUTO-UPDATER",
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFF34D399),
                         fontWeight = FontWeight.ExtraBold
