@@ -56,5 +56,29 @@ class WearFieldhouseStoreTest {
         assertEquals(1, outboxDecoded.size)
         assertEquals("VOICE_CONTACT_DEBRIEF", outboxDecoded.first().type)
         assertEquals("pack-358", outboxDecoded.first().payload.optString("unitId"))
+
+        // 4. Verify On-Watch OTA Updater selects FrontierFieldhouse-pixelwatch4.apk and never phone APK
+        val multiAssets = org.json.JSONArray().apply {
+            put(
+                org.json.JSONObject()
+                    .put("name", "FrontierFieldhouse-pixel10.apk")
+                    .put("browser_download_url", "https://example.com/pixel10.apk")
+            )
+            put(
+                org.json.JSONObject()
+                    .put("name", "FrontierFieldhouse-pixelwatch4.apk")
+                    .put("browser_download_url", "https://example.com/pixelwatch4.apk")
+            )
+        }
+        assertEquals(
+            "https://example.com/pixelwatch4.apk",
+            com.chadgeist.frontierfieldhouse.wear.update.WearAppUpdater.selectWatchApkUrlFromAssets(multiAssets)
+        )
+        assertTrue(
+            com.chadgeist.frontierfieldhouse.wear.update.WearAppUpdater.isRemoteVersionNewer("v4.2.1", "4.2.0")
+        )
+        org.junit.Assert.assertFalse(
+            com.chadgeist.frontierfieldhouse.wear.update.WearAppUpdater.isRemoteVersionNewer("4.2.1", "4.2.1")
+        )
     }
 }

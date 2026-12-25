@@ -73,6 +73,7 @@ object WearFieldhouseStore {
     const val PATH_WATCH_ACTION = "/fieldhouse/watch_action"
     const val PATH_WATCH_OUTBOX = "/fieldhouse/watch_outbox"
     const val PATH_PHONE_ACK = "/fieldhouse/phone_ack"
+    const val PATH_WATCH_APK_BEAM = "/fieldhouse/watch_apk_beam"
 
     val PACK_DESIGNATIONS = listOf(
         "101F", "103F", "180F", "307F", "333F", "358B",
@@ -142,10 +143,16 @@ object WearFieldhouseStore {
         synchronized(listeners) { listeners.remove(listener) }
     }
 
-    private fun notifyListenersAndSurfaces(context: Context) {
+    fun notifyExternalChange(context: Context? = null) {
         val copy = synchronized(listeners) { listeners.toList() }
         copy.forEach { runCatching { it() } }
-        refreshTileAndComplications(context)
+        if (context != null) {
+            refreshTileAndComplications(context)
+        }
+    }
+
+    private fun notifyListenersAndSurfaces(context: Context) {
+        notifyExternalChange(context)
     }
 
     fun refreshTileAndComplications(context: Context) {

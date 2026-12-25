@@ -1337,6 +1337,39 @@ class FieldhouseLogicTest {
         val (afterScore, _, _) = com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge
             .applyWatchActionToState(afterTrail, scoreAct, null)
         assertEquals(96, afterScore.stationJudge.entries.first().totalScore)
+
+        // v4.2.1: Multi-APK release asset separation (Phone OTA picks pixel10.apk; Watch Beam picks pixelwatch4.apk)
+        val releaseAssets = org.json.JSONArray().apply {
+            put(
+                org.json.JSONObject()
+                    .put("name", "FrontierFieldhouse-pixelwatch4.apk")
+                    .put("browser_download_url", "https://example.com/FrontierFieldhouse-pixelwatch4.apk")
+            )
+            put(
+                org.json.JSONObject()
+                    .put("name", "FrontierFieldhouse-pixel10.apk")
+                    .put("browser_download_url", "https://example.com/FrontierFieldhouse-pixel10.apk")
+            )
+        }
+        assertEquals(
+            "https://example.com/FrontierFieldhouse-pixel10.apk",
+            com.chadgeist.frontierfieldhouse.network.AppUpdater.selectPhoneApkUrlFromAssets(releaseAssets)
+        )
+        assertEquals(
+            "https://example.com/FrontierFieldhouse-pixelwatch4.apk",
+            com.chadgeist.frontierfieldhouse.network.AppUpdater.selectWatchApkUrlFromAssets(releaseAssets)
+        )
+
+        val beamReqAct = org.json.JSONObject().apply {
+            put("id", "wact-beam-1")
+            put("type", "REQUEST_WATCH_APK_BEAM")
+            put("watchVersion", "4.2.0")
+            put("payload", org.json.JSONObject().put("watchVersion", "4.2.0"))
+        }
+        val (_, beamSummary, beamMutated) = com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge
+            .applyWatchActionToState(afterScore, beamReqAct, null)
+        org.junit.Assert.assertFalse(beamMutated)
+        assertTrue(beamSummary.contains("OTA APK beam"))
     }
 }
 

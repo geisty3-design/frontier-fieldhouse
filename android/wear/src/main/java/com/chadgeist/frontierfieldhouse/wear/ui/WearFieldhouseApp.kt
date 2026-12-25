@@ -43,10 +43,14 @@ import androidx.wear.compose.material.*
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
+import com.chadgeist.frontierfieldhouse.wear.BuildConfig
 import com.chadgeist.frontierfieldhouse.wear.data.*
 import com.chadgeist.frontierfieldhouse.wear.sync.WearSyncClient
+import com.chadgeist.frontierfieldhouse.wear.update.WearAppUpdater
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -158,6 +162,10 @@ fun WearFieldhouseApp(
 
     var snapshot by remember { mutableStateOf(WearFieldhouseStore.loadSnapshot(context)) }
     var outboxCount by remember { mutableIntStateOf(WearFieldhouseStore.loadOutbox(context).size) }
+    var pendingUpdateTag by remember { mutableStateOf(WearAppUpdater.getPendingUpdateTag(context)) }
+    var beamedApkTag by remember { mutableStateOf(WearAppUpdater.getBeamedApkTag(context)) }
+    var hasStagedApk by remember { mutableStateOf(WearAppUpdater.hasValidStagedApk(context)) }
+    var otaStatusText by remember { mutableStateOf(WearAppUpdater.getLastInstallStatus(context)) }
     var bannerText by remember { mutableStateOf<String?>(null) }
     var nowEpochMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
@@ -165,9 +173,30 @@ fun WearFieldhouseApp(
         val listener: () -> Unit = {
             snapshot = WearFieldhouseStore.loadSnapshot(context)
             outboxCount = WearFieldhouseStore.loadOutbox(context).size
+            pendingUpdateTag = WearAppUpdater.getPendingUpdateTag(context)
+            beamedApkTag = WearAppUpdater.getBeamedApkTag(context)
+            hasStagedApk = WearAppUpdater.hasValidStagedApk(context)
+            otaStatusText = WearAppUpdater.getLastInstallStatus(context)
         }
         WearFieldhouseStore.addChangeListener(listener)
         onDispose { WearFieldhouseStore.removeChangeListener(listener) }
+    }
+
+    // Automatic background OTA check on launch (throttled to every 6 hours)
+    LaunchedEffect(Unit) {
+        if (WearAppUpdater.shouldRunAutoCheckNow(context)) {
+            withContext(Dispatchers.IO) {
+                WearAppUpdater.checkLatestWatchRelease().onSuccess { info ->
+                    WearAppUpdater.markAutoCheckedNow(context)
+                    if (info.isNewer) {
+                        WearAppUpdater.setPendingUpdateTag(context, info.tagName)
+                        bannerText = "⬆ Watch Update ${info.tagName} Ready"
+                    } else {
+                        WearAppUpdater.setPendingUpdateTag(context, null)
+                    }
+                }
+            }
+        }
     }
 
     // 1-second live tick for active wrist timers + haptic alert on completion
@@ -246,6 +275,9 @@ fun WearFieldhouseApp(
                         snapshot = snapshot,
                         outboxCount = outboxCount,
                         nowEpochMs = nowEpochMs,
+                        pendingUpdateTag = pendingUpdateTag,
+                        beamedApkTag = beamedApkTag,
+                        hasStagedApk = hasStagedApk,
                         onNavigate = { route ->
                             pulseWristHaptic(context)
                             navController.navigate(route)
@@ -310,6 +342,17 @@ fun WearFieldhouseApp(
                         onExit = { navController.popBackStack() }
                     )
                 }
+
+                composable("update") {
+                    LaunchedEffect(Unit) { onSetKeepScreenOn(false) }
+                    WearOtaUpdateScreen(
+                        pendingUpdateTag = pendingUpdateTag,
+                        beamedApkTag = beamedApkTag,
+                        hasStagedApk = hasStagedApk,
+                        otaStatusText = otaStatusText,
+                        onBanner = { bannerText = it }
+                    )
+                }
             }
 
             if (bannerText != null) {
@@ -344,6 +387,9 @@ private fun WearHomeHubScreen(
     snapshot: WearFieldhouseSnapshot,
     outboxCount: Int,
     nowEpochMs: Long,
+    pendingUpdateTag: String?,
+    beamedApkTag: String?,
+    hasStagedApk: Boolean,
     onNavigate: (String) -> Unit,
     onSyncNow: () -> Unit
 ) {
@@ -355,6 +401,7 @@ private fun WearHomeHubScreen(
     )
     val under25 = WearFieldhouseStore.countUnitsUnder25Days(snapshot.units)
     val nextBell = WearFieldhouseStore.computeNextHmsrBell(snapshot.hmsrBells)
+    val updateBadgeTag = beamedApkTag ?: pendingUpdateTag
 
     CrownAwareWatchPage {
         item {
@@ -373,12 +420,39 @@ private fun WearHomeHubScreen(
                     text = when {
                         outboxCount > 0 -> "Queued ($outboxCount) · Tap Sync"
                         snapshot.connectedPhoneName.isNotBlank() -> "✓ ${snapshot.connectedPhoneName}"
-                        else -> "Pixel Watch 4 · Offline Ready"
+                        else -> "Pixel Watch 4 · v${BuildConfig.VERSION_NAME}"
                     },
                     color = if (outboxCount > 0) AmberGold else SageMint,
                     fontSize = 10.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        if (updateBadgeTag != null || hasStagedApk) {
+            item {
+                Chip(
+                    onClick = { onNavigate("update") },
+                    icon = { Icon(Icons.Rounded.SystemUpdate, contentDescription = null, tint = PineBlack) },
+                    label = {
+                        Text(
+                            text = if (hasStagedApk) "⬆ Install ${updateBadgeTag ?: "Update"}" else "⬆ Update $updateBadgeTag",
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1
+                        )
+                    },
+                    secondaryLabel = {
+                        Text(
+                            if (hasStagedApk) "Ready in watch cache · 1-tap" else "Tap for wrist OTA install",
+                            maxLines = 1
+                        )
+                    },
+                    colors = ChipDefaults.chipColors(
+                        backgroundColor = AmberGold,
+                        contentColor = PineBlack
+                    ),
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }
@@ -491,6 +565,21 @@ private fun WearHomeHubScreen(
                     )
                 )
             }
+        }
+
+        item {
+            Chip(
+                onClick = { onNavigate("update") },
+                icon = { Icon(Icons.Rounded.SystemUpdate, contentDescription = null, tint = SageMint) },
+                label = {
+                    Text("OTA Auto-Update", fontWeight = FontWeight.Bold)
+                },
+                secondaryLabel = {
+                    Text("v${BuildConfig.VERSION_NAME} · Wi-Fi or Phone Beam", maxLines = 1)
+                },
+                colors = ChipDefaults.chipColors(backgroundColor = PineSurface),
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }
@@ -1260,6 +1349,214 @@ private fun WearRedTentLanternScreen(
                 onClick = onExit,
                 label = { Text("Close", color = Color(0xFFFECACA), fontWeight = FontWeight.Bold) },
                 colors = ChipDefaults.chipColors(backgroundColor = Color(0xFF280505))
+            )
+        }
+    }
+}
+
+// ============================================================================
+// SCREEN 7: ON-WATCH OTA AUTO-UPDATER & PHONE BLUETOOTH APK BEAM
+// ============================================================================
+
+@Composable
+private fun WearOtaUpdateScreen(
+    pendingUpdateTag: String?,
+    beamedApkTag: String?,
+    hasStagedApk: Boolean,
+    otaStatusText: String,
+    onBanner: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var autoCheck by remember { mutableStateOf(WearAppUpdater.isAutoCheckEnabled(context)) }
+    var busy by remember { mutableStateOf(false) }
+    var progressPct by remember { mutableIntStateOf(0) }
+    val unlocked = remember(otaStatusText) { WearAppUpdater.canInstallPackagesOnWatch(context) }
+
+    CrownAwareWatchPage {
+        item {
+            ListHeader {
+                Text("Watch Auto-Update", color = AmberGold, fontWeight = FontWeight.ExtraBold)
+            }
+        }
+
+        item {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "Installed: v${BuildConfig.VERSION_NAME}",
+                    color = TextCream,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    text = if (unlocked) "✓ Wrist Self-Update Unlocked" else "1-Time ADB Unlock Needed",
+                    color = if (unlocked) SageMint else AmberGold,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        if (hasStagedApk) {
+            item {
+                Chip(
+                    onClick = {
+                        pulseWristHaptic(context)
+                        WearAppUpdater.installApkViaSession(context)
+                            .onSuccess { msg -> onBanner(msg) }
+                            .onFailure { err -> onBanner(err.message ?: "Unlock needed") }
+                    },
+                    icon = { Icon(Icons.Rounded.InstallMobile, contentDescription = null, tint = PineBlack) },
+                    label = {
+                        Text(
+                            "Install ${beamedApkTag ?: pendingUpdateTag ?: "Staged APK"}",
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1
+                        )
+                    },
+                    secondaryLabel = { Text("APK ready in watch cache", maxLines = 1) },
+                    colors = ChipDefaults.chipColors(
+                        backgroundColor = SageMint,
+                        contentColor = PineBlack
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+
+        item {
+            Chip(
+                onClick = {
+                    if (busy) return@Chip
+                    pulseWristHaptic(context)
+                    busy = true
+                    progressPct = 0
+                    scope.launch {
+                        val checkRes = withContext(Dispatchers.IO) {
+                            WearAppUpdater.checkLatestWatchRelease()
+                        }
+                        checkRes.onSuccess { info ->
+                            WearAppUpdater.markAutoCheckedNow(context)
+                            if (!info.isNewer) {
+                                WearAppUpdater.setPendingUpdateTag(context, null)
+                                WearAppUpdater.setLastInstallStatus(
+                                    context,
+                                    "✓ Up to date (${info.tagName})"
+                                )
+                                onBanner("✓ Watch is up to date (${info.tagName})")
+                                busy = false
+                            } else {
+                                WearAppUpdater.setPendingUpdateTag(context, info.tagName)
+                                WearAppUpdater.setLastInstallStatus(
+                                    context,
+                                    "Downloading ${info.tagName}..."
+                                )
+                                val dlRes = withContext(Dispatchers.IO) {
+                                    WearAppUpdater.downloadWatchApkToCache(
+                                        context = context,
+                                        downloadUrl = info.watchApkDownloadUrl,
+                                        onProgress = { pct -> progressPct = pct }
+                                    )
+                                }
+                                dlRes.onSuccess { file ->
+                                    busy = false
+                                    WearAppUpdater.installApkViaSession(context, file)
+                                        .onSuccess { onBanner("Installing ${info.tagName}...") }
+                                        .onFailure { e -> onBanner(e.message ?: "Unlock needed") }
+                                }.onFailure { e ->
+                                    busy = false
+                                    WearAppUpdater.setLastInstallStatus(
+                                        context,
+                                        "Wi-Fi download failed — use Phone Beam"
+                                    )
+                                    onBanner(e.message ?: "Try Phone Beam")
+                                }
+                            }
+                        }.onFailure {
+                            busy = false
+                            WearAppUpdater.setLastInstallStatus(
+                                context,
+                                "Watch offline — tap Beam from Pixel 10"
+                            )
+                            onBanner("Offline · Tap Beam from Pixel 10")
+                        }
+                    }
+                },
+                icon = { Icon(Icons.Rounded.CloudDownload, contentDescription = null, tint = PineBlack) },
+                label = {
+                    Text(
+                        if (busy) "Downloading $progressPct%..." else "Check & Install (Wi-Fi)",
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1
+                    )
+                },
+                secondaryLabel = {
+                    Text(
+                        pendingUpdateTag?.let { "Available: $it" } ?: "Direct from GitHub Releases",
+                        maxLines = 1
+                    )
+                },
+                colors = ChipDefaults.chipColors(
+                    backgroundColor = AmberGold,
+                    contentColor = PineBlack
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        item {
+            Chip(
+                onClick = {
+                    pulseWristHaptic(context)
+                    WearSyncClient.requestPhoneApkBeam(context) { _, msg ->
+                        onBanner(msg)
+                    }
+                },
+                icon = { Icon(Icons.Rounded.PhonelinkSetup, contentDescription = null, tint = SageMint) },
+                label = {
+                    Text("Beam from Pixel 10", fontWeight = FontWeight.Bold, maxLines = 1)
+                },
+                secondaryLabel = {
+                    Text("Streams APK over Bluetooth", maxLines = 1)
+                },
+                colors = ChipDefaults.chipColors(backgroundColor = PineSurfaceHigh),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        item {
+            Chip(
+                onClick = {
+                    pulseWristHaptic(context)
+                    val next = !autoCheck
+                    autoCheck = next
+                    WearAppUpdater.setAutoCheckEnabled(context, next)
+                    onBanner(if (next) "Auto-Check ON" else "Auto-Check OFF")
+                },
+                label = {
+                    Text(
+                        "Auto-Check: ${if (autoCheck) "ON" else "OFF"}",
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                secondaryLabel = { Text("Checks GitHub every 6 hours", maxLines = 1) },
+                colors = ChipDefaults.chipColors(backgroundColor = PineSurface),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        item {
+            Text(
+                text = otaStatusText,
+                color = TextMuted,
+                fontSize = 10.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
             )
         }
     }

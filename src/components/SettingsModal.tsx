@@ -24,7 +24,7 @@ import {
 } from '../utils/v220DefaultsAndHelpers';
 import { SnapshotVaultSection } from './FieldhouseV310Widgets';
 
-const APP_VERSION = '4.2.0';
+const APP_VERSION = '4.2.1';
 const DEFAULT_GITHUB_REPO = 'geisty3-design/frontier-fieldhouse';
 
 interface SettingsModalProps {
@@ -367,6 +367,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               ? `Download Pixel Watch 4 Wear OS APK (${latestGithubTag})`
               : 'Download Pixel Watch 4 Wear OS APK'}
           </a>
+          <p className="text-[11px] leading-relaxed" style={{ color: 'var(--fh-ink-muted)' }}>
+            Pixel Watch 4 includes built-in Wi-Fi OTA Auto-Update + Pixel 10 Bluetooth APK Beam
+            (unlock self-updates once during first ADB install with{' '}
+            <code>adb shell appops set com.chadgeist.frontierfieldhouse REQUEST_INSTALL_PACKAGES allow</code>).
+          </p>
           {canInstallPwa && (
             <button
               type="button"

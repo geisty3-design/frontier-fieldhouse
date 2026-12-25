@@ -1298,20 +1298,27 @@ fun PixelWatch4CompanionBentoCard(
     onToast: (String) -> Unit
 ) {
     val context = LocalContext.current
+    val phoneVer = com.chadgeist.frontierfieldhouse.BuildConfig.VERSION_NAME
     var watchInfo by remember {
         mutableStateOf(
             com.chadgeist.frontierfieldhouse.util.ConnectedWatchInfo(
                 connected = false,
                 displayNames = emptyList(),
-                lastSyncLabel = com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge.getLastSyncLabel(context)
+                lastSyncLabel = com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge.getLastSyncLabel(context),
+                watchVersion = com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge.getLastKnownWatchVersion(context)
             )
         )
     }
     var syncing by remember { mutableStateOf(false) }
+    var beamingApk by remember { mutableStateOf(false) }
+    var beamStatusLine by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(state.updatedAt) {
         watchInfo = com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge.queryConnectedWatchInfo(context)
     }
+
+    val watchNeedsUpdate = watchInfo.watchVersion.isNotBlank() &&
+        com.chadgeist.frontierfieldhouse.network.AppUpdater.isRemoteVersionNewer(phoneVer, watchInfo.watchVersion)
 
     Surface(
         shape = RoundedCornerShape(26.dp),
@@ -1329,13 +1336,13 @@ fun PixelWatch4CompanionBentoCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "V4.2 • DEDICATED PIXEL WATCH 4 WEAR OS APP",
+                        text = "V4.2.1 • PIXEL WATCH 4 WEAR OS + WRIST OTA AUTO-UPDATER",
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFF34D399),
                         fontWeight = FontWeight.ExtraBold
                     )
                     Text(
-                        text = "Pixel Watch 4 Wrist Companion & Sync",
+                        text = "Pixel Watch 4 Wrist Companion & OTA Beam",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.ExtraBold
                     )
@@ -1349,18 +1356,41 @@ fun PixelWatch4CompanionBentoCard(
             }
 
             Text(
-                text = if (watchInfo.connected) {
-                    "✓ Paired over Wearable Data Layer: ${watchInfo.displayNames.joinToString(", ")}"
-                } else {
-                    "Offline-ready Wearable Data Layer active (${watchInfo.lastSyncLabel})"
+                text = buildString {
+                    if (watchInfo.connected) {
+                        append("✓ Paired: ${watchInfo.displayNames.joinToString(", ")}")
+                    } else {
+                        append("Offline-ready Wearable Data Layer (${watchInfo.lastSyncLabel})")
+                    }
+                    if (watchInfo.watchVersion.isNotBlank()) {
+                        append(" • Watch v${watchInfo.watchVersion}")
+                    }
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = if (watchInfo.connected) Color(0xFF34D399) else MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.Bold
             )
 
+            if (watchNeedsUpdate) {
+                Text(
+                    text = "⬆ Watch is on v${watchInfo.watchVersion} (Phone is v$phoneVer) — tap Beam Watch Update below!",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Gold400,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            }
+
+            if (!beamStatusLine.isNullOrBlank()) {
+                Text(
+                    text = beamStatusLine!!,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFF34D399),
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
             Text(
-                text = "Includes 30m GTSS Thunder Hold, 15s Wrist Voice Debrief, Klondike Station Scorer & ST-1..ST-5 Trail Check-In, 44-Unit Oley RT Roll-Call, HMSR Bells, Swipe Tile, Watch-Face Complication & Red Tent Lantern.",
+                text = "Auto-checks GitHub Releases on your wrist every 6h over Wi-Fi, or beams FrontierFieldhouse-pixelwatch4.apk over Bluetooth from this Pixel 10 Pro XL even without watch Wi-Fi.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -1378,7 +1408,7 @@ fun PixelWatch4CompanionBentoCard(
                             onToast(updated.lastSyncLabel)
                         }
                     },
-                    enabled = !syncing,
+                    enabled = !syncing && !beamingApk,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Gold400,
                         contentColor = Pine950
@@ -1386,26 +1416,32 @@ fun PixelWatch4CompanionBentoCard(
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(
-                        if (syncing) "Syncing..." else "Sync to Watch Now",
+                        if (syncing) "Syncing..." else "Sync to Watch",
                         fontWeight = FontWeight.ExtraBold
                     )
                 }
 
                 FilledTonalButton(
                     onClick = {
-                        runCatching {
-                            val url = "https://github.com/geisty3-design/frontier-fieldhouse/releases/latest/download/FrontierFieldhouse-pixelwatch4.apk"
-                            context.startActivity(
-                                Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).apply {
-                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                }
-                            )
-                        }.onFailure {
-                            onToast("Open GitHub Releases to download FrontierFieldhouse-pixelwatch4.apk")
-                        }
-                    }
+                        beamingApk = true
+                        beamStatusLine = "Fetching latest Pixel Watch 4 APK from GitHub..."
+                        com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge.beamLatestWatchApkToWatch(
+                            context = context,
+                            onStatus = { status -> beamStatusLine = status },
+                            onComplete = { _, finalMsg ->
+                                beamingApk = false
+                                beamStatusLine = finalMsg
+                                onToast(finalMsg)
+                            }
+                        )
+                    },
+                    enabled = !beamingApk,
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Text("Watch APK", fontWeight = FontWeight.Bold)
+                    Text(
+                        if (beamingApk) "Beaming..." else "Beam Watch Update",
+                        fontWeight = FontWeight.ExtraBold
+                    )
                 }
             }
         }

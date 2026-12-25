@@ -18,6 +18,10 @@ class PhoneWearListenerService : WearableListenerService() {
                 event.dataItem.uri.path == PhoneWearSyncBridge.PATH_WATCH_OUTBOX
             ) {
                 val dataMap = DataMapItem.fromDataItem(event.dataItem).dataMap
+                val watchVer = dataMap.getString("watch_version")
+                if (!watchVer.isNullOrBlank()) {
+                    PhoneWearSyncBridge.recordWatchVersion(applicationContext, watchVer)
+                }
                 val outboxRaw = dataMap.getString("outbox_json")
                 if (!outboxRaw.isNullOrBlank()) {
                     runCatching {

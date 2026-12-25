@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedReader
 import java.io.File
@@ -70,10 +71,43 @@ object AppUpdater {
             .apply()
     }
 
-    fun checkLatestRelease(
-        repoSlug: String = DEFAULT_REPO,
-        currentVersion: String,
-    ): Result<ReleaseUpdateInfo> = runCatching {
+    fun selectPhoneApkUrlFromAssets(assets: JSONArray?): String {
+        if (assets == null) return ""
+        var fallbackPhoneApkUrl = ""
+        for (i in 0 until assets.length()) {
+            val asset = assets.optJSONObject(i) ?: continue
+            val lower = asset.optString("name", "").lowercase()
+            if (lower.endsWith(".apk")) {
+                val url = asset.optString("browser_download_url", "")
+                if (lower.contains("pixel10")) {
+                    return url
+                } else if (!lower.contains("pixelwatch") && !lower.contains("wear") && fallbackPhoneApkUrl.isBlank()) {
+                    fallbackPhoneApkUrl = url
+                }
+            }
+        }
+        return fallbackPhoneApkUrl
+    }
+
+    fun selectWatchApkUrlFromAssets(assets: JSONArray?): String {
+        if (assets == null) return ""
+        var fallbackWatchApkUrl = ""
+        for (i in 0 until assets.length()) {
+            val asset = assets.optJSONObject(i) ?: continue
+            val lower = asset.optString("name", "").lowercase()
+            if (lower.endsWith(".apk")) {
+                val url = asset.optString("browser_download_url", "")
+                if (lower.contains("pixelwatch")) {
+                    return url
+                } else if (lower.contains("wear") && fallbackWatchApkUrl.isBlank()) {
+                    fallbackWatchApkUrl = url
+                }
+            }
+        }
+        return fallbackWatchApkUrl
+    }
+
+    private fun fetchLatestReleaseJson(repoSlug: String, currentVersion: String): Pair<String, JSONObject> {
         val cleanedRepo = repoSlug.trim().removePrefix("https://github.com/").trim('/')
         require(cleanedRepo.contains("/") && cleanedRepo.split("/").size == 2) {
             "Set your GitHub repo in 'owner/repo' format."
@@ -98,35 +132,19 @@ object AppUpdater {
         } finally {
             conn.disconnect()
         }
+        return cleanedRepo to JSONObject(body)
+    }
 
-        val json = JSONObject(body)
+    fun checkLatestRelease(
+        repoSlug: String = DEFAULT_REPO,
+        currentVersion: String,
+    ): Result<ReleaseUpdateInfo> = runCatching {
+        val (cleanedRepo, json) = fetchLatestReleaseJson(repoSlug, currentVersion)
         val tagName = json.optString("tag_name", "v1.0.0")
         val remoteVer = tagName.removePrefix("v").removePrefix("V").trim()
         val notes = json.optString("body", "").take(420)
         val htmlUrl = json.optString("html_url", "https://github.com/$cleanedRepo/releases")
-
-        var apkUrl = ""
-        var fallbackPhoneApkUrl = ""
-        val assets = json.optJSONArray("assets")
-        if (assets != null) {
-            for (i in 0 until assets.length()) {
-                val asset = assets.optJSONObject(i) ?: continue
-                val name = asset.optString("name", "")
-                val lower = name.lowercase()
-                if (lower.endsWith(".apk")) {
-                    val url = asset.optString("browser_download_url", "")
-                    if (lower.contains("pixel10")) {
-                        apkUrl = url
-                        break
-                    } else if (!lower.contains("pixelwatch") && !lower.contains("wear") && fallbackPhoneApkUrl.isBlank()) {
-                        fallbackPhoneApkUrl = url
-                    }
-                }
-            }
-        }
-        if (apkUrl.isBlank()) {
-            apkUrl = fallbackPhoneApkUrl
-        }
+        val apkUrl = selectPhoneApkUrlFromAssets(json.optJSONArray("assets"))
 
         ReleaseUpdateInfo(
             tagName = tagName,
@@ -135,6 +153,27 @@ object AppUpdater {
             apkDownloadUrl = apkUrl,
             htmlUrl = htmlUrl,
             isNewer = isRemoteVersionNewer(remoteVer, currentVersion),
+        )
+    }
+
+    fun checkLatestWatchRelease(
+        repoSlug: String = DEFAULT_REPO,
+        currentWatchVersion: String,
+    ): Result<ReleaseUpdateInfo> = runCatching {
+        val (cleanedRepo, json) = fetchLatestReleaseJson(repoSlug, currentWatchVersion.ifBlank { "4.2.0" })
+        val tagName = json.optString("tag_name", "v4.2.0")
+        val remoteVer = tagName.removePrefix("v").removePrefix("V").trim()
+        val notes = json.optString("body", "").take(320)
+        val htmlUrl = json.optString("html_url", "https://github.com/$cleanedRepo/releases")
+        val watchApkUrl = selectWatchApkUrlFromAssets(json.optJSONArray("assets"))
+
+        ReleaseUpdateInfo(
+            tagName = tagName,
+            versionClean = remoteVer,
+            releaseNotes = notes,
+            apkDownloadUrl = watchApkUrl,
+            htmlUrl = htmlUrl,
+            isNewer = currentWatchVersion.isBlank() || isRemoteVersionNewer(remoteVer, currentWatchVersion),
         )
     }
 
@@ -155,15 +194,38 @@ object AppUpdater {
         context: Context,
         downloadUrl: String,
         onProgress: (Int) -> Unit,
+    ): Result<File> = downloadNamedApkToCache(
+        context = context,
+        downloadUrl = downloadUrl,
+        fileName = "FrontierFieldhouse-pixel10.apk",
+        onProgress = onProgress
+    )
+
+    fun downloadWatchApkToCache(
+        context: Context,
+        downloadUrl: String,
+        onProgress: (Int) -> Unit,
+    ): Result<File> = downloadNamedApkToCache(
+        context = context,
+        downloadUrl = downloadUrl,
+        fileName = "FrontierFieldhouse-pixelwatch4.apk",
+        onProgress = onProgress
+    )
+
+    private fun downloadNamedApkToCache(
+        context: Context,
+        downloadUrl: String,
+        fileName: String,
+        onProgress: (Int) -> Unit,
     ): Result<File> = runCatching {
-        require(downloadUrl.isNotBlank()) { "Release does not contain an .apk asset." }
+        require(downloadUrl.isNotBlank()) { "Release does not contain the requested .apk asset." }
         val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
-        val targetFile = File(updatesDir, "FrontierFieldhouse-pixel10.apk")
+        val targetFile = File(updatesDir, fileName)
 
         val conn = (URL(downloadUrl).openConnection() as HttpURLConnection).apply {
             instanceFollowRedirects = true
             connectTimeout = 10000
-            readTimeout = 20000
+            readTimeout = 25000
             setRequestProperty("User-Agent", "FrontierFieldhouse-Updater")
         }
         try {

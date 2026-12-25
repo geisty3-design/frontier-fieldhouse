@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import com.chadgeist.frontierfieldhouse.data.FieldhouseRepository
 import com.chadgeist.frontierfieldhouse.model.*
+import com.chadgeist.frontierfieldhouse.network.AppUpdater
 import com.chadgeist.frontierfieldhouse.network.CloudSyncManager
 import com.chadgeist.frontierfieldhouse.widget.FieldhouseWidgetProvider
 import com.google.android.gms.wearable.PutDataMapRequest
@@ -13,15 +14,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.FileInputStream
 import java.time.Instant
 import java.time.LocalDate
 
 data class ConnectedWatchInfo(
     val connected: Boolean,
     val displayNames: List<String>,
-    val lastSyncLabel: String
+    val lastSyncLabel: String,
+    val watchVersion: String = ""
 )
 
 object PhoneWearSyncBridge {
@@ -30,10 +34,12 @@ object PhoneWearSyncBridge {
     const val PATH_WATCH_ACTION = "/fieldhouse/watch_action"
     const val PATH_WATCH_OUTBOX = "/fieldhouse/watch_outbox"
     const val PATH_PHONE_ACK = "/fieldhouse/phone_ack"
+    const val PATH_WATCH_APK_BEAM = "/fieldhouse/watch_apk_beam"
 
     private const val PREFS_NAME = "ffh_phone_wear_bridge_v420"
     private const val KEY_PROCESSED_IDS = "processed_action_ids"
     private const val KEY_LAST_SYNC_LABEL = "last_watch_sync_label"
+    private const val KEY_LAST_WATCH_VERSION = "last_watch_version"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val inAppListeners = mutableSetOf<(FieldhouseState, String) -> Unit>()
@@ -343,8 +349,25 @@ object PhoneWearSyncBridge {
             }
 
             "REQUEST_SYNC" -> Triple(state, "Pixel Watch 4 requested live snapshot", false)
+            "REQUEST_WATCH_APK_BEAM" -> Triple(state, "Pixel Watch 4 requested OTA APK beam", false)
             else -> Triple(state, "Ignored unknown watch event", false)
         }
+    }
+
+    fun recordWatchVersion(context: Context, version: String) {
+        val clean = version.trim().removePrefix("v").removePrefix("V")
+        if (clean.isNotBlank()) {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putString(KEY_LAST_WATCH_VERSION, clean)
+                .apply()
+        }
+    }
+
+    fun getLastKnownWatchVersion(context: Context): String {
+        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_LAST_WATCH_VERSION, "")
+            .orEmpty()
     }
 
     fun pushStateToWatch(
@@ -388,21 +411,141 @@ object PhoneWearSyncBridge {
                     .putString(KEY_LAST_SYNC_LABEL, label)
                     .apply()
 
-                onComplete?.invoke(
-                    ConnectedWatchInfo(
-                        connected = nodes.isNotEmpty(),
-                        displayNames = nodes.map { it.displayName },
-                        lastSyncLabel = label
-                    )
+                val info = ConnectedWatchInfo(
+                    connected = nodes.isNotEmpty(),
+                    displayNames = nodes.map { it.displayName },
+                    lastSyncLabel = label,
+                    watchVersion = getLastKnownWatchVersion(appCtx)
                 )
+                withContext(Dispatchers.Main) {
+                    onComplete?.invoke(info)
+                }
             } catch (_: Exception) {
-                onComplete?.invoke(
-                    ConnectedWatchInfo(
-                        connected = false,
-                        displayNames = emptyList(),
-                        lastSyncLabel = getLastSyncLabel(appCtx)
-                    )
+                val fallback = ConnectedWatchInfo(
+                    connected = false,
+                    displayNames = emptyList(),
+                    lastSyncLabel = getLastSyncLabel(appCtx),
+                    watchVersion = getLastKnownWatchVersion(appCtx)
                 )
+                withContext(Dispatchers.Main) {
+                    onComplete?.invoke(fallback)
+                }
+            }
+        }
+    }
+
+    fun beamLatestWatchApkToWatch(
+        context: Context,
+        targetNodeId: String? = null,
+        onStatus: ((String) -> Unit)? = null,
+        onComplete: ((Boolean, String) -> Unit)? = null
+    ) {
+        val appCtx = context.applicationContext
+        scope.launch {
+            suspend fun emitStatus(msg: String) {
+                withContext(Dispatchers.Main) { onStatus?.invoke(msg) }
+            }
+            suspend fun finish(ok: Boolean, msg: String) {
+                withContext(Dispatchers.Main) { onComplete?.invoke(ok, msg) }
+            }
+
+            try {
+                val allNodes = Wearable.getNodeClient(appCtx).connectedNodes.await()
+                val nodes = if (!targetNodeId.isNullOrBlank()) {
+                    allNodes.filter { it.id == targetNodeId }.ifEmpty { allNodes }
+                } else {
+                    allNodes
+                }
+
+                if (nodes.isEmpty()) {
+                    finish(false, "Pixel Watch 4 not connected over Bluetooth right now")
+                    return@launch
+                }
+
+                val savedRepo = AppUpdater.getSavedRepo(appCtx)
+                val knownWatchVer = getLastKnownWatchVersion(appCtx)
+                emitStatus("Checking latest release on $savedRepo...")
+
+                val releaseInfo = AppUpdater.checkLatestWatchRelease(
+                    repoSlug = savedRepo,
+                    currentWatchVersion = knownWatchVer
+                ).getOrElse { err ->
+                    finish(false, "Release lookup failed: ${err.message}")
+                    return@launch
+                }
+
+                if (releaseInfo.apkDownloadUrl.isBlank()) {
+                    finish(false, "Release ${releaseInfo.tagName} has no Pixel Watch 4 APK asset")
+                    return@launch
+                }
+
+                // Notify watch that phone is downloading & preparing stream
+                val metaStart = JSONObject()
+                    .put("tagName", releaseInfo.tagName)
+                    .put("status", "Pixel 10 downloading ${releaseInfo.tagName}...")
+                    .toString()
+                    .toByteArray(Charsets.UTF_8)
+                nodes.forEach { node ->
+                    runCatching {
+                        Wearable.getMessageClient(appCtx)
+                            .sendMessage(node.id, PATH_WATCH_APK_BEAM, metaStart)
+                            .await()
+                    }
+                }
+
+                emitStatus("Downloading ${releaseInfo.tagName} Watch APK...")
+                val apkFile = AppUpdater.downloadWatchApkToCache(
+                    context = appCtx,
+                    downloadUrl = releaseInfo.apkDownloadUrl,
+                    onProgress = { pct ->
+                        if (pct % 20 == 0) {
+                            scope.launch(Dispatchers.Main) {
+                                onStatus?.invoke("Downloading ${releaseInfo.tagName} ($pct%)...")
+                            }
+                        }
+                    }
+                ).getOrElse { err ->
+                    finish(false, "Watch APK download failed: ${err.message}")
+                    return@launch
+                }
+
+                val sizeKb = apkFile.length() / 1024L
+                val channelClient = Wearable.getChannelClient(appCtx)
+
+                for (node in nodes) {
+                    emitStatus("Streaming ${releaseInfo.tagName} (${sizeKb} KB) to ${node.displayName}...")
+                    val metaStreaming = JSONObject()
+                        .put("tagName", releaseInfo.tagName)
+                        .put("status", "Streaming ${releaseInfo.tagName} (${sizeKb} KB)...")
+                        .toString()
+                        .toByteArray(Charsets.UTF_8)
+                    runCatching {
+                        Wearable.getMessageClient(appCtx)
+                            .sendMessage(node.id, PATH_WATCH_APK_BEAM, metaStreaming)
+                            .await()
+                    }
+
+                    val channel = channelClient.openChannel(node.id, PATH_WATCH_APK_BEAM).await()
+                    try {
+                        channelClient.getOutputStream(channel).await().use { out ->
+                            FileInputStream(apkFile).use { input ->
+                                input.copyTo(out)
+                                out.flush()
+                            }
+                        }
+                    } catch (streamErr: Exception) {
+                        runCatching { channelClient.close(channel).await() }
+                        throw streamErr
+                    }
+                }
+
+                val names = nodes.joinToString(", ") { it.displayName }
+                finish(
+                    true,
+                    "✓ Beamed ${releaseInfo.tagName} (${sizeKb} KB) to $names — check wrist to confirm install!"
+                )
+            } catch (e: Exception) {
+                finish(false, "Watch APK beam failed: ${e.message ?: "Bluetooth interrupted"}")
             }
         }
     }
@@ -414,13 +557,15 @@ object PhoneWearSyncBridge {
             ConnectedWatchInfo(
                 connected = nodes.isNotEmpty(),
                 displayNames = nodes.map { it.displayName },
-                lastSyncLabel = getLastSyncLabel(appCtx)
+                lastSyncLabel = getLastSyncLabel(appCtx),
+                watchVersion = getLastKnownWatchVersion(appCtx)
             )
         } catch (_: Exception) {
             ConnectedWatchInfo(
                 connected = false,
                 displayNames = emptyList(),
-                lastSyncLabel = getLastSyncLabel(appCtx)
+                lastSyncLabel = getLastSyncLabel(appCtx),
+                watchVersion = getLastKnownWatchVersion(appCtx)
             )
         }
     }
@@ -448,25 +593,37 @@ object PhoneWearSyncBridge {
         val repo = FieldhouseRepository(appCtx)
         var current = repo.loadState()
         var anyMutated = false
+        var shouldBeamWatchApk = false
         var latestMsg = "Synced with Pixel Watch 4"
         val ackedIds = mutableListOf<String>()
 
         for (act in actions) {
             val id = act.optString("id", "")
             val type = act.optString("type", "")
+            val reportedVer = act.optString("watchVersion", "")
+                .ifBlank { act.optJSONObject("payload")?.optString("watchVersion", "").orEmpty() }
+            if (reportedVer.isNotBlank()) {
+                recordWatchVersion(appCtx, reportedVer)
+            }
+
+            val isRepeatableReq = type == "REQUEST_SYNC" || type == "REQUEST_WATCH_APK_BEAM"
             if (id.isNotBlank()) {
                 ackedIds.add(id)
-                if (type != "REQUEST_SYNC" && processedSet.contains(id)) {
+                if (!isRepeatableReq && processedSet.contains(id)) {
                     continue
                 }
             }
+            if (type == "REQUEST_WATCH_APK_BEAM") {
+                shouldBeamWatchApk = true
+            }
+
             val (nextState, msg, mutated) = applyWatchActionToState(current, act, appCtx)
             current = nextState
             if (mutated) {
                 anyMutated = true
                 latestMsg = msg
             }
-            if (id.isNotBlank() && type != "REQUEST_SYNC") {
+            if (id.isNotBlank() && !isRepeatableReq) {
                 processedSet.add(id)
             }
         }
@@ -490,6 +647,15 @@ object PhoneWearSyncBridge {
                     }
                 }
             }
+        }
+
+        if (shouldBeamWatchApk) {
+            notifyInApp(current, "Pixel Watch 4 requested OTA update — beaming APK over Bluetooth...")
+            beamLatestWatchApkToWatch(
+                context = appCtx,
+                targetNodeId = sourceNodeId,
+                onComplete = { _, msg -> notifyInApp(current, msg) }
+            )
         }
 
         // Acknowledge processed action IDs back to Pixel Watch 4 & push fresh snapshot
