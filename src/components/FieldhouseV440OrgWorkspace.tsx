@@ -321,8 +321,8 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
   );
 
   const activeWindow = useMemo(
-    () => getActiveYearWindow(Boolean(state.commissionerRecognition?.useScoutingYear)),
-    [state.commissionerRecognition?.useScoutingYear]
+    () => getActiveYearWindow(state.contacts, Boolean(state.commissionerRecognition?.useScoutingYear)),
+    [state.contacts, state.commissionerRecognition?.useScoutingYear]
   );
 
   const annualCount = useMemo(

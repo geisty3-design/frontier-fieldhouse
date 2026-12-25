@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.chadgeist.frontierfieldhouse.data.FieldhouseSeedAndCodec
 import com.chadgeist.frontierfieldhouse.model.*
+import com.chadgeist.frontierfieldhouse.ui.components.*
 import com.chadgeist.frontierfieldhouse.ui.theme.Gold400
 import com.chadgeist.frontierfieldhouse.ui.theme.Pine950
 import com.chadgeist.frontierfieldhouse.util.FieldhouseCoachingAndReport
