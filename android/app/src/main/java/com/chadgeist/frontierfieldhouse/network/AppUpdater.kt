@@ -106,16 +106,26 @@ object AppUpdater {
         val htmlUrl = json.optString("html_url", "https://github.com/$cleanedRepo/releases")
 
         var apkUrl = ""
+        var fallbackPhoneApkUrl = ""
         val assets = json.optJSONArray("assets")
         if (assets != null) {
             for (i in 0 until assets.length()) {
                 val asset = assets.optJSONObject(i) ?: continue
                 val name = asset.optString("name", "")
-                if (name.endsWith(".apk", ignoreCase = true)) {
-                    apkUrl = asset.optString("browser_download_url", "")
-                    break
+                val lower = name.lowercase()
+                if (lower.endsWith(".apk")) {
+                    val url = asset.optString("browser_download_url", "")
+                    if (lower.contains("pixel10")) {
+                        apkUrl = url
+                        break
+                    } else if (!lower.contains("pixelwatch") && !lower.contains("wear") && fallbackPhoneApkUrl.isBlank()) {
+                        fallbackPhoneApkUrl = url
+                    }
                 }
             }
+        }
+        if (apkUrl.isBlank()) {
+            apkUrl = fallbackPhoneApkUrl
         }
 
         ReleaseUpdateInfo(

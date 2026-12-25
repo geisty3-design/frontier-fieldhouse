@@ -27,4 +27,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "FrontierFieldhouse"
-include(":app")
+include(":app", ":wear")

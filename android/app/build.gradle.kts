@@ -12,8 +12,8 @@ android {
         applicationId = "com.chadgeist.frontierfieldhouse"
         minSdk = 26
         targetSdk = 35
-        versionCode = 19
-        versionName = "4.1.0"
+        versionCode = 20
+        versionName = "4.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -91,6 +91,10 @@ dependencies {
 
     // Background Wi-Fi Autopilot OTA Update Checker (WorkManager)
     implementation("androidx.work:work-runtime-ktx:2.9.1")
+
+    // Two-Way Offline Bluetooth / Wi-Fi Wearable Data Layer Sync with Pixel Watch 4 (:wear)
+    implementation("com.google.android.gms:play-services-wearable:18.2.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20231013")

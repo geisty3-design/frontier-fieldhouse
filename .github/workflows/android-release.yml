@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: "Release tag (e.g. v4.1.0)"
+        description: "Release tag (e.g. v4.2.0)"
         required: true
-        default: "v4.1.0"
+        default: "v4.2.0"
 
 permissions:
   contents: write
@@ -52,27 +52,31 @@ jobs:
             echo "ANDROID_KEYSTORE_PATH=${RUNNER_TEMP}/frontier-fieldhouse.jks" >> "$GITHUB_ENV"
           fi
 
-      - name: Run Kotlin Unit Tests & Build Signed Native Compose APK + Play Store AAB
+      - name: Run Kotlin Unit Tests & Build Signed Phone (:app) + Pixel Watch 4 (:wear) APKs & AABs
         working-directory: android
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || 'fieldhouse2027' }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'fieldhousekey' }}
         run: |
           set -o pipefail
-          if ! gradle testDebugUnitTest assembleRelease bundleRelease -x lintVitalRelease -x lintVitalAnalyzeRelease -x lintVitalReportRelease --no-daemon 2>&1 | tee gradle.log; then
-            grep -E "(^e: |FAILED|FAILURE|Exception|Unresolved reference)" gradle.log | head -n 40 | sed 's/^/::error::/' || true
+          if ! gradle :app:testDebugUnitTest :wear:testDebugUnitTest :app:assembleRelease :app:bundleRelease :wear:assembleRelease :wear:bundleRelease -x lintVitalRelease -x lintVitalAnalyzeRelease -x lintVitalReportRelease --no-daemon 2>&1 | tee gradle.log; then
+            grep -E "(^e: |FAILED|FAILURE|Exception|Unresolved reference)" gradle.log | head -n 60 | sed 's/^/::error::/' || true
             exit 1
           fi
           cp app/build/outputs/apk/release/app-release.apk ../FrontierFieldhouse-pixel10.apk
           cp app/build/outputs/bundle/release/app-release.aab ../FrontierFieldhouse.aab
+          cp wear/build/outputs/apk/release/wear-release.apk ../FrontierFieldhouse-pixelwatch4.apk
+          cp wear/build/outputs/bundle/release/wear-release.aab ../FrontierFieldhouse-pixelwatch4.aab
 
-      - name: Publish GitHub Release for Pixel 10 Pro XL & In-App OTA Updater
+      - name: Publish GitHub Release for Pixel 10 Pro XL, Pixel Watch 4 & In-App OTA Updater
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag_name }}
-          name: "Frontier Fieldhouse ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag_name }} (Native Kotlin + Jetpack Compose & Auto-Updater)"
+          name: "Frontier Fieldhouse ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag_name }} (Pixel 10 Pro XL + Pixel Watch 4 Wear OS Companion)"
           generate_release_notes: true
           files: |
             FrontierFieldhouse-pixel10.apk
             FrontierFieldhouse.aab
+            FrontierFieldhouse-pixelwatch4.apk
+            FrontierFieldhouse-pixelwatch4.aab
             frontier-fieldhouse-pwa-dist.tar.gz

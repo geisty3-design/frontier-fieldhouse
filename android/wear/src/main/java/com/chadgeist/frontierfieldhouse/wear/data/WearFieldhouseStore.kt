@@ -1,0 +1,464 @@
+package com.chadgeist.frontierfieldhouse.wear.data
+
+import android.content.ComponentName
+import android.content.Context
+import androidx.wear.tiles.TileService
+import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
+import com.chadgeist.frontierfieldhouse.wear.complication.FieldhouseComplicationService
+import com.chadgeist.frontierfieldhouse.wear.tile.FieldhouseWearTileService
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+
+data class WearUnitPulse(
+    val id: String, // e.g. "pack-307"
+    val label: String, // e.g. "Pack 307F"
+    val daysSinceContact: Int, // -1 if none logged yet
+    val yearContacts: Int,
+    val targetContacts: Int = 5,
+    val healthAvg: Double = 3.0
+)
+
+data class WearFrontierMasterUnit(
+    val unitCode: String, // e.g. "P-307F", "T-377F", "T-0022"
+    val program: String, // "Pack" | "Troop"
+    val designation: String, // "307F", "377F", "0022"
+    val displayLabel: String
+)
+
+data class WearHmsrBell(
+    val time24: String,
+    val label: String,
+    val location: String
+)
+
+data class WearOutboxAction(
+    val id: String,
+    val type: String,
+    val createdEpochMs: Long,
+    val payload: JSONObject
+)
+
+data class WearFieldhouseSnapshot(
+    val units: List<WearUnitPulse>,
+    val rtPresentUnitCodes: List<String>,
+    val nextRtDate: String,
+    val rtVenue: String,
+    val activeStationName: String,
+    val stationDefaultMinutes: Int,
+    val patrolNames: List<String>,
+    val clearedStationsByPatrol: Map<String, List<String>>,
+    val scoredTotalsByPatrol: Map<String, Int>,
+    val lastThunderEpochMs: Long?,
+    val klondikeRotationStartedEpochMs: Long?,
+    val klondikeWarmupMinutes: Int,
+    val localStationClockEndEpochMs: Long?,
+    val localSpotlightClockEndEpochMs: Long?,
+    val troop377ReadinessPct: Int,
+    val troop377OutingName: String,
+    val hmsrBells: List<WearHmsrBell>,
+    val lastPhoneSyncEpochMs: Long,
+    val connectedPhoneName: String
+)
+
+object WearFieldhouseStore {
+
+    private const val PREFS_NAME = "frontier_fieldhouse_wear_v420"
+    private const val KEY_SNAPSHOT_JSON = "snapshot_json"
+    private const val KEY_OUTBOX_JSON = "outbox_json"
+
+    const val PATH_WATCH_SNAPSHOT = "/fieldhouse/watch_snapshot"
+    const val PATH_WATCH_ACTION = "/fieldhouse/watch_action"
+    const val PATH_WATCH_OUTBOX = "/fieldhouse/watch_outbox"
+    const val PATH_PHONE_ACK = "/fieldhouse/phone_ack"
+
+    val PACK_DESIGNATIONS = listOf(
+        "101F", "103F", "180F", "307F", "333F", "358B",
+        "503F", "508F", "510F", "523F", "529B", "543F",
+        "569F", "575F", "585F", "586F", "595F", "597F"
+    )
+
+    val TROOP_DESIGNATIONS = listOf(
+        "101B", "101G", "103B", "104B", "183B", "307F",
+        "315F", "319B", "358B", "377F", "503F", "503G",
+        "505B", "508F", "510B", "523F", "529B", "543B",
+        "543G", "569B", "575B", "585F", "586B", "595B",
+        "597F", "0022"
+    )
+
+    val FRONTIER_44_UNITS: List<WearFrontierMasterUnit> = buildList {
+        PACK_DESIGNATIONS.forEach { d ->
+            add(WearFrontierMasterUnit("P-$d", "Pack", d, "Pack $d"))
+        }
+        TROOP_DESIGNATIONS.forEach { d ->
+            add(
+                WearFrontierMasterUnit(
+                    "T-$d",
+                    "Troop",
+                    d,
+                    if (d == "0022") "Crew 0022" else "Troop $d"
+                )
+            )
+        }
+    }
+
+    val DEFAULT_HMSR_BELLS = listOf(
+        WearHmsrBell("07:00", "Reveille & Wash", "Campsites"),
+        WearHmsrBell("07:40", "Waiters Call", "Dining Hall"),
+        WearHmsrBell("07:50", "Morning Colors", "Parade Field"),
+        WearHmsrBell("08:00", "Breakfast", "Dining Hall"),
+        WearHmsrBell("09:00", "Program Block 1", "Program Areas"),
+        WearHmsrBell("10:00", "Program Block 2", "Program Areas"),
+        WearHmsrBell("11:00", "Program Block 3", "Program Areas"),
+        WearHmsrBell("12:15", "Lunch", "Dining Hall"),
+        WearHmsrBell("13:00", "Siesta & Leaders RT", "Admin / Site"),
+        WearHmsrBell("14:00", "Program Block 4", "Program Areas"),
+        WearHmsrBell("15:00", "Program Block 5", "Program Areas"),
+        WearHmsrBell("16:00", "Open Swim & Ranges", "Pool / Ranges"),
+        WearHmsrBell("17:45", "Evening Retreat", "Parade Field"),
+        WearHmsrBell("18:00", "Dinner", "Dining Hall"),
+        WearHmsrBell("19:30", "Campwide Game / OA", "Parade / OA"),
+        WearHmsrBell("22:00", "Taps & Quiet Hours", "All Sites")
+    )
+
+    val DEFAULT_SIX_UNITS = listOf(
+        WearUnitPulse("pack-307", "Pack 307F", -1, 0, 5, 3.0),
+        WearUnitPulse("pack-333", "Pack 333F", -1, 0, 5, 3.0),
+        WearUnitPulse("pack-358", "Pack 358B", -1, 0, 5, 3.0),
+        WearUnitPulse("troop-358", "Troop 358B", -1, 0, 5, 3.0),
+        WearUnitPulse("pack-585", "Pack 585F", -1, 0, 5, 3.0),
+        WearUnitPulse("troop-585", "Troop 585F", -1, 0, 5, 3.0)
+    )
+
+    private val listeners = mutableSetOf<() -> Unit>()
+
+    fun addChangeListener(listener: () -> Unit) {
+        synchronized(listeners) { listeners.add(listener) }
+    }
+
+    fun removeChangeListener(listener: () -> Unit) {
+        synchronized(listeners) { listeners.remove(listener) }
+    }
+
+    private fun notifyListenersAndSurfaces(context: Context) {
+        val copy = synchronized(listeners) { listeners.toList() }
+        copy.forEach { runCatching { it() } }
+        refreshTileAndComplications(context)
+    }
+
+    fun refreshTileAndComplications(context: Context) {
+        runCatching {
+            TileService.getUpdater(context).requestUpdate(FieldhouseWearTileService::class.java)
+        }
+        runCatching {
+            ComplicationDataSourceUpdateRequester.create(
+                context,
+                ComponentName(context, FieldhouseComplicationService::class.java)
+            ).requestUpdateAll()
+        }
+    }
+
+    fun defaultSnapshot(): WearFieldhouseSnapshot {
+        return WearFieldhouseSnapshot(
+            units = DEFAULT_SIX_UNITS,
+            rtPresentUnitCodes = emptyList(),
+            nextRtDate = "2nd Wednesday",
+            rtVenue = "Christ Lutheran Church, Oley",
+            activeStationName = "Klondike Station #3 — Hypothermia Ridge",
+            stationDefaultMinutes = 12,
+            patrolNames = listOf("Troop 377F • Patrol", "Troop 358B • Patrol", "Troop 585F • Patrol"),
+            clearedStationsByPatrol = emptyMap(),
+            scoredTotalsByPatrol = emptyMap(),
+            lastThunderEpochMs = null,
+            klondikeRotationStartedEpochMs = null,
+            klondikeWarmupMinutes = 30,
+            localStationClockEndEpochMs = null,
+            localSpotlightClockEndEpochMs = null,
+            troop377ReadinessPct = 100,
+            troop377OutingName = "Troop 377F Outing",
+            hmsrBells = DEFAULT_HMSR_BELLS,
+            lastPhoneSyncEpochMs = 0L,
+            connectedPhoneName = ""
+        )
+    }
+
+    fun encodeSnapshot(snap: WearFieldhouseSnapshot): String {
+        return JSONObject().apply {
+            put("units", JSONArray().apply {
+                snap.units.forEach { u ->
+                    put(JSONObject().apply {
+                        put("id", u.id)
+                        put("label", u.label)
+                        put("daysSinceContact", u.daysSinceContact)
+                        put("yearContacts", u.yearContacts)
+                        put("targetContacts", u.targetContacts)
+                        put("healthAvg", u.healthAvg)
+                    })
+                }
+            })
+            put("rtPresentUnitCodes", JSONArray(snap.rtPresentUnitCodes))
+            put("nextRtDate", snap.nextRtDate)
+            put("rtVenue", snap.rtVenue)
+            put("activeStationName", snap.activeStationName)
+            put("stationDefaultMinutes", snap.stationDefaultMinutes)
+            put("patrolNames", JSONArray(snap.patrolNames))
+            put("clearedStationsByPatrol", JSONObject().apply {
+                snap.clearedStationsByPatrol.forEach { (k, v) -> put(k, JSONArray(v)) }
+            })
+            put("scoredTotalsByPatrol", JSONObject().apply {
+                snap.scoredTotalsByPatrol.forEach { (k, v) -> put(k, v) }
+            })
+            put("lastThunderEpochMs", snap.lastThunderEpochMs ?: JSONObject.NULL)
+            put("klondikeRotationStartedEpochMs", snap.klondikeRotationStartedEpochMs ?: JSONObject.NULL)
+            put("klondikeWarmupMinutes", snap.klondikeWarmupMinutes)
+            put("localStationClockEndEpochMs", snap.localStationClockEndEpochMs ?: JSONObject.NULL)
+            put("localSpotlightClockEndEpochMs", snap.localSpotlightClockEndEpochMs ?: JSONObject.NULL)
+            put("troop377ReadinessPct", snap.troop377ReadinessPct)
+            put("troop377OutingName", snap.troop377OutingName)
+            put("hmsrBells", JSONArray().apply {
+                snap.hmsrBells.forEach { b ->
+                    put(JSONObject().apply {
+                        put("time24", b.time24)
+                        put("label", b.label)
+                        put("location", b.location)
+                    })
+                }
+            })
+            put("lastPhoneSyncEpochMs", snap.lastPhoneSyncEpochMs)
+            put("connectedPhoneName", snap.connectedPhoneName)
+        }.toString()
+    }
+
+    fun decodeSnapshot(raw: String?): WearFieldhouseSnapshot {
+        val base = defaultSnapshot()
+        if (raw.isNullOrBlank()) return base
+        return try {
+            val o = JSONObject(raw)
+            val unitsArr = o.optJSONArray("units")
+            val units = if (unitsArr != null && unitsArr.length() > 0) {
+                (0 until unitsArr.length()).map { idx ->
+                    val u = unitsArr.getJSONObject(idx)
+                    WearUnitPulse(
+                        id = u.optString("id", "unit-$idx"),
+                        label = u.optString("label", "Unit"),
+                        daysSinceContact = u.optInt("daysSinceContact", -1),
+                        yearContacts = u.optInt("yearContacts", 0),
+                        targetContacts = u.optInt("targetContacts", 5),
+                        healthAvg = u.optDouble("healthAvg", 3.0)
+                    )
+                }
+            } else base.units
+
+            val rtArr = o.optJSONArray("rtPresentUnitCodes")
+            val rtCodes = if (rtArr != null) {
+                (0 until rtArr.length()).map { rtArr.optString(it) }.filter { it.isNotBlank() }
+            } else emptyList()
+
+            val patArr = o.optJSONArray("patrolNames")
+            val patrols = if (patArr != null && patArr.length() > 0) {
+                (0 until patArr.length()).map { patArr.optString(it) }.filter { it.isNotBlank() }
+            } else base.patrolNames
+
+            val clrObj = o.optJSONObject("clearedStationsByPatrol")
+            val clrMap = LinkedHashMap<String, List<String>>()
+            if (clrObj != null) {
+                val keys = clrObj.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    val arr = clrObj.optJSONArray(k)
+                    if (arr != null) {
+                        clrMap[k] = (0 until arr.length()).map { arr.optString(it) }.filter { it.isNotBlank() }
+                    }
+                }
+            }
+
+            val scObj = o.optJSONObject("scoredTotalsByPatrol")
+            val scMap = LinkedHashMap<String, Int>()
+            if (scObj != null) {
+                val keys = scObj.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    scMap[k] = scObj.optInt(k, 0)
+                }
+            }
+
+            val bellsArr = o.optJSONArray("hmsrBells")
+            val bells = if (bellsArr != null && bellsArr.length() > 0) {
+                (0 until bellsArr.length()).map { idx ->
+                    val b = bellsArr.getJSONObject(idx)
+                    WearHmsrBell(
+                        time24 = b.optString("time24", "08:00"),
+                        label = b.optString("label", "Bell"),
+                        location = b.optString("location", "HMSR")
+                    )
+                }
+            } else base.hmsrBells
+
+            fun optNullableLong(key: String): Long? {
+                if (!o.has(key) || o.isNull(key)) return null
+                val v = o.optLong(key, 0L)
+                return if (v > 0L) v else null
+            }
+
+            WearFieldhouseSnapshot(
+                units = units,
+                rtPresentUnitCodes = rtCodes,
+                nextRtDate = o.optString("nextRtDate", base.nextRtDate),
+                rtVenue = o.optString("rtVenue", base.rtVenue),
+                activeStationName = o.optString("activeStationName", base.activeStationName),
+                stationDefaultMinutes = o.optInt("stationDefaultMinutes", 12).coerceIn(1, 60),
+                patrolNames = patrols,
+                clearedStationsByPatrol = clrMap,
+                scoredTotalsByPatrol = scMap,
+                lastThunderEpochMs = optNullableLong("lastThunderEpochMs"),
+                klondikeRotationStartedEpochMs = optNullableLong("klondikeRotationStartedEpochMs"),
+                klondikeWarmupMinutes = o.optInt("klondikeWarmupMinutes", 30).coerceIn(5, 120),
+                localStationClockEndEpochMs = optNullableLong("localStationClockEndEpochMs"),
+                localSpotlightClockEndEpochMs = optNullableLong("localSpotlightClockEndEpochMs"),
+                troop377ReadinessPct = o.optInt("troop377ReadinessPct", 100).coerceIn(0, 100),
+                troop377OutingName = o.optString("troop377OutingName", base.troop377OutingName),
+                hmsrBells = bells,
+                lastPhoneSyncEpochMs = o.optLong("lastPhoneSyncEpochMs", 0L),
+                connectedPhoneName = o.optString("connectedPhoneName", "")
+            )
+        } catch (_: Exception) {
+            base
+        }
+    }
+
+    fun loadSnapshot(context: Context): WearFieldhouseSnapshot {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return decodeSnapshot(prefs.getString(KEY_SNAPSHOT_JSON, null))
+    }
+
+    fun saveSnapshot(context: Context, snapshot: WearFieldhouseSnapshot) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit().putString(KEY_SNAPSHOT_JSON, encodeSnapshot(snapshot)).apply()
+        notifyListenersAndSurfaces(context)
+    }
+
+    /**
+     * Merges a newly received phone snapshot while preserving watch-only local clocks
+     * (12-min station timer & 3-min spotlight timer) and connected phone metadata.
+     */
+    fun applyIncomingPhoneSnapshot(
+        context: Context,
+        phoneJson: String,
+        phoneNodeLabel: String = "Pixel 10 Pro XL"
+    ): WearFieldhouseSnapshot {
+        val current = loadSnapshot(context)
+        val incoming = decodeSnapshot(phoneJson)
+        val merged = incoming.copy(
+            localStationClockEndEpochMs = current.localStationClockEndEpochMs,
+            localSpotlightClockEndEpochMs = current.localSpotlightClockEndEpochMs,
+            lastPhoneSyncEpochMs = System.currentTimeMillis(),
+            connectedPhoneName = phoneNodeLabel.ifBlank { current.connectedPhoneName.ifBlank { "Pixel 10 Pro XL" } }
+        )
+        saveSnapshot(context, merged)
+        return merged
+    }
+
+    fun loadOutbox(context: Context): List<WearOutboxAction> {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return decodeOutboxJson(prefs.getString(KEY_OUTBOX_JSON, null))
+    }
+
+    fun encodeOutboxJson(items: List<WearOutboxAction>): String {
+        return JSONArray().apply {
+            items.forEach { a ->
+                put(JSONObject().apply {
+                    put("id", a.id)
+                    put("type", a.type)
+                    put("createdEpochMs", a.createdEpochMs)
+                    put("payload", a.payload)
+                })
+            }
+        }.toString()
+    }
+
+    fun decodeOutboxJson(raw: String?): List<WearOutboxAction> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).map { idx ->
+                val o = arr.getJSONObject(idx)
+                WearOutboxAction(
+                    id = o.optString("id", "act-$idx"),
+                    type = o.optString("type", "UNKNOWN"),
+                    createdEpochMs = o.optLong("createdEpochMs", 0L),
+                    payload = o.optJSONObject("payload") ?: JSONObject()
+                )
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun enqueueOutboxAction(context: Context, action: WearOutboxAction): List<WearOutboxAction> {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val current = loadOutbox(context).filterNot { it.id == action.id }
+        val updated = (current + action).takeLast(60)
+        prefs.edit().putString(KEY_OUTBOX_JSON, encodeOutboxJson(updated)).apply()
+        notifyListenersAndSurfaces(context)
+        return updated
+    }
+
+    fun pruneAckedActions(context: Context, ackedIds: Set<String>): List<WearOutboxAction> {
+        if (ackedIds.isEmpty()) return loadOutbox(context)
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val remaining = loadOutbox(context).filterNot { ackedIds.contains(it.id) }
+        prefs.edit().putString(KEY_OUTBOX_JSON, encodeOutboxJson(remaining)).apply()
+        notifyListenersAndSurfaces(context)
+        return remaining
+    }
+
+    fun computeThunderHoldRemainingSec(lastThunderEpochMs: Long?, nowMs: Long = System.currentTimeMillis()): Int {
+        if (lastThunderEpochMs == null || lastThunderEpochMs <= 0L) return 0
+        val endMs = lastThunderEpochMs + 30L * 60L * 1000L
+        return ((endMs - nowMs) / 1000L).toInt().coerceAtLeast(0)
+    }
+
+    fun computeWarmingRemainingSec(
+        startedEpochMs: Long?,
+        warmupMinutes: Int,
+        nowMs: Long = System.currentTimeMillis()
+    ): Int {
+        if (startedEpochMs == null || startedEpochMs <= 0L) return 0
+        val endMs = startedEpochMs + warmupMinutes.coerceAtLeast(1) * 60L * 1000L
+        return ((endMs - nowMs) / 1000L).toInt().coerceAtLeast(0)
+    }
+
+    fun computeNextHmsrBell(
+        bells: List<WearHmsrBell>,
+        nowHHMM: String = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
+    ): WearHmsrBell {
+        val list = bells.ifEmpty { DEFAULT_HMSR_BELLS }
+        return list.firstOrNull { it.time24 >= nowHHMM } ?: list.first()
+    }
+
+    fun countUnitsUnder25Days(units: List<WearUnitPulse>): Int {
+        return units.count { it.daysSinceContact in 0..24 }
+    }
+
+    fun createVoiceContactAction(
+        unitId: String,
+        unitLabel: String,
+        transcript: String,
+        todayIso: String = LocalDate.now().toString()
+    ): WearOutboxAction {
+        val now = System.currentTimeMillis()
+        return WearOutboxAction(
+            id = "wact-voice-$now",
+            type = "VOICE_CONTACT_DEBRIEF",
+            createdEpochMs = now,
+            payload = JSONObject().apply {
+                put("unitId", unitId)
+                put("unitLabel", unitLabel)
+                put("transcript", transcript.trim())
+                put("contactDate", todayIso)
+            }
+        )
+    }
+}

@@ -1287,3 +1287,128 @@ fun Troop377CrossoverAndEarlyBirdBentoCard(
         }
     }
 }
+
+// ============================================================================
+// 7. PIXEL WATCH 4 WEAR OS COMPANION & TWO-WAY BLUETOOTH SYNC CARD (V4.2.0)
+// ============================================================================
+
+@Composable
+fun PixelWatch4CompanionBentoCard(
+    state: FieldhouseState,
+    onToast: (String) -> Unit
+) {
+    val context = LocalContext.current
+    var watchInfo by remember {
+        mutableStateOf(
+            com.chadgeist.frontierfieldhouse.util.ConnectedWatchInfo(
+                connected = false,
+                displayNames = emptyList(),
+                lastSyncLabel = com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge.getLastSyncLabel(context)
+            )
+        )
+    }
+    var syncing by remember { mutableStateOf(false) }
+
+    LaunchedEffect(state.updatedAt) {
+        watchInfo = com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge.queryConnectedWatchInfo(context)
+    }
+
+    Surface(
+        shape = RoundedCornerShape(26.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "V4.2 • DEDICATED PIXEL WATCH 4 WEAR OS APP",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color(0xFF34D399),
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        text = "Pixel Watch 4 Wrist Companion & Sync",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Rounded.Watch,
+                    contentDescription = null,
+                    tint = Gold400,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
+
+            Text(
+                text = if (watchInfo.connected) {
+                    "✓ Paired over Wearable Data Layer: ${watchInfo.displayNames.joinToString(", ")}"
+                } else {
+                    "Offline-ready Wearable Data Layer active (${watchInfo.lastSyncLabel})"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = if (watchInfo.connected) Color(0xFF34D399) else MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.Bold
+            )
+
+            Text(
+                text = "Includes 30m GTSS Thunder Hold, 15s Wrist Voice Debrief, Klondike Station Scorer & ST-1..ST-5 Trail Check-In, 44-Unit Oley RT Roll-Call, HMSR Bells, Swipe Tile, Watch-Face Complication & Red Tent Lantern.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = {
+                        syncing = true
+                        com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge.pushStateToWatch(
+                            context,
+                            state
+                        ) { updated ->
+                            syncing = false
+                            watchInfo = updated
+                            onToast(updated.lastSyncLabel)
+                        }
+                    },
+                    enabled = !syncing,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Gold400,
+                        contentColor = Pine950
+                    ),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(
+                        if (syncing) "Syncing..." else "Sync to Watch Now",
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
+
+                FilledTonalButton(
+                    onClick = {
+                        runCatching {
+                            val url = "https://github.com/geisty3-design/frontier-fieldhouse/releases/latest/download/FrontierFieldhouse-pixelwatch4.apk"
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).apply {
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                            )
+                        }.onFailure {
+                            onToast("Open GitHub Releases to download FrontierFieldhouse-pixelwatch4.apk")
+                        }
+                    }
+                ) {
+                    Text("Watch APK", fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+

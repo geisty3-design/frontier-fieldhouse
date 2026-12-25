@@ -97,6 +97,25 @@ class MainActivity : ComponentActivity() {
                 androidx.compose.runtime.mutableStateListOf<com.chadgeist.frontierfieldhouse.model.FieldhouseState>()
             }
 
+            // Live two-way Pixel Watch 4 Wearable Data Layer bridge
+            androidx.compose.runtime.DisposableEffect(Unit) {
+                com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge.pushStateToWatch(
+                    applicationContext,
+                    appState
+                )
+                val watchListener: (com.chadgeist.frontierfieldhouse.model.FieldhouseState, String) -> Unit =
+                    { updatedFromWatch, watchMsg ->
+                        runOnUiThread {
+                            appState = updatedFromWatch
+                            statusBanner = watchMsg
+                        }
+                    }
+                com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge.registerInAppListener(watchListener)
+                onDispose {
+                    com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge.unregisterInAppListener(watchListener)
+                }
+            }
+
             fun runCloudSync(forcePushLocal: Boolean = false, announceResult: Boolean = false) {
                 if (CloudSyncManager.getConnectedAccount(applicationContext) == null) return
                 scope.launch {
@@ -111,6 +130,10 @@ class MainActivity : ComponentActivity() {
                     if (outcome.pulledFromCloud && outcome.updatedState != null) {
                         appState = repository.saveRemoteState(outcome.updatedState)
                         FieldhouseWidgetProvider.refreshAllWidgets(applicationContext)
+                        com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge.pushStateToWatch(
+                            applicationContext,
+                            appState
+                        )
                         statusBanner = outcome.message
                     } else if (announceResult) {
                         statusBanner = outcome.message
@@ -273,6 +296,10 @@ class MainActivity : ComponentActivity() {
                             autoThrottleMinutes = 30L
                         )
                         FieldhouseWidgetProvider.refreshAllWidgets(applicationContext)
+                        com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge.pushStateToWatch(
+                            applicationContext,
+                            saved
+                        )
                         if (cloudAccount != null) {
                             pendingPushJob?.cancel()
                             pendingPushJob = scope.launch {

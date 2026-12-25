@@ -1967,6 +1967,13 @@ private fun UnitsHubContent(
                                 }
 
                                 item {
+                                    PixelWatch4CompanionBentoCard(
+                                        state = state,
+                                        onToast = onToast
+                                    )
+                                }
+
+                                item {
                                     CommissionerVaultAndCheckpointsBentoCard(
                                         state = state,
                                         onSetPrivacyBlurMode = { locked ->
@@ -2256,6 +2263,13 @@ private fun UnitsHubContent(
                                     onUpdateV410 = { updated ->
                                         onUpdateState(state.copy(districtOpsV410 = updated))
                                     },
+                                    onToast = onToast
+                                )
+                            }
+
+                            item {
+                                PixelWatch4CompanionBentoCard(
+                                    state = state,
                                     onToast = onToast
                                 )
                             }

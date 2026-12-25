@@ -1,0 +1,1266 @@
+package com.chadgeist.frontierfieldhouse.wear.ui
+
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.rotary.onRotaryScrollEvent
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.ScalingLazyListScope
+import androidx.wear.compose.foundation.lazy.ScalingLazyListState
+import androidx.wear.compose.foundation.lazy.items
+import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
+import androidx.wear.compose.material.*
+import androidx.wear.compose.navigation.SwipeDismissableNavHost
+import androidx.wear.compose.navigation.composable
+import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
+import com.chadgeist.frontierfieldhouse.wear.data.*
+import com.chadgeist.frontierfieldhouse.wear.sync.WearSyncClient
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+
+private val PineBlack = Color(0xFF060E0B)
+private val PineSurface = Color(0xFF14271F)
+private val PineSurfaceHigh = Color(0xFF1D382C)
+private val AmberGold = Color(0xFFF59E0B)
+private val AmberDark = Color(0xFFD97706)
+private val SageMint = Color(0xFF34D399)
+private val AlertRed = Color(0xFFF87171)
+private val TextCream = Color(0xFFF4F7F4)
+private val TextMuted = Color(0xFFA7BCB0)
+
+private val WearFieldhouseColors = Colors(
+    primary = AmberGold,
+    primaryVariant = AmberDark,
+    secondary = SageMint,
+    secondaryVariant = SageMint,
+    background = PineBlack,
+    surface = PineSurface,
+    error = AlertRed,
+    onPrimary = PineBlack,
+    onSecondary = PineBlack,
+    onBackground = TextCream,
+    onSurface = TextCream,
+    onSurfaceVariant = TextMuted,
+    onError = PineBlack
+)
+
+private fun pulseWristHaptic(context: Context, strongAlert: Boolean = false) {
+    runCatching {
+        val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+            vm?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        }
+        if (strongAlert) {
+            vibrator?.vibrate(
+                VibrationEffect.createWaveform(longArrayOf(0, 180, 110, 240), -1)
+            )
+        } else {
+            vibrator?.vibrate(
+                VibrationEffect.createOneShot(28L, VibrationEffect.DEFAULT_AMPLITUDE)
+            )
+        }
+    }
+}
+
+private fun formatMmSs(totalSec: Int): String {
+    val clamped = totalSec.coerceAtLeast(0)
+    val mm = (clamped / 60).toString().padStart(2, '0')
+    val ss = (clamped % 60).toString().padStart(2, '0')
+    return "$mm:$ss"
+}
+
+@Composable
+private fun CrownAwareWatchPage(
+    listState: ScalingLazyListState = rememberScalingLazyListState(),
+    content: ScalingLazyListScope.() -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    val focusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(Unit) {
+        runCatching { focusRequester.requestFocus() }
+    }
+
+    Scaffold(
+        timeText = { TimeText() },
+        vignette = { Vignette(vignettePosition = VignettePosition.TopAndBottom) },
+        positionIndicator = { PositionIndicator(scalingLazyListState = listState) }
+    ) {
+        ScalingLazyColumn(
+            state = listState,
+            contentPadding = PaddingValues(
+                top = 28.dp,
+                bottom = 36.dp,
+                start = 10.dp,
+                end = 10.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .background(PineBlack)
+                .onRotaryScrollEvent { event ->
+                    scope.launch {
+                        listState.scrollBy(event.verticalScrollPixels)
+                    }
+                    true
+                }
+                .focusRequester(focusRequester)
+                .focusable(),
+            content = content
+        )
+    }
+}
+
+@Composable
+fun WearFieldhouseApp(
+    initialRoute: String?,
+    onConsumeInitialRoute: () -> Unit,
+    onSetKeepScreenOn: (Boolean) -> Unit
+) {
+    val context = LocalContext.current
+    val navController = rememberSwipeDismissableNavController()
+
+    var snapshot by remember { mutableStateOf(WearFieldhouseStore.loadSnapshot(context)) }
+    var outboxCount by remember { mutableIntStateOf(WearFieldhouseStore.loadOutbox(context).size) }
+    var bannerText by remember { mutableStateOf<String?>(null) }
+    var nowEpochMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+    DisposableEffect(context) {
+        val listener: () -> Unit = {
+            snapshot = WearFieldhouseStore.loadSnapshot(context)
+            outboxCount = WearFieldhouseStore.loadOutbox(context).size
+        }
+        WearFieldhouseStore.addChangeListener(listener)
+        onDispose { WearFieldhouseStore.removeChangeListener(listener) }
+    }
+
+    // 1-second live tick for active wrist timers + haptic alert on completion
+    LaunchedEffect(
+        snapshot.lastThunderEpochMs,
+        snapshot.klondikeRotationStartedEpochMs,
+        snapshot.localStationClockEndEpochMs,
+        snapshot.localSpotlightClockEndEpochMs
+    ) {
+        var prevThunder = WearFieldhouseStore.computeThunderHoldRemainingSec(snapshot.lastThunderEpochMs)
+        var prevWarm = WearFieldhouseStore.computeWarmingRemainingSec(
+            snapshot.klondikeRotationStartedEpochMs,
+            snapshot.klondikeWarmupMinutes
+        )
+        var prevStation = ((snapshot.localStationClockEndEpochMs ?: 0L) - System.currentTimeMillis()) / 1000L
+        var prevSpot = ((snapshot.localSpotlightClockEndEpochMs ?: 0L) - System.currentTimeMillis()) / 1000L
+
+        while (true) {
+            delay(1000L)
+            nowEpochMs = System.currentTimeMillis()
+            val curThunder = WearFieldhouseStore.computeThunderHoldRemainingSec(snapshot.lastThunderEpochMs, nowEpochMs)
+            val curWarm = WearFieldhouseStore.computeWarmingRemainingSec(
+                snapshot.klondikeRotationStartedEpochMs,
+                snapshot.klondikeWarmupMinutes,
+                nowEpochMs
+            )
+            val curStation = ((snapshot.localStationClockEndEpochMs ?: 0L) - nowEpochMs) / 1000L
+            val curSpot = ((snapshot.localSpotlightClockEndEpochMs ?: 0L) - nowEpochMs) / 1000L
+
+            if (prevThunder > 0 && curThunder == 0) {
+                pulseWristHaptic(context, strongAlert = true)
+                bannerText = "⚡ 30:00 Thunder Hold Clear!"
+            }
+            if (prevWarm > 0 && curWarm == 0) {
+                pulseWristHaptic(context, strongAlert = true)
+                bannerText = "🔥 Klondike Warming Rotation Due!"
+            }
+            if (prevStation > 0 && curStation <= 0L) {
+                pulseWristHaptic(context, strongAlert = true)
+                bannerText = "⏱ Station Clock Complete!"
+            }
+            if (prevSpot > 0 && curSpot <= 0L) {
+                pulseWristHaptic(context, strongAlert = true)
+                bannerText = "🎤 3:00 Unit Spotlight Done!"
+            }
+
+            prevThunder = curThunder
+            prevWarm = curWarm
+            prevStation = curStation
+            prevSpot = curSpot
+        }
+    }
+
+    LaunchedEffect(bannerText) {
+        if (bannerText != null) {
+            delay(2800L)
+            bannerText = null
+        }
+    }
+
+    LaunchedEffect(initialRoute) {
+        val target = initialRoute ?: return@LaunchedEffect
+        onConsumeInitialRoute()
+        navController.navigate(target)
+    }
+
+    MaterialTheme(colors = WearFieldhouseColors) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            SwipeDismissableNavHost(
+                navController = navController,
+                startDestination = "home"
+            ) {
+                composable("home") {
+                    LaunchedEffect(Unit) { onSetKeepScreenOn(false) }
+                    WearHomeHubScreen(
+                        snapshot = snapshot,
+                        outboxCount = outboxCount,
+                        nowEpochMs = nowEpochMs,
+                        onNavigate = { route ->
+                            pulseWristHaptic(context)
+                            navController.navigate(route)
+                        },
+                        onSyncNow = {
+                            pulseWristHaptic(context)
+                            WearSyncClient.requestFullSyncFromPhone(context) { _, msg ->
+                                bannerText = msg
+                            }
+                        }
+                    )
+                }
+
+                composable("timers") {
+                    LaunchedEffect(Unit) { onSetKeepScreenOn(false) }
+                    WearFieldTimersScreen(
+                        snapshot = snapshot,
+                        nowEpochMs = nowEpochMs,
+                        onUpdateSnapshot = { WearFieldhouseStore.saveSnapshot(context, it) },
+                        onBanner = { bannerText = it }
+                    )
+                }
+
+                composable("units") {
+                    LaunchedEffect(Unit) { onSetKeepScreenOn(false) }
+                    WearSixUnitsAndVoiceScreen(
+                        snapshot = snapshot,
+                        onUpdateSnapshot = { WearFieldhouseStore.saveSnapshot(context, it) },
+                        onBanner = { bannerText = it }
+                    )
+                }
+
+                composable("scorer") {
+                    LaunchedEffect(Unit) { onSetKeepScreenOn(false) }
+                    WearStationScorerAndTrailScreen(
+                        snapshot = snapshot,
+                        onUpdateSnapshot = { WearFieldhouseStore.saveSnapshot(context, it) },
+                        onBanner = { bannerText = it }
+                    )
+                }
+
+                composable("rollcall") {
+                    LaunchedEffect(Unit) { onSetKeepScreenOn(false) }
+                    WearFrontier44RollCallScreen(
+                        snapshot = snapshot,
+                        onUpdateSnapshot = { WearFieldhouseStore.saveSnapshot(context, it) },
+                        onBanner = { bannerText = it }
+                    )
+                }
+
+                composable("bells") {
+                    LaunchedEffect(Unit) { onSetKeepScreenOn(false) }
+                    WearHmsrBellsAndT377Screen(snapshot = snapshot)
+                }
+
+                composable("lantern") {
+                    DisposableEffect(Unit) {
+                        onSetKeepScreenOn(true)
+                        onDispose { onSetKeepScreenOn(false) }
+                    }
+                    WearRedTentLanternScreen(
+                        onExit = { navController.popBackStack() }
+                    )
+                }
+            }
+
+            if (bannerText != null) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 14.dp, start = 18.dp, end = 18.dp)
+                        .clip(CircleShape)
+                        .background(AmberGold)
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = bannerText!!,
+                        color = PineBlack,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+    }
+}
+
+// ============================================================================
+// HOME HUB SCREEN (PIXEL WATCH 4 COMMAND DECK)
+// ============================================================================
+
+@Composable
+private fun WearHomeHubScreen(
+    snapshot: WearFieldhouseSnapshot,
+    outboxCount: Int,
+    nowEpochMs: Long,
+    onNavigate: (String) -> Unit,
+    onSyncNow: () -> Unit
+) {
+    val thunderRem = WearFieldhouseStore.computeThunderHoldRemainingSec(snapshot.lastThunderEpochMs, nowEpochMs)
+    val warmRem = WearFieldhouseStore.computeWarmingRemainingSec(
+        snapshot.klondikeRotationStartedEpochMs,
+        snapshot.klondikeWarmupMinutes,
+        nowEpochMs
+    )
+    val under25 = WearFieldhouseStore.countUnitsUnder25Days(snapshot.units)
+    val nextBell = WearFieldhouseStore.computeNextHmsrBell(snapshot.hmsrBells)
+
+    CrownAwareWatchPage {
+        item {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "FRONTIER FIELDHOUSE",
+                    color = AmberGold,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = when {
+                        outboxCount > 0 -> "Queued ($outboxCount) · Tap Sync"
+                        snapshot.connectedPhoneName.isNotBlank() -> "✓ ${snapshot.connectedPhoneName}"
+                        else -> "Pixel Watch 4 · Offline Ready"
+                    },
+                    color = if (outboxCount > 0) AmberGold else SageMint,
+                    fontSize = 10.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        if (thunderRem > 0 || warmRem > 0) {
+            item {
+                Chip(
+                    onClick = { onNavigate("timers") },
+                    label = {
+                        Text(
+                            text = if (thunderRem > 0) {
+                                "⚡ Hold ${formatMmSs(thunderRem)}"
+                            } else {
+                                "🔥 Warm ${formatMmSs(warmRem)}"
+                            },
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1
+                        )
+                    },
+                    secondaryLabel = { Text("Tap to manage active timer", maxLines = 1) },
+                    colors = ChipDefaults.chipColors(
+                        backgroundColor = Color(0xFF78350F),
+                        contentColor = TextCream
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+
+        item {
+            Chip(
+                onClick = { onNavigate("timers") },
+                icon = { Icon(Icons.Rounded.Timer, contentDescription = null, tint = AmberGold) },
+                label = { Text("Field Timers", fontWeight = FontWeight.Bold) },
+                secondaryLabel = { Text("30m Thunder · Klondike · 3m RT", maxLines = 1) },
+                colors = ChipDefaults.chipColors(backgroundColor = PineSurface),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        item {
+            Chip(
+                onClick = { onNavigate("units") },
+                icon = { Icon(Icons.Rounded.Mic, contentDescription = null, tint = SageMint) },
+                label = { Text("6 Units & Voice Log", fontWeight = FontWeight.Bold) },
+                secondaryLabel = { Text("$under25/6 <25d · 15s Wrist Dictation", maxLines = 1) },
+                colors = ChipDefaults.chipColors(backgroundColor = PineSurface),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        item {
+            Chip(
+                onClick = { onNavigate("scorer") },
+                icon = { Icon(Icons.Rounded.EmojiEvents, contentDescription = null, tint = AmberGold) },
+                label = { Text("Station & Trail", fontWeight = FontWeight.Bold) },
+                secondaryLabel = {
+                    Text("${snapshot.patrolNames.size} Patrols · ST-1..ST-5", maxLines = 1)
+                },
+                colors = ChipDefaults.chipColors(backgroundColor = PineSurface),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        item {
+            Chip(
+                onClick = { onNavigate("rollcall") },
+                icon = { Icon(Icons.Rounded.HowToReg, contentDescription = null, tint = SageMint) },
+                label = { Text("Oley RT Roll-Call", fontWeight = FontWeight.Bold) },
+                secondaryLabel = {
+                    Text("${snapshot.rtPresentUnitCodes.size}/44 Frontier Units", maxLines = 1)
+                },
+                colors = ChipDefaults.chipColors(backgroundColor = PineSurface),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        item {
+            Chip(
+                onClick = { onNavigate("bells") },
+                icon = { Icon(Icons.Rounded.NotificationsActive, contentDescription = null, tint = AmberGold) },
+                label = { Text("HMSR & Troop 377F", fontWeight = FontWeight.Bold) },
+                secondaryLabel = {
+                    Text("${nextBell.time24} ${nextBell.label} · ${snapshot.troop377ReadinessPct}%", maxLines = 1)
+                },
+                colors = ChipDefaults.chipColors(backgroundColor = PineSurface),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        item {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                CompactChip(
+                    onClick = { onNavigate("lantern") },
+                    label = { Text("🔴 Torch", fontWeight = FontWeight.ExtraBold) },
+                    colors = ChipDefaults.chipColors(
+                        backgroundColor = Color(0xFF7F1D1D),
+                        contentColor = TextCream
+                    )
+                )
+                CompactChip(
+                    onClick = onSyncNow,
+                    label = { Text("↻ Sync", fontWeight = FontWeight.ExtraBold) },
+                    colors = ChipDefaults.chipColors(
+                        backgroundColor = PineSurfaceHigh,
+                        contentColor = AmberGold
+                    )
+                )
+            }
+        }
+    }
+}
+
+// ============================================================================
+// SCREEN 1: WRIST FIELD TIMERS (30M THUNDER, WARMING, 12M STATION, 3M SPOTLIGHT)
+// ============================================================================
+
+@Composable
+private fun WearFieldTimersScreen(
+    snapshot: WearFieldhouseSnapshot,
+    nowEpochMs: Long,
+    onUpdateSnapshot: (WearFieldhouseSnapshot) -> Unit,
+    onBanner: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val thunderSec = WearFieldhouseStore.computeThunderHoldRemainingSec(snapshot.lastThunderEpochMs, nowEpochMs)
+    val warmSec = WearFieldhouseStore.computeWarmingRemainingSec(
+        snapshot.klondikeRotationStartedEpochMs,
+        snapshot.klondikeWarmupMinutes,
+        nowEpochMs
+    )
+    val stationSec = (((snapshot.localStationClockEndEpochMs ?: 0L) - nowEpochMs) / 1000L).toInt().coerceAtLeast(0)
+    val spotSec = (((snapshot.localSpotlightClockEndEpochMs ?: 0L) - nowEpochMs) / 1000L).toInt().coerceAtLeast(0)
+
+    CrownAwareWatchPage {
+        item {
+            ListHeader {
+                Text("Wrist Field Timers", color = AmberGold, fontWeight = FontWeight.ExtraBold)
+            }
+        }
+
+        // 1. 30:00 GTSS Thunder / Lightning Hold
+        item {
+            Chip(
+                onClick = {
+                    val now = System.currentTimeMillis()
+                    pulseWristHaptic(context)
+                    onUpdateSnapshot(snapshot.copy(lastThunderEpochMs = now))
+                    WearSyncClient.dispatchActionToPhone(
+                        context,
+                        WearOutboxAction(
+                            id = "wact-th-$now",
+                            type = "THUNDER_HOLD_RESET",
+                            createdEpochMs = now,
+                            payload = JSONObject().put("epochMs", now)
+                        )
+                    )
+                    onBanner("⚡ Reset 30:00 Thunder Hold")
+                },
+                label = {
+                    Text(
+                        text = if (thunderSec > 0) "⚡ ${formatMmSs(thunderSec)}" else "⚡ 30:00 Thunder Hold",
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                },
+                secondaryLabel = {
+                    Text(
+                        if (thunderSec > 0) "Tap on new thunder to reset 30m" else "Tap on thunder/lightning",
+                        maxLines = 1
+                    )
+                },
+                colors = ChipDefaults.chipColors(
+                    backgroundColor = if (thunderSec > 0) Color(0xFF92400E) else PineSurface,
+                    contentColor = TextCream
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        if (thunderSec > 0) {
+            item {
+                CompactChip(
+                    onClick = {
+                        val now = System.currentTimeMillis()
+                        pulseWristHaptic(context)
+                        onUpdateSnapshot(snapshot.copy(lastThunderEpochMs = null))
+                        WearSyncClient.dispatchActionToPhone(
+                            context,
+                            WearOutboxAction(
+                                id = "wact-thclr-$now",
+                                type = "THUNDER_HOLD_CLEAR",
+                                createdEpochMs = now,
+                                payload = JSONObject()
+                            )
+                        )
+                        onBanner("Cleared Thunder Hold")
+                    },
+                    label = { Text("Clear Thunder Hold") },
+                    colors = ChipDefaults.secondaryChipColors()
+                )
+            }
+        }
+
+        // 2. Klondike Warming Tent Rotation
+        item {
+            Chip(
+                onClick = {
+                    val now = System.currentTimeMillis()
+                    pulseWristHaptic(context)
+                    onUpdateSnapshot(snapshot.copy(klondikeRotationStartedEpochMs = now))
+                    WearSyncClient.dispatchActionToPhone(
+                        context,
+                        WearOutboxAction(
+                            id = "wact-warm-$now",
+                            type = "WARMING_ROTATION_START",
+                            createdEpochMs = now,
+                            payload = JSONObject()
+                                .put("epochMs", now)
+                                .put("minutes", snapshot.klondikeWarmupMinutes)
+                        )
+                    )
+                    onBanner("🔥 Started ${snapshot.klondikeWarmupMinutes}m Warming Rotation")
+                },
+                label = {
+                    Text(
+                        text = if (warmSec > 0) {
+                            "🔥 ${formatMmSs(warmSec)}"
+                        } else {
+                            "🔥 ${snapshot.klondikeWarmupMinutes}:00 Warming Rot."
+                        },
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                },
+                secondaryLabel = { Text("Klondike crew cold-weather rotation", maxLines = 1) },
+                colors = ChipDefaults.chipColors(
+                    backgroundColor = if (warmSec > 0) Color(0xFF065F46) else PineSurface,
+                    contentColor = TextCream
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        // 3. 12:00 Station Judge Clock
+        item {
+            val mins = snapshot.stationDefaultMinutes
+            Chip(
+                onClick = {
+                    pulseWristHaptic(context)
+                    val nextEnd = if (stationSec > 0) {
+                        null
+                    } else {
+                        System.currentTimeMillis() + mins * 60_000L
+                    }
+                    onUpdateSnapshot(snapshot.copy(localStationClockEndEpochMs = nextEnd))
+                    onBanner(if (nextEnd != null) "⏱ Started ${mins}:00 Station Clock" else "Stopped Station Clock")
+                },
+                label = {
+                    Text(
+                        text = if (stationSec > 0) "⏱ ${formatMmSs(stationSec)}" else "⏱ ${mins}:00 Station Clock",
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                },
+                secondaryLabel = {
+                    Text(if (stationSec > 0) "Tap to stop clock" else "Tap when patrol starts", maxLines = 1)
+                },
+                colors = ChipDefaults.chipColors(backgroundColor = PineSurface),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        // 4. 3:00 Oley Roundtable Unit Spotlight Timer
+        item {
+            Chip(
+                onClick = {
+                    pulseWristHaptic(context)
+                    val nextEnd = if (spotSec > 0) null else System.currentTimeMillis() + 180_000L
+                    onUpdateSnapshot(snapshot.copy(localSpotlightClockEndEpochMs = nextEnd))
+                    onBanner(if (nextEnd != null) "🎤 Started 3:00 Unit Spotlight" else "Stopped Spotlight Timer")
+                },
+                label = {
+                    Text(
+                        text = if (spotSec > 0) "🎤 ${formatMmSs(spotSec)}" else "🎤 03:00 RT Spotlight",
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                },
+                secondaryLabel = { Text("Oley Roundtable 3-min unit highlight", maxLines = 1) },
+                colors = ChipDefaults.chipColors(backgroundColor = PineSurface),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+// ============================================================================
+// SCREEN 2: MY 6 UNITS PULSE & 15-SECOND WRIST VOICE DEBRIEF
+// ============================================================================
+
+@Composable
+private fun WearSixUnitsAndVoiceScreen(
+    snapshot: WearFieldhouseSnapshot,
+    onUpdateSnapshot: (WearFieldhouseSnapshot) -> Unit,
+    onBanner: (String) -> Unit
+) {
+    val context = LocalContext.current
+    var selectedUnit by remember { mutableStateOf(snapshot.units.firstOrNull() ?: WearFieldhouseStore.DEFAULT_SIX_UNITS.first()) }
+
+    val voiceLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { res ->
+        if (res.resultCode == Activity.RESULT_OK) {
+            val spoken = res.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull()
+                ?.trim()
+                .orEmpty()
+            if (spoken.isNotEmpty()) {
+                val act = WearFieldhouseStore.createVoiceContactAction(
+                    unitId = selectedUnit.id,
+                    unitLabel = selectedUnit.label,
+                    transcript = spoken
+                )
+                WearSyncClient.dispatchActionToPhone(context, act)
+                val nextUnits = snapshot.units.map { u ->
+                    if (u.id == selectedUnit.id) {
+                        u.copy(daysSinceContact = 0, yearContacts = u.yearContacts + 1)
+                    } else u
+                }
+                onUpdateSnapshot(snapshot.copy(units = nextUnits))
+                pulseWristHaptic(context)
+                onBanner("🎙 Queued log for ${selectedUnit.label}")
+            }
+        }
+    }
+
+    fun logTouchpoint(unit: WearUnitPulse, note: String) {
+        val act = WearFieldhouseStore.createVoiceContactAction(
+            unitId = unit.id,
+            unitLabel = unit.label,
+            transcript = note
+        )
+        WearSyncClient.dispatchActionToPhone(context, act)
+        val nextUnits = snapshot.units.map { u ->
+            if (u.id == unit.id) u.copy(daysSinceContact = 0, yearContacts = u.yearContacts + 1) else u
+        }
+        onUpdateSnapshot(snapshot.copy(units = nextUnits))
+        pulseWristHaptic(context)
+        onBanner("✓ Logged ${unit.label}")
+    }
+
+    CrownAwareWatchPage {
+        item {
+            ListHeader {
+                Text("My 6 Units & Voice", color = AmberGold, fontWeight = FontWeight.ExtraBold)
+            }
+        }
+
+        items(snapshot.units, key = { it.id }) { u ->
+            val isSelected = selectedUnit.id == u.id
+            val badgeText = when {
+                u.daysSinceContact < 0 -> "No visit yet · ${u.yearContacts}/${u.targetContacts}"
+                else -> "${u.daysSinceContact}d ago · ${u.yearContacts}/${u.targetContacts} yr"
+            }
+            val statusTint = when {
+                u.daysSinceContact in 0..24 -> SageMint
+                u.daysSinceContact in 25..34 -> AmberGold
+                else -> AlertRed
+            }
+
+            Chip(
+                onClick = {
+                    pulseWristHaptic(context)
+                    selectedUnit = u
+                },
+                label = {
+                    Text(
+                        text = "${if (isSelected) "● " else ""}${u.label}",
+                        fontWeight = FontWeight.ExtraBold,
+                        color = if (isSelected) AmberGold else TextCream
+                    )
+                },
+                secondaryLabel = {
+                    Text(badgeText, color = statusTint, maxLines = 1)
+                },
+                colors = ChipDefaults.chipColors(
+                    backgroundColor = if (isSelected) PineSurfaceHigh else PineSurface
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        item {
+            Chip(
+                onClick = {
+                    pulseWristHaptic(context)
+                    runCatching {
+                        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                            putExtra(
+                                RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
+                            )
+                            putExtra(
+                                RecognizerIntent.EXTRA_PROMPT,
+                                "Debrief ${selectedUnit.label} (no youth PII)"
+                            )
+                        }
+                        voiceLauncher.launch(intent)
+                    }.onFailure {
+                        logTouchpoint(
+                            selectedUnit,
+                            "Visited ${selectedUnit.label} leadership; steady program progress."
+                        )
+                    }
+                },
+                icon = { Icon(Icons.Rounded.Mic, contentDescription = null, tint = PineBlack) },
+                label = {
+                    Text(
+                        "Dictate: ${selectedUnit.label}",
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1
+                    )
+                },
+                secondaryLabel = { Text("Syncs to phone my.scouting log", maxLines = 1) },
+                colors = ChipDefaults.chipColors(
+                    backgroundColor = AmberGold,
+                    contentColor = PineBlack
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        item {
+            CompactChip(
+                onClick = {
+                    logTouchpoint(
+                        selectedUnit,
+                        "In-person meeting visit with ${selectedUnit.label} Key 3; positive Scout energy and reviewed upcoming calendar."
+                    )
+                },
+                label = { Text("1-Tap: Meeting Visit (${selectedUnit.label})", maxLines = 1) },
+                colors = ChipDefaults.chipColors(backgroundColor = PineSurfaceHigh)
+            )
+        }
+    }
+}
+
+// ============================================================================
+// SCREEN 3: GLOVE-FRIENDLY KLONDIKE / SCOUT QUEST STATION SCORER & TRAIL CHECK
+// ============================================================================
+
+@Composable
+private fun WearStationScorerAndTrailScreen(
+    snapshot: WearFieldhouseSnapshot,
+    onUpdateSnapshot: (WearFieldhouseSnapshot) -> Unit,
+    onBanner: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val patrols = snapshot.patrolNames.ifEmpty { listOf("Troop 377F • Patrol") }
+    var patrolIdx by remember { mutableIntStateOf(0) }
+    val activePatrol = patrols[patrolIdx % patrols.size]
+
+    var pmScore by remember(activePatrol) { mutableIntStateOf(22) }
+    var techScore by remember(activePatrol) { mutableIntStateOf(22) }
+    var spiritScore by remember(activePatrol) { mutableIntStateOf(23) }
+    var gearScore by remember(activePatrol) { mutableIntStateOf(22) }
+    val totalScore = pmScore + techScore + spiritScore + gearScore
+
+    val clearedSet = snapshot.clearedStationsByPatrol[activePatrol].orEmpty().toSet()
+
+    CrownAwareWatchPage {
+        item {
+            ListHeader {
+                Text("Station & Trail", color = AmberGold, fontWeight = FontWeight.ExtraBold)
+            }
+        }
+
+        // Patrol cycler
+        item {
+            Chip(
+                onClick = {
+                    pulseWristHaptic(context)
+                    patrolIdx = (patrolIdx + 1) % patrols.size
+                },
+                label = {
+                    Text(activePatrol, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                },
+                secondaryLabel = {
+                    Text("Tap to switch (${(patrolIdx % patrols.size) + 1}/${patrols.size})", maxLines = 1)
+                },
+                colors = ChipDefaults.chipColors(backgroundColor = PineSurfaceHigh),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        // ST-1..ST-5 Trail Check-In Row
+        item {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                listOf("ST-1", "ST-2", "ST-3", "ST-4", "ST-5").forEach { code ->
+                    val cleared = clearedSet.contains(code)
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (cleared) SageMint else PineSurface)
+                            .clickable {
+                                pulseWristHaptic(context)
+                                val now = System.currentTimeMillis()
+                                val hhmm = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
+                                val nextCodes = if (cleared) clearedSet - code else clearedSet + code
+                                val nextMap = snapshot.clearedStationsByPatrol.toMutableMap().apply {
+                                    put(activePatrol, nextCodes.sorted())
+                                }
+                                onUpdateSnapshot(snapshot.copy(clearedStationsByPatrol = nextMap))
+                                WearSyncClient.dispatchActionToPhone(
+                                    context,
+                                    WearOutboxAction(
+                                        id = "wact-trail-$now",
+                                        type = "PATROL_TRAIL_CHECKIN",
+                                        createdEpochMs = now,
+                                        payload = JSONObject()
+                                            .put("patrolName", activePatrol)
+                                            .put("stationCode", code)
+                                            .put("cleared", !cleared)
+                                            .put("hhmm", hhmm)
+                                    )
+                                )
+                                onBanner("$activePatrol · $code")
+                            }
+                            .padding(horizontal = 6.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = code.removePrefix("ST-").let { "S$it" },
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = if (cleared) PineBlack else TextCream
+                        )
+                    }
+                }
+            }
+        }
+
+        // 4 Glove-Friendly Rubric Steppers (0..25)
+        item {
+            WearScoreStepperRow("Patrol Method", pmScore) { pmScore = (pmScore + it).coerceIn(0, 25) }
+        }
+        item {
+            WearScoreStepperRow("Tech Skill", techScore) { techScore = (techScore + it).coerceIn(0, 25) }
+        }
+        item {
+            WearScoreStepperRow("Scout Spirit", spiritScore) { spiritScore = (spiritScore + it).coerceIn(0, 25) }
+        }
+        item {
+            WearScoreStepperRow("Safety & Gear", gearScore) { gearScore = (gearScore + it).coerceIn(0, 25) }
+        }
+
+        item {
+            Chip(
+                onClick = {
+                    val now = System.currentTimeMillis()
+                    pulseWristHaptic(context)
+                    val nextScores = snapshot.scoredTotalsByPatrol.toMutableMap().apply {
+                        put(activePatrol, totalScore)
+                    }
+                    onUpdateSnapshot(snapshot.copy(scoredTotalsByPatrol = nextScores))
+                    WearSyncClient.dispatchActionToPhone(
+                        context,
+                        WearOutboxAction(
+                            id = "wact-score-$now",
+                            type = "STATION_JUDGE_SCORE",
+                            createdEpochMs = now,
+                            payload = JSONObject()
+                                .put("stationName", snapshot.activeStationName)
+                                .put("patrolName", activePatrol)
+                                .put("patrolMethod", pmScore)
+                                .put("techSkill", techScore)
+                                .put("spirit", spiritScore)
+                                .put("safetyGear", gearScore)
+                        )
+                    )
+                    onBanner("✓ Beamed $totalScore/100 to Mayor HQ")
+                },
+                label = {
+                    Text("Beam $totalScore/100 to Phone", fontWeight = FontWeight.ExtraBold)
+                },
+                secondaryLabel = { Text(snapshot.activeStationName, maxLines = 1) },
+                colors = ChipDefaults.chipColors(
+                    backgroundColor = AmberGold,
+                    contentColor = PineBlack
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+@Composable
+private fun WearScoreStepperRow(
+    label: String,
+    value: Int,
+    onDelta: (Int) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(PineSurface)
+            .padding(horizontal = 8.dp, vertical = 5.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Button(
+                onClick = { onDelta(-1) },
+                modifier = Modifier.size(28.dp),
+                colors = ButtonDefaults.buttonColors(
+                    backgroundColor = PineSurfaceHigh,
+                    contentColor = TextCream
+                )
+            ) {
+                Text("−", fontWeight = FontWeight.ExtraBold)
+            }
+            Text(
+                text = "$value",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = AmberGold,
+                modifier = Modifier.width(22.dp),
+                textAlign = TextAlign.Center
+            )
+            Button(
+                onClick = { onDelta(1) },
+                modifier = Modifier.size(28.dp),
+                colors = ButtonDefaults.buttonColors(
+                    backgroundColor = AmberGold,
+                    contentColor = PineBlack
+                )
+            ) {
+                Text("+", fontWeight = FontWeight.ExtraBold)
+            }
+        }
+    }
+}
+
+// ============================================================================
+// SCREEN 4: OLEY ROUNDTABLE 44-UNIT WRIST ROLL-CALL (18 PACKS + 26 TROOPS/0022)
+// ============================================================================
+
+@Composable
+private fun WearFrontier44RollCallScreen(
+    snapshot: WearFieldhouseSnapshot,
+    onUpdateSnapshot: (WearFieldhouseSnapshot) -> Unit,
+    onBanner: (String) -> Unit
+) {
+    val context = LocalContext.current
+    var filterMode by remember { mutableStateOf("All") } // "All" | "Pack" | "Troop" | "In"
+    val presentSet = remember(snapshot.rtPresentUnitCodes) { snapshot.rtPresentUnitCodes.toSet() }
+    val pct = ((presentSet.size * 100.0) / WearFieldhouseStore.FRONTIER_44_UNITS.size).toInt()
+
+    val shown = remember(filterMode, presentSet) {
+        WearFieldhouseStore.FRONTIER_44_UNITS.filter { u ->
+            when (filterMode) {
+                "Pack" -> u.program == "Pack"
+                "Troop" -> u.program == "Troop"
+                "In" -> presentSet.contains(u.unitCode)
+                else -> true
+            }
+        }
+    }
+
+    CrownAwareWatchPage {
+        item {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "Oley RT Roll-Call",
+                    color = AmberGold,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    text = "${presentSet.size}/44 Units ($pct%)",
+                    color = SageMint,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        item {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                listOf("All" to "44", "Pack" to "P18", "Troop" to "T26", "In" to "✓").forEach { (mode, lbl) ->
+                    val active = filterMode == mode
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(if (active) AmberGold else PineSurface)
+                            .clickable {
+                                pulseWristHaptic(context)
+                                filterMode = mode
+                            }
+                            .padding(horizontal = 8.dp, vertical = 5.dp)
+                    ) {
+                        Text(
+                            text = lbl,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = if (active) PineBlack else TextCream
+                        )
+                    }
+                }
+            }
+        }
+
+        items(shown, key = { it.unitCode }) { u ->
+            val checked = presentSet.contains(u.unitCode)
+            Chip(
+                onClick = {
+                    val now = System.currentTimeMillis()
+                    pulseWristHaptic(context)
+                    val nextPresent = !checked
+                    val nextList = if (nextPresent) {
+                        snapshot.rtPresentUnitCodes + u.unitCode
+                    } else {
+                        snapshot.rtPresentUnitCodes - u.unitCode
+                    }
+                    onUpdateSnapshot(snapshot.copy(rtPresentUnitCodes = nextList))
+                    WearSyncClient.dispatchActionToPhone(
+                        context,
+                        WearOutboxAction(
+                            id = "wact-rt-${u.unitCode}-$now",
+                            type = "TOGGLE_RT_ROLLCALL",
+                            createdEpochMs = now,
+                            payload = JSONObject()
+                                .put("unitCode", u.unitCode)
+                                .put("present", nextPresent)
+                        )
+                    )
+                    onBanner("${if (nextPresent) "✓" else "−"} ${u.displayLabel}")
+                },
+                label = {
+                    Text(
+                        text = "${if (checked) "✓ " else ""}${u.displayLabel}",
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                },
+                colors = ChipDefaults.chipColors(
+                    backgroundColor = if (checked) Color(0xFF065F46) else PineSurface,
+                    contentColor = TextCream
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+// ============================================================================
+// SCREEN 5: HMSR CAMP BELLS & TROOP 377F GO/NO-GO GLANCE
+// ============================================================================
+
+@Composable
+private fun WearHmsrBellsAndT377Screen(
+    snapshot: WearFieldhouseSnapshot
+) {
+    val nextBell = WearFieldhouseStore.computeNextHmsrBell(snapshot.hmsrBells)
+
+    CrownAwareWatchPage {
+        item {
+            ListHeader {
+                Text("Troop 377F & HMSR", color = AmberGold, fontWeight = FontWeight.ExtraBold)
+            }
+        }
+
+        item {
+            Chip(
+                onClick = {},
+                label = {
+                    Text(
+                        "Go/No-Go: ${snapshot.troop377ReadinessPct}%",
+                        fontWeight = FontWeight.ExtraBold,
+                        color = if (snapshot.troop377ReadinessPct >= 85) SageMint else AmberGold
+                    )
+                },
+                secondaryLabel = { Text(snapshot.troop377OutingName, maxLines = 1) },
+                colors = ChipDefaults.chipColors(backgroundColor = PineSurfaceHigh),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        items(snapshot.hmsrBells, key = { it.time24 }) { bell ->
+            val isNext = bell.time24 == nextBell.time24
+            Chip(
+                onClick = {},
+                label = {
+                    Text(
+                        text = "${if (isNext) "▶ " else ""}${bell.time24} · ${bell.label}",
+                        fontWeight = if (isNext) FontWeight.ExtraBold else FontWeight.Medium,
+                        color = if (isNext) AmberGold else TextCream,
+                        maxLines = 1
+                    )
+                },
+                secondaryLabel = { Text(bell.location, maxLines = 1) },
+                colors = ChipDefaults.chipColors(
+                    backgroundColor = if (isNext) PineSurfaceHigh else PineSurface
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+// ============================================================================
+// SCREEN 6: RED NIGHT-VISION TENT LANTERN (PRESERVES RHODOPSIN NIGHT VISION)
+// ============================================================================
+
+@Composable
+private fun WearRedTentLanternScreen(
+    onExit: () -> Unit
+) {
+    var level by remember { mutableIntStateOf(1) } // 0 = Low, 1 = Med, 2 = High
+    val redBg = when (level) {
+        0 -> Color(0xFF450A0A)
+        1 -> Color(0xFF991B1B)
+        else -> Color(0xFFDC2626)
+    }
+    val levelName = when (level) {
+        0 -> "LOW RED"
+        1 -> "MED RED"
+        else -> "HIGH RED"
+    }
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(redBg)
+            .clickable { level = (level + 1) % 3 }
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "TENT LANTERN · $levelName",
+                color = Color(0xFFFCA5A5),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+            Text(
+                text = "Tap screen to cycle brightness",
+                color = Color(0xFFFECACA),
+                fontSize = 10.sp
+            )
+            CompactChip(
+                onClick = onExit,
+                label = { Text("Close", color = Color(0xFFFECACA), fontWeight = FontWeight.Bold) },
+                colors = ChipDefaults.chipColors(backgroundColor = Color(0xFF280505))
+            )
+        }
+    }
+}

@@ -1,0 +1,60 @@
+package com.chadgeist.frontierfieldhouse.wear
+
+import com.chadgeist.frontierfieldhouse.wear.data.WearFieldhouseStore
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class WearFieldhouseStoreTest {
+
+    @Test
+    fun pixelWatch4Store44UnitsTimersBellsAndCodecRoundTripWork() {
+        // 1. Verify exact 44 Frontier District (District 05) units on watch: 18 Packs + 26 Troops/0022
+        val all44 = WearFieldhouseStore.FRONTIER_44_UNITS
+        assertEquals(44, all44.size)
+        assertEquals(18, all44.count { it.program == "Pack" })
+        assertEquals(26, all44.count { it.program == "Troop" })
+        assertTrue(all44.any { it.unitCode == "P-307F" })
+        assertTrue(all44.any { it.unitCode == "T-377F" })
+        assertTrue(all44.any { it.unitCode == "T-0022" && it.displayLabel == "Crew 0022" })
+
+        // 2. Verify 30-min GTSS Thunder Hold & HMSR Bell lookup
+        val startMs = 1_800_000_000_000L
+        val remAfter10Min = WearFieldhouseStore.computeThunderHoldRemainingSec(
+            startMs,
+            startMs + 10L * 60L * 1000L
+        )
+        assertEquals(1200, remAfter10Min)
+        assertEquals(0, WearFieldhouseStore.computeThunderHoldRemainingSec(startMs, startMs + 31L * 60L * 1000L))
+
+        val lunchBell = WearFieldhouseStore.computeNextHmsrBell(WearFieldhouseStore.DEFAULT_HMSR_BELLS, "11:45")
+        assertEquals("12:15", lunchBell.time24)
+        assertEquals("Lunch", lunchBell.label)
+
+        // 3. Snapshot JSON encode/decode round-trip + Outbox JSON round-trip
+        val snap = WearFieldhouseStore.defaultSnapshot().copy(
+            rtPresentUnitCodes = listOf("P-307F", "T-377F", "T-0022"),
+            lastThunderEpochMs = startMs,
+            troop377ReadinessPct = 92,
+            connectedPhoneName = "Pixel 10 Pro XL"
+        )
+        val decoded = WearFieldhouseStore.decodeSnapshot(WearFieldhouseStore.encodeSnapshot(snap))
+        assertEquals(listOf("P-307F", "T-377F", "T-0022"), decoded.rtPresentUnitCodes)
+        assertEquals(startMs, decoded.lastThunderEpochMs)
+        assertEquals(92, decoded.troop377ReadinessPct)
+        assertEquals("Pixel 10 Pro XL", decoded.connectedPhoneName)
+
+        val voiceAction = WearFieldhouseStore.createVoiceContactAction(
+            unitId = "pack-358",
+            unitLabel = "Pack 358B",
+            transcript = "Spoke with Terence Wade and William Lander about spring crossover",
+            todayIso = "2026-12-24"
+        )
+        val outboxDecoded = WearFieldhouseStore.decodeOutboxJson(
+            WearFieldhouseStore.encodeOutboxJson(listOf(voiceAction))
+        )
+        assertEquals(1, outboxDecoded.size)
+        assertEquals("VOICE_CONTACT_DEBRIEF", outboxDecoded.first().type)
+        assertEquals("pack-358", outboxDecoded.first().payload.optString("unitId"))
+    }
+}

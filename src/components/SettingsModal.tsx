@@ -24,7 +24,7 @@ import {
 } from '../utils/v220DefaultsAndHelpers';
 import { SnapshotVaultSection } from './FieldhouseV310Widgets';
 
-const APP_VERSION = '4.1.0';
+const APP_VERSION = '4.2.0';
 const DEFAULT_GITHUB_REPO = 'geisty3-design/frontier-fieldhouse';
 
 interface SettingsModalProps {
@@ -85,9 +85,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         if (cancelled || !data) return;
         if (data.tag_name) setLatestGithubTag(String(data.tag_name));
         if (Array.isArray(data.assets)) {
-          const apkAsset = data.assets.find((a: { name?: string }) =>
-            String(a?.name || '').toLowerCase().endsWith('.apk')
-          );
+          const apkAsset =
+            data.assets.find((a: { name?: string }) =>
+              String(a?.name || '').toLowerCase().includes('pixel10.apk')
+            ) ||
+            data.assets.find(
+              (a: { name?: string }) =>
+                String(a?.name || '').toLowerCase().endsWith('.apk') &&
+                !String(a?.name || '').toLowerCase().includes('pixelwatch')
+            );
           if (apkAsset?.browser_download_url) {
             setLatestApkUrl(String(apkAsset.browser_download_url));
           }
@@ -347,9 +353,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               className="fh-btn-primary inline-flex flex-1 min-h-[44px] items-center justify-center gap-1.5 px-4 text-xs"
             >
               <Download className="h-3.5 w-3.5" />
-              {latestGithubTag ? `Pixel APK (${latestGithubTag})` : 'Download Pixel APK'}
+              {latestGithubTag ? `Pixel 10 APK (${latestGithubTag})` : 'Download Pixel 10 APK'}
             </a>
           </div>
+          <a
+            href={`https://github.com/${DEFAULT_GITHUB_REPO}/releases/latest/download/FrontierFieldhouse-pixelwatch4.apk`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="fh-btn-tonal inline-flex w-full min-h-[44px] items-center justify-center gap-2 px-4 text-xs font-extrabold"
+          >
+            <Download className="h-4 w-4 text-emerald-400" />
+            {latestGithubTag
+              ? `Download Pixel Watch 4 Wear OS APK (${latestGithubTag})`
+              : 'Download Pixel Watch 4 Wear OS APK'}
+          </a>
           {canInstallPwa && (
             <button
               type="button"

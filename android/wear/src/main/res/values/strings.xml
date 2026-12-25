@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Fieldhouse</string>
+    <string name="tile_label">Frontier Fieldhouse</string>
+    <string name="tile_description">30m GTSS Thunder Hold, Next HMSR Bell, 6-Unit Pulse &amp; 1-Tap Wrist Voice Log</string>
+    <string name="complication_label">Frontier Field Pulse</string>
+</resources>

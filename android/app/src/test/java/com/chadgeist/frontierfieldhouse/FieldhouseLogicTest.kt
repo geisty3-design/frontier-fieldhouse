@@ -1245,6 +1245,99 @@ class FieldhouseLogicTest {
         assertEquals("Al Tomaselli", decoded.districtOpsV410.volunteerRecognitionLog.first().adultVolunteerName)
         assertEquals(3, decoded.districtOpsV410.rtAttendanceHistoryByMonth.size)
     }
+
+    @Test
+    fun v420PhoneWearSyncBridgeSnapshotAndIncomingWatchActionsWork() {
+        val base = FieldhouseSeedAndCodec.createSeedState()
+
+        // 1. Phone -> Pixel Watch 4 Snapshot JSON contains all 6 units, 16 HMSR bells, and readiness %
+        val snapJson = com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge.buildWatchSnapshotJson(
+            state = base,
+            today = LocalDate.of(2026, 12, 24),
+            phoneLabel = "Pixel 10 Pro XL"
+        )
+        val snapObj = org.json.JSONObject(snapJson)
+        assertEquals(6, snapObj.getJSONArray("units").length())
+        assertEquals(16, snapObj.getJSONArray("hmsrBells").length())
+        assertEquals("Pixel 10 Pro XL", snapObj.getString("connectedPhoneName"))
+
+        // 2. Watch -> Phone 30:00 GTSS Thunder Hold Reset
+        val thunderAct = org.json.JSONObject().apply {
+            put("id", "wact-1")
+            put("type", "THUNDER_HOLD_RESET")
+            put("payload", org.json.JSONObject().put("epochMs", 1_800_123_000_000L))
+        }
+        val (afterThunder, _, mutated1) = com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge
+            .applyWatchActionToState(base, thunderAct, null)
+        assertTrue(mutated1)
+        assertEquals(1_800_123_000_000L, afterThunder.fieldSafety.lastThunderEpochMs)
+
+        // 3. Watch -> Phone 15-Second Wrist Voice Contact Debrief
+        val voiceAct = org.json.JSONObject().apply {
+            put("id", "wact-2")
+            put("type", "VOICE_CONTACT_DEBRIEF")
+            put(
+                "payload",
+                org.json.JSONObject()
+                    .put("unitId", "pack-358")
+                    .put("transcript", "Visited Pack 358 with Terence Wade and William Lander; strong AOL den momentum")
+                    .put("contactDate", "2026-12-24")
+            )
+        }
+        val (afterVoice, _, mutated2) = com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge
+            .applyWatchActionToState(afterThunder, voiceAct, null)
+        assertTrue(mutated2)
+        assertEquals(base.contacts.size + 1, afterVoice.contacts.size)
+        assertTrue(afterVoice.contacts.first().strengthsObserved.contains("[Pixel Watch 4]"))
+
+        // 4. Watch -> Phone 44-Unit Oley RT Roll-Call Toggle + Trail Check-In + Station Score
+        val rtAct = org.json.JSONObject().apply {
+            put("id", "wact-3")
+            put("type", "TOGGLE_RT_ROLLCALL")
+            put("payload", org.json.JSONObject().put("unitCode", "T-0022").put("present", true))
+        }
+        val (afterRt, _, _) = com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge
+            .applyWatchActionToState(afterVoice, rtAct, null)
+        assertTrue(afterRt.districtOpsV410.rtPresentUnitCodes.contains("T-0022"))
+
+        val trailAct = org.json.JSONObject().apply {
+            put("id", "wact-4")
+            put("type", "PATROL_TRAIL_CHECKIN")
+            put(
+                "payload",
+                org.json.JSONObject()
+                    .put("patrolName", "Troop 377F • Patrol")
+                    .put("stationCode", "ST-3")
+                    .put("cleared", true)
+                    .put("hhmm", "10:42")
+            )
+        }
+        val (afterTrail, _, _) = com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge
+            .applyWatchActionToState(afterRt, trailAct, null)
+        assertTrue(
+            afterTrail.platformV400.patrolTrailAccountability
+                .first { it.patrolName == "Troop 377F • Patrol" }
+                .clearedStationCodes.contains("ST-3")
+        )
+
+        val scoreAct = org.json.JSONObject().apply {
+            put("id", "wact-5")
+            put("type", "STATION_JUDGE_SCORE")
+            put(
+                "payload",
+                org.json.JSONObject()
+                    .put("stationName", "Hypothermia Ridge")
+                    .put("patrolName", "Troop 377F • Patrol")
+                    .put("patrolMethod", 24)
+                    .put("techSkill", 23)
+                    .put("spirit", 25)
+                    .put("safetyGear", 24)
+            )
+        }
+        val (afterScore, _, _) = com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge
+            .applyWatchActionToState(afterTrail, scoreAct, null)
+        assertEquals(96, afterScore.stationJudge.entries.first().totalScore)
+    }
 }
 
 
