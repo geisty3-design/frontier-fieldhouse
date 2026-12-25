@@ -69,9 +69,12 @@ interface FrontierRoundtableTabProps {
   onOpenQrScanner?: () => void;
   onOpenMonthlyReport: () => void;
   onToast: (msg: string) => void;
+  controlledSection?: RtSectionId;
+  onSectionChange?: (sec: RtSectionId) => void;
+  hideSubNav?: boolean;
 }
 
-type RtSectionId = 'cadence' | 'activities' | 'judge';
+export type RtSectionId = 'cadence' | 'activities' | 'judge';
 const STAGES: ('All' | ActivityStage)[] = ['All', 'Planning', 'Ready / Active', 'Retrospective'];
 
 export function computeNextMonthSecondWednesday(currentDateStr: string): string {
@@ -126,8 +129,11 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
   onOpenQrScanner,
   onOpenMonthlyReport,
   onToast,
+  controlledSection,
+  onSectionChange,
+  hideSubNav = false,
 }) => {
-  const [section, setSection] = useState<RtSectionId>('cadence');
+  const [section, setSection] = useState<RtSectionId>(controlledSection || 'cadence');
   const [stageFilter, setStageFilter] = useState<'All' | ActivityStage>('All');
   const [editingVenue, setEditingVenue] = useState(false);
   const [editingWorkshop, setEditingWorkshop] = useState(false);
@@ -138,6 +144,10 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
   const [newActTitle, setNewActTitle] = useState('');
   const [newActDate, setNewActDate] = useState('');
   const [newActFrontier, setNewActFrontier] = useState(true);
+
+  useEffect(() => {
+    if (controlledSection) setSection(controlledSection);
+  }, [controlledSection]);
 
   useEffect(() => {
     if (!jumpTargetId) return;
@@ -235,19 +245,24 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
 
       <TrailWeatherStrip defaultLocation="frontier" />
 
-      <SegmentedSubNav<RtSectionId>
-        active={section}
-        onSelect={setSection}
-        items={[
-          { id: 'cadence', label: '2nd Wed & RT' },
-          { id: 'activities', label: 'Events', badge: visibleActivities.length },
-          {
-            id: 'judge',
-            label: 'Station Judge',
-            badge: (stationJudge?.entries || []).length || 3,
-          },
-        ]}
-      />
+      {!hideSubNav && (
+        <SegmentedSubNav<RtSectionId>
+          active={section}
+          onSelect={(next) => {
+            setSection(next);
+            onSectionChange?.(next);
+          }}
+          items={[
+            { id: 'cadence', label: '2nd Wed & RT' },
+            { id: 'activities', label: 'Events', badge: visibleActivities.length },
+            {
+              id: 'judge',
+              label: 'Station Judge',
+              badge: (stationJudge?.entries || []).length || 3,
+            },
+          ]}
+        />
+      )}
 
       {/* SUB-VIEW 1: CLEAN EDITORIAL TIMELINE & BREAKOUT */}
       {section === 'cadence' && (

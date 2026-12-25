@@ -85,9 +85,11 @@ interface Troop377TabProps {
   onScanGearPayload?: (gearId: string, gearLabel: string, gearCategory: string) => void;
   onOpenRedLantern: () => void;
   onToast: (msg: string) => void;
+  controlledSection?: TroopSectionId;
+  onSectionChange?: (sec: TroopSectionId) => void;
 }
 
-type TroopSectionId =
+export type TroopSectionId =
   | 'safety'
   | 'trailops'
   | 'fundraisers'
@@ -120,15 +122,27 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
   onScanGearPayload,
   onOpenRedLantern,
   onToast,
+  controlledSection,
+  onSectionChange,
 }) => {
-  const [section, setSection] = useState<TroopSectionId>('safety');
+  const [section, setSection] = useState<TroopSectionId>(controlledSection || 'safety');
+
+  useEffect(() => {
+    if (controlledSection) setSection(controlledSection);
+  }, [controlledSection]);
 
   useEffect(() => {
     if (!jumpTargetId) return;
     const baseId = jumpTargetId.split(':')[0];
-    if (baseId === 'v370-feb8-shifts') setSection('fundraisers');
-    if (baseId === 'v370-okpik-manifest') setSection('safety');
-  }, [jumpTargetId]);
+    if (baseId === 'v370-feb8-shifts') {
+      setSection('fundraisers');
+      onSectionChange?.('fundraisers');
+    }
+    if (baseId === 'v370-okpik-manifest') {
+      setSection('safety');
+      onSectionChange?.('safety');
+    }
+  }, [jumpTargetId, onSectionChange]);
   const boxCalc = fundraiserCalculator || DEFAULT_FUNDRAISER_CALCULATOR;
   const [selectedCollaborator, setSelectedCollaborator] = useState<TroopCollaborator | 'All'>(
     'All'
@@ -203,7 +217,10 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
 
       <SegmentedSubNav<TroopSectionId>
         active={section}
-        onSelect={setSection}
+        onSelect={(next) => {
+          setSection(next);
+          onSectionChange?.(next);
+        }}
         items={[
           { id: 'safety', label: 'Outing & Safety', badge: allOutingCompliant ? 'OK' : '!' },
           { id: 'trailops', label: 'Trail & Campfire' },

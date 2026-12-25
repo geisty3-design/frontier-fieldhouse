@@ -1,0 +1,930 @@
+import React, { useMemo, useState } from 'react';
+import {
+  ArrowLeftRight,
+  Building2,
+  Calendar,
+  Check,
+  CheckCircle2,
+  ClipboardCopy,
+  Coffee,
+  Compass,
+  Edit3,
+  Layers,
+  MapPin,
+  Mic,
+  Plus,
+  Scale,
+  ShieldCheck,
+  Sparkles,
+  Tent,
+  Trash2,
+  Users,
+  Zap,
+} from 'lucide-react';
+import {
+  FieldOpsV430State,
+  FieldhouseState,
+  FrontierUnit,
+  HealthPulse,
+  PlatformV400State,
+  TabId,
+  UnitContactEntry,
+  UnitLeader,
+} from '../types';
+import {
+  ContactLoggerPrefill,
+  formatContactForCommissionerTools,
+} from './ContactLoggerModal';
+import { computeDaysSince } from './UnitsHubTab';
+import { DriveHomeVoiceDebriefCard } from './FieldhouseV390FlagshipWidgets';
+import { UnitServicePlanBuilderCard } from './FieldhouseV400PlatformWidgets';
+import {
+  buildGentleUnitJan1CheckInMessage,
+  resolveFieldOpsV430,
+  SIX_PORTFOLIO_UNIT_LABELS,
+} from '../utils/v430CommandSuite';
+import { maskConfidentialText } from '../utils/v310Helpers';
+import { getActiveYearWindow, isContactInActiveWindow } from '../utils/v340Features';
+
+export type ActiveOrgSectionId =
+  | 'unit:pack-307'
+  | 'unit:pack-333'
+  | 'unit:pack-358'
+  | 'unit:troop-358'
+  | 'unit:pack-585'
+  | 'unit:troop-585'
+  | 'uc-portfolio'
+  | 'district-rt'
+  | 'district-events'
+  | 'district-directory'
+  | 'troop-377'
+  | 'policy-2027';
+
+export type UcPortfolioSubSectionId = 'overview' | 'renewals' | 'corps' | 'vault';
+export type DistrictRtSubSectionId = 'agenda' | 'stream-poll' | 'qr-beam';
+export type DistrictEventsSubSectionId = 'events' | 'mayor-judge' | 'map-bridge';
+export type Troop377OrgSubSectionId =
+  | 'safety'
+  | 'fundraisers'
+  | 'hmsr'
+  | 'quartermaster'
+  | 'trailops'
+  | 'conferences';
+export type PolicyOrgSubSectionId = 'cards' | 'simulator';
+
+const UNIT_BADGE_BY_ID: Record<string, string> = Object.fromEntries(
+  SIX_PORTFOLIO_UNIT_LABELS.map((u) => [u.unitId, u.badge])
+);
+
+export function mapTabToDefaultOrgSection(tab: TabId): ActiveOrgSectionId {
+  switch (tab) {
+    case 'units':
+      return 'uc-portfolio';
+    case 'roundtable':
+      return 'district-rt';
+    case 'troop377':
+      return 'troop-377';
+    case 'policy2027':
+      return 'policy-2027';
+  }
+}
+
+export function mapOrgSectionToBottomTab(org: ActiveOrgSectionId): TabId {
+  if (org.startsWith('unit:') || org === 'uc-portfolio') return 'units';
+  if (org === 'district-rt' || org === 'district-events' || org === 'district-directory') {
+    return 'roundtable';
+  }
+  if (org === 'troop-377') return 'troop377';
+  return 'policy2027';
+}
+
+// ============================================================================
+// 1. TOP ORGANIZATION SWITCHER BAR (SEPARATES EVERY ORGANIZATION CLEANLY)
+// ============================================================================
+
+export const OrganizationSwitcherBar: React.FC<{
+  state: FieldhouseState;
+  activeOrg: ActiveOrgSectionId;
+  showCockpitDrawer: boolean;
+  showSparksDrawer: boolean;
+  onSelectOrg: (org: ActiveOrgSectionId) => void;
+  onToggleCockpitDrawer: () => void;
+  onToggleSparksDrawer: () => void;
+}> = ({
+  state,
+  activeOrg,
+  showCockpitDrawer,
+  showSparksDrawer,
+  onSelectOrg,
+  onToggleCockpitDrawer,
+  onToggleSparksDrawer,
+}) => {
+  const unitDaysMap = useMemo(() => {
+    const map: Record<string, number | null> = {};
+    for (const u of state.units) {
+      const latest = state.contacts
+        .filter((c) => c.unitId === u.id)
+        .sort((a, b) => b.contactDate.localeCompare(a.contactDate))[0];
+      map[u.id] = computeDaysSince(latest?.contactDate ?? null);
+    }
+    return map;
+  }, [state.units, state.contacts]);
+
+  const orgGroups: Array<{
+    groupLabel: string;
+    items: Array<{
+      id: ActiveOrgSectionId;
+      label: string;
+      dotColor?: string;
+    }>;
+  }> = [
+    {
+      groupLabel: 'My 6 Units (UC)',
+      items: [
+        ...SIX_PORTFOLIO_UNIT_LABELS.map((u) => {
+          const days = unitDaysMap[u.unitId];
+          const dotColor =
+            days === null || days >= 35
+              ? 'bg-rose-400'
+              : days >= 25
+                ? 'bg-amber-400'
+                : 'bg-emerald-400';
+          return {
+            id: `unit:${u.unitId}` as ActiveOrgSectionId,
+            label: u.badge,
+            dotColor,
+          };
+        }),
+        { id: 'uc-portfolio', label: 'All 6 Rollup' },
+      ],
+    },
+    {
+      groupLabel: 'Frontier District 05',
+      items: [
+        { id: 'district-rt', label: 'Oley Roundtable' },
+        { id: 'district-events', label: 'District Events & Mayor' },
+        { id: 'district-directory', label: '44-Unit Directory' },
+      ],
+    },
+    {
+      groupLabel: 'Home Troop & National',
+      items: [
+        { id: 'troop-377', label: 'Troop 377F' },
+        { id: 'policy-2027', label: '2027 Policy' },
+      ],
+    },
+  ];
+
+  return (
+    <section
+      aria-label="Organization workspace switcher"
+      className="fieldhouse-card p-3.5 sm:p-4 space-y-3"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Building2 className="h-4 w-4 text-amber-400" />
+          <span className="text-xs font-extrabold uppercase tracking-wider">
+            Organization Workspaces
+          </span>
+          <span
+            className="hidden sm:inline text-[11px]"
+            style={{ color: 'var(--fh-ink-muted)' }}
+          >
+            • Pick one organization at a time for an uncluttered view
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onToggleCockpitDrawer}
+            className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
+              showCockpitDrawer
+                ? 'bg-amber-500 text-slate-950'
+                : 'bg-white/5 text-slate-200 border border-white/10'
+            }`}
+          >
+            <Zap className="h-3 w-3" />
+            Today Cockpit
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleSparksDrawer}
+            className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-extrabold transition ${
+              showSparksDrawer
+                ? 'bg-emerald-400 text-slate-950'
+                : 'bg-white/5 text-slate-200 border border-white/10'
+            }`}
+          >
+            <Coffee className="h-3 w-3" />
+            Sparks
+          </button>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+        {orgGroups.map((group) => (
+          <div key={group.groupLabel} className="space-y-1">
+            <div
+              className="text-[10px] font-extrabold uppercase tracking-wider px-1"
+              style={{ color: 'var(--fh-ink-muted)' }}
+            >
+              {group.groupLabel}
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {group.items.map((item) => {
+                const isActive = activeOrg === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => onSelectOrg(item.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-extrabold transition ${
+                      isActive
+                        ? 'bg-amber-500 text-slate-950 shadow-md'
+                        : 'bg-white/5 text-slate-200 border border-white/10 hover:bg-white/10'
+                    }`}
+                  >
+                    {item.dotColor && (
+                      <span className={`h-2 w-2 rounded-full ${item.dotColor}`} />
+                    )}
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+};
+
+// ============================================================================
+// 2. DEDICATED SINGLE-UNIT WORKSPACE (PACK 307F, 333F, 358B, TROOP 358B, 585F)
+// ============================================================================
+
+type SingleUnitTabId = 'roster' | 'goals-cutover' | 'history';
+
+export const SingleUnitDedicatedWorkspace: React.FC<{
+  state: FieldhouseState;
+  unitId: string;
+  privacyBlurMode: boolean;
+  onSelectOrg: (org: ActiveOrgSectionId) => void;
+  onUpdateUnit: (updated: FrontierUnit) => void;
+  onOpenContactLogger: (unitTarget: string, prefill?: ContactLoggerPrefill) => void;
+  onSaveVoiceContacts: (entries: UnitContactEntry[]) => void;
+  onToggleContactSynced: (contactId: string) => void;
+  onToggleFollowUpCompleted: (contactId: string) => void;
+  onUpdateV400: (updated: PlatformV400State) => void;
+  onIncrementUspRecognitionCount: (unitId: string, count: number) => void;
+  onUpdateV430: (updated: FieldOpsV430State) => void;
+  onUpdateV390: (updated: NonNullable<FieldhouseState['flagshipV390']>) => void;
+  onToast: (msg: string) => void;
+}> = ({
+  state,
+  unitId,
+  privacyBlurMode,
+  onSelectOrg,
+  onUpdateUnit,
+  onOpenContactLogger,
+  onSaveVoiceContacts,
+  onToggleContactSynced,
+  onToggleFollowUpCompleted,
+  onUpdateV400,
+  onIncrementUspRecognitionCount,
+  onUpdateV430,
+  onUpdateV390,
+  onToast,
+}) => {
+  const unit = state.units.find((u) => u.id === unitId) || state.units[0];
+  const badge = UNIT_BADGE_BY_ID[unit.id] || unit.name;
+  const [subTab, setSubTab] = useState<SingleUnitTabId>('roster');
+  const [showVoiceDrawer, setShowVoiceDrawer] = useState(false);
+  const [editingMeta, setEditingMeta] = useState(false);
+  const [newRole, setNewRole] = useState('');
+  const [newName, setNewName] = useState('');
+  const [newNote, setNewNote] = useState('');
+
+  const siblingUnit = useMemo(() => {
+    if (!unit.pairedGroup) return null;
+    return state.units.find((u) => u.pairedGroup === unit.pairedGroup && u.id !== unit.id) || null;
+  }, [state.units, unit]);
+
+  const unitContacts = useMemo(
+    () =>
+      state.contacts
+        .filter((c) => c.unitId === unit.id)
+        .sort((a, b) => b.contactDate.localeCompare(a.contactDate)),
+    [state.contacts, unit.id]
+  );
+
+  const activeWindow = useMemo(
+    () => getActiveYearWindow(Boolean(state.commissionerRecognition?.useScoutingYear)),
+    [state.commissionerRecognition?.useScoutingYear]
+  );
+
+  const annualCount = useMemo(
+    () =>
+      unitContacts.filter((c) => isContactInActiveWindow(c.contactDate, activeWindow)).length,
+    [unitContacts, activeWindow]
+  );
+
+  const daysSince = computeDaysSince(unitContacts[0]?.contactDate ?? null);
+  const healthAvg =
+    Math.round(
+      ((unit.health.membership +
+        unit.health.leadership +
+        unit.health.program +
+        unit.health.advancement +
+        unit.health.renewalReadiness) /
+        5) *
+        10
+    ) / 10;
+
+  const v430 = resolveFieldOpsV430(state);
+  const corRow = v430.corTriageByUnit[unit.id] || {
+    unitId: unit.id,
+    corSignoffReady: false,
+    key3ActiveAndSafeguardingCurrent: false,
+    councilSyncExceptionsCount: 0,
+    charterAgreementDate: '',
+    feb2028CycleBriefed: false,
+  };
+
+  const updateCorRow = (patch: Partial<typeof corRow>) => {
+    onUpdateV430({
+      ...v430,
+      corTriageByUnit: {
+        ...v430.corTriageByUnit,
+        [unit.id]: { ...corRow, ...patch, unitId: unit.id },
+      },
+    });
+  };
+
+  const updateHealthField = (field: keyof HealthPulse, val: number) => {
+    onUpdateUnit({
+      ...unit,
+      health: {
+        ...unit.health,
+        [field]: val,
+      },
+      updatedAt: new Date().toISOString(),
+    });
+  };
+
+  const daysPillClass =
+    daysSince === null || daysSince >= 35
+      ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+      : daysSince >= 25
+        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+        : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+
+  return (
+    <div className="space-y-5">
+      {/* Dedicated Single-Unit Hero Header */}
+      <section className="fieldhouse-card p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
+                Dedicated Unit Workspace • Frontier District (05)
+              </span>
+              <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${daysPillClass}`}>
+                {daysSince === null ? 'No Visit Logged Yet' : `${daysSince}d Since Contact`}
+              </span>
+            </div>
+
+            <h2 className="font-display text-2xl font-extrabold mt-1">{badge}</h2>
+            <p className="text-xs mt-0.5" style={{ color: 'var(--fh-ink-muted)' }}>
+              {unit.charteredOrg} • {unit.meetingNight} • {unit.meetingLocation}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onOpenContactLogger(unit.id)}
+              className="fh-btn-primary inline-flex min-h-[40px] items-center gap-1.5 px-4 text-xs font-extrabold"
+            >
+              <Plus className="h-4 w-4" />
+              Log {badge} Contact
+            </button>
+
+            {unit.pairedGroup && (
+              <button
+                type="button"
+                onClick={() => onOpenContactLogger(`paired-${unit.pairedGroup}`)}
+                className="fh-btn-tonal inline-flex min-h-[40px] items-center gap-1.5 px-3.5 text-xs font-extrabold"
+              >
+                <Layers className="h-3.5 w-3.5 text-amber-400" />
+                Paired {unit.pairedGroup} Log
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShowVoiceDrawer((v) => !v)}
+              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3.5 text-xs font-extrabold transition ${
+                showVoiceDrawer
+                  ? 'bg-emerald-400 text-slate-950'
+                  : 'fh-btn-tonal'
+              }`}
+            >
+              <Mic className="h-3.5 w-3.5" />
+              Voice Log
+            </button>
+
+            {siblingUnit && (
+              <button
+                type="button"
+                onClick={() => onSelectOrg(`unit:${siblingUnit.id}` as ActiveOrgSectionId)}
+                className="fh-btn-tonal inline-flex min-h-[40px] items-center gap-1.5 px-3 text-xs font-bold"
+              >
+                <ArrowLeftRight className="h-3.5 w-3.5 text-amber-400" />
+                {UNIT_BADGE_BY_ID[siblingUnit.id] || siblingUnit.name}
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Annual 5+ Contact Progress & Health Summary Strip */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="fieldhouse-subcard p-3 space-y-1.5">
+            <div className="flex items-center justify-between text-xs">
+              <span style={{ color: 'var(--fh-ink-muted)' }}>Annual 5+ Goal ({activeWindow.shortLabel})</span>
+              <span className="font-extrabold text-amber-300">
+                {annualCount} / {unit.annualTargetContacts}
+              </span>
+            </div>
+            <div className="h-2 w-full rounded-full bg-black/40 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-amber-400 transition-all"
+                style={{
+                  width: `${Math.min(100, Math.round((annualCount / Math.max(1, unit.annualTargetContacts)) * 100))}%`,
+                }}
+              />
+            </div>
+          </div>
+
+          <div className="fieldhouse-subcard p-3 flex items-center justify-between">
+            <span className="text-xs" style={{ color: 'var(--fh-ink-muted)' }}>
+              Unit Health Pulse
+            </span>
+            <span className="text-sm font-extrabold text-emerald-300">{healthAvg} / 5.0</span>
+          </div>
+
+          <div className="fieldhouse-subcard p-3 flex items-center justify-between">
+            <span className="text-xs" style={{ color: 'var(--fh-ink-muted)' }}>
+              Meeting &amp; Charter Info
+            </span>
+            <button
+              type="button"
+              onClick={() => setEditingMeta((v) => !v)}
+              className="fh-btn-tonal inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold"
+            >
+              {editingMeta ? <Check className="h-3.5 w-3.5" /> : <Edit3 className="h-3.5 w-3.5" />}
+              {editingMeta ? 'Done' : 'Edit Info'}
+            </button>
+          </div>
+        </div>
+
+        {editingMeta && (
+          <div className="fieldhouse-subcard p-3.5 grid gap-2.5 sm:grid-cols-3 text-xs">
+            <label className="space-y-1">
+              <span style={{ color: 'var(--fh-ink-muted)' }}>Chartered Organization</span>
+              <input
+                type="text"
+                value={unit.charteredOrg}
+                onChange={(e) => onUpdateUnit({ ...unit, charteredOrg: e.target.value })}
+                className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-1.5"
+              />
+            </label>
+            <label className="space-y-1">
+              <span style={{ color: 'var(--fh-ink-muted)' }}>Meeting Night &amp; Time</span>
+              <input
+                type="text"
+                value={unit.meetingNight}
+                onChange={(e) => onUpdateUnit({ ...unit, meetingNight: e.target.value })}
+                className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-1.5"
+              />
+            </label>
+            <label className="space-y-1">
+              <span style={{ color: 'var(--fh-ink-muted)' }}>Meeting Location</span>
+              <input
+                type="text"
+                value={unit.meetingLocation}
+                onChange={(e) => onUpdateUnit({ ...unit, meetingLocation: e.target.value })}
+                className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-1.5"
+              />
+            </label>
+          </div>
+        )}
+      </section>
+
+      {showVoiceDrawer && (
+        <DriveHomeVoiceDebriefCard
+          state={state}
+          selectedUnitId={unit.id}
+          onUpdateV390={onUpdateV390}
+          onInstantSaveContacts={onSaveVoiceContacts}
+          onOpenFullContactLogger={(target, prefill) => onOpenContactLogger(target, prefill)}
+          onToast={onToast}
+        />
+      )}
+
+      {/* Clean 3-Pill Sub-Navigation Scoped strictly to THIS Unit */}
+      <div className="flex flex-wrap gap-2">
+        {(
+          [
+            ['roster', `Health & Key-3 Roster (${unit.leaders.length})`],
+            ['goals-cutover', 'Service Plan & Jan 1 Cutover'],
+            ['history', `Visit History & Coaching (${unitContacts.length})`],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setSubTab(id)}
+            className={`rounded-xl px-4 py-2 text-xs font-extrabold transition ${
+              subTab === id
+                ? 'bg-amber-500 text-slate-950 shadow'
+                : 'bg-white/5 text-slate-200 border border-white/10'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {/* SUB-TAB 1: HEALTH PULSE & KEY-3 ROSTER */}
+      {subTab === 'roster' && (
+        <div className="grid gap-5 lg:grid-cols-12 items-start">
+          <section className="lg:col-span-5 fieldhouse-card p-5 space-y-3.5">
+            <h3 className="text-sm font-extrabold">1–5 Unit Health Pulse ({badge})</h3>
+            {(
+              [
+                ['membership', 'Membership & Recruiting'],
+                ['leadership', 'Key-3 & Adult Depth'],
+                ['program', 'Outdoor / Den Program'],
+                ['advancement', 'Advancement Momentum'],
+                ['renewalReadiness', 'Renewal & YPT Readiness'],
+              ] as const
+            ).map(([key, label]) => (
+              <div key={key} className="space-y-1">
+                <div className="flex items-center justify-between text-xs">
+                  <span>{label}</span>
+                  <span className="font-extrabold text-amber-300">{unit.health[key]} / 5</span>
+                </div>
+                <div className="flex gap-1.5">
+                  {[1, 2, 3, 4, 5].map((score) => (
+                    <button
+                      key={score}
+                      type="button"
+                      onClick={() => updateHealthField(key, score)}
+                      className={`flex-1 rounded-lg py-1 text-xs font-extrabold transition ${
+                        unit.health[key] === score
+                          ? 'bg-amber-500 text-slate-950'
+                          : 'bg-white/5 text-slate-300 border border-white/10'
+                      }`}
+                    >
+                      {score}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </section>
+
+          <section className="lg:col-span-7 fieldhouse-card p-5 space-y-3.5">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-extrabold flex items-center gap-2">
+                <Users className="h-4 w-4 text-emerald-400" />
+                {badge} Key Adult Leadership Roster
+              </h3>
+              <span className="text-[11px]" style={{ color: 'var(--fh-ink-muted)' }}>
+                Adults only • Zero youth PII
+              </span>
+            </div>
+
+            <div className="space-y-2.5">
+              {unit.leaders.map((ldr: UnitLeader) => (
+                <div key={ldr.id} className="fieldhouse-subcard p-3 grid gap-2 sm:grid-cols-12 items-center">
+                  <input
+                    type="text"
+                    value={ldr.role}
+                    placeholder="Role (e.g. Cubmaster)"
+                    onChange={(e) =>
+                      onUpdateUnit({
+                        ...unit,
+                        leaders: unit.leaders.map((x) =>
+                          x.id === ldr.id ? { ...x, role: e.target.value } : x
+                        ),
+                      })
+                    }
+                    className="sm:col-span-4 rounded-lg border border-white/10 bg-black/25 px-2.5 py-1.5 text-xs font-bold text-amber-300"
+                  />
+                  <input
+                    type="text"
+                    value={ldr.name}
+                    placeholder="Adult Leader Name"
+                    onChange={(e) =>
+                      onUpdateUnit({
+                        ...unit,
+                        leaders: unit.leaders.map((x) =>
+                          x.id === ldr.id ? { ...x, name: e.target.value } : x
+                        ),
+                      })
+                    }
+                    className="sm:col-span-4 rounded-lg border border-white/10 bg-black/25 px-2.5 py-1.5 text-xs font-extrabold"
+                  />
+                  <div className="sm:col-span-4 flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      value={ldr.contactNote}
+                      placeholder="Phone / note"
+                      onChange={(e) =>
+                        onUpdateUnit({
+                          ...unit,
+                          leaders: unit.leaders.map((x) =>
+                            x.id === ldr.id ? { ...x, contactNote: e.target.value } : x
+                          ),
+                        })
+                      }
+                      className="flex-1 rounded-lg border border-white/10 bg-black/25 px-2.5 py-1.5 text-xs"
+                    />
+                    <button
+                      type="button"
+                      aria-label="Remove leader slot"
+                      onClick={() =>
+                        onUpdateUnit({
+                          ...unit,
+                          leaders: unit.leaders.filter((x) => x.id !== ldr.id),
+                        })
+                      }
+                      className="fh-btn-tonal p-1.5 text-rose-300"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="fieldhouse-subcard p-3 grid gap-2 sm:grid-cols-12 items-center">
+              <input
+                type="text"
+                placeholder="New Role (e.g. COR)"
+                value={newRole}
+                onChange={(e) => setNewRole(e.target.value)}
+                className="sm:col-span-4 rounded-lg border border-white/10 bg-black/25 px-2.5 py-1.5 text-xs"
+              />
+              <input
+                type="text"
+                placeholder="Adult Name"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                className="sm:col-span-4 rounded-lg border border-white/10 bg-black/25 px-2.5 py-1.5 text-xs"
+              />
+              <div className="sm:col-span-4 flex gap-1.5">
+                <input
+                  type="text"
+                  placeholder="Note"
+                  value={newNote}
+                  onChange={(e) => setNewNote(e.target.value)}
+                  className="flex-1 rounded-lg border border-white/10 bg-black/25 px-2.5 py-1.5 text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!newRole.trim() && !newName.trim()) return;
+                    onUpdateUnit({
+                      ...unit,
+                      leaders: [
+                        ...unit.leaders,
+                        {
+                          id: `ldr-${Date.now()}`,
+                          role: newRole.trim() || 'Unit Leader',
+                          name: newName.trim(),
+                          contactNote: newNote.trim(),
+                        },
+                      ],
+                    });
+                    setNewRole('');
+                    setNewName('');
+                    setNewNote('');
+                    onToast(`Added leader slot to ${badge}`);
+                  }}
+                  className="fh-btn-primary px-3 py-1.5 text-xs font-extrabold"
+                >
+                  + Add
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* SUB-TAB 2: THIS UNIT'S SERVICE PLAN & JAN 1, 2027 CUTOVER */}
+      {subTab === 'goals-cutover' && (
+        <div className="space-y-5">
+          <section className="fieldhouse-card p-5 space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
+                  {badge} • Jan 1, 2027 Cutover &amp; COR Readiness
+                </span>
+                <h3 className="text-sm font-extrabold mt-0.5">
+                  Charter Partner Sign-Off &amp; Active-Registration Check
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const msg = buildGentleUnitJan1CheckInMessage(badge);
+                  navigator.clipboard?.writeText(msg);
+                  onToast(`Copied ${badge} Jan 1 check-in note`);
+                }}
+                className="fh-btn-tonal inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-extrabold"
+              >
+                <ClipboardCopy className="h-3.5 w-3.5" />
+                Copy {badge} Check-In Note
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => updateCorRow({ corSignoffReady: !corRow.corSignoffReady })}
+                className={`rounded-xl px-3.5 py-2 text-xs font-extrabold ${
+                  corRow.corSignoffReady
+                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                    : 'bg-white/5 text-slate-300 border border-white/10'
+                }`}
+              >
+                {corRow.corSignoffReady ? '✓ COR Sign-Off Ready' : 'COR Sign-Off Pending'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  updateCorRow({
+                    key3ActiveAndSafeguardingCurrent: !corRow.key3ActiveAndSafeguardingCurrent,
+                  })
+                }
+                className={`rounded-xl px-3.5 py-2 text-xs font-extrabold ${
+                  corRow.key3ActiveAndSafeguardingCurrent
+                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                    : 'bg-white/5 text-slate-300 border border-white/10'
+                }`}
+              >
+                {corRow.key3ActiveAndSafeguardingCurrent
+                  ? '✓ Key-3 Active & SAFEguarding Current'
+                  : 'Verify Key-3 & SAFEguarding'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => updateCorRow({ feb2028CycleBriefed: !corRow.feb2028CycleBriefed })}
+                className={`rounded-xl px-3.5 py-2 text-xs font-extrabold ${
+                  corRow.feb2028CycleBriefed
+                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                    : 'bg-white/5 text-slate-300 border border-white/10'
+                }`}
+              >
+                {corRow.feb2028CycleBriefed
+                  ? '✓ Feb 2028 Common Cycle Briefed'
+                  : 'Brief Feb 2028 Common Cycle'}
+              </button>
+            </div>
+          </section>
+
+          <UnitServicePlanBuilderCard
+            state={state}
+            selectedUnitId={unit.id}
+            onSelectUnitId={(nextUid) => onSelectOrg(`unit:${nextUid}` as ActiveOrgSectionId)}
+            onUpdateV400={onUpdateV400}
+            onIncrementUspRecognitionCount={onIncrementUspRecognitionCount}
+            onToast={onToast}
+          />
+        </div>
+      )}
+
+      {/* SUB-TAB 3: THIS UNIT'S CONFIDENTIAL COACHING & CONTACT HISTORY */}
+      {subTab === 'history' && (
+        <div className="space-y-5">
+          <section className="fieldhouse-card p-5 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-amber-400">
+                Confidential Commissioner Coaching Note ({badge})
+              </span>
+              <span className="text-[11px]" style={{ color: 'var(--fh-ink-muted)' }}>
+                Never included in unit-facing exports
+              </span>
+            </div>
+            {privacyBlurMode ? (
+              <div className="rounded-xl bg-black/30 p-3 text-xs italic text-slate-400">
+                {maskConfidentialText(unit.confidentialCoachingNote, true)}
+              </div>
+            ) : (
+              <textarea
+                rows={3}
+                value={unit.confidentialCoachingNote}
+                onChange={(e) =>
+                  onUpdateUnit({ ...unit, confidentialCoachingNote: e.target.value })
+                }
+                placeholder="Private collaborative coaching reminders for this unit..."
+                className="w-full rounded-xl border border-white/10 bg-black/25 p-3 text-xs leading-relaxed"
+              />
+            )}
+          </section>
+
+          <section className="fieldhouse-card p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-extrabold">
+                {badge} Logged Contacts ({unitContacts.length})
+              </h3>
+              <button
+                type="button"
+                onClick={() => onOpenContactLogger(unit.id)}
+                className="fh-btn-primary px-3 py-1.5 text-xs font-extrabold"
+              >
+                + Log Visit
+              </button>
+            </div>
+
+            {unitContacts.length === 0 ? (
+              <p className="text-xs py-4 text-center" style={{ color: 'var(--fh-ink-muted)' }}>
+                No contacts logged yet for {badge}. Tap &ldquo;+ Log Visit&rdquo; above after your
+                next touchpoint.
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {unitContacts.map((c) => (
+                  <div key={c.id} className="fieldhouse-subcard p-3.5 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-xs font-extrabold">
+                        {c.contactDate} • {c.contactFormat}
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => onToggleContactSynced(c.id)}
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
+                            c.syncedToMyScouting
+                              ? 'bg-emerald-500/20 text-emerald-300'
+                              : 'bg-amber-500/20 text-amber-300'
+                          }`}
+                        >
+                          {c.syncedToMyScouting ? '✓ Synced my.scouting' : 'Unsynced'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const formatted = formatContactForCommissionerTools(c);
+                            navigator.clipboard?.writeText(formatted);
+                            onToast('Copied entry for my.scouting Commissioner Tools');
+                          }}
+                          className="fh-btn-tonal inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold"
+                        >
+                          <ClipboardCopy className="h-3 w-3" />
+                          Copy for my.scouting
+                        </button>
+                      </div>
+                    </div>
+
+                    {c.leadersSpokenWith && (
+                      <div className="text-xs" style={{ color: 'var(--fh-ink-muted)' }}>
+                        <strong>Spoke with:</strong> {c.leadersSpokenWith}
+                      </div>
+                    )}
+                    {c.strengthsObserved && (
+                      <div className="text-xs">{c.strengthsObserved}</div>
+                    )}
+                    {c.collaborativeGoals && (
+                      <div className="text-xs text-amber-200/90">
+                        <strong>Goals:</strong> {c.collaborativeGoals}
+                      </div>
+                    )}
+                    {c.followUpAction && (
+                      <button
+                        type="button"
+                        onClick={() => onToggleFollowUpCompleted(c.id)}
+                        className="text-left text-xs font-bold text-emerald-300"
+                      >
+                        {c.followUpCompleted ? '✓ ' : '☐ '}
+                        Follow-up: {c.followUpAction}
+                        {c.followUpDueDate ? ` (due ${c.followUpDueDate})` : ''}
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+    </div>
+  );
+};

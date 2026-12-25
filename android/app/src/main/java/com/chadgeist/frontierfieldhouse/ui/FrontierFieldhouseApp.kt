@@ -219,6 +219,9 @@ fun FrontierFieldhouseScreen(
     val troopListState = rememberLazyListState()
 
     var activeTab by remember { mutableStateOf(FieldhouseTab.UNITS) }
+    var activeOrgId by remember { mutableStateOf("uc-portfolio") }
+    var showCockpitDrawer by remember { mutableStateOf(false) }
+    var controlledRtSection by remember { mutableStateOf("cadence") }
     var selectedUnitId by remember { mutableStateOf("pack-358") }
     var openDossierOnPhone by remember { mutableStateOf(false) }
     var showQuickJump by remember { mutableStateOf(false) }
@@ -236,6 +239,20 @@ fun FrontierFieldhouseScreen(
     var showOtaUpdateDialog by remember { mutableStateOf(false) }
     var showDreambeansSheet by remember { mutableStateOf(false) }
     var forceDreambeansSyncOpen by remember { mutableStateOf(false) }
+
+    fun syncTabAndOrg(targetTab: FieldhouseTab) {
+        activeTab = targetTab
+        activeOrgId = when (targetTab) {
+            FieldhouseTab.UNITS -> if (activeOrgId.startsWith("unit:")) activeOrgId else "uc-portfolio"
+            FieldhouseTab.ROUNDTABLE -> when (controlledRtSection) {
+                "directory" -> "district-directory"
+                "activities", "judge" -> "district-events"
+                else -> "district-rt"
+            }
+            FieldhouseTab.TROOP_377 -> "troop-377"
+            FieldhouseTab.POLICY_2027 -> "policy-2027"
+        }
+    }
 
     // OTA Auto-Update State
     var autoCheckUpdates by remember { mutableStateOf(AppUpdater.isAutoCheckEnabled(context)) }
@@ -608,65 +625,92 @@ fun FrontierFieldhouseScreen(
                 }
             )
 
-            Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
-                MissionModeCockpitBentoCard(
-                    state = state,
-                    onUpdateV400 = { updated ->
-                        onUpdateState(state.copy(platformV400 = updated))
-                    },
-                    onNavigateTab = { activeTab = it },
-                    onOpenQuickLog = {
-                        contactLoggerTarget = selectedUnitId
-                        contactLoggerPrefill = null
-                        showContactLogger = true
-                    },
-                    onOpenQrScanner = { showQrScanner = true },
-                    onToast = ::toast
-                )
-            }
+            OrganizationWorkspaceSwitcherBar(
+                state = state,
+                activeOrgId = activeOrgId,
+                showCockpitDrawer = showCockpitDrawer,
+                capturedBeansCount = state.dreambeansBridge.capturedBeans.size,
+                onSelectOrg = { org ->
+                    activeOrgId = org.orgId
+                    activeTab = org.targetTab
+                    if (org.unitId != null) {
+                        selectedUnitId = org.unitId
+                        openDossierOnPhone = false
+                    }
+                    if (org.rtSection != null) {
+                        controlledRtSection = org.rtSection
+                    }
+                },
+                onToggleCockpitDrawer = { showCockpitDrawer = !showCockpitDrawer },
+                onOpenDreambeansSheet = {
+                    forceDreambeansSyncOpen = true
+                    showDreambeansSheet = true
+                }
+            )
 
-            if (state.focusLens != "all") {
-                Box(
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
-                ) {
-                    FocusLensStripAndCockpit(
-                        focusLens = state.focusLens,
-                        state = state,
-                        isCampfire = themeMode == "campfire",
-                        showLensBar = false,
-                        onSelectLens = { lens ->
-                            onUpdateState(state.copy(focusLens = lens))
+            AnimatedVisibility(visible = showCockpitDrawer) {
+                Column {
+                    Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+                        MissionModeCockpitBentoCard(
+                            state = state,
+                            onUpdateV400 = { updated ->
+                                onUpdateState(state.copy(platformV400 = updated))
+                            },
+                            onNavigateTab = { syncTabAndOrg(it) },
+                            onOpenQuickLog = {
+                                contactLoggerTarget = selectedUnitId
+                                contactLoggerPrefill = null
+                                showContactLogger = true
+                            },
+                            onOpenQrScanner = { showQrScanner = true },
+                            onToast = ::toast
+                        )
+                    }
+
+                    if (state.focusLens != "all") {
+                        Box(
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
+                        ) {
+                            FocusLensStripAndCockpit(
+                                focusLens = state.focusLens,
+                                state = state,
+                                isCampfire = themeMode == "campfire",
+                                showLensBar = false,
+                                onSelectLens = { lens ->
+                                    onUpdateState(state.copy(focusLens = lens))
+                                },
+                                onNavigateTab = { syncTabAndOrg(it) },
+                                onOpenContactLogger = { target ->
+                                    contactLoggerTarget = target
+                                    contactLoggerPrefill = null
+                                    showContactLogger = true
+                                },
+                                onTriggerThunderReset = ::triggerThunderHoldReset,
+                                onOpenRedLantern = { showRedLantern = true },
+                                onOpenQrScanner = { showQrScanner = true }
+                            )
+                        }
+                    }
+
+                    FieldDensityAndPinnedBarCompose(
+                        v370 = state.fieldOpsV370,
+                        activeTab = activeTab,
+                        capturedBeansCount = state.dreambeansBridge.capturedBeans.size,
+                        onOpenDreambeansSheet = {
+                            tap()
+                            forceDreambeansSyncOpen = true
+                            showDreambeansSheet = true
                         },
-                        onNavigateTab = { activeTab = it },
-                        onOpenContactLogger = { target ->
-                            contactLoggerTarget = target
-                            contactLoggerPrefill = null
-                            showContactLogger = true
+                        onUpdateV370 = { updated ->
+                            onUpdateState(state.copy(fieldOpsV370 = updated))
                         },
-                        onTriggerThunderReset = ::triggerThunderHoldReset,
-                        onOpenRedLantern = { showRedLantern = true },
-                        onOpenQrScanner = { showQrScanner = true }
+                        onJumpToTab = { targetTab ->
+                            tap()
+                            syncTabAndOrg(targetTab)
+                        }
                     )
                 }
             }
-
-            FieldDensityAndPinnedBarCompose(
-                v370 = state.fieldOpsV370,
-                activeTab = activeTab,
-                capturedBeansCount = state.dreambeansBridge.capturedBeans.size,
-                onOpenDreambeansSheet = {
-                    tap()
-                    forceDreambeansSyncOpen = true
-                    showDreambeansSheet = true
-                },
-                onUpdateV370 = { updated ->
-                    onUpdateState(state.copy(fieldOpsV370 = updated))
-                },
-                onJumpToTab = { targetTab ->
-                    tap()
-                    activeTab = targetTab
-                }
-            )
 
             Box(
                 modifier = Modifier
@@ -677,13 +721,17 @@ fun FrontierFieldhouseScreen(
                     FieldhouseTab.UNITS -> UnitsHubContent(
                         state = state,
                         cloudEmail = cloudAccount?.email,
+                        activeOrgId = activeOrgId,
+                        onSelectOrgId = { nextOrg ->
+                            activeOrgId = nextOrg
+                        },
                         selectedUnitId = selectedUnitId,
                         openMobileSheet = openDossierOnPhone,
                         onSelectUnit = { id, openSheet ->
                             selectedUnitId = id
                             openDossierOnPhone = openSheet
                         },
-                        onNavigateTab = { targetTab -> activeTab = targetTab },
+                        onNavigateTab = { targetTab -> syncTabAndOrg(targetTab) },
                         onRouteBeanToRoundtable = ::routeCapturedBeanToRoundtable,
                         onRouteBeanToUnitFollowUp = ::routeCapturedBeanToUnitLog,
                         onRouteBeanToTroop377Task = ::routeCapturedBeanToTroop377,
@@ -702,6 +750,15 @@ fun FrontierFieldhouseScreen(
                     FieldhouseTab.ROUNDTABLE -> RoundtableHubContent(
                         state = state,
                         isCampfire = themeMode == "campfire",
+                        controlledSection = controlledRtSection,
+                        onSectionChange = { nextSec ->
+                            controlledRtSection = nextSec
+                            activeOrgId = when (nextSec) {
+                                "directory" -> "district-directory"
+                                "activities", "judge" -> "district-events"
+                                else -> "district-rt"
+                            }
+                        },
                         onUpdateState = onUpdateState,
                         onOpenQrSheet = { qrSheetPayload = it },
                         onOpenQrScanner = { showQrScanner = true },
@@ -790,7 +847,11 @@ fun FrontierFieldhouseScreen(
                                 .background(pillBg)
                                 .clickable {
                                     tap()
-                                    activeTab = meta.tab
+                                    if (meta.tab == FieldhouseTab.UNITS && activeTab == FieldhouseTab.UNITS) {
+                                        activeOrgId = "uc-portfolio"
+                                    } else {
+                                        syncTabAndOrg(meta.tab)
+                                    }
                                 }
                                 .padding(horizontal = if (isSelected) 16.dp else 13.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -854,8 +915,13 @@ fun FrontierFieldhouseScreen(
                         onUpdateState(state.copy(dreambeansBridge = updated))
                     },
                     onNavigateBeanAction = { targetTab, uid ->
-                        activeTab = targetTab
-                        if (uid != null) selectedUnitId = uid
+                        if (uid != null) {
+                            selectedUnitId = uid
+                            activeTab = FieldhouseTab.UNITS
+                            activeOrgId = "unit:$uid"
+                        } else {
+                            syncTabAndOrg(targetTab)
+                        }
                         showDreambeansSheet = false
                     },
                     onRouteBeanToRoundtable = ::routeCapturedBeanToRoundtable,
@@ -874,9 +940,10 @@ fun FrontierFieldhouseScreen(
         onSelectUnit = { uid ->
             selectedUnitId = uid
             activeTab = FieldhouseTab.UNITS
-            openDossierOnPhone = true
+            activeOrgId = "unit:$uid"
+            openDossierOnPhone = false
         },
-        onNavigateTab = { activeTab = it },
+        onNavigateTab = { syncTabAndOrg(it) },
         onOpenContactLogger = { target ->
             contactLoggerTarget = target
             contactLoggerPrefill = null
@@ -1585,14 +1652,16 @@ private fun SpatialTopHeader(
 @Composable
 private fun UnitsHubContent(
     state: FieldhouseState,
-    cloudEmail: String? = null,
+    @Suppress("UNUSED_PARAMETER") cloudEmail: String? = null,
+    activeOrgId: String = "uc-portfolio",
+    onSelectOrgId: (String) -> Unit = {},
     selectedUnitId: String,
     openMobileSheet: Boolean,
     onSelectUnit: (String, Boolean) -> Unit,
-    onNavigateTab: (FieldhouseTab) -> Unit = {},
-    onRouteBeanToRoundtable: (CapturedBeanItemKt) -> Unit = {},
-    onRouteBeanToUnitFollowUp: (CapturedBeanItemKt) -> Unit = {},
-    onRouteBeanToTroop377Task: (CapturedBeanItemKt) -> Unit = {},
+    @Suppress("UNUSED_PARAMETER") onNavigateTab: (FieldhouseTab) -> Unit = {},
+    @Suppress("UNUSED_PARAMETER") onRouteBeanToRoundtable: (CapturedBeanItemKt) -> Unit = {},
+    @Suppress("UNUSED_PARAMETER") onRouteBeanToUnitFollowUp: (CapturedBeanItemKt) -> Unit = {},
+    @Suppress("UNUSED_PARAMETER") onRouteBeanToTroop377Task: (CapturedBeanItemKt) -> Unit = {},
     onDismissMobileSheet: () -> Unit,
     onUpdateState: (FieldhouseState) -> Unit,
     onOpenContactLogger: (String, ContactPrefillKt?) -> Unit,
@@ -1676,6 +1745,37 @@ private fun UnitsHubContent(
         )
     }
 
+    if (activeOrgId.startsWith("unit:")) {
+        val focusedId = activeOrgId.removePrefix("unit:")
+        val focusedTriple = enriched.firstOrNull { it.first.id == focusedId } ?: activeTriple
+        if (focusedTriple != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 20.dp)
+            ) {
+                SingleUnitDedicatedAndroidView(
+                    unit = focusedTriple.first,
+                    logs = focusedTriple.second,
+                    daysSince = focusedTriple.third,
+                    annualCount = annualCountsById[focusedTriple.first.id] ?: 0,
+                    state = state,
+                    onUpdateState = onUpdateState,
+                    onBackToPortfolio = { onSelectOrgId("uc-portfolio") },
+                    onSwitchSiblingUnit = { nextUid ->
+                        onSelectUnit(nextUid, false)
+                        onSelectOrgId("unit:$nextUid")
+                    },
+                    onOpenContactLogger = onOpenContactLogger,
+                    onOpenQrSheet = onOpenQrSheet,
+                    onScheduleVisit = ::scheduleUnitCalendarVisit,
+                    onToast = onToast
+                )
+            }
+            return
+        }
+    }
+
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val isWideTablet = maxWidth >= 840.dp
 
@@ -1693,10 +1793,11 @@ private fun UnitsHubContent(
             ) {
                 SegmentedSubViewBar(
                     items = listOf(
-                        "portfolio" to "6 Units ($currentUnder25/6 <25d)",
+                        "portfolio" to "6 Units ($currentUnder25/6)",
+                        "cutover" to "Jan 1 & Plans",
                         "matrix" to "Matrix",
                         "outreach" to "Outreach (${state.droppedYouthOutreach.totalContacted})",
-                        "recognition" to "Recognition ($fivePlusMet/6)"
+                        "recognition" to "UC Corps ($fivePlusMet/6)"
                     ),
                     selectedId = subView,
                     onSelect = { subView = it },
@@ -1861,144 +1962,6 @@ private fun UnitsHubContent(
                                         }
                                     )
                                 }
-
-                                item {
-                                    CommissionerOpsDeckV360BentoCard(
-                                        units = state.units,
-                                        contacts = state.contacts,
-                                        commissionerName = state.profileOverride.name,
-                                        onReplaceUnits = { updated ->
-                                            onUpdateState(state.copy(units = updated))
-                                        },
-                                        onToggleFollowUpCompleted = { cid ->
-                                            val now = Instant.now().toString()
-                                            onUpdateState(
-                                                state.copy(
-                                                    contacts = state.contacts.map {
-                                                        if (it.id == cid) it.copy(followUpCompleted = !it.followUpCompleted, updatedAt = now) else it
-                                                    }
-                                                )
-                                            )
-                                        },
-                                        onSelectUnit = { uid -> onSelectUnit(uid, false) },
-                                        onToast = onToast
-                                    )
-                                }
-
-                                item {
-                                    Jan2027CutoverTriageBentoCard(
-                                        units = state.units,
-                                        commissionerName = state.profileOverride.name,
-                                        v370 = state.fieldOpsV370,
-                                        onUpdateV370 = { updated ->
-                                            onUpdateState(state.copy(fieldOpsV370 = updated))
-                                        },
-                                        onToast = onToast
-                                    )
-                                }
-
-                                item {
-                                    AnnualServicePlan2027BentoCard(
-                                        units = state.units,
-                                        contacts = state.contacts,
-                                        v370 = state.fieldOpsV370,
-                                        onUpdateV370 = { updated ->
-                                            onUpdateState(state.copy(fieldOpsV370 = updated))
-                                        },
-                                        onToast = onToast
-                                    )
-                                }
-
-                                item {
-                                    DriveHomeVoiceDebriefBentoCard(
-                                        state = state,
-                                        defaultUnitId = selectedUnitId,
-                                        onUpdateV390 = { updated ->
-                                            onUpdateState(state.copy(flagshipV390 = updated))
-                                        },
-                                        onSaveVoiceEntries = { newEntries ->
-                                            onUpdateState(state.copy(contacts = newEntries + state.contacts))
-                                            onToast("Saved ${newEntries.size} voice contact log(s)")
-                                        },
-                                        onOpenInContactLogger = { target, prefill ->
-                                            onOpenContactLogger(target, prefill)
-                                        },
-                                        onToast = onToast
-                                    )
-                                }
-
-                                item {
-                                    UnitMomentumForecastBentoCard(
-                                        state = state,
-                                        onSelectUnit = { uid -> onSelectUnit(uid, false) },
-                                        onLogUnit = { uid -> onOpenContactLogger(uid, null) }
-                                    )
-                                }
-
-                                item {
-                                    UnitServicePlanBuilderBentoCard(
-                                        state = state,
-                                        selectedUnitId = selectedUnitId,
-                                        onSelectUnitId = { uid -> onSelectUnit(uid, false) },
-                                        onUpdateState = onUpdateState,
-                                        onToast = onToast
-                                    )
-                                }
-
-                                item {
-                                    Jan1CorCutoverTriageBentoCard(
-                                        state = state,
-                                        onUpdateV430 = { updated ->
-                                            onUpdateState(state.copy(fieldOpsV430 = updated))
-                                        },
-                                        onToast = onToast
-                                    )
-                                }
-
-                                item {
-                                    CommissionerCorpsCoverageAndRelayBentoCard(
-                                        state = state,
-                                        senderName = state.profileOverride.name,
-                                        onUpdateV410 = { updated ->
-                                            onUpdateState(state.copy(districtOpsV410 = updated))
-                                        },
-                                        onToast = onToast
-                                    )
-                                }
-
-                                item {
-                                    VolunteerRecognitionSpotterBentoCard(
-                                        state = state,
-                                        onUpdateV410 = { updated ->
-                                            onUpdateState(state.copy(districtOpsV410 = updated))
-                                        },
-                                        onToast = onToast
-                                    )
-                                }
-
-                                item {
-                                    PixelWatch4CompanionBentoCard(
-                                        state = state,
-                                        onToast = onToast
-                                    )
-                                }
-
-                                item {
-                                    CommissionerVaultAndCheckpointsBentoCard(
-                                        state = state,
-                                        onSetPrivacyBlurMode = { locked ->
-                                            onUpdateState(state.copy(privacyBlurMode = locked))
-                                        },
-                                        onUpdateV400 = { updated ->
-                                            onUpdateState(state.copy(platformV400 = updated))
-                                        },
-                                        onRestoreCheckpoint = { restored, label ->
-                                            onUpdateState(restored)
-                                            onToast("Restored checkpoint: \"$label\"")
-                                        },
-                                        onToast = onToast
-                                    )
-                                }
                             }
 
                             BentoCard(
@@ -2023,7 +1986,7 @@ private fun UnitsHubContent(
                             }
                         }
                     } else {
-                        // Phone Photographic Hero + Single-Screen 6-Unit Roster + Slide-Up Dossier Sheet
+                        // Phone Photographic Hero + Clean Single-Screen 6-Unit Roster
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(bottom = 132.dp),
@@ -2033,8 +1996,8 @@ private fun UnitsHubContent(
                                 PhotographicStageCard(
                                     photoResId = R.drawable.photo_frontier_ridge,
                                     eyebrow = "${state.profileOverride.district} · ${state.profileOverride.council}",
-                                    title = "Frontier Unit Fieldhouse",
-                                    subtitle = "Packs 307 · 333 · 358 · 585 & Troops 358 · 585",
+                                    title = "UC 6-Unit Portfolio Rollup",
+                                    subtitle = "Packs 307F · 333F · 358B · 585F & Troops 358B · 585F",
                                     stats = listOf(
                                         "Current" to "$currentUnder25/6",
                                         "Avg Pulse" to portfolioAvgPulse,
@@ -2048,42 +2011,6 @@ private fun UnitsHubContent(
                                             onClick = { onOpenContactLogger(selectedUnitId, null) }
                                         )
                                     }
-                                )
-                            }
-
-                            item {
-                                MorningDreambeansDeckBentoCard(
-                                    state = state,
-                                    cloudEmail = cloudEmail,
-                                    onUpdateBridge = { updated ->
-                                        onUpdateState(state.copy(dreambeansBridge = updated))
-                                    },
-                                    onNavigateBeanAction = { targetTab, uid ->
-                                        if (uid != null) onSelectUnit(uid, true)
-                                        onNavigateTab(targetTab)
-                                    },
-                                    onRouteBeanToRoundtable = onRouteBeanToRoundtable,
-                                    onRouteBeanToUnitFollowUp = onRouteBeanToUnitFollowUp,
-                                    onRouteBeanToTroop377Task = onRouteBeanToTroop377Task,
-                                    onToast = onToast
-                                )
-                            }
-
-                            item {
-                                DriveHomeVoiceDebriefBentoCard(
-                                    state = state,
-                                    defaultUnitId = selectedUnitId,
-                                    onUpdateV390 = { updated ->
-                                        onUpdateState(state.copy(flagshipV390 = updated))
-                                    },
-                                    onSaveVoiceEntries = { newEntries ->
-                                        onUpdateState(state.copy(contacts = newEntries + state.contacts))
-                                        onToast("Saved ${newEntries.size} voice contact log(s)")
-                                    },
-                                    onOpenInContactLogger = { target, prefill ->
-                                        onOpenContactLogger(target, prefill)
-                                    },
-                                    onToast = onToast
                                 )
                             }
 
@@ -2171,7 +2098,10 @@ private fun UnitsHubContent(
                                     daysSince = daysSince,
                                     annualCount = annualCountsById[unit.id] ?: 0,
                                     selected = openMobileSheet && activeTriple?.first?.id == unit.id,
-                                    onSelect = { onSelectUnit(unit.id, true) },
+                                    onSelect = {
+                                        onSelectUnit(unit.id, false)
+                                        onSelectOrgId("unit:${unit.id}")
+                                    },
                                     onLogVisit = { onOpenContactLogger(unit.id, null) },
                                     onOpenMaps = {
                                         FieldhouseCoachingAndReport.openGoogleMapsNavigation(
@@ -2184,139 +2114,10 @@ private fun UnitsHubContent(
 
                             item {
                                 Text(
-                                    "Tap a unit to open its dossier · Swipe right to log · Swipe left for Maps",
+                                    "Tap any unit to enter its dedicated workspace · Swipe right to log · Swipe left for Maps",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
-                                )
-                            }
-
-                            item {
-                                UnitMomentumForecastBentoCard(
-                                    state = state,
-                                    onSelectUnit = { uid -> onSelectUnit(uid, true) },
-                                    onLogUnit = { uid -> onOpenContactLogger(uid, null) }
-                                )
-                            }
-
-                            item {
-                                CommissionerOpsDeckV360BentoCard(
-                                    units = state.units,
-                                    contacts = state.contacts,
-                                    commissionerName = state.profileOverride.name,
-                                    onReplaceUnits = { updated ->
-                                        onUpdateState(state.copy(units = updated))
-                                    },
-                                    onToggleFollowUpCompleted = { cid ->
-                                        val now = Instant.now().toString()
-                                        onUpdateState(
-                                            state.copy(
-                                                contacts = state.contacts.map {
-                                                    if (it.id == cid) it.copy(followUpCompleted = !it.followUpCompleted, updatedAt = now) else it
-                                                }
-                                            )
-                                        )
-                                    },
-                                    onSelectUnit = { uid -> onSelectUnit(uid, true) },
-                                    onToast = onToast
-                                )
-                            }
-
-                            item {
-                                Jan2027CutoverTriageBentoCard(
-                                    units = state.units,
-                                    commissionerName = state.profileOverride.name,
-                                    v370 = state.fieldOpsV370,
-                                    onUpdateV370 = { updated ->
-                                        onUpdateState(state.copy(fieldOpsV370 = updated))
-                                    },
-                                    onToast = onToast
-                                )
-                            }
-
-                            item {
-                                AnnualServicePlan2027BentoCard(
-                                    units = state.units,
-                                    contacts = state.contacts,
-                                    v370 = state.fieldOpsV370,
-                                    onUpdateV370 = { updated ->
-                                        onUpdateState(state.copy(fieldOpsV370 = updated))
-                                    },
-                                    onToast = onToast
-                                )
-                            }
-
-                            item {
-                                UnitServicePlanBuilderBentoCard(
-                                    state = state,
-                                    selectedUnitId = selectedUnitId,
-                                    onSelectUnitId = { uid -> onSelectUnit(uid, false) },
-                                    onUpdateState = onUpdateState,
-                                    onToast = onToast
-                                )
-                            }
-
-                            item {
-                                Jan1CorCutoverTriageBentoCard(
-                                    state = state,
-                                    onUpdateV430 = { updated ->
-                                        onUpdateState(state.copy(fieldOpsV430 = updated))
-                                    },
-                                    onToast = onToast
-                                )
-                            }
-
-                            item {
-                                CommissionerCorpsCoverageAndRelayBentoCard(
-                                    state = state,
-                                    senderName = state.profileOverride.name,
-                                    onUpdateV410 = { updated ->
-                                        onUpdateState(state.copy(districtOpsV410 = updated))
-                                    },
-                                    onToast = onToast
-                                )
-                            }
-
-                            item {
-                                VolunteerRecognitionSpotterBentoCard(
-                                    state = state,
-                                    onUpdateV410 = { updated ->
-                                        onUpdateState(state.copy(districtOpsV410 = updated))
-                                    },
-                                    onToast = onToast
-                                )
-                            }
-
-                            item {
-                                PixelWatch4CompanionBentoCard(
-                                    state = state,
-                                    onToast = onToast
-                                )
-                            }
-
-                            item {
-                                CommissionerVaultAndCheckpointsBentoCard(
-                                    state = state,
-                                    onSetPrivacyBlurMode = { locked ->
-                                        onUpdateState(state.copy(privacyBlurMode = locked))
-                                    },
-                                    onUpdateV400 = { updated ->
-                                        onUpdateState(state.copy(platformV400 = updated))
-                                    },
-                                    onRestoreCheckpoint = { restored, label ->
-                                        onUpdateState(restored)
-                                        onToast("Restored checkpoint: \"$label\"")
-                                    },
-                                    onToast = onToast
-                                )
-                            }
-
-                            item {
-                                VisualBriefAndCommitteeBentoSuite(
-                                    state = state,
-                                    defaultTemplateId = "unit-key3-2027-sheet",
-                                    defaultCommitteeRole = "dc-huddle",
-                                    onToast = onToast
                                 )
                             }
                         }
@@ -2657,6 +2458,112 @@ private fun UnitsHubContent(
                                 )
                             }
                         }
+
+                        item {
+                            CommissionerCorpsCoverageAndRelayBentoCard(
+                                state = state,
+                                senderName = state.profileOverride.name,
+                                onUpdateV410 = { updated ->
+                                    onUpdateState(state.copy(districtOpsV410 = updated))
+                                },
+                                onToast = onToast
+                            )
+                        }
+
+                        item {
+                            VolunteerRecognitionSpotterBentoCard(
+                                state = state,
+                                onUpdateV410 = { updated ->
+                                    onUpdateState(state.copy(districtOpsV410 = updated))
+                                },
+                                onToast = onToast
+                            )
+                        }
+
+                        item {
+                            PixelWatch4CompanionBentoCard(
+                                state = state,
+                                onToast = onToast
+                            )
+                        }
+
+                        item {
+                            CommissionerVaultAndCheckpointsBentoCard(
+                                state = state,
+                                onSetPrivacyBlurMode = { locked ->
+                                    onUpdateState(state.copy(privacyBlurMode = locked))
+                                },
+                                onUpdateV400 = { updated ->
+                                    onUpdateState(state.copy(platformV400 = updated))
+                                },
+                                onRestoreCheckpoint = { restored, label ->
+                                    onUpdateState(restored)
+                                    onToast("Restored checkpoint: \"$label\"")
+                                },
+                                onToast = onToast
+                            )
+                        }
+
+                        item {
+                            VisualBriefAndCommitteeBentoSuite(
+                                state = state,
+                                defaultTemplateId = "unit-key3-2027-sheet",
+                                defaultCommitteeRole = "dc-huddle",
+                                onToast = onToast
+                            )
+                        }
+                    }
+                }
+
+                "cutover" -> {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = 132.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        item {
+                            Jan1CorCutoverTriageBentoCard(
+                                state = state,
+                                onUpdateV430 = { updated ->
+                                    onUpdateState(state.copy(fieldOpsV430 = updated))
+                                },
+                                onToast = onToast
+                            )
+                        }
+
+                        item {
+                            UnitServicePlanBuilderBentoCard(
+                                state = state,
+                                selectedUnitId = selectedUnitId,
+                                onSelectUnitId = { uid -> onSelectUnit(uid, false) },
+                                onUpdateState = onUpdateState,
+                                onToast = onToast
+                            )
+                        }
+
+                        item {
+                            Jan2027CutoverTriageBentoCard(
+                                units = state.units,
+                                commissionerName = state.profileOverride.name,
+                                v370 = state.fieldOpsV370,
+                                onUpdateV370 = { updated ->
+                                    onUpdateState(state.copy(fieldOpsV370 = updated))
+                                },
+                                onToast = onToast
+                            )
+                        }
+
+                        item {
+                            AnnualServicePlan2027BentoCard(
+                                units = state.units,
+                                contacts = state.contacts,
+                                v370 = state.fieldOpsV370,
+                                onUpdateV370 = { updated ->
+                                    onUpdateState(state.copy(fieldOpsV370 = updated))
+                                },
+                                onToast = onToast
+                            )
+                        }
                     }
                 }
 
@@ -2674,8 +2581,41 @@ private fun UnitsHubContent(
                             yearWindow = activeYearWindow,
                             commissionerName = state.profileOverride.name,
                             onSelectUnit = { uid ->
-                                subView = "portfolio"
-                                onSelectUnit(uid, !isWideTablet)
+                                onSelectOrgId("unit:$uid")
+                                onSelectUnit(uid, false)
+                            },
+                            onToast = onToast
+                        )
+
+                        UnitMomentumForecastBentoCard(
+                            state = state,
+                            onSelectUnit = { uid ->
+                                onSelectOrgId("unit:$uid")
+                                onSelectUnit(uid, false)
+                            },
+                            onLogUnit = { uid -> onOpenContactLogger(uid, null) }
+                        )
+
+                        CommissionerOpsDeckV360BentoCard(
+                            units = state.units,
+                            contacts = state.contacts,
+                            commissionerName = state.profileOverride.name,
+                            onReplaceUnits = { updated ->
+                                onUpdateState(state.copy(units = updated))
+                            },
+                            onToggleFollowUpCompleted = { cid ->
+                                val now = Instant.now().toString()
+                                onUpdateState(
+                                    state.copy(
+                                        contacts = state.contacts.map {
+                                            if (it.id == cid) it.copy(followUpCompleted = !it.followUpCompleted, updatedAt = now) else it
+                                        }
+                                    )
+                                )
+                            },
+                            onSelectUnit = { uid ->
+                                onSelectOrgId("unit:$uid")
+                                onSelectUnit(uid, false)
                             },
                             onToast = onToast
                         )
@@ -2690,6 +2630,8 @@ private fun UnitsHubContent(
 private fun RoundtableHubContent(
     state: FieldhouseState,
     @Suppress("UNUSED_PARAMETER") isCampfire: Boolean,
+    controlledSection: String? = null,
+    onSectionChange: ((String) -> Unit)? = null,
     onUpdateState: (FieldhouseState) -> Unit,
     onOpenQrSheet: (AndroidQrSheetPayload) -> Unit,
     onOpenQrScanner: () -> Unit,
@@ -2698,7 +2640,12 @@ private fun RoundtableHubContent(
     onToast: (String) -> Unit
 ) {
     val context = LocalContext.current
-    var subView by remember { mutableStateOf("cadence") }
+    var internalSubView by remember { mutableStateOf("cadence") }
+    val subView = controlledSection ?: internalSubView
+    fun setSubView(next: String) {
+        internalSubView = next
+        onSectionChange?.invoke(next)
+    }
     var editingStaffNotes by remember { mutableStateOf(false) }
     var editingWorkshop by remember { mutableStateOf(false) }
     val rt = state.roundtable
@@ -2728,7 +2675,11 @@ private fun RoundtableHubContent(
             PhotographicStageCard(
                 photoResId = R.drawable.photo_klondike_sled,
                 eyebrow = "2ND WEDNESDAY · ${rt.nextMeetingDate}",
-                title = "Roundtable & District Events",
+                title = when (subView) {
+                    "directory" -> "Frontier 44-Unit Directory"
+                    "activities", "judge" -> "Frontier District Events & Mayor HQ"
+                    else -> "Frontier Oley Roundtable"
+                },
                 subtitle = rt.location,
                 stats = listOf(
                     "Cadence" to "6:15 / 7:00",
@@ -2767,16 +2718,18 @@ private fun RoundtableHubContent(
             SegmentedSubViewBar(
                 items = listOf(
                     "cadence" to "2nd Wed & RT",
-                    "activities" to "Activities (${visibleActivities.size})",
-                    "judge" to "Station Judge (${state.stationJudge.entries.size})"
+                    "stream_poll" to "Poll & QR",
+                    "directory" to "44-Unit Dir",
+                    "activities" to "Events (${visibleActivities.size})",
+                    "judge" to "Mayor & Judge"
                 ),
                 selectedId = subView,
-                onSelect = { subView = it }
+                onSelect = { setSubView(it) }
             )
         }
 
         when (subView) {
-            "cadence" -> {
+            "directory" -> {
                 item {
                     Frontier44UnitMasterDirectoryBentoCard(
                         state = state,
@@ -2803,8 +2756,23 @@ private fun RoundtableHubContent(
                 }
 
                 item {
-                    HybridRoundtableProducerBentoCard(
+                    VolunteerRecognitionSpotterBentoCard(
                         state = state,
+                        onUpdateV410 = { updated ->
+                            onUpdateState(state.copy(districtOpsV410 = updated))
+                        },
+                        onToast = onToast
+                    )
+                }
+            }
+
+            "stream_poll" -> {
+                item {
+                    RtLiveTopicPollAndIcsBentoCard(
+                        state = state,
+                        onUpdateV430 = { updated ->
+                            onUpdateState(state.copy(fieldOpsV430 = updated))
+                        },
                         onUpdateV410 = { updated ->
                             onUpdateState(state.copy(districtOpsV410 = updated))
                         },
@@ -2813,11 +2781,8 @@ private fun RoundtableHubContent(
                 }
 
                 item {
-                    RtLiveTopicPollAndIcsBentoCard(
+                    HybridRoundtableProducerBentoCard(
                         state = state,
-                        onUpdateV430 = { updated ->
-                            onUpdateState(state.copy(fieldOpsV430 = updated))
-                        },
                         onUpdateV410 = { updated ->
                             onUpdateState(state.copy(districtOpsV410 = updated))
                         },
@@ -2845,15 +2810,34 @@ private fun RoundtableHubContent(
                 }
 
                 item {
-                    VolunteerRecognitionSpotterBentoCard(
-                        state = state,
-                        onUpdateV410 = { updated ->
-                            onUpdateState(state.copy(districtOpsV410 = updated))
+                    VerifiedFrontierVenuesBentoCard(
+                        existingMilestones = state.milestones,
+                        v370 = state.fieldOpsV370,
+                        onUpdateV370 = { updated ->
+                            onUpdateState(state.copy(fieldOpsV370 = updated))
+                        },
+                        onAddMilestone = { ms ->
+                            val merged = (state.milestones.filterNot { it.id == ms.id } + ms).sortedBy { it.date }
+                            onUpdateState(state.copy(milestones = merged))
+                        },
+                        onAddActivity = { act ->
+                            onUpdateState(state.copy(districtActivities = listOf(act) + state.districtActivities))
                         },
                         onToast = onToast
                     )
                 }
 
+                item {
+                    VisualBriefAndCommitteeBentoSuite(
+                        state = state,
+                        defaultTemplateId = "klondike-station-card",
+                        defaultCommitteeRole = "dc-huddle",
+                        onToast = onToast
+                    )
+                }
+            }
+
+            "cadence" -> {
                 item {
                     BentoCard {
                         Row(
@@ -3078,42 +3062,6 @@ private fun RoundtableHubContent(
                         onBatchSaveContacts = { entries ->
                             onUpdateState(state.copy(contacts = entries + state.contacts))
                         },
-                        onToast = onToast
-                    )
-                }
-
-                item {
-                    VerifiedFrontierVenuesBentoCard(
-                        existingMilestones = state.milestones,
-                        v370 = state.fieldOpsV370,
-                        onUpdateV370 = { updated ->
-                            onUpdateState(state.copy(fieldOpsV370 = updated))
-                        },
-                        onAddMilestone = { ms ->
-                            val merged = (state.milestones.filterNot { it.id == ms.id } + ms).sortedBy { it.date }
-                            onUpdateState(state.copy(milestones = merged))
-                        },
-                        onAddActivity = { act ->
-                            onUpdateState(state.copy(districtActivities = listOf(act) + state.districtActivities))
-                        },
-                        onToast = onToast
-                    )
-                }
-
-                item {
-                    CrossAppEcosystemBridgeBentoCard(
-                        state = state,
-                        onUpdateState = onUpdateState,
-                        onOpenQrSheet = onOpenQrSheet,
-                        onToast = onToast
-                    )
-                }
-
-                item {
-                    VisualBriefAndCommitteeBentoSuite(
-                        state = state,
-                        defaultTemplateId = "klondike-station-card",
-                        defaultCommitteeRole = "dc-huddle",
                         onToast = onToast
                     )
                 }
@@ -3364,46 +3312,6 @@ private fun Troop377Content(
         }
 
         item {
-            Troop377OutingAutopilotBentoCard(
-                state = state,
-                onUpdateQuartermaster = { updatedQm ->
-                    onUpdateState(state.copy(quartermasterDuty = updatedQm))
-                },
-                onToast = onToast
-            )
-        }
-
-        item {
-            DeliveryDayTailgateDispatchBentoCard(
-                state = state,
-                onUpdateV430 = { updated ->
-                    onUpdateState(state.copy(fieldOpsV430 = updated))
-                },
-                onToast = onToast
-            )
-        }
-
-        item {
-            OfflineDaylightAlmanacAndEapBentoCard(
-                state = state,
-                onUpdateV430 = { updated ->
-                    onUpdateState(state.copy(fieldOpsV430 = updated))
-                },
-                onToast = onToast
-            )
-        }
-
-        item {
-            Troop377CrossoverAndEarlyBirdBentoCard(
-                state = state,
-                onUpdateV410 = { updated ->
-                    onUpdateState(state.copy(districtOpsV410 = updated))
-                },
-                onToast = onToast
-            )
-        }
-
-        item {
             TrailWeatherAndSunsetStrip(defaultLocationId = "hmsr")
         }
 
@@ -3449,6 +3357,24 @@ private fun Troop377Content(
 
         // GTSS 30-Min Lightning Clock, SAFE Checklist, Emergency ER/Council & Camping/Service Log
         if (subView == "safety") {
+            item {
+                Troop377OutingAutopilotBentoCard(
+                    state = state,
+                    onUpdateQuartermaster = { updatedQm ->
+                        onUpdateState(state.copy(quartermasterDuty = updatedQm))
+                    },
+                    onToast = onToast
+                )
+            }
+            item {
+                OfflineDaylightAlmanacAndEapBentoCard(
+                    state = state,
+                    onUpdateV430 = { updated ->
+                        onUpdateState(state.copy(fieldOpsV430 = updated))
+                    },
+                    onToast = onToast
+                )
+            }
             item {
                 FieldSafetyAndLightningBentoCard(
                     safety = state.fieldSafety,
@@ -3508,6 +3434,16 @@ private fun Troop377Content(
         }
 
         if (subView == "fundraisers") {
+            item {
+                DeliveryDayTailgateDispatchBentoCard(
+                    state = state,
+                    onUpdateV430 = { updated ->
+                        onUpdateState(state.copy(fieldOpsV430 = updated))
+                    },
+                    onToast = onToast
+                )
+            }
+
             item {
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -3721,6 +3657,16 @@ private fun Troop377Content(
 
         // 2027 HMSR Summer Camp Bento Card (Photographic Banner + Visual Readiness Rings)
         if (subView == "hmsr") {
+        item {
+            Troop377CrossoverAndEarlyBirdBentoCard(
+                state = state,
+                onUpdateV410 = { updated ->
+                    onUpdateState(state.copy(districtOpsV410 = updated))
+                },
+                onToast = onToast
+            )
+        }
+
         item {
             OfflineHmsrTacticalMapBentoCard(
                 v390 = state.flagshipV390,
@@ -4212,8 +4158,9 @@ private fun Policy2027Content(
         item {
             SegmentedSubViewBar(
                 items = listOf(
-                    "cards" to "2027 Rules & Redlines",
-                    "referee" to "v4.0 Field Referee",
+                    "cards" to "2027 Rules",
+                    "simulator" to "Can We Do This?",
+                    "referee" to "Field Referee",
                     "wizard" to "Scenario Wizard",
                     "conferences" to "ASM & BOR Deck"
                 ),
@@ -4223,12 +4170,6 @@ private fun Policy2027Content(
         }
 
         if (subView == "cards") {
-            item {
-                Policy2027CanWeDoThisSimulatorBentoCard(onToast = onToast)
-            }
-            item {
-                Policy2027FieldRefereeBentoSuite(onToast = onToast)
-            }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     ModernTextField(
@@ -4256,7 +4197,11 @@ private fun Policy2027Content(
             }
         }
 
-        if (subView == "referee") {
+        if (subView == "simulator") {
+            item {
+                Policy2027CanWeDoThisSimulatorBentoCard(onToast = onToast)
+            }
+        } else if (subView == "referee") {
             item {
                 Policy2027FieldRefereeBentoSuite(onToast = onToast)
             }
