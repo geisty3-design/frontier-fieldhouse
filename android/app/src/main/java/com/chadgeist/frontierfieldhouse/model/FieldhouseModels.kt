@@ -115,16 +115,12 @@ data class FrontierTroopDirectoryEntry(
 
 data class AolCrossoverPipelineState(
     val packs: List<AolPackBridgeCard> = listOf(
-        AolPackBridgeCard("pack-307", "Pack 307", 0, false, "Spring 2027 Crossover", 0, ""),
-        AolPackBridgeCard("pack-333", "Pack 333", 0, false, "Spring 2027 Crossover", 0, ""),
-        AolPackBridgeCard("pack-358", "Pack 358", 0, false, "Spring 2027 Crossover", 0, ""),
-        AolPackBridgeCard("pack-585", "Pack 585", 0, false, "Spring 2027 Crossover", 0, "")
+        AolPackBridgeCard("pack-307", "Pack 307", 0, false, "", 0, ""),
+        AolPackBridgeCard("pack-333", "Pack 333", 0, false, "", 0, ""),
+        AolPackBridgeCard("pack-358", "Pack 358", 0, false, "", 0, ""),
+        AolPackBridgeCard("pack-585", "Pack 585", 0, false, "", 0, "")
     ),
-    val troopDirectory: List<FrontierTroopDirectoryEntry> = listOf(
-        FrontierTroopDirectoryEntry("dir-358", "Troop 358", "Set meeting night", "Frontier District", "Scouts BSA Troop", "Monthly campouts, Klondike sled team & HMSR summer camp"),
-        FrontierTroopDirectoryEntry("dir-585", "Troop 585", "Set meeting night", "Frontier District", "Scouts BSA Troop", "Trailcraft, weekend cabin/tent outings & patrol cooking"),
-        FrontierTroopDirectoryEntry("dir-377", "Troop 377", "Set meeting night", "Frontier District", "Scouts BSA Troop", "HMSR Summer Camp, high-adventure prep & youth-led patrols")
-    )
+    val troopDirectory: List<FrontierTroopDirectoryEntry> = emptyList()
 )
 
 data class ChecklistItem(
@@ -284,7 +280,7 @@ data class FundraiserBoxCalculatorState(
     val givingBeanBags: Int = 0,
     val familyPickupSlotsTotal: Int = 0,
     val familyPickupSlotsCompleted: Int = 0,
-    val sortingTableNotes: String = "Sort tables by Scout family pickup slot; verify Staging Hall access Feb 8, 2027."
+    val sortingTableNotes: String = ""
 )
 
 data class ScouterProfileOverride(
@@ -321,20 +317,12 @@ data class StationJudgeEntry(
 }
 
 data class StationJudgeState(
-    val activeStationName: String = "Frontier Klondike Station #3 — Hypothermia & Splint Rescue",
+    val activeStationName: String = "",
     val timerMinutesDefault: Int = 12,
     val entries: List<StationJudgeEntry> = emptyList(),
     val multiStationScores: Map<String, List<StationJudgeEntry>> = emptyMap(),
     val expectedPatrols: List<StationPatrolDispatchItem> = emptyList(),
-    val sledInspectionItems: List<SledInspectionItem> = listOf(
-        SledInspectionItem("sled-1", "Patrol First-Aid Kit, Gloves & Cravats/SAM Splint", 5, false),
-        SledInspectionItem("sled-2", "Emergency Tarp, Ground Cloth & Hypothermia Blanket", 4, false),
-        SledInspectionItem("sled-3", "Scout Basic Essentials (Compass, Flashlight, Trail Food, Fire)", 4, false),
-        SledInspectionItem("sled-4", "Filled Water Bottles & Hot Drink Pot / Safe Stove", 4, false),
-        SledInspectionItem("sled-5", "Cold-Weather Footwear, Dry Gloves & Knit Hats Checked", 3, false),
-        SledInspectionItem("sled-6", "Patrol Flag, Totem & Sled Lashing Integrity", 3, false),
-        SledInspectionItem("sled-7", "Patrol Headcount Tag & Notepad/Pencil (No Youth PII)", 2, false)
-    )
+    val sledInspectionItems: List<SledInspectionItem> = emptyList()
 )
 
 data class MultiStationStandingKt(
@@ -348,13 +336,13 @@ data class MultiStationStandingKt(
 
 data class FieldSafetyState(
     val lastThunderEpochMs: Long? = null,
-    val safeSupervision: Boolean = true,
-    val safeAssessment: Boolean = true,
-    val safeFitnessSkill: Boolean = true,
-    val safeEquipmentEnv: Boolean = true,
-    val hazardousWeatherCurrent: Boolean = true,
-    val nearestMedicalFacility: String = "Lehigh Valley Hospital–Schuylkill (Pottsville, PA — near HMSR)",
-    val councilEmergencyContact: String = "Hawk Mountain Council Campmaster / Council Service Center (610-926-3406)",
+    val safeSupervision: Boolean = false,
+    val safeAssessment: Boolean = false,
+    val safeFitnessSkill: Boolean = false,
+    val safeEquipmentEnv: Boolean = false,
+    val hazardousWeatherCurrent: Boolean = false,
+    val nearestMedicalFacility: String = "",
+    val councilEmergencyContact: String = "",
     val annualCampoutNights: Int = 0,
     val annualServiceHours: Int = 0,
     val lastGoodTurnProject: String = ""
@@ -369,15 +357,9 @@ data class QuartermasterGearItem(
 )
 
 data class QuartermasterDutyState(
-    val patrolNames: List<String> = listOf("Raven Patrol", "Timberwolf Patrol", "Hawk Patrol", "Cobra Patrol"),
+    val patrolNames: List<String> = emptyList(),
     val rotationOffset: Int = 0,
-    val gearItems: List<QuartermasterGearItem> = listOf(
-        QuartermasterGearItem("qm-tents", "Troop Tents #1–#8 (Canvas, Rainflies, Stakes & Poles)", "Shelter", "Packed Ready"),
-        QuartermasterGearItem("qm-chuck", "Patrol Chuckboxes & 3-Tub Hot Wash Station", "Commissary", "Packed Ready"),
-        QuartermasterGearItem("qm-stoves", "2-Burner Propane Stoves, Hoses & Fuel Cylinders", "Cooking", "Packed Ready"),
-        QuartermasterGearItem("qm-med", "Troop First-Aid Kit, SAM Splint & AHMR Binder Lockbox", "Safety", "Packed Ready"),
-        QuartermasterGearItem("qm-water", "5-Gal Igloo Water Coolers, Dining Flies & Bear Ropes", "Campcraft", "Packed Ready")
-    )
+    val gearItems: List<QuartermasterGearItem> = emptyList()
 )
 
 data class FieldWaypointKt(
@@ -400,44 +382,28 @@ data class CampfireProgramSlotKt(
 )
 
 data class TrailFieldOpsStateKt(
-    val activeWaypointId: String = "wp-hmsr-parade",
+    val activeWaypointId: String = "wp-frontier-rt",
     val waypoints: List<FieldWaypointKt> = listOf(
         FieldWaypointKt(
-            id = "wp-hmsr-parade",
-            label = "HMSR Main Campmaster & Parade Field",
-            lat = 40.6350,
-            lon = -76.0280,
-            elevationFt = 820,
-            note = "402 Blue Mountain Rd, Schuylkill Haven, PA — Campmaster HQ"
-        ),
-        FieldWaypointKt(
-            id = "wp-klondike-st3",
-            label = "Frontier Klondike Station #3 — Hypothermia Ridge",
-            lat = 40.6384,
-            lon = -76.0242,
-            elevationFt = 945,
-            note = "North woods trail junction — sled staging & warming fly"
-        ),
-        FieldWaypointKt(
             id = "wp-frontier-rt",
-            label = "Frontier District Roundtable — Christ Lutheran Church",
+            label = "Christ Lutheran Church (Oley Roundtable)",
             lat = 40.3621,
             lon = -75.7457,
             elevationFt = 380,
-            note = "325 Covered Bridge Rd, Oley, PA 19547 — 6:15 PM Commissioners / 7:00 PM RT"
+            note = "325 Covered Bridge Rd, Oley, PA 19547"
+        ),
+        FieldWaypointKt(
+            id = "wp-hmsr-parade",
+            label = "Hawk Mountain Scout Reservation (HMSR)",
+            lat = 40.6350,
+            lon = -76.0280,
+            elevationFt = 820,
+            note = "402 Blue Mountain Rd, Schuylkill Haven, PA 17972"
         )
     ),
-    val campfireTitle: String = "Troop 377 & Frontier Ridge Campfire",
+    val campfireTitle: String = "",
     val selectedMinuteId: String = "min-ember",
-    val campfireSlots: List<CampfireProgramSlotKt> = listOf(
-        CampfireProgramSlotKt("cf-1", "Opening", "Fire-Lighting & Scout Law Invocation", "SPL & ASPL", 4, true),
-        CampfireProgramSlotKt("cf-2", "Song", "High-Energy Campfire Opener Song", "Raven Patrol", 5, true),
-        CampfireProgramSlotKt("cf-3", "Skit", "The Invisible Bench / Lost Compass Skit", "Timberwolf Patrol", 7, true),
-        CampfireProgramSlotKt("cf-4", "Skit", "Camp Commissary Mystery Skit", "Hawk Patrol", 7, true),
-        CampfireProgramSlotKt("cf-5", "Song", "Quiet Ember Song", "Cobra Patrol", 5, true),
-        CampfireProgramSlotKt("cf-6", "Minute", "Scoutmaster / Commissioner Minute", "ASM Chad Geist", 4, true),
-        CampfireProgramSlotKt("cf-7", "Closing", "Scout Vespers & Silent Walk-Back", "All Hands", 4, true)
-    ),
+    val campfireSlots: List<CampfireProgramSlotKt> = emptyList(),
     val activeShakedownSeason: String = "klondike",
     val checkedShakedownIds: Map<String, Boolean> = emptyMap(),
     val checkedLntIds: Map<String, Boolean> = emptyMap(),
@@ -490,13 +456,7 @@ data class CommissaryGroceryItemKt(
 )
 
 data class PatrolCommissaryStateKt(
-    val meals: List<CampMealSlotKt> = listOf(
-        CampMealSlotKt("meal-fri", "Fri Cracker Barrel", "", "Raven Patrol"),
-        CampMealSlotKt("meal-sat-b", "Sat Breakfast", "", "Timberwolf Patrol"),
-        CampMealSlotKt("meal-sat-l", "Sat Trail Lunch", "", "Hawk Patrol"),
-        CampMealSlotKt("meal-sat-d", "Sat Camp Dinner", "", "Cobra Patrol"),
-        CampMealSlotKt("meal-sun-b", "Sun Quick Trail Breakfast", "", "All Patrols")
-    ),
+    val meals: List<CampMealSlotKt> = emptyList(),
     val patrolDietaryFlags: Map<String, List<String>> = emptyMap(),
     val threeTubSanitizeReady: Boolean = false,
     val coldChainUnder40Ready: Boolean = false,
@@ -518,27 +478,16 @@ data class CeremonySlotKt(
 )
 
 data class CeremonyProgramStateKt(
-    val ceremonyTitle: String = "Troop 377 Seasonal Court of Honor",
+    val ceremonyTitle: String = "",
     val ceremonyType: String = "Court of Honor", // "Court of Honor" | "Blue & Gold / Crossover"
-    val slots: List<CeremonySlotKt> = listOf(
-        CeremonySlotKt("cer-1", "Color Guard Opening, Scout Oath & Law Candle Lighting", "SPL & Color Guard Patrol", 6),
-        CeremonySlotKt("cer-2", "Scout, Tenderfoot, Second Class & First Class Recognitions", "SPL & ASMs", 12),
-        CeremonySlotKt("cer-3", "Star, Life & Special Outdoor Award Presentations", "Scoutmaster & Committee", 10),
-        CeremonySlotKt("cer-4", "Upcoming Campouts, Fundraiser & 2027 HMSR Preview", "Special Events Chair & PLC", 7),
-        CeremonySlotKt("cer-5", "Scoutmaster Minute, Retiring Colors & Fellowship", "Scoutmaster / ASM & Color Guard", 6)
-    ),
+    val slots: List<CeremonySlotKt> = emptyList(),
     val checkedGearIds: Map<String, Boolean> = emptyMap()
 )
 
 data class FieldCommandV360StateKt(
     val rtAttendingUnitIds: List<String> = emptyList(),
     val deActionQueue: List<DistrictDeActionItemKt> = emptyList(),
-    val radioChannels: List<EventRadioChannelSlotKt> = listOf(
-        EventRadioChannelSlotKt("rad-ch1", "FRS/GMRS Ch 1", "Event HQ, Mayor Tent & Campmaster Net"),
-        EventRadioChannelSlotKt("rad-ch3", "FRS/GMRS Ch 3", "First-Aid Triage, Health Officer & Warming Tent"),
-        EventRadioChannelSlotKt("rad-ch5", "FRS/GMRS Ch 5", "Trail Stations & Sled Inspection Dispatch"),
-        EventRadioChannelSlotKt("rad-ch7", "FRS/GMRS Ch 7", "Parking, Trailer Staging & Check-In Gate")
-    ),
+    val radioChannels: List<EventRadioChannelSlotKt> = emptyList(),
     val shortTermCampChecks: Map<String, Boolean> = emptyMap(),
     val cashBox: FundraiserCashBoxStateKt = FundraiserCashBoxStateKt(),
     val commissary: PatrolCommissaryStateKt = PatrolCommissaryStateKt(),
@@ -594,54 +543,14 @@ data class WinterDriverManifestRowKt(
 
 data class FieldOpsV370StateKt(
     val viewDensity: String = "full", // "full" | "compact"
-    val pinnedCardIds: List<String> = listOf("v370-cutover", "v370-klondike-ops"),
+    val pinnedCardIds: List<String> = emptyList(),
     val collapsedCardIds: List<String> = emptyList(),
     val cutoverChecksByUnit: Map<String, UnitCutoverChecksKt> = emptyMap(),
-    val plannedVisitMonths2027: Map<String, List<Int>> = mapOf(
-        "pack-307" to listOf(1, 3, 5, 9, 11),
-        "pack-333" to listOf(1, 3, 5, 9, 11),
-        "pack-358" to listOf(1, 2, 4, 9, 11),
-        "troop-358" to listOf(1, 2, 4, 9, 11),
-        "pack-585" to listOf(1, 2, 5, 10, 12),
-        "troop-585" to listOf(1, 2, 5, 10, 12)
-    ),
+    val plannedVisitMonths2027: Map<String, List<Int>> = emptyMap(),
     val klondikeTempF: Int = 26,
     val klondikeWindMph: Int = 14,
     val klondikeWarmupMinutes: Int = 30,
-    val fundraiserShifts: List<FundraiserShiftSlotKt> = listOf(
-        FundraiserShiftSlotKt(
-            id = "sh-unload",
-            windowLabel = "06:30 – 07:15 AM",
-            stationTitle = "Truck Unload & Master Case Count",
-            leadCollaborator = "Chad Geist",
-            status = "Assigned",
-            notes = "Verify Krispy Kreme master dozens & Giving Bean case count"
-        ),
-        FundraiserShiftSlotKt(
-            id = "sh-sort",
-            windowLabel = "07:15 – 08:15 AM",
-            stationTitle = "Patrol Table Pairing (Donuts + Coffee)",
-            leadCollaborator = "Lauren Brensinger",
-            status = "Assigned",
-            notes = "Stage labeled family stacks alphabetically with two-deep floor coverage"
-        ),
-        FundraiserShiftSlotKt(
-            id = "sh-curb",
-            windowLabel = "08:15 – 10:30 AM",
-            stationTitle = "Family Curbside Check-Out & Sign-Off",
-            leadCollaborator = "Ryan Parsons",
-            status = "Assigned",
-            notes = "Scout-in-uniform runners in buddy pairs; initial master pickup sheet"
-        ),
-        FundraiserShiftSlotKt(
-            id = "sh-pos",
-            windowLabel = "08:15 – 11:00 AM",
-            stationTitle = "Walk-Up Extra-Box POS & Treasurer Audit",
-            leadCollaborator = "Caryn",
-            status = "Assigned",
-            notes = "Track extra dozens/bags & dual-adult cash box sign-off with Jenna Savitsky"
-        )
-    ),
+    val fundraiserShifts: List<FundraiserShiftSlotKt> = emptyList(),
     val okpikCheckedIds: Map<String, Boolean> = emptyMap(),
     val driverManifest: List<WinterDriverManifestRowKt> = emptyList()
 )
@@ -659,7 +568,7 @@ data class DreambeansBridgeStateKt(
     val digestRecipientEmail: String = "geisty3@gmail.com",
     val lastBrewReadDate: String = "",
     val brewShuffleSeed: Int = 0,
-    val deckExpanded: Boolean = true,
+    val deckExpanded: Boolean = false,
     val capturedBeans: List<CapturedBeanItemKt> = emptyList()
 )
 
@@ -676,62 +585,18 @@ data class HmsrTacticalStationPinKt(
 )
 
 data class FlagshipV390StateKt(
-    val selectedMapPinId: String = "pin-st3",
+    val selectedMapPinId: String = "pin-hq",
     val hmsrStationPins: List<HmsrTacticalStationPinKt> = listOf(
         HmsrTacticalStationPinKt(
-            id = "pin-st1",
-            code = "ST-1",
-            title = "Sled Inspection & Check-In Gate",
-            lat = 40.6344,
-            lon = -76.0291,
-            status = "Open",
-            hasWarmingTent = true,
-            patrolQueueCount = 0,
-            leadNote = "Verify 7-point sled gear checklist & buddy tags"
-        ),
-        HmsrTacticalStationPinKt(
-            id = "pin-st2",
-            code = "ST-2",
-            title = "Fire-Building & Boiling Water Challenge",
-            lat = 40.6369,
-            lon = -76.0289,
+            id = "pin-hq",
+            code = "HQ",
+            title = "HMSR Campmaster HQ",
+            lat = 40.6350,
+            lon = -76.0280,
             status = "Open",
             hasWarmingTent = false,
             patrolQueueCount = 0,
-            leadNote = "Natural tinder + snow base platform"
-        ),
-        HmsrTacticalStationPinKt(
-            id = "pin-st3",
-            code = "ST-3",
-            title = "Hypothermia & SAM Splint Ridge Rescue",
-            lat = 40.6384,
-            lon = -76.0242,
-            status = "Open",
-            hasWarmingTent = true,
-            patrolQueueCount = 0,
-            leadNote = "North Woods junction — FRS Ch 3 medical link"
-        ),
-        HmsrTacticalStationPinKt(
-            id = "pin-st4",
-            code = "ST-4",
-            title = "Compass Azimuth & Two-Man Crosscut Saw",
-            lat = 40.6375,
-            lon = -76.0261,
-            status = "Open",
-            hasWarmingTent = false,
-            patrolQueueCount = 0,
-            leadNote = "Eye/glove PPE check before saw clock starts"
-        ),
-        HmsrTacticalStationPinKt(
-            id = "pin-st5",
-            code = "ST-5",
-            title = "Ice-Rescue Throw Bag & Lashing Tripod",
-            lat = 40.6342,
-            lon = -76.0247,
-            status = "Open",
-            hasWarmingTent = true,
-            patrolQueueCount = 0,
-            leadNote = "Shoreline throw-zone only — zero ice entry"
+            leadNote = ""
         )
     ),
     val lastVoiceTranscript: String = "",
@@ -821,53 +686,15 @@ data class DistrictOpsV410StateKt(
     val unitMetaOverrides: Map<String, FrontierMasterUnitMetaOverrideKt> = emptyMap(),
     val rtPresentUnitCodes: List<String> = emptyList(),
     val rtAttendanceHistoryByMonth: Map<String, List<String>> = emptyMap(),
-    val selectedMatchUnitCodes: List<String> = listOf("T-377F", "T-307F", "T-529B"),
+    val selectedMatchUnitCodes: List<String> = emptyList(),
     val hybridStreamChecks: Map<String, Boolean> = emptyMap(),
-    val spotlightUnitCode: String = "P-333F",
+    val spotlightUnitCode: String = "",
     val spotlightWinNote: String = "",
-    val rtPresenterPipeline: List<RtPresenterPipelineSlotKt> = listOf(
-        RtPresenterPipelineSlotKt(
-            id = "rtp-jan",
-            monthLabel = "Jan 2027",
-            topicTitle = "2027 GTSS & GTA Grandfathering + Klondike Sled Prep",
-            presenterName = "Guest Speaker & Activities Staff",
-            rtStaffLead = "Andy Rimby & Chad Geist",
-            status = "Confirmed"
-        ),
-        RtPresenterPipelineSlotKt(
-            id = "rtp-feb",
-            monthLabel = "Feb 2027",
-            topicTitle = "Blue & Gold / AOL-to-Troop Bridging & HMSR Early-Bird Push",
-            presenterName = "February Guest Presenter",
-            rtStaffLead = "Andy Rimby",
-            status = "Confirmed"
-        ),
-        RtPresenterPipelineSlotKt(
-            id = "rtp-mar",
-            monthLabel = "Mar 2027",
-            topicTitle = "Scout Quest (\"Merit Badges to Careers\") & Spring BALOO / IOLS Prep",
-            presenterName = "Al Tomaselli & Andrew Heizmann",
-            rtStaffLead = "Chad Geist",
-            status = "Invited"
-        ),
-        RtPresenterPipelineSlotKt(
-            id = "rtp-apr",
-            monthLabel = "Apr 2027",
-            topicTitle = "Daniel Boone Day Camp, HMSR Medical Part C & Spring Recruiting",
-            presenterName = "Randy Harders & Abby Wertman",
-            rtStaffLead = "RT Staff Quarterly Team",
-            status = "Needs Lead"
-        )
-    ),
+    val rtPresenterPipeline: List<RtPresenterPipelineSlotKt> = emptyList(),
     val volunteerRecognitionLog: List<VolunteerRecognitionSpotEntryKt> = emptyList(),
     val scoutQuestStationHostCodes: List<String> = emptyList(),
     val scoutQuestAolPackCodes: List<String> = emptyList(),
-    val troop377CrossoverFeederCounts: List<Troop377FeederPackCountKt> = listOf(
-        Troop377FeederPackCountKt("P-333F", 0, false),
-        Troop377FeederPackCountKt("P-307F", 0, false),
-        Troop377FeederPackCountKt("P-508F", 0, false),
-        Troop377FeederPackCountKt("P-358B", 0, false)
-    ),
+    val troop377CrossoverFeederCounts: List<Troop377FeederPackCountKt> = emptyList(),
     val troop377Jan31EarlyBirdCount: Int = 0,
     val troop377OrientationChecks: Map<String, Boolean> = emptyMap()
 )
@@ -903,29 +730,17 @@ data class FieldOpsV430StateKt(
     val corTriageByUnit: Map<String, UnitJan1CorTriageItemKt> = listOf(
         "pack-307", "pack-333", "pack-358", "troop-358", "pack-585", "troop-585"
     ).associateWith { UnitJan1CorTriageItemKt(unitId = it) },
-    val deliveryDayBays: List<DeliveryPickupBayLotKt> = listOf(
-        DeliveryPickupBayLotKt("bay-a", "Bay A • Patrol / Family Pickup 1", "Jenna Savitsky"),
-        DeliveryPickupBayLotKt("bay-b", "Bay B • Patrol / Family Pickup 2", "Caryn"),
-        DeliveryPickupBayLotKt("bay-c", "Bay C • Patrol / Family Pickup 3", "Lauren Brensinger"),
-        DeliveryPickupBayLotKt("bay-d", "Bay D • Patrol / Family Pickup 4", "Ryan Parsons"),
-        DeliveryPickupBayLotKt("bay-e", "Bay E • Extra / Walk-Up Reserve", "Chad Geist")
-    ),
+    val deliveryDayBays: List<DeliveryPickupBayLotKt> = emptyList(),
     val masterTruckVerified: Boolean = false,
     val glazeStagingStartedEpochMs: Long? = null,
     val deliveryVarianceSummary: String = "",
     val selectedAlmanacVenueId: String = "hmsr", // "hmsr" | "oley-rt" | "fleetwood-park"
     val almanacDateIso: String = LocalDate.now().toString(),
-    val eapRangerOrVenueContact: String = "HMSR Campmaster / Ranger Desk (set live duty # on arrival)",
-    val eapHealthOfficerRole: String = "Unit Health Officer & Two-Deep Lead",
-    val eapRallyPointNote: String = "Main Parade Field Flagpole (Primary) • Dining Hall Porch (Severe Weather)",
+    val eapRangerOrVenueContact: String = "",
+    val eapHealthOfficerRole: String = "",
+    val eapRallyPointNote: String = "",
     val eapIncidentChecks: Map<String, Boolean> = emptyMap(),
-    val rtTopicPollOptions: List<RtTopicPollOptionKt> = listOf(
-        RtTopicPollOptionKt("poll-gtss2027", "2027 GTSS & Advancement Grandfathering Q&A", 0),
-        RtTopicPollOptionKt("poll-aol-bridge", "AOL-to-Troop Crossover & Spring Recruiting Playbook", 0),
-        RtTopicPollOptionKt("poll-hmsr-med", "HMSR Summer Camp Prep & Medical Part C Clinic Tips", 0),
-        RtTopicPollOptionKt("poll-feb2028", "Preparing for Unit-Managed Feb 2028 Common Renewal Cycle", 0),
-        RtTopicPollOptionKt("poll-scoutquest", "Scout Quest (\"Merit Badges to Careers\") Station Hosting", 0)
-    )
+    val rtTopicPollOptions: List<RtTopicPollOptionKt> = emptyList()
 )
 
 data class FieldhouseState(

@@ -89,13 +89,7 @@ object WearFieldhouseStore {
     const val PATH_PHONE_ACK = "/fieldhouse/phone_ack"
     const val PATH_WATCH_APK_BEAM = "/fieldhouse/watch_apk_beam"
 
-    val DEFAULT_DELIVERY_BAYS = listOf(
-        WearDeliveryBay("bay-a", "Bay A • Pickup 1", "Jenna Savitsky"),
-        WearDeliveryBay("bay-b", "Bay B • Pickup 2", "Caryn"),
-        WearDeliveryBay("bay-c", "Bay C • Pickup 3", "Lauren Brensinger"),
-        WearDeliveryBay("bay-d", "Bay D • Pickup 4", "Ryan Parsons"),
-        WearDeliveryBay("bay-e", "Bay E • Extra", "Chad Geist")
-    )
+    val DEFAULT_DELIVERY_BAYS: List<WearDeliveryBay> = emptyList()
 
     val PACK_DESIGNATIONS = listOf(
         "101F", "103F", "180F", "307F", "333F", "358B",
@@ -193,11 +187,11 @@ object WearFieldhouseStore {
         return WearFieldhouseSnapshot(
             units = DEFAULT_SIX_UNITS,
             rtPresentUnitCodes = emptyList(),
-            nextRtDate = "2nd Wednesday",
+            nextRtDate = "",
             rtVenue = "Christ Lutheran Church, Oley",
-            activeStationName = "Klondike Station #3 — Hypothermia Ridge",
+            activeStationName = "",
             stationDefaultMinutes = 12,
-            patrolNames = listOf("Troop 377F • Patrol", "Troop 358B • Patrol", "Troop 585F • Patrol"),
+            patrolNames = emptyList(),
             clearedStationsByPatrol = emptyMap(),
             scoredTotalsByPatrol = emptyMap(),
             lastThunderEpochMs = null,
@@ -205,8 +199,8 @@ object WearFieldhouseStore {
             klondikeWarmupMinutes = 30,
             localStationClockEndEpochMs = null,
             localSpotlightClockEndEpochMs = null,
-            troop377ReadinessPct = 100,
-            troop377OutingName = "Troop 377F Outing",
+            troop377ReadinessPct = 0,
+            troop377OutingName = "",
             hmsrBells = DEFAULT_HMSR_BELLS,
             lastPhoneSyncEpochMs = 0L,
             connectedPhoneName = "",

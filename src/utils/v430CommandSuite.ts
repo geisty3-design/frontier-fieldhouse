@@ -36,91 +36,9 @@ export function createDefaultCorTriageMap(): Record<string, UnitJan1CorTriageIte
   return map;
 }
 
-export const DEFAULT_DELIVERY_DAY_BAYS: DeliveryPickupBayLot[] = [
-  {
-    id: 'bay-a',
-    bayLabel: 'Bay A • Patrol / Family Pickup 1',
-    leadAdult: 'Jenna Savitsky',
-    glazedDozensOrdered: 0,
-    assortedDozensOrdered: 0,
-    coffeeBagsOrdered: 0,
-    sortedReady: false,
-    pickedUpComplete: false,
-    varianceNote: '',
-  },
-  {
-    id: 'bay-b',
-    bayLabel: 'Bay B • Patrol / Family Pickup 2',
-    leadAdult: 'Caryn',
-    glazedDozensOrdered: 0,
-    assortedDozensOrdered: 0,
-    coffeeBagsOrdered: 0,
-    sortedReady: false,
-    pickedUpComplete: false,
-    varianceNote: '',
-  },
-  {
-    id: 'bay-c',
-    bayLabel: 'Bay C • Patrol / Family Pickup 3',
-    leadAdult: 'Lauren Brensinger',
-    glazedDozensOrdered: 0,
-    assortedDozensOrdered: 0,
-    coffeeBagsOrdered: 0,
-    sortedReady: false,
-    pickedUpComplete: false,
-    varianceNote: '',
-  },
-  {
-    id: 'bay-d',
-    bayLabel: 'Bay D • Patrol / Family Pickup 4',
-    leadAdult: 'Ryan Parsons',
-    glazedDozensOrdered: 0,
-    assortedDozensOrdered: 0,
-    coffeeBagsOrdered: 0,
-    sortedReady: false,
-    pickedUpComplete: false,
-    varianceNote: '',
-  },
-  {
-    id: 'bay-e',
-    bayLabel: 'Bay E • Extra / Walk-Up Reserve',
-    leadAdult: 'Chad Geist',
-    glazedDozensOrdered: 0,
-    assortedDozensOrdered: 0,
-    coffeeBagsOrdered: 0,
-    sortedReady: false,
-    pickedUpComplete: false,
-    varianceNote: '',
-  },
-];
+export const DEFAULT_DELIVERY_DAY_BAYS: DeliveryPickupBayLot[] = [];
 
-export const DEFAULT_RT_POLL_OPTIONS: RtTopicPollOption[] = [
-  {
-    id: 'poll-gtss2027',
-    topicTitle: '2027 GTSS & Advancement Grandfathering Q&A',
-    votes: 0,
-  },
-  {
-    id: 'poll-aol-bridge',
-    topicTitle: 'AOL-to-Troop Crossover & Spring Recruiting Playbook',
-    votes: 0,
-  },
-  {
-    id: 'poll-hmsr-med',
-    topicTitle: 'HMSR Summer Camp Prep & Medical Part C Clinic Tips',
-    votes: 0,
-  },
-  {
-    id: 'poll-feb2028',
-    topicTitle: 'Preparing for Unit-Managed Feb 2028 Common Renewal Cycle',
-    votes: 0,
-  },
-  {
-    id: 'poll-scoutquest',
-    topicTitle: 'Scout Quest ("Merit Badges to Careers") Station Hosting',
-    votes: 0,
-  },
-];
+export const DEFAULT_RT_POLL_OPTIONS: RtTopicPollOption[] = [];
 
 export const EAP_INCIDENT_CHECKLIST_ITEMS: Array<{ id: string; label: string }> = [
   { id: 'eap-scene', label: 'Scene safe & two-deep adult supervision maintained for rest of group' },
@@ -134,17 +52,17 @@ export function createDefaultFieldOpsV430(todayIso?: string): FieldOpsV430State 
   const iso = todayIso || new Date().toISOString().slice(0, 10);
   return {
     corTriageByUnit: createDefaultCorTriageMap(),
-    deliveryDayBays: DEFAULT_DELIVERY_DAY_BAYS,
+    deliveryDayBays: [],
     masterTruckVerified: false,
     glazeStagingStartedEpochMs: null,
     deliveryVarianceSummary: '',
     selectedAlmanacVenueId: 'hmsr',
     almanacDateIso: iso,
-    eapRangerOrVenueContact: 'HMSR Campmaster / Ranger Desk (set live duty # on arrival)',
-    eapHealthOfficerRole: 'Unit Health Officer & Two-Deep Lead',
-    eapRallyPointNote: 'Main Parade Field Flagpole (Primary) • Dining Hall Porch (Severe Weather)',
+    eapRangerOrVenueContact: '',
+    eapHealthOfficerRole: '',
+    eapRallyPointNote: '',
     eapIncidentChecks: {},
-    rtTopicPollOptions: DEFAULT_RT_POLL_OPTIONS,
+    rtTopicPollOptions: [],
   };
 }
 
@@ -160,14 +78,8 @@ export function resolveFieldOpsV430(state: FieldhouseState): FieldOpsV430State {
     ...base,
     ...raw,
     corTriageByUnit: mergedTriage,
-    deliveryDayBays:
-      Array.isArray(raw.deliveryDayBays) && raw.deliveryDayBays.length > 0
-        ? raw.deliveryDayBays
-        : base.deliveryDayBays,
-    rtTopicPollOptions:
-      Array.isArray(raw.rtTopicPollOptions) && raw.rtTopicPollOptions.length > 0
-        ? raw.rtTopicPollOptions
-        : base.rtTopicPollOptions,
+    deliveryDayBays: Array.isArray(raw.deliveryDayBays) ? raw.deliveryDayBays : [],
+    rtTopicPollOptions: Array.isArray(raw.rtTopicPollOptions) ? raw.rtTopicPollOptions : [],
     eapIncidentChecks: raw.eapIncidentChecks || {},
   };
 }

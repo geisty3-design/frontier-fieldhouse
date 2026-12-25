@@ -64,13 +64,7 @@ export const DEFAULT_CASH_BOX: FundraiserCashBoxState = {
   treasurerNote: '',
 };
 
-export const DEFAULT_CAMP_MEALS: CampMealSlot[] = [
-  { id: 'meal-fri', mealLabel: 'Fri Cracker Barrel', menuPlan: '', leadPatrol: 'Raven Patrol' },
-  { id: 'meal-sat-b', mealLabel: 'Sat Breakfast', menuPlan: '', leadPatrol: 'Timberwolf Patrol' },
-  { id: 'meal-sat-l', mealLabel: 'Sat Trail Lunch', menuPlan: '', leadPatrol: 'Hawk Patrol' },
-  { id: 'meal-sat-d', mealLabel: 'Sat Camp Dinner', menuPlan: '', leadPatrol: 'Cobra Patrol' },
-  { id: 'meal-sun-b', mealLabel: 'Sun Quick Trail Breakfast', menuPlan: '', leadPatrol: 'All Patrols' },
-];
+export const DEFAULT_CAMP_MEALS: CampMealSlot[] = [];
 
 export const DEFAULT_COMMISSARY: PatrolCommissaryState = {
   meals: DEFAULT_CAMP_MEALS,
@@ -99,23 +93,8 @@ export const DEFAULT_HMSR_BELLS: HmsrBellSlot[] = [
   { id: 'bell-2200', time24: '22:00', label: 'Taps & Quiet Hours', locationNote: 'All Campsites' },
 ];
 
-export function defaultCeremonySlotsFor(type: CeremonyTypeId): CeremonySlot[] {
-  if (type === 'Blue & Gold / Crossover') {
-    return [
-      { id: 'cer-1', title: 'Color Guard Opening, Pledge & Scout Oath/Law', presenterRole: 'AOL Den & Welcoming Troop', minutes: 5 },
-      { id: 'cer-2', title: 'Cubmaster Welcome & Year-in-Review Highlights', presenterRole: 'Cubmaster & Committee Chair', minutes: 7 },
-      { id: 'cer-3', title: 'Arrow of Light Recognition & Parent Pinning', presenterRole: 'AOL Den Leader', minutes: 10 },
-      { id: 'cer-4', title: 'Bridging Ceremony & Troop Neckerchief Welcome', presenterRole: 'Troop SPL & Scoutmaster', minutes: 12 },
-      { id: 'cer-5', title: 'Commissioner Congratulations & Retiring Colors', presenterRole: 'Unit Commissioner & Color Guard', minutes: 5 },
-    ];
-  }
-  return [
-    { id: 'cer-1', title: 'Color Guard Opening, Scout Oath & Law Candle Lighting', presenterRole: 'SPL & Color Guard Patrol', minutes: 6 },
-    { id: 'cer-2', title: 'Scout, Tenderfoot, Second Class & First Class Recognitions', presenterRole: 'SPL & ASMs', minutes: 12 },
-    { id: 'cer-3', title: 'Star, Life & Special Outdoor Award Presentations', presenterRole: 'Scoutmaster & Committee', minutes: 10 },
-    { id: 'cer-4', title: 'Upcoming Campouts, Fundraiser & 2027 HMSR Preview', presenterRole: 'Special Events Chair & PLC', minutes: 7 },
-    { id: 'cer-5', title: 'Scoutmaster Minute, Retiring Colors & Fellowship', presenterRole: 'Scoutmaster / ASM & Color Guard', minutes: 6 },
-  ];
+export function defaultCeremonySlotsFor(_type: CeremonyTypeId): CeremonySlot[] {
+  return [];
 }
 
 export const CEREMONY_GEAR_CHECKLIST: { id: string; label: string }[] = [
@@ -127,16 +106,16 @@ export const CEREMONY_GEAR_CHECKLIST: { id: string; label: string }[] = [
 ];
 
 export const DEFAULT_CEREMONY_PROGRAM: CeremonyProgramState = {
-  ceremonyTitle: 'Troop 377 Seasonal Court of Honor',
+  ceremonyTitle: '',
   ceremonyType: 'Court of Honor',
-  slots: defaultCeremonySlotsFor('Court of Honor'),
+  slots: [],
   checkedGearIds: {},
 };
 
 export const DEFAULT_FIELD_COMMAND_V360: FieldCommandV360State = {
   rtAttendingUnitIds: [],
   deActionQueue: [],
-  radioChannels: DEFAULT_RADIO_CHANNELS,
+  radioChannels: [],
   shortTermCampChecks: {},
   cashBox: DEFAULT_CASH_BOX,
   commissary: DEFAULT_COMMISSARY,
@@ -149,10 +128,7 @@ export function ensureFieldCommandV360(raw?: FieldCommandV360State | null): Fiel
   return {
     rtAttendingUnitIds: Array.isArray(raw.rtAttendingUnitIds) ? raw.rtAttendingUnitIds : [],
     deActionQueue: Array.isArray(raw.deActionQueue) ? raw.deActionQueue : [],
-    radioChannels:
-      Array.isArray(raw.radioChannels) && raw.radioChannels.length > 0
-        ? raw.radioChannels
-        : DEFAULT_RADIO_CHANNELS,
+    radioChannels: Array.isArray(raw.radioChannels) ? raw.radioChannels : [],
     shortTermCampChecks: raw.shortTermCampChecks || {},
     cashBox: { ...DEFAULT_CASH_BOX, ...(raw.cashBox || {}) },
     commissary: {

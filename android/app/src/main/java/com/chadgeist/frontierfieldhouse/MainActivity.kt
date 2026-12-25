@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity() {
     private var incomingAuthUri by mutableStateOf<Uri?>(null)
     private var incomingNfcPayload by mutableStateOf<String?>(null)
     private var incomingSharedBean by mutableStateOf<com.chadgeist.frontierfieldhouse.model.CapturedBeanItemKt?>(null)
+    private var incomingSharedGmailText by mutableStateOf<String?>(null)
     private var incomingEcosystemRaw by mutableStateOf<String?>(null)
 
     private fun extractEcosystemPacketFromIntent(intent: Intent?): String? {
@@ -68,8 +69,14 @@ class MainActivity : ComponentActivity() {
         if (eco != null) {
             incomingEcosystemRaw = eco
         } else {
-            com.chadgeist.frontierfieldhouse.util.FieldhouseV380DreambeansLogic
-                .extractSharedBeanFromIntent(intent)?.let { incomingSharedBean = it }
+            val sharedGmail = com.chadgeist.frontierfieldhouse.util.FieldhouseGmailCalendarSync
+                .extractSharedGmailTextFromIntent(intent)
+            if (sharedGmail != null) {
+                incomingSharedGmailText = sharedGmail
+            } else {
+                com.chadgeist.frontierfieldhouse.util.FieldhouseV380DreambeansLogic
+                    .extractSharedBeanFromIntent(intent)?.let { incomingSharedBean = it }
+            }
         }
 
         AutopilotUpdateScheduler.syncSchedule(
@@ -284,6 +291,8 @@ class MainActivity : ComponentActivity() {
                     onConsumeNfcPayload = { incomingNfcPayload = null },
                     incomingSharedBean = incomingSharedBean,
                     onConsumeSharedBean = { incomingSharedBean = null },
+                    incomingSharedGmailText = incomingSharedGmailText,
+                    onConsumeSharedGmailText = { incomingSharedGmailText = null },
                     onUpdateState = { updated ->
                         undoStack.add(0, appState)
                         if (undoStack.size > 8) undoStack.removeAt(undoStack.lastIndex)
@@ -325,9 +334,15 @@ class MainActivity : ComponentActivity() {
                     onResetDemoData = {
                         undoStack.add(0, appState)
                         if (undoStack.size > 8) undoStack.removeAt(undoStack.lastIndex)
-                        appState = repository.resetToDemoSeed()
+                        val cleared = repository.resetToDemoSeed()
+                        appState = cleared
                         FieldhouseWidgetProvider.refreshAllWidgets(applicationContext)
-                        statusBanner = "Restored pre-seeded data"
+                        com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge.pushStateToWatch(
+                            applicationContext,
+                            cleared
+                        )
+                        runCloudSync(forcePushLocal = true, announceResult = false)
+                        statusBanner = "Cleared all data — ready for your manual entries or Gmail/Calendar sync"
                     },
                     externalToast = statusBanner,
                     onClearExternalToast = { statusBanner = null }
@@ -350,9 +365,15 @@ class MainActivity : ComponentActivity() {
         if (eco != null) {
             incomingEcosystemRaw = eco
         } else {
-            com.chadgeist.frontierfieldhouse.util.FieldhouseV380DreambeansLogic
-                .extractSharedBeanFromIntent(intent)
-                ?.let { incomingSharedBean = it }
+            val sharedGmail = com.chadgeist.frontierfieldhouse.util.FieldhouseGmailCalendarSync
+                .extractSharedGmailTextFromIntent(intent)
+            if (sharedGmail != null) {
+                incomingSharedGmailText = sharedGmail
+            } else {
+                com.chadgeist.frontierfieldhouse.util.FieldhouseV380DreambeansLogic
+                    .extractSharedBeanFromIntent(intent)
+                    ?.let { incomingSharedBean = it }
+            }
         }
     }
 

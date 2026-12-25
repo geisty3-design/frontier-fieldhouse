@@ -8,6 +8,7 @@ import {
   TroopEventCampaign,
   UnitContactEntry,
 } from '../types';
+import { createInitialSeedState } from '../seedData';
 import { DEFAULT_STATION_JUDGE } from './v220DefaultsAndHelpers';
 
 const BOILERPLATE_LEADER_PATTERNS = [
@@ -20,6 +21,7 @@ const BOILERPLATE_LEADER_PATTERNS = [
 const BOILERPLATE_MEETING_PATTERNS = [
   /\s*\(editable[^)]*\)/gi,
   /\s*\(verify[^)]*\)/gi,
+  /^set meeting night$/i,
 ];
 
 export function isUnassignedLeaderName(name?: string | null): boolean {
@@ -76,23 +78,6 @@ const LEGACY_DEMO_STATION_ENTRY_IDS = new Set([
   'st-585-hawk',
 ]);
 
-const LEGACY_DEMO_DISPATCH_IDS = new Set([
-  'disp-358-wolf',
-  'disp-377-raven',
-  'disp-585-hawk',
-  'disp-358-eagle',
-  'disp-377-cobra',
-]);
-
-const LEGACY_DEMO_MEETING_NIGHTS = new Set([
-  'Tuesdays • 6:30 PM',
-  'Wednesdays • 6:30 PM',
-  'Mondays • 6:30 PM',
-  'Mondays • 7:00 PM',
-  'Thursdays • 6:30 PM',
-  'Thursdays • 7:00 PM',
-]);
-
 const LEGACY_PLACEHOLDER_RT_LOCATIONS = new Set([
   '',
   'Frontier District Roundtable • 2nd Wednesday',
@@ -105,217 +90,52 @@ export const DEFAULT_FRONTIER_RT_VENUE =
   'Christ Lutheran Church, 325 Covered Bridge Rd, Oley, PA 19547';
 
 /**
- * Normalizes legacy localStorage/Firestore states on load and upgrades schemaVersion < 2
- * to the Clean Real-Data Baseline (stripping artificial demo contacts, milestones,
- * patrol scores, and placeholder counters while keeping real user edits & 28-family outreach).
+ * v4.5.0 Clean-Slate Baseline (schemaVersion 3):
+ * Any stored state with schemaVersion < 3 is reset to a 100% blank clean slate
+ * so only data explicitly entered by Chad or synced from his Gmail / Google Calendar exists.
  */
 export function normalizeLegacyBoilerplate(state: FieldhouseState): FieldhouseState {
+  if ((state.schemaVersion || 1) < 3) {
+    const fresh = createInitialSeedState();
+    return {
+      ...fresh,
+      schemaVersion: 3,
+      frontierOnlyFilter:
+        typeof state.frontierOnlyFilter === 'boolean'
+          ? state.frontierOnlyFilter
+          : fresh.frontierOnlyFilter,
+      privacyBlurMode: Boolean(state.privacyBlurMode),
+      profileOverride: state.profileOverride || fresh.profileOverride,
+      updatedAt: new Date().toISOString(),
+    };
+  }
+
   const cleanedRtLocation = LEGACY_PLACEHOLDER_RT_LOCATIONS.has(
     (state.roundtable?.location || '').trim()
   )
     ? DEFAULT_FRONTIER_RT_VENUE
     : state.roundtable.location;
 
-  const cleanedTrailOps = state.trailFieldOps
-    ? {
-        ...state.trailFieldOps,
-        waypoints: state.trailFieldOps.waypoints.map((wp) =>
-          wp.id === 'wp-frontier-rt' &&
-          (Math.abs(wp.lat - 40.264) < 0.001 ||
-            (wp.note || '').includes('Birdsboro / Exeter'))
-            ? {
-                ...wp,
-                label: 'Frontier District Roundtable — Christ Lutheran Church',
-                lat: 40.3621,
-                lon: -75.7457,
-                elevationFt: 380,
-                note: '325 Covered Bridge Rd, Oley, PA 19547 — 6:15 PM Commissioners / 7:00 PM RT',
-              }
-            : wp
-        ),
-      }
-    : state.trailFieldOps;
-
-  const cleanedUnits = state.units.map((u) => {
-    const cleanedNight = cleanMeetingNight(u.meetingNight);
-    return {
-      ...u,
-      meetingNight:
-        (state.schemaVersion || 1) < 2 && LEGACY_DEMO_MEETING_NIGHTS.has(cleanedNight)
-          ? 'Set meeting night'
-          : cleanedNight,
-      health:
-        (state.schemaVersion || 1) < 2 && (!u.updatedAt || u.updatedAt <= '2026-12-19T00:00:00.000Z')
-          ? {
-              membership: 3 as const,
-              leadership: 3 as const,
-              program: 3 as const,
-              advancement: 3 as const,
-              renewalReadiness: 3 as const,
-            }
-          : u.health,
-      healthHistory: (state.schemaVersion || 1) < 2 ? [] : u.healthHistory,
-      leaders: u.leaders.map((l) => ({
-        ...l,
-        role: cleanLeaderRole(l.role),
-        name: isUnassignedLeaderName(l.name) ? '' : l.name,
-      })),
-    };
-  });
-
-  if ((state.schemaVersion || 1) >= 2) {
-    return {
-      ...state,
-      roundtable: {
-        ...state.roundtable,
-        location: cleanedRtLocation,
-      },
-      trailFieldOps: cleanedTrailOps,
-      units: cleanedUnits,
-      contacts: (state.contacts || []).filter((c) => !LEGACY_DEMO_CONTACT_IDS.has(c.id)),
-      milestones: (state.milestones || []).filter((m) => !LEGACY_DEMO_MILESTONE_IDS.has(m.id)),
-    };
-  }
-
-  // Upgrade schemaVersion < 2 -> schemaVersion 2 Clean Real-Data Baseline
-  const sj = state.stationJudge || DEFAULT_STATION_JUDGE;
-  const hmsr = state.hmsrCamp;
-  const isUntouchedHmsr =
-    hmsr &&
-    hmsr.youthAttendingCount === 18 &&
-    hmsr.youthPartsABCount === 9 &&
-    hmsr.youthPartCPhysicalCount === 5;
-
-  const fCalc = state.fundraiserCalculator;
-  const isUntouchedFundCalc =
-    !fCalc ||
-    (fCalc.originalGlazedDozens === 108 &&
-      fCalc.specialtyAssortedDozens === 36 &&
-      fCalc.givingBeanBags === 64);
-
-  const fs = state.fieldSafety;
-  const isUntouchedSafety =
-    !fs || (fs.annualCampoutNights === 18 && fs.annualServiceHours === 142);
-
-  const rec = state.commissionerRecognition;
-  const isUntouchedRec =
-    !rec ||
-    (rec.roundtablesAttendedThisYear === 9 && rec.yptExpirationDate === '2027-09-15');
-
-  const calc = state.outingCalculator;
-  const isUntouchedCalc =
-    calc &&
-    calc.youthCount === 12 &&
-    calc.vehicles.length === 3 &&
-    calc.vehicles[0]?.id === 'veh-1';
+  const cleanedUnits = state.units.map((u) => ({
+    ...u,
+    meetingNight: cleanMeetingNight(u.meetingNight),
+    leaders: u.leaders.map((l) => ({
+      ...l,
+      role: cleanLeaderRole(l.role),
+      name: isUnassignedLeaderName(l.name) ? '' : l.name,
+    })),
+  }));
 
   return {
     ...state,
-    schemaVersion: 2,
-    updatedAt: new Date().toISOString(),
+    schemaVersion: 3,
     roundtable: {
       ...state.roundtable,
       location: cleanedRtLocation,
     },
-    trailFieldOps: cleanedTrailOps,
     units: cleanedUnits,
     contacts: (state.contacts || []).filter((c) => !LEGACY_DEMO_CONTACT_IDS.has(c.id)),
     milestones: (state.milestones || []).filter((m) => !LEGACY_DEMO_MILESTONE_IDS.has(m.id)),
-    districtActivities: (state.districtActivities || []).map((act) => ({
-      ...act,
-      patrolCount: act.patrolCount === 14 || act.patrolCount === 16 ? 0 : act.patrolCount,
-    })),
-    troopCampaigns: (state.troopCampaigns || []).map((camp) =>
-      camp.id === 'trp-krispy-givingbean-2027' &&
-      camp.currentProgressLabel === '165 Dozens • 92 Coffee/Tea Bags Logged'
-        ? {
-            ...camp,
-            targetUnitsOrGoal: 'Set troop fundraiser goal',
-            currentProgressLabel: '0 Dozens • 0 Coffee/Tea Bags Logged',
-          }
-        : camp
-    ),
-    hmsrCamp: isUntouchedHmsr
-      ? {
-          ...hmsr,
-          youthAttendingCount: 0,
-          youthPartsABCount: 0,
-          youthPartCPhysicalCount: 0,
-          adultsAttendingCount: 0,
-          adultsPartsABCCount: 0,
-        }
-      : hmsr,
-    outingCalculator: isUntouchedCalc
-      ? {
-          ...calc,
-          outingName: 'Troop 377 Outing',
-          youthCount: 0,
-          registered21PlusLeaders: 2,
-          registeredFemale21PlusLeaders: 0,
-          additionalAdultDrivers: 0,
-          vehicles: [],
-        }
-      : calc,
-    fundraiserCalculator: isUntouchedFundCalc
-      ? {
-          originalGlazedDozens: 0,
-          specialtyAssortedDozens: 0,
-          givingBeanBags: 0,
-          familyPickupSlotsTotal: 0,
-          familyPickupSlotsCompleted: 0,
-          sortingTableNotes: fCalc?.sortingTableNotes || '',
-        }
-      : fCalc,
-    fieldSafety:
-      fs && isUntouchedSafety
-        ? {
-            ...fs,
-            annualCampoutNights: 0,
-            annualServiceHours: 0,
-            lastGoodTurnProject: '',
-          }
-        : fs,
-    commissionerRecognition:
-      rec && isUntouchedRec
-        ? {
-            ...rec,
-            yptExpirationDate: '',
-            basicTrainingCompletedDate: '',
-            continuingEdDate: '',
-            roundtablesAttendedThisYear: 0,
-            unitServicePlanCheckins: {
-              'pack-307': 0,
-              'pack-333': 0,
-              'pack-358': 0,
-              'troop-358': 0,
-              'pack-585': 0,
-              'troop-585': 0,
-            },
-          }
-        : rec,
-    aolCrossover: state.aolCrossover
-      ? {
-          ...state.aolCrossover,
-          packs: state.aolCrossover.packs.map((p) =>
-            [5, 6, 8].includes(p.aolDenCount)
-              ? {
-                  ...p,
-                  aolDenCount: 0,
-                  troopVisitCompleted: false,
-                  bridgedCount: 0,
-                  targetTroopsNote: '',
-                }
-              : p
-          ),
-        }
-      : undefined,
-    stationJudge: {
-      ...sj,
-      entries: (sj.entries || []).filter((e) => !LEGACY_DEMO_STATION_ENTRY_IDS.has(e.id)),
-      expectedPatrols: (sj.expectedPatrols || []).filter(
-        (p) => !LEGACY_DEMO_DISPATCH_IDS.has(p.id)
-      ),
-    },
   };
 }
 
@@ -391,23 +211,29 @@ function mergeStationEntries(
 
 /**
  * Conflict-free entity-level merge between local device state and remote cloud workspace.
- * Both sides are normalized to schemaVersion >= 2 first so legacy demo items cannot resurrect.
+ * Enforces schemaVersion >= 3 so pre-v4.5.0 pre-seeded data never merges back in.
  */
 export function mergeFieldhouseStates(
   rawLocal: FieldhouseState,
   rawRemote: FieldhouseState
 ): FieldhouseState {
+  const remoteHadV3 = (rawRemote.schemaVersion || 1) >= 3;
+  const localHadV3 = (rawLocal.schemaVersion || 1) >= 3;
+  if (localHadV3 && !remoteHadV3) {
+    return normalizeLegacyBoilerplate(rawLocal);
+  }
+  if (remoteHadV3 && !localHadV3) {
+    return normalizeLegacyBoilerplate(rawRemote);
+  }
+  if (!localHadV3 && !remoteHadV3) {
+    return normalizeLegacyBoilerplate(rawLocal);
+  }
+
   const local = normalizeLegacyBoilerplate(rawLocal);
   const remote = normalizeLegacyBoilerplate(rawRemote);
-  const remoteHadV2 = (rawRemote.schemaVersion || 1) >= 2;
-  const localHadV2 = (rawLocal.schemaVersion || 1) >= 2;
-  const remoteIsNewer =
-    remoteHadV2 && !localHadV2
-      ? true
-      : localHadV2 && !remoteHadV2
-        ? false
-        : (rawRemote.updatedAt || '') >= (rawLocal.updatedAt || '');
+  const remoteIsNewer = (rawRemote.updatedAt || '') >= (rawLocal.updatedAt || '');
   const primary = remoteIsNewer ? remote : local;
+  void DEFAULT_STATION_JUDGE;
 
   const mergedUnits: FrontierUnit[] = mergeByIdWithTimestamp(
     local.units,
@@ -469,7 +295,7 @@ export function mergeFieldhouseStates(
 
   return normalizeLegacyBoilerplate({
     ...primary,
-    schemaVersion: 2,
+    schemaVersion: 3,
     units: mergedUnits,
     contacts: mergedContacts,
     milestones: mergedMilestones,

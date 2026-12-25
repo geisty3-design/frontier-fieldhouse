@@ -258,7 +258,7 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
             {
               id: 'judge',
               label: 'Station Judge',
-              badge: (stationJudge?.entries || []).length || 3,
+              badge: (stationJudge?.entries || []).length || undefined,
             },
           ]}
         />
@@ -672,7 +672,7 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
                   dateLabel: newActDate.trim() || 'Upcoming · Frontier District',
                   stage: 'Planning',
                   isFrontier: newActFrontier,
-                  volunteerLeads: 'Chad Geist, Andy Rimby, Abby Wertman',
+                  volunteerLeads: 'Chad Geist',
                   gearBins: '',
                   facilityNotes: '',
                   patrolCount: 0,
@@ -712,6 +712,22 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
                 Save
               </button>
             </form>
+          )}
+
+          {visibleActivities.length === 0 && !showNewActivityForm && (
+            <div className="fieldhouse-card p-6 text-center space-y-2.5">
+              <p className="text-sm font-extrabold">No District Events Added Yet</p>
+              <p className="text-xs" style={{ color: 'var(--fh-ink-muted)' }}>
+                Start fresh by adding your own Frontier District events or syncing from Gmail &amp; Google Calendar.
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowNewActivityForm(true)}
+                className="fh-btn-primary px-4 py-2 text-xs font-extrabold"
+              >
+                + Add District Event
+              </button>
+            </div>
           )}
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">

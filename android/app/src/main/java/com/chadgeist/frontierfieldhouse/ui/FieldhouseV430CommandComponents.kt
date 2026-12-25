@@ -410,6 +410,48 @@ fun DeliveryDayTailgateDispatchBentoCard(
                 }
             }
 
+            var newBayLabel by remember { mutableStateOf("") }
+            var newBayLead by remember { mutableStateOf("") }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = newBayLabel,
+                    onValueChange = { newBayLabel = it },
+                    label = { Text("Add Pickup Bay / Patrol") },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedTextField(
+                    value = newBayLead,
+                    onValueChange = { newBayLead = it },
+                    label = { Text("Adult Lead") },
+                    singleLine = true,
+                    modifier = Modifier.weight(0.75f)
+                )
+                Button(
+                    onClick = {
+                        val cleanLabel = newBayLabel.trim()
+                        if (cleanLabel.isNotEmpty()) {
+                            val created = DeliveryPickupBayLotKt(
+                                id = "bay-${System.currentTimeMillis()}",
+                                bayLabel = cleanLabel,
+                                leadAdult = newBayLead.trim().ifBlank { "Chad Geist" }
+                            )
+                            onUpdateV430(v430.copy(deliveryDayBays = v430.deliveryDayBays + created))
+                            newBayLabel = ""
+                            newBayLead = ""
+                            onToast("Added pickup bay: $cleanLabel")
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Gold400, contentColor = Pine950)
+                ) {
+                    Text("+ Bay", fontWeight = FontWeight.ExtraBold)
+                }
+            }
+
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = {

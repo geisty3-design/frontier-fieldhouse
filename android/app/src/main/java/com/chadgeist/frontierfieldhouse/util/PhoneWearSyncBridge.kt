@@ -369,10 +369,20 @@ object PhoneWearSyncBridge {
                 if (bayId.isBlank()) return Triple(state, "Missing bay ID", false)
                 val sortedReady = payload.optBoolean("sortedReady", false)
                 val pickedUpComplete = payload.optBoolean("pickedUpComplete", false)
-                val updatedBays = state.fieldOpsV430.deliveryDayBays.map { b ->
-                    if (b.id == bayId) {
-                        b.copy(sortedReady = sortedReady, pickedUpComplete = pickedUpComplete)
-                    } else b
+                val existingBays = state.fieldOpsV430.deliveryDayBays
+                val updatedBays = if (existingBays.none { it.id == bayId }) {
+                    existingBays + com.chadgeist.frontierfieldhouse.model.DeliveryPickupBayLotKt(
+                        id = bayId,
+                        bayLabel = payload.optString("bayLabel", bayId).ifBlank { bayId },
+                        sortedReady = sortedReady,
+                        pickedUpComplete = pickedUpComplete
+                    )
+                } else {
+                    existingBays.map { b ->
+                        if (b.id == bayId) {
+                            b.copy(sortedReady = sortedReady, pickedUpComplete = pickedUpComplete)
+                        } else b
+                    }
                 }
                 val bayName = updatedBays.firstOrNull { it.id == bayId }?.bayLabel ?: bayId
                 val stLabel = when {

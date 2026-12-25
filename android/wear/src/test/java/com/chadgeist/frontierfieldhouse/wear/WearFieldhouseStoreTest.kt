@@ -101,9 +101,16 @@ class WearFieldhouseStoreTest {
         assertEquals("STOP", stopAdultTent.level)
 
         val baysSnap = snap.copy(
-            deliveryBays = snap.deliveryBays.mapIndexed { idx, b ->
-                if (idx == 0) b.copy(glazedDoz = 14, sortedReady = true, pickedUpComplete = true) else b
-            },
+            deliveryBays = listOf(
+                com.chadgeist.frontierfieldhouse.wear.data.WearDeliveryBay(
+                    id = "bay-a",
+                    bayLabel = "Bay A",
+                    leadAdult = "Chad Geist",
+                    glazedDoz = 14,
+                    sortedReady = true,
+                    pickedUpComplete = true
+                )
+            ),
             eapVenueId = "oley-rt"
         )
         val decBays = WearFieldhouseStore.decodeSnapshot(WearFieldhouseStore.encodeSnapshot(baysSnap))

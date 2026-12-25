@@ -339,6 +339,8 @@ export const DeliveryDayTailgateDispatchCard: React.FC<{
 }> = ({ state, onUpdateV430, onToast }) => {
   const v430 = resolveFieldOpsV430(state);
   const totals = computeDeliveryDayTotals(v430.deliveryDayBays);
+  const [newBayLabel, setNewBayLabel] = useState('');
+  const [newBayLead, setNewBayLead] = useState('');
 
   const updateBay = (
     bayId: string,
@@ -515,7 +517,58 @@ export const DeliveryDayTailgateDispatchCard: React.FC<{
             </div>
           </div>
         ))}
+        {v430.deliveryDayBays.length === 0 && (
+          <p className="fieldhouse-subcard p-3.5 text-center text-xs" style={{ color: 'var(--fh-ink-muted)' }}>
+            No pickup bays configured yet — add your patrol or staging bays below.
+          </p>
+        )}
       </div>
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!newBayLabel.trim()) return;
+          onUpdateV430({
+            ...v430,
+            deliveryDayBays: [
+              ...v430.deliveryDayBays,
+              {
+                id: `bay-${Date.now()}`,
+                bayLabel: newBayLabel.trim(),
+                leadAdult: newBayLead.trim() || 'Chad Geist',
+                glazedDozensOrdered: 0,
+                assortedDozensOrdered: 0,
+                coffeeBagsOrdered: 0,
+                sortedReady: false,
+                pickedUpComplete: false,
+                notes: '',
+              },
+            ],
+          });
+          setNewBayLabel('');
+          setNewBayLead('');
+          onToast('Added pickup bay');
+        }}
+        className="grid grid-cols-1 sm:grid-cols-12 gap-2"
+      >
+        <input
+          type="text"
+          placeholder="Add Pickup Bay / Patrol name..."
+          value={newBayLabel}
+          onChange={(e) => setNewBayLabel(e.target.value)}
+          className="sm:col-span-6 rounded-xl border border-white/10 bg-black/25 px-3 py-2 text-xs"
+        />
+        <input
+          type="text"
+          placeholder="Adult Lead (optional)"
+          value={newBayLead}
+          onChange={(e) => setNewBayLead(e.target.value)}
+          className="sm:col-span-4 rounded-xl border border-white/10 bg-black/25 px-3 py-2 text-xs"
+        />
+        <button type="submit" className="fh-btn-tonal sm:col-span-2 py-2 text-xs font-extrabold">
+          + Add Bay
+        </button>
+      </form>
 
       <input
         type="text"

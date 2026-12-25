@@ -28,8 +28,7 @@ export const DEFAULT_FUNDRAISER_CALCULATOR: FundraiserBoxCalculatorState = {
   givingBeanBags: 0,
   familyPickupSlotsTotal: 0,
   familyPickupSlotsCompleted: 0,
-  sortingTableNotes:
-    'Sort tables by Scout family pickup slot; verify Staging Hall access Feb 8, 2027.',
+  sortingTableNotes: '',
 };
 
 const WEEKDAY_NAMES = [

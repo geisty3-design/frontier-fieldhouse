@@ -104,7 +104,7 @@ export const DEFAULT_AOL_CROSSOVER: AolCrossoverPipelineState = {
       packName: 'Pack 307',
       aolDenCount: 0,
       troopVisitCompleted: false,
-      crossoverDateLabel: 'Spring 2027 Crossover',
+      crossoverDateLabel: '',
       bridgedCount: 0,
       targetTroopsNote: '',
     },
@@ -113,7 +113,7 @@ export const DEFAULT_AOL_CROSSOVER: AolCrossoverPipelineState = {
       packName: 'Pack 333',
       aolDenCount: 0,
       troopVisitCompleted: false,
-      crossoverDateLabel: 'Spring 2027 Crossover',
+      crossoverDateLabel: '',
       bridgedCount: 0,
       targetTroopsNote: '',
     },
@@ -122,7 +122,7 @@ export const DEFAULT_AOL_CROSSOVER: AolCrossoverPipelineState = {
       packName: 'Pack 358',
       aolDenCount: 0,
       troopVisitCompleted: false,
-      crossoverDateLabel: 'Spring 2027 Crossover',
+      crossoverDateLabel: '',
       bridgedCount: 0,
       targetTroopsNote: '',
     },
@@ -131,37 +131,12 @@ export const DEFAULT_AOL_CROSSOVER: AolCrossoverPipelineState = {
       packName: 'Pack 585',
       aolDenCount: 0,
       troopVisitCompleted: false,
-      crossoverDateLabel: 'Spring 2027 Crossover',
+      crossoverDateLabel: '',
       bridgedCount: 0,
       targetTroopsNote: '',
     },
   ],
-  troopDirectory: [
-    {
-      id: 'dir-358',
-      troopName: 'Troop 358',
-      meetingNight: 'Set meeting night',
-      location: 'Frontier District',
-      unitModel: 'Scouts BSA Troop',
-      outdoorHighlight: 'Monthly campouts, Klondike sled team & HMSR summer camp',
-    },
-    {
-      id: 'dir-585',
-      troopName: 'Troop 585',
-      meetingNight: 'Set meeting night',
-      location: 'Frontier District',
-      unitModel: 'Scouts BSA Troop',
-      outdoorHighlight: 'Trailcraft, weekend cabin/tent outings & patrol cooking',
-    },
-    {
-      id: 'dir-377',
-      troopName: 'Troop 377',
-      meetingNight: 'Set meeting night',
-      location: 'Frontier District',
-      unitModel: 'Scouts BSA Troop',
-      outdoorHighlight: 'HMSR Summer Camp, high-adventure prep & youth-led patrols',
-    },
-  ],
+  troopDirectory: [],
 };
 
 export function formatFrontierTroopDirectoryText(
@@ -188,15 +163,7 @@ export function formatFrontierTroopDirectoryText(
 // ============================================================================
 export const DEFAULT_EXPECTED_PATROLS: StationPatrolDispatchItem[] = [];
 
-export const DEFAULT_SLED_INSPECTION_ITEMS: SledInspectionItem[] = [
-  { id: 'sled-1', label: 'Patrol First-Aid Kit, Gloves & Cravats/SAM Splint', points: 5, checked: false },
-  { id: 'sled-2', label: 'Emergency Tarp, Ground Cloth & Hypothermia Blanket', points: 4, checked: false },
-  { id: 'sled-3', label: 'Scout Basic Essentials (Compass, Flashlight, Trail Food, Fire)', points: 4, checked: false },
-  { id: 'sled-4', label: 'Filled Water Bottles & Hot Drink Pot / Safe Stove', points: 4, checked: false },
-  { id: 'sled-5', label: 'Cold-Weather Footwear, Dry Gloves & Knit Hats Checked', points: 3, checked: false },
-  { id: 'sled-6', label: 'Patrol Flag, Totem & Sled Lashing Integrity', points: 3, checked: false },
-  { id: 'sled-7', label: 'Patrol Headcount Tag & Notepad/Pencil (No Youth PII)', points: 2, checked: false },
-];
+export const DEFAULT_SLED_INSPECTION_ITEMS: SledInspectionItem[] = [];
 
 export function nextDispatchStatus(current: PatrolDispatchStatus): PatrolDispatchStatus {
   if (current === 'En Route') return 'On Clock';

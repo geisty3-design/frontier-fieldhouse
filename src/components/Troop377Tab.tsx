@@ -110,6 +110,7 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
   hmsrCamp,
   calculator,
   onUpdateCampaign,
+  onAddCampaign,
   onUpdateFundraiserCalculator,
   onUpdateFieldSafety,
   onUpdateQuartermasterDuty,
@@ -148,6 +149,9 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
     'All'
   );
   const [showArchived, setShowArchived] = useState<boolean>(false);
+  const [showNewCampaignForm, setShowNewCampaignForm] = useState<boolean>(false);
+  const [newCampaignTitle, setNewCampaignTitle] = useState<string>('');
+  const [newCampaignDate, setNewCampaignDate] = useState<string>('');
   const [editingOutingTitle, setEditingOutingTitle] = useState<boolean>(false);
   const [editingFleetNames, setEditingFleetNames] = useState<boolean>(false);
   const [addingCampAdult, setAddingCampAdult] = useState<boolean>(false);
@@ -155,6 +159,7 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
   const [newLeaderName, setNewLeaderName] = useState('');
   const [newLeaderWindow, setNewLeaderWindow] = useState('Sun–Sat (Full Week)');
 
+  const archivedCount = campaigns.filter((c) => c.status === 'Archived').length;
   const visibleCampaigns = campaigns.filter((c) => {
     if (!showArchived && c.status === 'Archived') return false;
     if (selectedCollaborator !== 'All' && !c.collaborators.includes(selectedCollaborator)) {
@@ -639,14 +644,84 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
                   </button>
                 ))}
               </div>
-              <button
-                type="button"
-                onClick={() => setShowArchived((s) => !s)}
-                className="fh-btn-tonal px-3 py-1.5 text-xs"
-              >
-                {showArchived ? 'Active Only' : 'Archive (1)'}
-              </button>
+              <div className="flex items-center gap-1.5">
+                {archivedCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowArchived((s) => !s)}
+                    className="fh-btn-tonal px-3 py-1.5 text-xs"
+                  >
+                    {showArchived ? 'Active Only' : `Archived (${archivedCount})`}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowNewCampaignForm((s) => !s)}
+                  className="fh-btn-primary px-3.5 py-1.5 text-xs font-extrabold"
+                >
+                  + Event / Fundraiser
+                </button>
+              </div>
             </div>
+
+            {showNewCampaignForm && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!newCampaignTitle.trim()) return;
+                  onAddCampaign({
+                    id: `camp-${Date.now()}`,
+                    title: newCampaignTitle.trim(),
+                    status: 'Active',
+                    keyDateLabel: newCampaignDate.trim() || 'Upcoming · Troop 377',
+                    cutoffNote: '',
+                    sortingAndDeliveryPlan: '',
+                    currentProgressLabel: 'Active planning',
+                    collaborators: ['Chad Geist'],
+                    checklist: [],
+                  });
+                  setNewCampaignTitle('');
+                  setNewCampaignDate('');
+                  setShowNewCampaignForm(false);
+                  onToast('Added Troop 377 event');
+                }}
+                className="fieldhouse-card p-4 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center"
+              >
+                <input
+                  type="text"
+                  placeholder="Troop 377 event or fundraiser title..."
+                  value={newCampaignTitle}
+                  onChange={(e) => setNewCampaignTitle(e.target.value)}
+                  className="fh-input sm:col-span-6 text-xs"
+                />
+                <input
+                  type="text"
+                  placeholder="Date / Window (e.g. Feb 8, 2027)"
+                  value={newCampaignDate}
+                  onChange={(e) => setNewCampaignDate(e.target.value)}
+                  className="fh-input sm:col-span-4 text-xs"
+                />
+                <button type="submit" className="fh-btn-primary sm:col-span-2 py-2 text-xs">
+                  Save
+                </button>
+              </form>
+            )}
+
+            {visibleCampaigns.length === 0 && !showNewCampaignForm && (
+              <div className="fieldhouse-card p-6 text-center space-y-2.5">
+                <p className="text-sm font-extrabold">No Troop 377 Events or Fundraisers Yet</p>
+                <p className="text-xs" style={{ color: 'var(--fh-ink-muted)' }}>
+                  Add your Troop 377 fundraisers and special events manually or import from Gmail &amp; Google Calendar.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowNewCampaignForm(true)}
+                  className="fh-btn-primary px-4 py-2 text-xs font-extrabold"
+                >
+                  + Add Troop 377 Event
+                </button>
+              </div>
+            )}
 
             {visibleCampaigns.map((camp) => {
               const brief = `${camp.title}\n${camp.keyDateLabel}\n${camp.currentProgressLabel}\n${camp.cutoffNote}\n${camp.sortingAndDeliveryPlan}`;

@@ -83,6 +83,7 @@ fun OrganizationWorkspaceSwitcherBar(
     onSelectOrg: (OrgPillMetaKt) -> Unit,
     onToggleCockpitDrawer: () -> Unit,
     onOpenDreambeansSheet: () -> Unit,
+    onOpenGmailCalendarSync: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val tap = rememberHapticTap()
@@ -142,7 +143,16 @@ fun OrganizationWorkspaceSwitcherBar(
                     )
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    SmallActionPill(
+                        text = "📅 Sync",
+                        containerColor = Gold400.copy(alpha = 0.22f),
+                        contentColor = Gold400,
+                        onClick = {
+                            tap()
+                            onOpenGmailCalendarSync()
+                        }
+                    )
                     SmallActionPill(
                         text = if (showCockpitDrawer) "Cockpit ▲" else "⚡ Cockpit",
                         containerColor = if (showCockpitDrawer) Gold400 else MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -153,7 +163,7 @@ fun OrganizationWorkspaceSwitcherBar(
                         }
                     )
                     SmallActionPill(
-                        text = if (capturedBeansCount > 0) "☕ Sparks ($capturedBeansCount)" else "☕ Sparks",
+                        text = if (capturedBeansCount > 0) "☕ ($capturedBeansCount)" else "☕",
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         onClick = {
@@ -675,3 +685,329 @@ fun SingleUnitDedicatedAndroidView(
         }
     }
 }
+
+@Composable
+fun GmailCalendarSyncAndroidDialog(
+    state: FieldhouseState,
+    initialGmailText: String? = null,
+    onUpdateState: (FieldhouseState) -> Unit,
+    onOpenIcsImporter: () -> Unit,
+    onDismiss: () -> Unit,
+    onToast: (String) -> Unit
+) {
+    val context = LocalContext.current
+    var activeTab by remember(initialGmailText) {
+        mutableStateOf(if (!initialGmailText.isNullOrBlank()) "gmail" else "calendar")
+    }
+
+    // Calendar tab state
+    var hasCalPerm by remember {
+        mutableStateOf(com.chadgeist.frontierfieldhouse.util.FieldhouseGmailCalendarSync.hasReadCalendarPermission(context))
+    }
+    var scoutingOnly by remember { mutableStateOf(true) }
+    var calendarItems by remember {
+        mutableStateOf<List<com.chadgeist.frontierfieldhouse.util.SyncedAndroidCalendarCandidate>>(emptyList())
+    }
+    var checkedCalIds by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
+    var targetByCalId by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var unitByCalId by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+
+    fun loadPixelCalendar() {
+        val loaded = com.chadgeist.frontierfieldhouse.util.FieldhouseGmailCalendarSync
+            .queryPixelGoogleCalendarEvents(context)
+        calendarItems = loaded
+        checkedCalIds = loaded.associate { it.id to it.looksScouting }
+        targetByCalId = loaded.associate { it.id to it.suggestedTarget }
+        unitByCalId = loaded.mapNotNull { c -> c.matchedUnitId?.let { c.id to it } }.toMap()
+    }
+
+    val permLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        hasCalPerm = granted
+        if (granted) {
+            loadPixelCalendar()
+        } else {
+            onToast("Calendar read permission declined — you can still use .ICS or Gmail Share/Paste")
+        }
+    }
+
+    LaunchedEffect(hasCalPerm, activeTab) {
+        if (activeTab == "calendar" && hasCalPerm && calendarItems.isEmpty()) {
+            loadPixelCalendar()
+        }
+    }
+
+    // Gmail Share / Paste state
+    var rawGmailText by remember(initialGmailText) { mutableStateOf(initialGmailText.orEmpty()) }
+    val parsedGmail = remember(rawGmailText) {
+        com.chadgeist.frontierfieldhouse.util.FieldhouseGmailCalendarSync.parseGmailMessageText(rawGmailText)
+    }
+    var selectedGmailTarget by remember(parsedGmail?.suggestedTarget) {
+        mutableStateOf(parsedGmail?.suggestedTarget ?: "unit-contact")
+    }
+    var selectedGmailUnitId by remember(parsedGmail?.matchedUnitId) {
+        mutableStateOf(parsedGmail?.matchedUnitId ?: "pack-307")
+    }
+
+    val visibleCal = remember(calendarItems, scoutingOnly) {
+        if (scoutingOnly) calendarItems.filter { it.looksScouting } else calendarItems
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(30.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = "READ-ONLY • ZERO AUTO-WRITES TO CALENDAR",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color(0xFF34D399),
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Text("Sync Gmail & Google Calendar", fontWeight = FontWeight.ExtraBold)
+            }
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 460.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = activeTab == "calendar",
+                        onClick = { activeTab = "calendar" },
+                        label = { Text("Google Calendar", fontWeight = FontWeight.Bold) }
+                    )
+                    FilterChip(
+                        selected = activeTab == "gmail",
+                        onClick = { activeTab = "gmail" },
+                        label = { Text("Gmail Share / Paste", fontWeight = FontWeight.Bold) }
+                    )
+                }
+
+                if (activeTab == "calendar") {
+                    if (!hasCalPerm) {
+                        TonalListTile {
+                            Text(
+                                "Read events directly from your Pixel Google Calendar (strictly read-only — Frontier Fieldhouse never writes events back into your Google Calendar).",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            Button(
+                                onClick = { permLauncher.launch(android.Manifest.permission.READ_CALENDAR) },
+                                colors = ButtonDefaults.buttonColors(containerColor = Gold400, contentColor = Pine950),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Connect Pixel Google Calendar (Read-Only)", fontWeight = FontWeight.ExtraBold)
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    onDismiss()
+                                    onOpenIcsImporter()
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Or Import .ICS Calendar File")
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            FilterChip(
+                                selected = scoutingOnly,
+                                onClick = { scoutingOnly = !scoutingOnly },
+                                label = { Text(if (scoutingOnly) "✓ Scouting Only (${visibleCal.size})" else "All (${visibleCal.size})") }
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                TextButton(onClick = { loadPixelCalendar() }) {
+                                    Text("Refresh", fontWeight = FontWeight.Bold)
+                                }
+                                TextButton(
+                                    onClick = {
+                                        onDismiss()
+                                        onOpenIcsImporter()
+                                    }
+                                ) {
+                                    Text(".ICS")
+                                }
+                            }
+                        }
+
+                        if (visibleCal.isEmpty()) {
+                            TonalListTile {
+                                Text(
+                                    if (scoutingOnly) "No upcoming Scouting-keyword events found on Pixel Google Calendar. Toggle 'All' above to browse all events."
+                                    else "No upcoming calendar events found in the next 180 days.",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        } else {
+                            LazyColumn(
+                                modifier = Modifier.weight(1f, fill = false),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                items(visibleCal, key = { it.id }) { ev ->
+                                    val isChecked = checkedCalIds[ev.id] == true
+                                    val curTarget = targetByCalId[ev.id] ?: ev.suggestedTarget
+                                    Surface(
+                                        shape = RoundedCornerShape(16.dp),
+                                        color = MaterialTheme.colorScheme.surfaceContainer,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.padding(10.dp),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Checkbox(
+                                                    checked = isChecked,
+                                                    onCheckedChange = { next ->
+                                                        checkedCalIds = checkedCalIds + (ev.id to next)
+                                                    }
+                                                )
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(ev.title, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.ExtraBold)
+                                                    Text(
+                                                        buildString {
+                                                            append("${ev.dateIso} · ${ev.timeLabel}")
+                                                            if (ev.location.isNotBlank()) append(" · ${ev.location}")
+                                                        },
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
+                                            }
+                                            Row(
+                                                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                listOf(
+                                                    "milestone" to "Schedule",
+                                                    "unit-meeting" to "Unit Night",
+                                                    "district-activity" to "Frontier Event",
+                                                    "troop377-event" to "Troop 377"
+                                                ).forEach { (tid, lbl) ->
+                                                    FilterChip(
+                                                        selected = curTarget == tid,
+                                                        onClick = { targetByCalId = targetByCalId + (ev.id to tid) },
+                                                        label = { Text(lbl, style = MaterialTheme.typography.labelSmall) }
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            Button(
+                                onClick = {
+                                    val chosen = visibleCal.filter { checkedCalIds[it.id] == true }
+                                    if (chosen.isNotEmpty()) {
+                                        val nextState = com.chadgeist.frontierfieldhouse.util.FieldhouseGmailCalendarSync
+                                            .applySelectedCalendarCandidates(state, chosen, targetByCalId, unitByCalId)
+                                        onUpdateState(nextState)
+                                        onToast("Synced ${chosen.size} event(s) from Pixel Google Calendar")
+                                        onDismiss()
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = Gold400, contentColor = Pine950),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Import Checked Events", fontWeight = FontWeight.ExtraBold)
+                            }
+                        }
+                    }
+                } else {
+                    Text(
+                        "Tip: In Gmail on your Pixel, tap Share → Frontier Fieldhouse on any unit email, or paste an email below (zero youth PII stored).",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedTextField(
+                        value = rawGmailText,
+                        onValueChange = { rawGmailText = it },
+                        label = { Text("Paste Gmail Scouting Email (From / Subject / Body)") },
+                        minLines = 4,
+                        maxLines = 6,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    if (parsedGmail != null) {
+                        TonalListTile {
+                            Text("Detected: ${parsedGmail.subject}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.ExtraBold)
+                            if (parsedGmail.senderName.isNotBlank()) {
+                                Text(
+                                    "Adult Sender: ${parsedGmail.senderName} (${parsedGmail.inferredRole}) ${parsedGmail.senderEmail}",
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                listOf(
+                                    "unit-contact" to "Unit Contact + Leader",
+                                    "unit-leader" to "Key-3 Leader Only",
+                                    "milestone" to "Schedule",
+                                    "district-activity" to "Frontier Event",
+                                    "troop377-event" to "Troop 377"
+                                ).forEach { (tid, lbl) ->
+                                    FilterChip(
+                                        selected = selectedGmailTarget == tid,
+                                        onClick = { selectedGmailTarget = tid },
+                                        label = { Text(lbl, style = MaterialTheme.typography.labelSmall) }
+                                    )
+                                }
+                            }
+                            if (selectedGmailTarget == "unit-contact" || selectedGmailTarget == "unit-leader") {
+                                Row(
+                                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    state.units.forEach { u ->
+                                        FilterChip(
+                                            selected = selectedGmailUnitId == u.id,
+                                            onClick = { selectedGmailUnitId = u.id },
+                                            label = { Text(u.name, style = MaterialTheme.typography.labelSmall) }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        Button(
+                            onClick = {
+                                val nextState = com.chadgeist.frontierfieldhouse.util.FieldhouseGmailCalendarSync
+                                    .applyGmailCandidateToState(
+                                        state = state,
+                                        candidate = parsedGmail,
+                                        target = selectedGmailTarget,
+                                        targetUnitId = selectedGmailUnitId
+                                    )
+                                onUpdateState(nextState)
+                                onToast("Imported Gmail Scouting item (${parsedGmail.subject.take(28)})")
+                                onDismiss()
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Gold400, contentColor = Pine950),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Import from Gmail", fontWeight = FontWeight.ExtraBold)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Close", fontWeight = FontWeight.Bold)
+            }
+        }
+    )
+}
+

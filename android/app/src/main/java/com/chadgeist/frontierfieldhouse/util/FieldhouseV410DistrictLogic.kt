@@ -89,22 +89,12 @@ object FieldhouseV410DistrictLogic {
     )
 
     private val DEFAULT_UC_BY_CODE = mapOf(
-        "P-101F" to "Alyssa Barnette-Geist",
-        "P-180F" to "Liz Witters",
         "P-307F" to "Chad Geist",
         "P-333F" to "Chad Geist",
         "P-358B" to "Chad Geist",
         "T-358B" to "Chad Geist",
-        "P-503F" to "Alyssa Barnette-Geist",
-        "P-508F" to "Bob Witmyer",
-        "P-529B" to "Andy Rimby",
-        "T-529B" to "Andy Rimby",
-        "T-569B" to "Bob Witmyer",
-        "P-575F" to "Andy Rimby",
         "P-585F" to "Chad Geist",
-        "T-585F" to "Chad Geist",
-        "P-595F" to "Dave Krauss",
-        "P-597F" to "Bob Witmyer"
+        "T-585F" to "Chad Geist"
     )
 
     private val PORTFOLIO_LINK_BY_CODE = mapOf(
@@ -125,18 +115,8 @@ object FieldhouseV410DistrictLogic {
         }
     }
 
-    private fun resolveDefaultCorridor(designation: String): String {
-        return when (designation.take(3)) {
-            "529" -> "Gibraltar / Birdsboro Corridor"
-            "377" -> "Frontier District • Troop 377F Home"
-            "307" -> "Frontier District • 307 Charter Pair"
-            "333" -> "Frontier District • Pack 333F Corridor"
-            "358" -> "Frontier District • 358 Charter Pair"
-            "585" -> "Frontier District • 585 Charter Pair"
-            "002" -> "Frontier District • Older-Youth / Crew 0022"
-            else -> "Frontier District (District 05)"
-        }
-    }
+    @Suppress("UNUSED_PARAMETER")
+    private fun resolveDefaultCorridor(designation: String): String = ""
 
     val FRONTIER_DISTRICT_44_UNITS: List<FrontierMasterUnitEntryKt> = buildList {
         PACK_DESIGNATIONS.forEach { d ->

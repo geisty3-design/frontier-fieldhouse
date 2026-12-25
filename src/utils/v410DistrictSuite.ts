@@ -82,22 +82,12 @@ const TROOP_DESIGNATIONS = [
 ] as const;
 
 const DEFAULT_UC_BY_CODE: Record<string, string> = {
-  'P-101F': 'Alyssa Barnette-Geist',
-  'P-180F': 'Liz Witters',
   'P-307F': 'Chad Geist',
   'P-333F': 'Chad Geist',
   'P-358B': 'Chad Geist',
   'T-358B': 'Chad Geist',
-  'P-503F': 'Alyssa Barnette-Geist',
-  'P-508F': 'Bob Witmyer',
-  'P-529B': 'Andy Rimby',
-  'T-529B': 'Andy Rimby',
-  'T-569B': 'Bob Witmyer',
-  'P-575F': 'Andy Rimby',
   'P-585F': 'Chad Geist',
   'T-585F': 'Chad Geist',
-  'P-595F': 'Dave Krauss',
-  'P-597F': 'Bob Witmyer',
 };
 
 const PORTFOLIO_LINK_BY_CODE: Record<string, string> = {
@@ -109,19 +99,8 @@ const PORTFOLIO_LINK_BY_CODE: Record<string, string> = {
   'T-585F': 'troop-585',
 };
 
-const DEFAULT_CORRIDOR_BY_NUMBER_PREFIX: Record<string, string> = {
-  '529': 'Gibraltar / Birdsboro Corridor',
-  '377': 'Frontier District • Troop 377F Home',
-  '307': 'Frontier District • 307 Charter Pair',
-  '333': 'Frontier District • Pack 333F Corridor',
-  '358': 'Frontier District • 358 Charter Pair',
-  '585': 'Frontier District • 585 Charter Pair',
-  '002': 'Frontier District • Older-Youth / Crew 0022',
-};
-
-function resolveDefaultCorridor(designation: string): string {
-  const prefix = designation.slice(0, 3);
-  return DEFAULT_CORRIDOR_BY_NUMBER_PREFIX[prefix] || 'Frontier District (District 05)';
+function resolveDefaultCorridor(_designation: string): string {
+  return '';
 }
 
 export const FRONTIER_DISTRICT_44_UNITS: FrontierMasterUnitEntry[] = [
@@ -213,47 +192,9 @@ export const TROOP_377_ORIENTATION_ITEMS = [
   },
 ] as const;
 
-export const DEFAULT_RT_PRESENTER_PIPELINE: RtPresenterPipelineSlot[] = [
-  {
-    id: 'rtp-jan',
-    monthLabel: 'Jan 2027',
-    topicTitle: '2027 GTSS & GTA Grandfathering + Klondike Sled Prep',
-    presenterName: 'Guest Speaker & Activities Staff',
-    rtStaffLead: 'Andy Rimby & Chad Geist',
-    status: 'Confirmed',
-  },
-  {
-    id: 'rtp-feb',
-    monthLabel: 'Feb 2027',
-    topicTitle: 'Blue & Gold / AOL-to-Troop Bridging & HMSR Early-Bird Push',
-    presenterName: 'February Guest Presenter',
-    rtStaffLead: 'Andy Rimby',
-    status: 'Confirmed',
-  },
-  {
-    id: 'rtp-mar',
-    monthLabel: 'Mar 2027',
-    topicTitle: 'Scout Quest ("Merit Badges to Careers") & Spring BALOO / IOLS Prep',
-    presenterName: 'Al Tomaselli & Andrew Heizmann',
-    rtStaffLead: 'Chad Geist',
-    status: 'Invited',
-  },
-  {
-    id: 'rtp-apr',
-    monthLabel: 'Apr 2027',
-    topicTitle: 'Daniel Boone Day Camp, HMSR Medical Part C & Spring Recruiting',
-    presenterName: 'Randy Harders & Abby Wertman',
-    rtStaffLead: 'RT Staff Quarterly Team',
-    status: 'Needs Lead',
-  },
-];
+export const DEFAULT_RT_PRESENTER_PIPELINE: RtPresenterPipelineSlot[] = [];
 
-export const DEFAULT_TROOP_377_FEEDER_COUNTS: Troop377FeederPackCount[] = [
-  { packCode: 'P-333F', expectedAolCount: 0, visitCompleted: false },
-  { packCode: 'P-307F', expectedAolCount: 0, visitCompleted: false },
-  { packCode: 'P-508F', expectedAolCount: 0, visitCompleted: false },
-  { packCode: 'P-358B', expectedAolCount: 0, visitCompleted: false },
-];
+export const DEFAULT_TROOP_377_FEEDER_COUNTS: Troop377FeederPackCount[] = [];
 
 export function resolveDistrictOpsV410(raw?: DistrictOpsV410State | null): DistrictOpsV410State {
   return {
@@ -262,14 +203,11 @@ export function resolveDistrictOpsV410(raw?: DistrictOpsV410State | null): Distr
     rtAttendanceHistoryByMonth: raw?.rtAttendanceHistoryByMonth || {},
     selectedMatchUnitCodes: Array.isArray(raw?.selectedMatchUnitCodes)
       ? raw!.selectedMatchUnitCodes.slice(0, 3)
-      : ['T-377F', 'T-307F', 'T-529B'],
+      : [],
     hybridStreamChecks: raw?.hybridStreamChecks || {},
-    spotlightUnitCode: raw?.spotlightUnitCode || 'P-333F',
+    spotlightUnitCode: raw?.spotlightUnitCode ?? '',
     spotlightWinNote: raw?.spotlightWinNote || '',
-    rtPresenterPipeline:
-      Array.isArray(raw?.rtPresenterPipeline) && raw!.rtPresenterPipeline.length > 0
-        ? raw!.rtPresenterPipeline
-        : DEFAULT_RT_PRESENTER_PIPELINE,
+    rtPresenterPipeline: Array.isArray(raw?.rtPresenterPipeline) ? raw!.rtPresenterPipeline : [],
     volunteerRecognitionLog: Array.isArray(raw?.volunteerRecognitionLog)
       ? raw!.volunteerRecognitionLog
       : [],
@@ -279,11 +217,9 @@ export function resolveDistrictOpsV410(raw?: DistrictOpsV410State | null): Distr
     scoutQuestAolPackCodes: Array.isArray(raw?.scoutQuestAolPackCodes)
       ? raw!.scoutQuestAolPackCodes
       : [],
-    troop377CrossoverFeederCounts:
-      Array.isArray(raw?.troop377CrossoverFeederCounts) &&
-      raw!.troop377CrossoverFeederCounts.length > 0
-        ? raw!.troop377CrossoverFeederCounts
-        : DEFAULT_TROOP_377_FEEDER_COUNTS,
+    troop377CrossoverFeederCounts: Array.isArray(raw?.troop377CrossoverFeederCounts)
+      ? raw!.troop377CrossoverFeederCounts
+      : [],
     troop377Jan31EarlyBirdCount: Math.max(0, Number(raw?.troop377Jan31EarlyBirdCount) || 0),
     troop377OrientationChecks: raw?.troop377OrientationChecks || {},
   };

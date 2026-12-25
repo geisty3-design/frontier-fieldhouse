@@ -203,6 +203,8 @@ fun FrontierFieldhouseScreen(
     onConsumeNfcPayload: () -> Unit = {},
     incomingSharedBean: CapturedBeanItemKt? = null,
     onConsumeSharedBean: () -> Unit = {},
+    incomingSharedGmailText: String? = null,
+    onConsumeSharedGmailText: () -> Unit = {},
     onUpdateState: (FieldhouseState) -> Unit,
     onExportBackup: () -> Unit,
     onExportSanitizedTemplate: () -> Unit = {},
@@ -227,6 +229,8 @@ fun FrontierFieldhouseScreen(
     var showQuickJump by remember { mutableStateOf(false) }
     var showQrScanner by remember { mutableStateOf(false) }
     var showIcsImporter by remember { mutableStateOf(false) }
+    var showGmailCalendarSyncDialog by remember { mutableStateOf(false) }
+    var pendingGmailSyncText by remember { mutableStateOf<String?>(null) }
     var showNfcDialog by remember { mutableStateOf(false) }
     var nfcWriteTitle by remember { mutableStateOf<String?>(null) }
     var nfcWritePayload by remember { mutableStateOf<String?>(null) }
@@ -239,6 +243,14 @@ fun FrontierFieldhouseScreen(
     var showOtaUpdateDialog by remember { mutableStateOf(false) }
     var showDreambeansSheet by remember { mutableStateOf(false) }
     var forceDreambeansSyncOpen by remember { mutableStateOf(false) }
+
+    LaunchedEffect(incomingSharedGmailText) {
+        if (!incomingSharedGmailText.isNullOrBlank()) {
+            pendingGmailSyncText = incomingSharedGmailText
+            showGmailCalendarSyncDialog = true
+            onConsumeSharedGmailText()
+        }
+    }
 
     fun syncTabAndOrg(targetTab: FieldhouseTab) {
         activeTab = targetTab
@@ -312,18 +324,32 @@ fun FrontierFieldhouseScreen(
     }
 
     fun routeCapturedBeanToTroop377(bean: CapturedBeanItemKt) {
-        val activeIdx = state.troopCampaigns.indexOfFirst { it.status == "Active" }.let { if (it >= 0) it else 0 }
-        val updatedCampaigns = state.troopCampaigns.mapIndexed { idx, camp ->
-            if (idx != activeIdx) camp
-            else camp.copy(
-                checklist = camp.checklist + ChecklistItem(
-                    id = "bean-tk-${System.currentTimeMillis()}",
-                    label = "[Bean] ${bean.title}",
-                    detail = bean.body,
-                    completed = false,
-                    assignee = "Chad Geist"
+        val newItem = ChecklistItem(
+            id = "bean-tk-${System.currentTimeMillis()}",
+            label = "[Bean] ${bean.title}",
+            detail = bean.body,
+            completed = false,
+            assignee = "Chad Geist"
+        )
+        val updatedCampaigns = if (state.troopCampaigns.isEmpty()) {
+            listOf(
+                TroopEventCampaign(
+                    id = "camp-${System.currentTimeMillis()}",
+                    title = bean.title,
+                    status = "Active",
+                    keyDateLabel = "Troop 377 Planning",
+                    cutoffNote = "",
+                    sortingAndDeliveryPlan = bean.body,
+                    currentProgressLabel = "Active planning",
+                    collaborators = listOf("Chad Geist"),
+                    checklist = listOf(newItem)
                 )
             )
+        } else {
+            val activeIdx = state.troopCampaigns.indexOfFirst { it.status == "Active" }.let { if (it >= 0) it else 0 }
+            state.troopCampaigns.mapIndexed { idx, camp ->
+                if (idx != activeIdx) camp else camp.copy(checklist = camp.checklist + newItem)
+            }
         }
         onUpdateState(state.copy(troopCampaigns = updatedCampaigns))
         activeTab = FieldhouseTab.TROOP_377
@@ -645,6 +671,10 @@ fun FrontierFieldhouseScreen(
                 onOpenDreambeansSheet = {
                     forceDreambeansSyncOpen = true
                     showDreambeansSheet = true
+                },
+                onOpenGmailCalendarSync = {
+                    pendingGmailSyncText = null
+                    showGmailCalendarSyncDialog = true
                 }
             )
 
@@ -1041,6 +1071,20 @@ fun FrontierFieldhouseScreen(
         )
     }
 
+    if (showGmailCalendarSyncDialog) {
+        GmailCalendarSyncAndroidDialog(
+            state = state,
+            initialGmailText = pendingGmailSyncText,
+            onUpdateState = onUpdateState,
+            onOpenIcsImporter = { showIcsImporter = true },
+            onDismiss = {
+                showGmailCalendarSyncDialog = false
+                pendingGmailSyncText = null
+            },
+            onToast = ::toast
+        )
+    }
+
     if (showSettingsDialog) {
         SettingsBackupDialog(
             state = state,
@@ -1053,6 +1097,11 @@ fun FrontierFieldhouseScreen(
             onOpenMonthlyReport = {
                 showSettingsDialog = false
                 openMonthlyDistrictReport()
+            },
+            onOpenGmailCalendarSync = {
+                showSettingsDialog = false
+                pendingGmailSyncText = null
+                showGmailCalendarSyncDialog = true
             },
             onCycleThemeMode = onCycleThemeMode,
             onUpdateState = onUpdateState,
@@ -3461,6 +3510,64 @@ private fun Troop377Content(
                 }
             }
 
+            item {
+                var newCampTitle by remember { mutableStateOf("") }
+                var newCampDate by remember { mutableStateOf("") }
+                BentoCard {
+                    Text(
+                        text = if (visibleCampaigns.isEmpty()) "No Troop 377 Events Yet — Add Manually or Sync Gmail/Calendar"
+                        else "Add Troop 377 Event or Fundraiser",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = newCampTitle,
+                            onValueChange = { newCampTitle = it },
+                            label = { Text("Event / Fundraiser Title") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedTextField(
+                            value = newCampDate,
+                            onValueChange = { newCampDate = it },
+                            label = { Text("Date") },
+                            singleLine = true,
+                            modifier = Modifier.weight(0.65f)
+                        )
+                        Button(
+                            onClick = {
+                                val t = newCampTitle.trim()
+                                if (t.isNotEmpty()) {
+                                    val created = TroopEventCampaign(
+                                        id = "camp-${System.currentTimeMillis()}",
+                                        title = t,
+                                        status = "Active",
+                                        keyDateLabel = newCampDate.trim().ifBlank { "Upcoming · Troop 377" },
+                                        cutoffNote = "",
+                                        sortingAndDeliveryPlan = "",
+                                        currentProgressLabel = "Active planning",
+                                        collaborators = listOf("Chad Geist"),
+                                        checklist = emptyList()
+                                    )
+                                    onUpdateState(state.copy(troopCampaigns = listOf(created) + state.troopCampaigns))
+                                    newCampTitle = ""
+                                    newCampDate = ""
+                                    onToast("Added Troop 377 event: $t")
+                                }
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Gold400, contentColor = Pine950)
+                        ) {
+                            Text("+ Add", fontWeight = FontWeight.ExtraBold)
+                        }
+                    }
+                }
+            }
+
             items(visibleCampaigns, key = { it.id }) { camp ->
             BentoCard {
                 PhotographicCardBanner(
@@ -4740,6 +4847,7 @@ private fun SettingsBackupDialog(
     onSyncCloudNow: () -> Unit,
     onDisconnectCloudSync: () -> Unit,
     onOpenMonthlyReport: () -> Unit,
+    onOpenGmailCalendarSync: () -> Unit = {},
     onCycleThemeMode: () -> Unit,
     onUpdateState: (FieldhouseState) -> Unit,
     onDismiss: () -> Unit,
@@ -4936,6 +5044,18 @@ private fun SettingsBackupDialog(
                     Text("Import JSON Backup", fontWeight = FontWeight.Bold)
                 }
 
+                Button(
+                    onClick = onOpenGmailCalendarSync,
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Gold400,
+                        contentColor = Pine950
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Sync from Gmail & Google Calendar (Read-Only)", fontWeight = FontWeight.ExtraBold)
+                }
+
                 OutlinedButton(
                     onClick = {
                         val launchIntent = context.packageManager.getLaunchIntentForPackage("com.geist.commandcenter")
@@ -4955,7 +5075,7 @@ private fun SettingsBackupDialog(
 
                 if (!confirmReset) {
                     TextButton(onClick = { confirmReset = true }) {
-                        Text("Reset Demo Data", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                        Text("Clear All Data (Start Fresh)", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
                     }
                 } else {
                     Button(
@@ -4967,7 +5087,7 @@ private fun SettingsBackupDialog(
                         ),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Confirm Reset to Pre-Seeded Demo Data", fontWeight = FontWeight.ExtraBold)
+                        Text("Confirm Clear All Data (Blank Clean Slate)", fontWeight = FontWeight.ExtraBold)
                     }
                 }
             }

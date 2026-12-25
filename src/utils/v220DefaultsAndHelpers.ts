@@ -10,60 +10,29 @@ import {
 import { USER_PROFILE } from '../seedData';
 
 export const DEFAULT_STATION_JUDGE: StationJudgeState = {
-  activeStationName: 'Frontier Klondike Station #3 — Hypothermia & Splint Rescue',
+  activeStationName: '',
   timerMinutesDefault: 12,
   entries: [],
 };
 
 export const DEFAULT_FIELD_SAFETY: FieldSafetyState = {
   lastThunderEpochMs: null,
-  safeSupervision: true,
-  safeAssessment: true,
-  safeFitnessSkill: true,
-  safeEquipmentEnv: true,
-  hazardousWeatherCurrent: true,
-  nearestMedicalFacility: 'Lehigh Valley Hospital–Schuylkill (Pottsville, PA — near HMSR)',
-  councilEmergencyContact: 'Hawk Mountain Council Campmaster / Council Service Center (610-926-3406)',
+  safeSupervision: false,
+  safeAssessment: false,
+  safeFitnessSkill: false,
+  safeEquipmentEnv: false,
+  hazardousWeatherCurrent: false,
+  nearestMedicalFacility: '',
+  councilEmergencyContact: '',
   annualCampoutNights: 0,
   annualServiceHours: 0,
   lastGoodTurnProject: '',
 };
 
 export const DEFAULT_QUARTERMASTER_DUTY: QuartermasterDutyState = {
-  patrolNames: ['Raven Patrol', 'Timberwolf Patrol', 'Hawk Patrol', 'Cobra Patrol'],
+  patrolNames: [],
   rotationOffset: 0,
-  gearItems: [
-    {
-      id: 'qm-tents',
-      label: 'Troop Tents #1–#8 (Canvas, Rainflies, Stakes & Poles)',
-      category: 'Shelter',
-      status: 'Packed Ready',
-    },
-    {
-      id: 'qm-chuck',
-      label: 'Patrol Chuckboxes & 3-Tub Hot Wash Station',
-      category: 'Commissary',
-      status: 'Packed Ready',
-    },
-    {
-      id: 'qm-stoves',
-      label: '2-Burner Propane Stoves, Hoses & Fuel Cylinders',
-      category: 'Cooking',
-      status: 'Packed Ready',
-    },
-    {
-      id: 'qm-med',
-      label: 'Troop First-Aid Kit, SAM Splint & AHMR Binder Lockbox',
-      category: 'Safety',
-      status: 'Packed Ready',
-    },
-    {
-      id: 'qm-water',
-      label: '5-Gal Igloo Water Coolers, Dining Flies & Bear Ropes',
-      category: 'Campcraft',
-      status: 'Packed Ready',
-    },
-  ],
+  gearItems: [],
 };
 
 export function resolveActiveProfile(

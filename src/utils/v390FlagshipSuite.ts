@@ -105,64 +105,20 @@ export const HMSR_FIXED_LANDMARKS: HmsrFixedLandmark[] = [
 
 export const DEFAULT_HMSR_STATION_PINS: HmsrTacticalStationPin[] = [
   {
-    id: 'pin-st1',
-    code: 'ST-1',
-    title: 'Sled Inspection & Check-In Gate',
-    lat: 40.6344,
-    lon: -76.0291,
-    status: 'Open',
-    hasWarmingTent: true,
-    patrolQueueCount: 0,
-    leadNote: 'Verify 7-point sled gear checklist & buddy tags',
-  },
-  {
-    id: 'pin-st2',
-    code: 'ST-2',
-    title: 'Fire-Building & Boiling Water Challenge',
-    lat: 40.6369,
-    lon: -76.0289,
+    id: 'pin-hq',
+    code: 'HQ',
+    title: 'HMSR Campmaster HQ',
+    lat: 40.635,
+    lon: -76.028,
     status: 'Open',
     hasWarmingTent: false,
     patrolQueueCount: 0,
-    leadNote: 'Natural tinder + snow base platform',
-  },
-  {
-    id: 'pin-st3',
-    code: 'ST-3',
-    title: 'Hypothermia & SAM Splint Ridge Rescue',
-    lat: 40.6384,
-    lon: -76.0242,
-    status: 'Open',
-    hasWarmingTent: true,
-    patrolQueueCount: 0,
-    leadNote: 'North Woods junction — FRS Ch 3 medical link',
-  },
-  {
-    id: 'pin-st4',
-    code: 'ST-4',
-    title: 'Compass Azimuth & Two-Man Crosscut Saw',
-    lat: 40.6375,
-    lon: -76.0261,
-    status: 'Open',
-    hasWarmingTent: false,
-    patrolQueueCount: 0,
-    leadNote: 'Eye/glove PPE check before saw clock starts',
-  },
-  {
-    id: 'pin-st5',
-    code: 'ST-5',
-    title: 'Ice-Rescue Throw Bag & Lashing Tripod',
-    lat: 40.6342,
-    lon: -76.0247,
-    status: 'Open',
-    hasWarmingTent: true,
-    patrolQueueCount: 0,
-    leadNote: 'Shoreline throw-zone only — zero ice entry',
+    leadNote: '',
   },
 ];
 
 export const DEFAULT_FLAGSHIP_V390: FlagshipV390State = {
-  selectedMapPinId: 'pin-st3',
+  selectedMapPinId: 'pin-hq',
   hmsrStationPins: DEFAULT_HMSR_STATION_PINS,
   lastVoiceTranscript: '',
 };
@@ -170,7 +126,7 @@ export const DEFAULT_FLAGSHIP_V390: FlagshipV390State = {
 export function resolveFlagshipV390(v?: FlagshipV390State): FlagshipV390State {
   if (!v) return DEFAULT_FLAGSHIP_V390;
   return {
-    selectedMapPinId: v.selectedMapPinId || 'pin-st3',
+    selectedMapPinId: v.selectedMapPinId || 'pin-hq',
     hmsrStationPins:
       Array.isArray(v.hmsrStationPins) && v.hmsrStationPins.length > 0
         ? v.hmsrStationPins

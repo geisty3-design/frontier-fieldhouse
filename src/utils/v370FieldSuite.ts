@@ -132,49 +132,9 @@ export const DEFAULT_UNIT_CUTOVER_CHECKS: UnitCutoverChecks = {
   gtaGrandfatheringBriefed: false,
 };
 
-export const DEFAULT_PLANNED_VISIT_MONTHS_2027: Record<string, number[]> = {
-  'pack-307': [1, 3, 5, 9, 11],
-  'pack-333': [1, 3, 5, 9, 11],
-  'pack-358': [1, 2, 4, 9, 11],
-  'troop-358': [1, 2, 4, 9, 11],
-  'pack-585': [1, 2, 5, 10, 12],
-  'troop-585': [1, 2, 5, 10, 12],
-};
+export const DEFAULT_PLANNED_VISIT_MONTHS_2027: Record<string, number[]> = {};
 
-export const DEFAULT_FEB8_FUNDRAISER_SHIFTS: FundraiserShiftSlot[] = [
-  {
-    id: 'sh-unload',
-    windowLabel: '06:30 – 07:15 AM',
-    stationTitle: 'Truck Unload & Master Case Count',
-    leadCollaborator: 'Chad Geist',
-    status: 'Assigned',
-    notes: 'Verify Krispy Kreme master dozens & Giving Bean case count before breaking pallets',
-  },
-  {
-    id: 'sh-sort',
-    windowLabel: '07:15 – 08:15 AM',
-    stationTitle: 'Patrol Table Pairing (Donuts + Coffee)',
-    leadCollaborator: 'Lauren Brensinger',
-    status: 'Assigned',
-    notes: 'Stage labeled family stacks alphabetically with two-deep adult floor coverage',
-  },
-  {
-    id: 'sh-curb',
-    windowLabel: '08:15 – 10:30 AM',
-    stationTitle: 'Family Curbside Check-Out & Sign-Off',
-    leadCollaborator: 'Ryan Parsons',
-    status: 'Assigned',
-    notes: 'Scout-in-uniform runners in buddy pairs; initial master pickup sheet',
-  },
-  {
-    id: 'sh-pos',
-    windowLabel: '08:15 – 11:00 AM',
-    stationTitle: 'Walk-Up Extra-Box POS & Treasurer Audit',
-    leadCollaborator: 'Caryn',
-    status: 'Assigned',
-    notes: 'Track extra dozens/bags & dual-adult cash box sign-off with Jenna Savitsky',
-  },
-];
+export const DEFAULT_FEB8_FUNDRAISER_SHIFTS: FundraiserShiftSlot[] = [];
 
 export interface OkpikCheckDefinition {
   id: string;
@@ -224,14 +184,14 @@ export const OKPIK_WINTER_CHECKLIST_ITEMS: OkpikCheckDefinition[] = [
 
 export const DEFAULT_FIELD_OPS_V370: FieldOpsV370State = {
   viewDensity: 'full',
-  pinnedCardIds: ['v370-cutover', 'v370-klondike-ops'],
+  pinnedCardIds: [],
   collapsedCardIds: [],
   cutoverChecksByUnit: {},
-  plannedVisitMonths2027: DEFAULT_PLANNED_VISIT_MONTHS_2027,
+  plannedVisitMonths2027: {},
   klondikeTempF: 26,
   klondikeWindMph: 14,
   klondikeWarmupMinutes: 30,
-  fundraiserShifts: DEFAULT_FEB8_FUNDRAISER_SHIFTS,
+  fundraiserShifts: [],
   okpikCheckedIds: {},
   driverManifest: [],
 };
@@ -240,15 +200,10 @@ export function resolveFieldOpsV370(v?: FieldOpsV370State): FieldOpsV370State {
   if (!v) return DEFAULT_FIELD_OPS_V370;
   return {
     viewDensity: v.viewDensity === 'compact' ? 'compact' : 'full',
-    pinnedCardIds: Array.isArray(v.pinnedCardIds)
-      ? v.pinnedCardIds
-      : DEFAULT_FIELD_OPS_V370.pinnedCardIds,
+    pinnedCardIds: Array.isArray(v.pinnedCardIds) ? v.pinnedCardIds : [],
     collapsedCardIds: Array.isArray(v.collapsedCardIds) ? v.collapsedCardIds : [],
     cutoverChecksByUnit: v.cutoverChecksByUnit || {},
-    plannedVisitMonths2027: {
-      ...DEFAULT_PLANNED_VISIT_MONTHS_2027,
-      ...(v.plannedVisitMonths2027 || {}),
-    },
+    plannedVisitMonths2027: v.plannedVisitMonths2027 || {},
     klondikeTempF: typeof v.klondikeTempF === 'number' ? v.klondikeTempF : 26,
     klondikeWindMph: typeof v.klondikeWindMph === 'number' ? v.klondikeWindMph : 14,
     klondikeWarmupMinutes:

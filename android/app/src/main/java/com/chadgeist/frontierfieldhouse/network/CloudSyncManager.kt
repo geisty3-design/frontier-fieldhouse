@@ -164,9 +164,11 @@ object CloudSyncManager {
 
                     if (remotePayload.isNotBlank() && remoteUpdatedAt != localState.updatedAt) {
                         val decodedRemote = FieldhouseSeedAndCodec.decodeFromJson(remotePayload)
+                        val remoteWasPreV3 = JSONObject(remotePayload).optInt("schemaVersion", 1) < 3
                         val mergedState = FieldhouseSeedAndCodec.mergeWorkspaces(localState, decodedRemote)
                         stampSyncTime(context)
-                        if (mergedState.contacts.size > decodedRemote.contacts.size ||
+                        if (remoteWasPreV3 ||
+                            mergedState.contacts.size > decodedRemote.contacts.size ||
                             remoteUpdatedAt < localState.updatedAt
                         ) {
                             pushWorkspaceBlocking(wsUrl, uid, idToken, mergedState)
@@ -175,8 +177,8 @@ object CloudSyncManager {
                         return@withContext CloudSyncOutcome(
                             success = true,
                             updatedState = mergedState,
-                            pulledFromCloud = remoteUpdatedAt > localState.updatedAt,
-                            message = "Merged Frontier workspace with Google Cloud"
+                            pulledFromCloud = !remoteWasPreV3 && remoteUpdatedAt > localState.updatedAt,
+                            message = if (remoteWasPreV3) "Upgraded Google Cloud workspace to Clean Slate" else "Merged Frontier workspace with Google Cloud"
                         )
                     }
                 } else {

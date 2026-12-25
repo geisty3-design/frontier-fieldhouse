@@ -16,6 +16,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDocs,
   onSnapshot,
   query,
   setDoc,
@@ -29,6 +30,8 @@ import {
   handleFirestoreError,
   OperationType,
 } from './firebase';
+import { clearAccessToken } from './services/googleAuth';
+import { GmailCalendarSyncModal } from './components/GmailCalendarSyncModal';
 import { createInitialSeedState } from './seedData';
 import {
   DistrictMilestone,
@@ -196,6 +199,7 @@ export const App: React.FC = () => {
   const [qrModalPayload, setQrModalPayload] = useState<QrSheetPayload | null>(null);
   const [qrScannerOpen, setQrScannerOpen] = useState(false);
   const [icsImportOpen, setIcsImportOpen] = useState(false);
+  const [gmailCalendarSyncOpen, setGmailCalendarSyncOpen] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [redLanternOpen, setRedLanternOpen] = useState(false);
   const [nativeAuthMode, setNativeAuthMode] = useState<boolean>(false);
@@ -439,6 +443,16 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleUndo]);
 
+  const purgeRemoteContactsForUser = useCallback(async (user: User) => {
+    try {
+      const q = query(collection(db, 'unitContacts'), where('ownerId', '==', user.uid));
+      const snap = await getDocs(q);
+      await Promise.all(snap.docs.map((d) => deleteDoc(d.ref).catch(() => {})));
+    } catch {
+      // ignore offline or empty
+    }
+  }, []);
+
   // Entity-level conflict-free Firestore sync
   useEffect(() => {
     let unsubWorkspace: Unsubscribe | null = null;
@@ -451,7 +465,10 @@ export const App: React.FC = () => {
       unsubContacts = null;
       setCurrentUser(user);
 
-      if (!user) return;
+      if (!user) {
+        clearAccessToken();
+        return;
+      }
 
       const wsRef = doc(db, 'fieldhouseWorkspaces', user.uid);
       unsubWorkspace = onSnapshot(
@@ -468,9 +485,10 @@ export const App: React.FC = () => {
           if (data?.payloadJson && data?.updatedAt !== stateRef.current.updatedAt) {
             try {
               const remoteState = JSON.parse(String(data.payloadJson)) as FieldhouseState;
+              const remoteWasPreV3 = (remoteState.schemaVersion || 1) < 3;
               const merged = mergeFieldhouseStates(stateRef.current, remoteState);
               const remoteWasLegacy =
-                (remoteState.schemaVersion || 1) < 2 ||
+                remoteWasPreV3 ||
                 remoteState.roundtable?.location !== merged.roundtable?.location;
               applyingRemoteRef.current = true;
               localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
@@ -478,6 +496,9 @@ export const App: React.FC = () => {
               applyingRemoteRef.current = false;
               if (remoteWasLegacy) {
                 void pushWorkspaceToFirestore(merged, user);
+              }
+              if (remoteWasPreV3 && stateRef.current.contacts.length === 0) {
+                void purgeRemoteContactsForUser(user);
               }
             } catch {
               applyingRemoteRef.current = false;
@@ -557,7 +578,7 @@ export const App: React.FC = () => {
       unsubContacts?.();
       unsubAuth();
     };
-  }, [pushWorkspaceToFirestore, pushContactToFirestore]);
+  }, [pushWorkspaceToFirestore, pushContactToFirestore, purgeRemoteContactsForUser]);
 
   const handleSignInGoogle = async () => {
     try {
@@ -585,6 +606,7 @@ export const App: React.FC = () => {
   };
 
   const handleSignOutGoogle = async () => {
+    clearAccessToken();
     await signOut(auth);
     showToast('Signed out of cloud sync — local data preserved');
   };
@@ -974,7 +996,7 @@ export const App: React.FC = () => {
               setContactPrefill(null);
               setContactModalOpen(true);
             }}
-            onOpenIcsImport={() => setIcsImportOpen(true)}
+            onOpenIcsImport={() => setGmailCalendarSyncOpen(true)}
             onAddMilestone={(ms) => {
               commitState((prev) => ({
                 ...prev,
@@ -1005,6 +1027,7 @@ export const App: React.FC = () => {
             }}
             onToggleCockpitDrawer={() => setShowCockpitDrawer((v) => !v)}
             onToggleSparksDrawer={() => setShowSparksDrawer((v) => !v)}
+            onOpenGmailCalendarSync={() => setGmailCalendarSyncOpen(true)}
           />
 
           {/* Optional Collapsible Today Cockpit (Hidden by Default to Eliminate Clutter) */}
@@ -2161,6 +2184,27 @@ export const App: React.FC = () => {
         onClose={() => setRedLanternOpen(false)}
       />
 
+      <GmailCalendarSyncModal
+        isOpen={gmailCalendarSyncOpen}
+        state={state}
+        onApplySyncedState={(updater, summary) => {
+          const prevContactIds = new Set(stateRef.current.contacts.map((c) => c.id));
+          commitState(updater);
+          if (auth.currentUser) {
+            setTimeout(() => {
+              const addedContacts = stateRef.current.contacts.filter(
+                (c) => !prevContactIds.has(c.id)
+              );
+              addedContacts.forEach((entry) => {
+                void pushContactToFirestore(entry, auth.currentUser!);
+              });
+            }, 60);
+          }
+          showToast(summary);
+        }}
+        onClose={() => setGmailCalendarSyncOpen(false)}
+      />
+
       <SettingsModal
         isOpen={settingsOpen}
         state={state}
@@ -2182,12 +2226,17 @@ export const App: React.FC = () => {
         onResetDemoData={() => {
           const fresh = createInitialSeedState();
           commitState(() => fresh);
-          showToast('Reset to pre-seeded data');
+          if (auth.currentUser) {
+            void purgeRemoteContactsForUser(auth.currentUser);
+            void pushWorkspaceToFirestore(fresh, auth.currentUser);
+          }
+          showToast('Cleared all data — ready for your manual entries or Gmail/Calendar sync');
         }}
         onOpenMonthlyReport={() => {
           setSettingsOpen(false);
           openMonthlyDistrictReport();
         }}
+        onOpenGmailCalendarSync={() => setGmailCalendarSyncOpen(true)}
         canInstallPwa={Boolean(installPromptEvent)}
         onTriggerInstallPwa={async () => {
           if (!installPromptEvent) return;

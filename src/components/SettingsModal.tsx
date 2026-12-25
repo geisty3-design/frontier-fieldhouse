@@ -24,7 +24,7 @@ import {
 } from '../utils/v220DefaultsAndHelpers';
 import { SnapshotVaultSection } from './FieldhouseV310Widgets';
 
-const APP_VERSION = '4.4.0';
+const APP_VERSION = '4.5.0';
 const DEFAULT_GITHUB_REPO = 'geisty3-design/frontier-fieldhouse';
 
 interface SettingsModalProps {
@@ -40,6 +40,7 @@ interface SettingsModalProps {
   onImportState: (imported: FieldhouseState) => void;
   onResetDemoData: () => void;
   onOpenMonthlyReport?: () => void;
+  onOpenGmailCalendarSync?: () => void;
   canInstallPwa: boolean;
   onTriggerInstallPwa: () => void;
   onClose: () => void;
@@ -59,6 +60,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onImportState,
   onResetDemoData,
   onOpenMonthlyReport,
+  onOpenGmailCalendarSync,
   canInstallPwa,
   onTriggerInstallPwa,
   onClose,
@@ -448,13 +450,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
         <div className="fieldhouse-subcard p-4 space-y-3">
           <h3 className="text-xs font-extrabold uppercase tracking-wider">
-            Reports, Fellow-Scouter Template &amp; JSON Backup
+            Gmail &amp; Google Calendar Sync, Reports &amp; JSON Backup
           </h3>
+          {onOpenGmailCalendarSync && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenGmailCalendarSync();
+              }}
+              className="fh-btn-primary inline-flex w-full min-h-[44px] items-center justify-center gap-2 px-4 text-xs font-extrabold"
+            >
+              Sync from Gmail &amp; Google Calendar (Read-Only)
+            </button>
+          )}
           {onOpenMonthlyReport && (
             <button
               type="button"
               onClick={onOpenMonthlyReport}
-              className="fh-btn-primary inline-flex w-full min-h-[44px] items-center justify-center gap-2 px-4 text-xs"
+              className="fh-btn-tonal inline-flex w-full min-h-[44px] items-center justify-center gap-2 px-4 text-xs"
             >
               Monthly Frontier District Report (Google Docs / PDF / .MD)
             </button>
@@ -513,7 +527,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </button>
         </div>
 
-        {/* Reset to Clean Real-Data Baseline */}
+        {/* Clear All Data (Start Fresh — Only User Input & Gmail/Calendar Sync) */}
         <div className="rounded-[22px] bg-rose-500/12 p-4">
           {!confirmReset ? (
             <button
@@ -523,12 +537,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               className="inline-flex items-center gap-2 text-xs font-bold text-rose-400"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Reset to Clean Real-Data Baseline
+              Clear All Data (Start Fresh)
             </button>
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-semibold text-rose-300">
-                Reset workspace to clean real-data baseline (zero artificial counts/events)?
+                Wipe all unit rosters, logs, tallies, and events back to a 100% blank clean slate
+                (only data you enter or sync from Gmail / Google Calendar will be kept)?
               </span>
               <div className="flex gap-2">
                 <button
@@ -547,7 +562,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   }}
                   className="rounded-full bg-rose-600 px-4 py-1.5 text-xs font-extrabold text-white"
                 >
-                  Confirm Reset
+                  Confirm Clear All Data
                 </button>
               </div>
             </div>

@@ -110,6 +110,7 @@ export const OrganizationSwitcherBar: React.FC<{
   onSelectOrg: (org: ActiveOrgSectionId) => void;
   onToggleCockpitDrawer: () => void;
   onToggleSparksDrawer: () => void;
+  onOpenGmailCalendarSync?: () => void;
 }> = ({
   state,
   activeOrg,
@@ -118,6 +119,7 @@ export const OrganizationSwitcherBar: React.FC<{
   onSelectOrg,
   onToggleCockpitDrawer,
   onToggleSparksDrawer,
+  onOpenGmailCalendarSync,
 }) => {
   const unitDaysMap = useMemo(() => {
     const map: Record<string, number | null> = {};
@@ -190,11 +192,22 @@ export const OrganizationSwitcherBar: React.FC<{
             className="hidden sm:inline text-[11px]"
             style={{ color: 'var(--fh-ink-muted)' }}
           >
-            • Pick one organization at a time for an uncluttered view
+            • Only your own input &amp; Gmail / Calendar sync
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {onOpenGmailCalendarSync && (
+            <button
+              type="button"
+              onClick={onOpenGmailCalendarSync}
+              className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 px-3 py-1 text-[11px] font-extrabold text-amber-200 transition hover:bg-amber-500/30"
+            >
+              <Calendar className="h-3 w-3 text-amber-300" />
+              Sync Gmail &amp; Calendar
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onToggleCockpitDrawer}
