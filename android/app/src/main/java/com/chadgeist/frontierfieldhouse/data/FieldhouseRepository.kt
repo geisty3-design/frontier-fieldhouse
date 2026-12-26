@@ -1100,6 +1100,28 @@ object FieldhouseSeedAndCodec {
             put("deletedContactIds", JSONArray(w1.deletedContactIds))
         })
 
+        val w3 = state.wave3Operations
+        root.put("wave3Operations", JSONObject().apply {
+            put("aolBridgeByPack", JSONObject().apply {
+                w3.aolBridgeByPack.forEach { (k, plan) ->
+                    put(k, JSONObject().apply {
+                        put("unitId", plan.unitId)
+                        put("expectedAolCount", plan.expectedAolCount)
+                        put("troopVisitDate", plan.troopVisitDate)
+                        put("crossoverCeremonyDate", plan.crossoverCeremonyDate)
+                        put("targetTroopCodes", JSONArray(plan.targetTroopCodes))
+                        put("jan1ActiveTransferVerified", plan.jan1ActiveTransferVerified)
+                        put("notes", plan.notes)
+                    })
+                }
+            })
+            put("gtssTentingSeparateAnd2YrVerified", w3.gtssTentingSeparateAnd2YrVerified)
+            put("gtssEscooterAndBuddyBriefed", w3.gtssEscooterAndBuddyBriefed)
+            put("gtssRequirePartC72Hr", w3.gtssRequirePartC72Hr)
+            put("awardArrowheadTenureMet", w3.awardArrowheadTenureMet)
+            put("awardCommissionerKeyProjectNote", w3.awardCommissionerKeyProjectNote)
+        })
+
         return root.toString(2)
     }
 
@@ -2345,6 +2367,42 @@ object FieldhouseSeedAndCodec {
             )
         } else com.chadgeist.frontierfieldhouse.model.Wave1OnboardingStateKt()
 
+        val defaultW3 = com.chadgeist.frontierfieldhouse.model.Wave3OperationsStateKt()
+        val w3Obj = root.optJSONObject("wave3Operations")
+        val decodedWave3 = if (w3Obj != null) {
+            val packMap = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.Wave3AolPackBridgePlanKt>()
+            defaultW3.aolBridgeByPack.forEach { (k, v) -> packMap[k] = v }
+            val pObj = w3Obj.optJSONObject("aolBridgeByPack")
+            if (pObj != null) {
+                val keys = pObj.keys()
+                while (keys.hasNext()) {
+                    val uid = keys.next()
+                    val row = pObj.optJSONObject(uid) ?: continue
+                    val tArr = row.optJSONArray("targetTroopCodes")
+                    val tCodes = if (tArr != null) {
+                        (0 until tArr.length()).map { tArr.optString(it, "").trim() }.filter { it.isNotBlank() }.distinct()
+                    } else defaultW3.aolBridgeByPack[uid]?.targetTroopCodes.orEmpty()
+                    packMap[uid] = com.chadgeist.frontierfieldhouse.model.Wave3AolPackBridgePlanKt(
+                        unitId = uid,
+                        expectedAolCount = maxOf(0, row.optInt("expectedAolCount", 0)),
+                        troopVisitDate = row.optString("troopVisitDate", "").trim(),
+                        crossoverCeremonyDate = row.optString("crossoverCeremonyDate", "").trim(),
+                        targetTroopCodes = tCodes,
+                        jan1ActiveTransferVerified = row.optBoolean("jan1ActiveTransferVerified", false),
+                        notes = row.optString("notes", "")
+                    )
+                }
+            }
+            com.chadgeist.frontierfieldhouse.model.Wave3OperationsStateKt(
+                aolBridgeByPack = packMap,
+                gtssTentingSeparateAnd2YrVerified = w3Obj.optBoolean("gtssTentingSeparateAnd2YrVerified", false),
+                gtssEscooterAndBuddyBriefed = w3Obj.optBoolean("gtssEscooterAndBuddyBriefed", false),
+                gtssRequirePartC72Hr = w3Obj.optBoolean("gtssRequirePartC72Hr", false),
+                awardArrowheadTenureMet = w3Obj.optBoolean("awardArrowheadTenureMet", false),
+                awardCommissionerKeyProjectNote = w3Obj.optString("awardCommissionerKeyProjectNote", "")
+            )
+        } else defaultW3
+
         return normalizeLegacyBoilerplate(
             FieldhouseState(
                 schemaVersion = root.optInt("schemaVersion", 1),
@@ -2378,7 +2436,8 @@ object FieldhouseSeedAndCodec {
                 platformV400 = decodedPlatformV400,
                 districtOpsV410 = decodedDistrictV410,
                 fieldOpsV430 = decodedFieldOpsV430,
-                wave1Onboarding = decodedWave1
+                wave1Onboarding = decodedWave1,
+                wave3Operations = decodedWave3
             )
         )
     }
@@ -2737,6 +2796,11 @@ object FieldhouseSeedAndCodec {
                     trustedLeaderSenders = trustedMap.values.toList().take(120),
                     importedSyncKeys = mergedSyncKeys,
                     deletedContactIds = mergedDeletedIds
+                ),
+                wave3Operations = primary.wave3Operations.copy(
+                    aolBridgeByPack = local.wave3Operations.aolBridgeByPack +
+                        remote.wave3Operations.aolBridgeByPack +
+                        primary.wave3Operations.aolBridgeByPack
                 ),
                 updatedAt = maxOf(local.updatedAt, remote.updatedAt)
             )

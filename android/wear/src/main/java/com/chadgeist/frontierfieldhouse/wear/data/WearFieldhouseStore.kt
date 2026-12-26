@@ -84,7 +84,10 @@ data class WearFieldhouseSnapshot(
     val connectedPhoneName: String,
     val deliveryBays: List<WearDeliveryBay> = WearFieldhouseStore.DEFAULT_DELIVERY_BAYS,
     val eapVenueId: String = "hmsr",
-    val eapRallyPointNote: String = "Main Parade Field Flagpole"
+    val eapRallyPointNote: String = "Main Parade Field Flagpole",
+    val troop377DepartureHeadline: String = "",
+    val troop377BayReconBadge: String = "",
+    val rtMySixLoggedCount: Int = 0
 )
 
 object WearFieldhouseStore {
@@ -100,6 +103,8 @@ object WearFieldhouseStore {
     const val PATH_WATCH_APK_BEAM = "/fieldhouse/watch_apk_beam"
 
     val DEFAULT_DELIVERY_BAYS: List<WearDeliveryBay> = emptyList()
+
+    val MY_SIX_RT_UNIT_CODES = listOf("P-307F", "P-333F", "P-358B", "T-358B", "P-585F", "T-585F")
 
     val PACK_DESIGNATIONS = listOf(
         "101F", "103F", "180F", "307F", "333F", "358B",
@@ -288,6 +293,9 @@ object WearFieldhouseStore {
             })
             put("eapVenueId", snap.eapVenueId)
             put("eapRallyPointNote", snap.eapRallyPointNote)
+            put("troop377DepartureHeadline", snap.troop377DepartureHeadline)
+            put("troop377BayReconBadge", snap.troop377BayReconBadge)
+            put("rtMySixLoggedCount", snap.rtMySixLoggedCount)
             put("lastPhoneSyncEpochMs", snap.lastPhoneSyncEpochMs)
             put("connectedPhoneName", snap.connectedPhoneName)
         }.toString()
@@ -413,7 +421,10 @@ object WearFieldhouseStore {
                 connectedPhoneName = o.optString("connectedPhoneName", ""),
                 deliveryBays = bays,
                 eapVenueId = o.optString("eapVenueId", base.eapVenueId).ifBlank { "hmsr" },
-                eapRallyPointNote = o.optString("eapRallyPointNote", base.eapRallyPointNote)
+                eapRallyPointNote = o.optString("eapRallyPointNote", base.eapRallyPointNote),
+                troop377DepartureHeadline = o.optString("troop377DepartureHeadline", ""),
+                troop377BayReconBadge = o.optString("troop377BayReconBadge", ""),
+                rtMySixLoggedCount = o.optInt("rtMySixLoggedCount", 0)
             )
         } catch (_: Exception) {
             base
@@ -569,6 +580,16 @@ object WearFieldhouseStore {
                 put("unitId", unitId.trim())
                 put("unitLabel", unitLabel.trim())
             }
+        )
+    }
+
+    fun createLogRtMySixAction(): WearOutboxAction {
+        val now = System.currentTimeMillis()
+        return WearOutboxAction(
+            id = "wact-rtmy6-$now",
+            type = "LOG_RT_MY6_CONTACTS",
+            createdEpochMs = now,
+            payload = JSONObject()
         )
     }
 }

@@ -1939,5 +1939,185 @@ class FieldhouseLogicTest {
         assertEquals(1, afterDelete.contacts.size)
         assertTrue(afterDelete.wave1Onboarding.deletedContactIds.contains("cnt-w2-overdue"))
     }
+
+    @Test
+    fun v490Wave3RtCreditAolBridgeEventParserAwardAuditBayReconGtssGateAndWearSyncWork() {
+        val base = FieldhouseSeedAndCodec.createSeedState()
+
+        // 1. Wave 3 Item 1 & Item 7: Oley Roundtable Roll-Call -> 1-Tap my.scouting District Event Credit + Watch Action
+        val rtState = base.copy(
+            roundtable = base.roundtable.copy(
+                nextMeetingDate = "2027-01-13",
+                location = "Christ Lutheran Church, 325 Covered Bridge Rd, Oley, PA 19547",
+                workshopMonthTheme = "Winter Klondike Readiness",
+                workshopBreakoutTopic = "Cold-Weather Patrol Layering"
+            ),
+            districtOpsV410 = base.districtOpsV410.copy(
+                rtPresentUnitCodes = listOf("P-307F", "P-358B", "T-358B", "T-101B")
+            )
+        )
+        val rtStatus = com.chadgeist.frontierfieldhouse.util.FieldhouseWave3Logic
+            .evaluateRtMySixRollCallStatus(rtState, "2027-01-13")
+        assertEquals(3, rtStatus.presentMySix.size)
+        assertEquals(3, rtStatus.unloggedPresentUnitIds.size)
+
+        val watchRtAction = org.json.JSONObject().apply {
+            put("type", "LOG_RT_MY6_CONTACTS")
+            put("payload", org.json.JSONObject())
+        }
+        val (afterRtLogged, _, rtMutated) = com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge
+            .applyWatchActionToState(rtState, watchRtAction)
+        assertTrue(rtMutated)
+        assertEquals(3, afterRtLogged.contacts.size)
+        assertTrue(afterRtLogged.contacts.all { it.contactFormat == "District Event" && !it.syncedToMyScouting })
+
+        // Duplicate guard prevents double-logging the exact same Roundtable date
+        val (dupEntries, skippedDupCount) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave3Logic
+            .buildRtDistrictEventContactsFromRollCall(afterRtLogged, "2027-01-13")
+        assertEquals(0, dupEntries.size)
+        assertEquals(3, skippedDupCount)
+
+        // 2. Wave 3 Item 2: 4-Pack AOL Bridging Matrix & Jan 1 Active-Registration Coordination Note
+        val updatedW3 = afterRtLogged.wave3Operations.copy(
+            aolBridgeByPack = afterRtLogged.wave3Operations.aolBridgeByPack + (
+                "pack-358" to com.chadgeist.frontierfieldhouse.model.Wave3AolPackBridgePlanKt(
+                    unitId = "pack-358",
+                    expectedAolCount = 6,
+                    troopVisitDate = "2027-01-21",
+                    crossoverCeremonyDate = "2027-02-27",
+                    targetTroopCodes = listOf("T-358B", "T-377F"),
+                    jan1ActiveTransferVerified = true,
+                    notes = "Joint campfire w/ Troop 358B"
+                )
+            ),
+            gtssTentingSeparateAnd2YrVerified = true,
+            gtssEscooterAndBuddyBriefed = true,
+            gtssRequirePartC72Hr = false,
+            awardArrowheadTenureMet = true,
+            awardCommissionerKeyProjectNote = "Frontier Dropped-Youth Renewal Outreach"
+        )
+        var working = afterRtLogged.copy(wave3Operations = updatedW3)
+        val aolNote = com.chadgeist.frontierfieldhouse.util.FieldhouseWave3Logic
+            .buildAolBridgingCoordinationNote(working)
+        assertTrue(aolNote.contains("Pack 358B: 6 AOL Scout(s) -> T-358B, T-377F"))
+        assertTrue(aolNote.contains("Dec 31, 2026"))
+
+        // 3. Wave 3 Item 3: 1-Paste HMC / Frontier District Event & Klondike Station Parser
+        val pastedBlurb = """
+            Event: Frontier District Klondike Derby 2027
+            Date: January 23, 2027
+            Location: Hawk Mountain Scout Reservation
+            Leads: Andy Rimby, Chad Geist
+            14 patrols registered
+            - Station 1: First Aid & Splinting
+            - Station 2: Two-Man Saw & Firebuilding
+            - Station 3: Compass Bearing Relay
+        """.trimIndent()
+        val parsedEvent = com.chadgeist.frontierfieldhouse.util.FieldhouseWave3Logic
+            .parsePastedFrontierEventAnnouncement(pastedBlurb)
+        assertTrue(parsedEvent != null)
+        assertEquals("Frontier District Klondike Derby 2027", parsedEvent!!.title)
+        assertEquals("2027-01-23", parsedEvent.dateIso)
+        assertTrue(parsedEvent.isFrontier)
+        assertEquals(14, parsedEvent.patrolCount)
+        assertEquals(3, parsedEvent.checklistLabels.size)
+        val builtCard = com.chadgeist.frontierfieldhouse.util.FieldhouseWave3Logic
+            .buildDistrictActivityCardFromParsedDraft(parsedEvent)
+        assertEquals(3, builtCard.checklist.size)
+
+        // 4. Wave 3 Item 4: Commissioner Award of Excellence & Arrowhead Honor Audit
+        working = working.copy(
+            commissionerRecognition = working.commissionerRecognition.copy(
+                yptExpirationDate = "2028-04-01",
+                basicTrainingCompletedDate = "2026-03-15",
+                continuingEdDate = "2026-11-10",
+                roundtablesAttendedThisYear = 9
+            )
+        )
+        val awardAudit = com.chadgeist.frontierfieldhouse.util.FieldhouseWave3Logic
+            .evaluateCommissionerAwardAudit(working, "2027-01-14")
+        assertEquals(3, awardAudit.unitsWithActiveGoals)
+        assertTrue(awardAudit.arrowheadReady)
+        val awardText = com.chadgeist.frontierfieldhouse.util.FieldhouseWave3Logic
+            .formatCommissionerAwardAuditSummary(working, "2027-01-14")
+        assertTrue(awardText.contains("Andy Rimby"))
+        assertTrue(awardText.contains("Frontier Dropped-Youth Renewal Outreach"))
+
+        // 5. Wave 3 Item 5: Troop 377F Feb 8 Master-Truck-to-Bay Reconciliation & Collaborator Dispatch
+        working = working.copy(
+            fundraiserCalculator = working.fundraiserCalculator.copy(
+                originalGlazedDozens = 40,
+                specialtyAssortedDozens = 15,
+                givingBeanBags = 24
+            ),
+            fieldOpsV430 = working.fieldOpsV430.copy(
+                deliveryDayBays = listOf(
+                    com.chadgeist.frontierfieldhouse.model.DeliveryPickupBayLotKt(
+                        id = "bay-1",
+                        bayLabel = "Bay A — Raven Patrol",
+                        leadAdult = "Jenna Savitsky",
+                        glazedDozensOrdered = 25,
+                        assortedDozensOrdered = 15,
+                        coffeeBagsOrdered = 24,
+                        sortedReady = true
+                    ),
+                    com.chadgeist.frontierfieldhouse.model.DeliveryPickupBayLotKt(
+                        id = "bay-2",
+                        bayLabel = "Bay B — Hawk Patrol",
+                        leadAdult = "Ryan Parsons",
+                        glazedDozensOrdered = 15,
+                        assortedDozensOrdered = 0,
+                        coffeeBagsOrdered = 0,
+                        sortedReady = true
+                    )
+                )
+            )
+        )
+        val recon = com.chadgeist.frontierfieldhouse.util.FieldhouseWave3Logic
+            .evaluateFundraiserBayReconciliation(working)
+        assertTrue(recon.isFullyBalanced)
+        assertEquals("Truck = Bays Balanced ✓", recon.compactStatusBadge)
+        val jennaDispatch = com.chadgeist.frontierfieldhouse.util.FieldhouseWave3Logic
+            .buildTroop377CollaboratorDispatchText(working, "Jenna Savitsky")
+        assertTrue(jennaDispatch.contains("Bay A — Raven Patrol"))
+
+        // 6. Wave 3 Item 6: Troop 377F Early-2027 GTSS Pre-Departure Verdict Gate + Watch Snapshot + JSON Round-Trip
+        working = working.copy(
+            outingCalculator = working.outingCalculator.copy(
+                outingName = "HMSR Winter Cabin Shakedown",
+                isOvernight = true,
+                youthCount = 8,
+                femaleYouthAttending = true,
+                registered21PlusLeaders = 2,
+                registeredFemale21PlusLeaders = 1,
+                additionalAdultDrivers = 1,
+                vehicles = listOf(
+                    com.chadgeist.frontierfieldhouse.model.OutingVehicle("v1", "Adult SUV 1", 6, false, "both"),
+                    com.chadgeist.frontierfieldhouse.model.OutingVehicle("v2", "Adult SUV 2", 6, false, "both")
+                )
+            ),
+            hmsrCamp = working.hmsrCamp.copy(
+                youthAttendingCount = 8,
+                youthPartsABCount = 8
+            )
+        )
+        val gtssVerdict = com.chadgeist.frontierfieldhouse.util.FieldhouseWave3Logic
+            .evaluateTroop377GtssDepartureVerdict(working)
+        assertTrue(gtssVerdict.readyToDepart)
+        assertEquals("GO FOR DEPARTURE ✓", gtssVerdict.statusHeadline)
+
+        val watchSnapJson = org.json.JSONObject(
+            com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge
+                .buildWatchSnapshotJson(working, LocalDate.of(2027, 1, 13))
+        )
+        assertEquals("GO FOR DEPARTURE ✓", watchSnapJson.getString("troop377DepartureHeadline"))
+        assertEquals("Truck = Bays Balanced ✓", watchSnapJson.getString("troop377BayReconBadge"))
+        assertEquals(3, watchSnapJson.getInt("rtMySixLoggedCount"))
+
+        val roundTripped = FieldhouseSeedAndCodec.decodeFromJson(FieldhouseSeedAndCodec.encodeToJson(working))
+        assertEquals(6, roundTripped.wave3Operations.aolBridgeByPack["pack-358"]?.expectedAolCount)
+        assertTrue(roundTripped.wave3Operations.gtssTentingSeparateAnd2YrVerified)
+        assertTrue(roundTripped.wave3Operations.awardArrowheadTenureMet)
+    }
 }
 

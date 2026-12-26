@@ -171,8 +171,14 @@ object PhoneWearSyncBridge {
                     })
                 }
             })
+            val gtssVerdict = FieldhouseWave3Logic.evaluateTroop377GtssDepartureVerdict(state)
+            val bayRecon = FieldhouseWave3Logic.evaluateFundraiserBayReconciliation(state)
+            val rtMySix = FieldhouseWave3Logic.evaluateRtMySixRollCallStatus(state, today.toString())
             put("eapVenueId", state.fieldOpsV430.selectedAlmanacVenueId)
             put("eapRallyPointNote", state.fieldOpsV430.eapRallyPointNote)
+            put("troop377DepartureHeadline", gtssVerdict.statusHeadline)
+            put("troop377BayReconBadge", bayRecon.compactStatusBadge)
+            put("rtMySixLoggedCount", rtMySix.alreadyLoggedUnitIds.size)
             put("lastPhoneSyncEpochMs", System.currentTimeMillis())
             put("connectedPhoneName", phoneLabel)
         }.toString()
@@ -440,6 +446,25 @@ object PhoneWearSyncBridge {
                         updatedAt = nowIso
                     ),
                     "Pixel Watch 4 completed follow-up ($matchedUnitName)",
+                    true
+                )
+            }
+
+            "LOG_RT_MY6_CONTACTS" -> {
+                val (newEntries, skipped) = FieldhouseWave3Logic.buildRtDistrictEventContactsFromRollCall(state)
+                if (newEntries.isEmpty()) {
+                    return Triple(
+                        state,
+                        if (skipped > 0) "All $skipped present RT units already logged" else "No present My-6 units to log",
+                        false
+                    )
+                }
+                Triple(
+                    state.copy(
+                        contacts = newEntries + state.contacts,
+                        updatedAt = nowIso
+                    ),
+                    "Pixel Watch 4 logged ${newEntries.size} Oley RT District Event contact(s)",
                     true
                 )
             }

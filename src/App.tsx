@@ -149,6 +149,14 @@ import {
   MultiUnitBatchMetricsModal,
   ParkingLotPrepModal,
 } from './components/Wave2CadenceModalsAndCards';
+import {
+  RtRollCallToMyScoutingBridgeCard,
+  Wave3AolBridgingAndPairedSynergyCard,
+  Wave3CommissionerAwardAuditCard,
+  Wave3FrontierEventPasteAndCrudCard,
+  Wave3Troop377GtssDepartureGateCard,
+  Wave3Troop377ReconciliationAndCrudCard,
+} from './components/Wave3OperationsCards';
 
 const STORAGE_KEY = 'frontier_fieldhouse_state_v1';
 
@@ -1559,11 +1567,33 @@ export const App: React.FC = () => {
                       setContactModalOpen(true);
                     }}
                   />
+
+                  <Wave3CommissionerAwardAuditCard
+                    state={state}
+                    onUpdateRecognition={(updatedRec) =>
+                      commitState((prev) => ({
+                        ...prev,
+                        commissionerRecognition: updatedRec,
+                      }))
+                    }
+                    onUpdateWave3={(updatedW3) =>
+                      commitState((prev) => ({ ...prev, wave3Operations: updatedW3 }))
+                    }
+                    onToast={showToast}
+                  />
                 </div>
               )}
 
               {ucRollupSection === 'renewals' && (
                 <div className="space-y-6">
+                  <Wave3AolBridgingAndPairedSynergyCard
+                    state={state}
+                    onUpdateWave3={(updatedW3) =>
+                      commitState((prev) => ({ ...prev, wave3Operations: updatedW3 }))
+                    }
+                    onToast={showToast}
+                  />
+
                   <Jan1CorCutoverTriageCard
                     state={state}
                     onUpdateV430={(updatedV430) =>
@@ -1694,70 +1724,82 @@ export const App: React.FC = () => {
               </div>
 
               {rtOrgSubSection === 'agenda' && (
-                <FrontierRoundtableTab
-                  controlledSection="cadence"
-                  hideSubNav
-                  frontierOnly={state.frontierOnlyFilter}
-                  privacyBlurMode={Boolean(state.privacyBlurMode)}
-                  onToggleFrontierOnly={() =>
-                    commitState((prev) => ({
-                      ...prev,
-                      frontierOnlyFilter: !prev.frontierOnlyFilter,
-                    }))
-                  }
-                  units={state.units}
-                  contacts={state.contacts}
-                  milestones={state.milestones}
-                  onAddMilestone={(ms) => {
-                    commitState((prev) => ({
-                      ...prev,
-                      milestones: [...prev.milestones.filter((m) => m.id !== ms.id), ms].sort(
-                        (a, b) => a.date.localeCompare(b.date)
-                      ),
-                    }));
-                    showToast(`Added "${ms.title}" (${ms.date}) to 14-day radar`);
-                  }}
-                  fieldCommandV360={state.fieldCommandV360}
-                  onUpdateFieldCommandV360={(updatedV360) =>
-                    commitState((prev) => ({ ...prev, fieldCommandV360: updatedV360 }))
-                  }
-                  fieldOpsV370={state.fieldOpsV370}
-                  onUpdateFieldOpsV370={(updatedV370) =>
-                    commitState((prev) => ({ ...prev, fieldOpsV370: updatedV370 }))
-                  }
-                  jumpTargetId={jumpTargetId}
-                  onBatchSaveContacts={handleSaveContacts}
-                  roundtable={state.roundtable}
-                  activities={state.districtActivities}
-                  stationJudge={state.stationJudge}
-                  onUpdateRoundtable={(updatedRt) =>
-                    commitState((prev) => ({ ...prev, roundtable: updatedRt }))
-                  }
-                  onUpdateActivity={(updatedAct) =>
-                    commitState((prev) => ({
-                      ...prev,
-                      districtActivities: prev.districtActivities.map((a) =>
-                        a.id === updatedAct.id ? updatedAct : a
-                      ),
-                    }))
-                  }
-                  onAddActivity={(createdAct) =>
-                    commitState((prev) => ({
-                      ...prev,
-                      districtActivities: [createdAct, ...prev.districtActivities],
-                    }))
-                  }
-                  onUpdateStationJudge={(updatedStationJudge) =>
-                    commitState((prev) => ({
-                      ...prev,
-                      stationJudge: updatedStationJudge,
-                    }))
-                  }
-                  onOpenQrSheet={(payload) => setQrModalPayload(payload)}
-                  onOpenQrScanner={() => setQrScannerOpen(true)}
-                  onOpenMonthlyReport={openMonthlyDistrictReport}
-                  onToast={showToast}
-                />
+                <div className="space-y-6">
+                  <RtRollCallToMyScoutingBridgeCard
+                    state={state}
+                    onUpdateV410={(updatedV410) =>
+                      commitState((prev) => ({ ...prev, districtOpsV410: updatedV410 }))
+                    }
+                    onBatchSaveContacts={handleSaveContacts}
+                    onOpenMyScoutingQueue={() => setMyScoutingQueueOpen(true)}
+                    onToast={showToast}
+                  />
+
+                  <FrontierRoundtableTab
+                    controlledSection="cadence"
+                    hideSubNav
+                    frontierOnly={state.frontierOnlyFilter}
+                    privacyBlurMode={Boolean(state.privacyBlurMode)}
+                    onToggleFrontierOnly={() =>
+                      commitState((prev) => ({
+                        ...prev,
+                        frontierOnlyFilter: !prev.frontierOnlyFilter,
+                      }))
+                    }
+                    units={state.units}
+                    contacts={state.contacts}
+                    milestones={state.milestones}
+                    onAddMilestone={(ms) => {
+                      commitState((prev) => ({
+                        ...prev,
+                        milestones: [...prev.milestones.filter((m) => m.id !== ms.id), ms].sort(
+                          (a, b) => a.date.localeCompare(b.date)
+                        ),
+                      }));
+                      showToast(`Added "${ms.title}" (${ms.date}) to 14-day radar`);
+                    }}
+                    fieldCommandV360={state.fieldCommandV360}
+                    onUpdateFieldCommandV360={(updatedV360) =>
+                      commitState((prev) => ({ ...prev, fieldCommandV360: updatedV360 }))
+                    }
+                    fieldOpsV370={state.fieldOpsV370}
+                    onUpdateFieldOpsV370={(updatedV370) =>
+                      commitState((prev) => ({ ...prev, fieldOpsV370: updatedV370 }))
+                    }
+                    jumpTargetId={jumpTargetId}
+                    onBatchSaveContacts={handleSaveContacts}
+                    roundtable={state.roundtable}
+                    activities={state.districtActivities}
+                    stationJudge={state.stationJudge}
+                    onUpdateRoundtable={(updatedRt) =>
+                      commitState((prev) => ({ ...prev, roundtable: updatedRt }))
+                    }
+                    onUpdateActivity={(updatedAct) =>
+                      commitState((prev) => ({
+                        ...prev,
+                        districtActivities: prev.districtActivities.map((a) =>
+                          a.id === updatedAct.id ? updatedAct : a
+                        ),
+                      }))
+                    }
+                    onAddActivity={(createdAct) =>
+                      commitState((prev) => ({
+                        ...prev,
+                        districtActivities: [createdAct, ...prev.districtActivities],
+                      }))
+                    }
+                    onUpdateStationJudge={(updatedStationJudge) =>
+                      commitState((prev) => ({
+                        ...prev,
+                        stationJudge: updatedStationJudge,
+                      }))
+                    }
+                    onOpenQrSheet={(payload) => setQrModalPayload(payload)}
+                    onOpenQrScanner={() => setQrScannerOpen(true)}
+                    onOpenMonthlyReport={openMonthlyDistrictReport}
+                    onToast={showToast}
+                  />
+                </div>
               )}
 
               {rtOrgSubSection === 'stream-poll' && (
@@ -1823,6 +1865,42 @@ export const App: React.FC = () => {
 
               {eventsOrgSubSection === 'events' && (
                 <div className="space-y-6">
+                  <Wave3FrontierEventPasteAndCrudCard
+                    activities={state.districtActivities}
+                    frontierOnly={state.frontierOnlyFilter}
+                    onAddActivity={(createdAct) =>
+                      commitState((prev) => ({
+                        ...prev,
+                        districtActivities: [createdAct, ...prev.districtActivities],
+                      }))
+                    }
+                    onUpdateActivity={(updatedAct) =>
+                      commitState((prev) => ({
+                        ...prev,
+                        districtActivities: prev.districtActivities.map((a) =>
+                          a.id === updatedAct.id ? updatedAct : a
+                        ),
+                      }))
+                    }
+                    onDeleteActivity={(activityId) =>
+                      commitState((prev) => ({
+                        ...prev,
+                        districtActivities: prev.districtActivities.filter(
+                          (a) => a.id !== activityId
+                        ),
+                      }))
+                    }
+                    onAddMilestone={(ms) =>
+                      commitState((prev) => ({
+                        ...prev,
+                        milestones: [...prev.milestones.filter((m) => m.id !== ms.id), ms].sort(
+                          (a, b) => a.date.localeCompare(b.date)
+                        ),
+                      }))
+                    }
+                    onToast={showToast}
+                  />
+
                   <FrontierRoundtableTab
                     controlledSection="activities"
                     hideSubNav
@@ -2006,6 +2084,16 @@ export const App: React.FC = () => {
               ================================================================ */}
           {activeOrg === 'district-directory' && (
             <div className="space-y-6">
+              <RtRollCallToMyScoutingBridgeCard
+                state={state}
+                onUpdateV410={(updatedV410) =>
+                  commitState((prev) => ({ ...prev, districtOpsV410: updatedV410 }))
+                }
+                onBatchSaveContacts={handleSaveContacts}
+                onOpenMyScoutingQueue={() => setMyScoutingQueueOpen(true)}
+                onToast={showToast}
+              />
+
               <Frontier44UnitMasterDirectoryCard
                 state={state}
                 onUpdateV410={(updatedV410) =>
@@ -2131,6 +2219,14 @@ export const App: React.FC = () => {
 
               {troopOrgSubSection === 'safety' && (
                 <div className="space-y-6">
+                  <Wave3Troop377GtssDepartureGateCard
+                    state={state}
+                    onUpdateWave3={(updatedW3) =>
+                      commitState((prev) => ({ ...prev, wave3Operations: updatedW3 }))
+                    }
+                    onToast={showToast}
+                  />
+
                   <Troop377OutingAutopilotCard
                     state={state}
                     onUpdateQuartermaster={(updatedQm) =>
@@ -2150,13 +2246,34 @@ export const App: React.FC = () => {
               )}
 
               {troopOrgSubSection === 'fundraisers' && (
-                <DeliveryDayTailgateDispatchCard
-                  state={state}
-                  onUpdateV430={(updatedV430) =>
-                    commitState((prev) => ({ ...prev, fieldOpsV430: updatedV430 }))
-                  }
-                  onToast={showToast}
-                />
+                <div className="space-y-6">
+                  <Wave3Troop377ReconciliationAndCrudCard
+                    state={state}
+                    onUpdateCampaign={(updatedCamp) =>
+                      commitState((prev) => ({
+                        ...prev,
+                        troopCampaigns: prev.troopCampaigns.map((c) =>
+                          c.id === updatedCamp.id ? updatedCamp : c
+                        ),
+                      }))
+                    }
+                    onDeleteCampaign={(campaignId) =>
+                      commitState((prev) => ({
+                        ...prev,
+                        troopCampaigns: prev.troopCampaigns.filter((c) => c.id !== campaignId),
+                      }))
+                    }
+                    onToast={showToast}
+                  />
+
+                  <DeliveryDayTailgateDispatchCard
+                    state={state}
+                    onUpdateV430={(updatedV430) =>
+                      commitState((prev) => ({ ...prev, fieldOpsV430: updatedV430 }))
+                    }
+                    onToast={showToast}
+                  />
+                </div>
               )}
 
               {troopOrgSubSection === 'hmsr' && (

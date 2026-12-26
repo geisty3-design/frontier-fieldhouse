@@ -2516,6 +2516,16 @@ private fun UnitsHubContent(
                         }
 
                         item {
+                            Wave3AolBridgingAndPairedSynergyBentoCard(
+                                state = state,
+                                onUpdateWave3 = { nextW3 ->
+                                    onUpdateState(state.copy(wave3Operations = nextW3))
+                                },
+                                onToast = onToast
+                            )
+                        }
+
+                        item {
                             AolCrossoverAndTroopDirectoryBentoCard(
                                 aolCrossover = state.aolCrossover,
                                 profile = state.profileOverride,
@@ -2600,6 +2610,19 @@ private fun UnitsHubContent(
                         contentPadding = PaddingValues(bottom = 112.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
+                        item {
+                            Wave3CommissionerAwardAuditBentoCard(
+                                state = state,
+                                onUpdateRecognition = { nextRec ->
+                                    onUpdateState(state.copy(commissionerRecognition = nextRec))
+                                },
+                                onUpdateWave3 = { nextW3 ->
+                                    onUpdateState(state.copy(wave3Operations = nextW3))
+                                },
+                                onToast = onToast
+                            )
+                        }
+
                         item {
                             BentoCard {
                                 PhotographicCardBanner(
@@ -2982,6 +3005,19 @@ private fun RoundtableHubContent(
         when (subView) {
             "directory" -> {
                 item {
+                    RtRollCallToMyScoutingBridgeBentoCard(
+                        state = state,
+                        onUpdateV410 = { updated ->
+                            onUpdateState(state.copy(districtOpsV410 = updated))
+                        },
+                        onBatchSaveContacts = { newEntries ->
+                            onUpdateState(state.copy(contacts = newEntries + state.contacts))
+                        },
+                        onToast = onToast
+                    )
+                }
+
+                item {
                     Frontier44UnitMasterDirectoryBentoCard(
                         state = state,
                         onUpdateV410 = { updated ->
@@ -3089,6 +3125,19 @@ private fun RoundtableHubContent(
             }
 
             "cadence" -> {
+                item {
+                    RtRollCallToMyScoutingBridgeBentoCard(
+                        state = state,
+                        onUpdateV410 = { updated ->
+                            onUpdateState(state.copy(districtOpsV410 = updated))
+                        },
+                        onBatchSaveContacts = { newEntries ->
+                            onUpdateState(state.copy(contacts = newEntries + state.contacts))
+                        },
+                        onToast = onToast
+                    )
+                }
+
                 item {
                     BentoCard {
                         Row(
@@ -3319,6 +3368,37 @@ private fun RoundtableHubContent(
             }
 
             "activities" -> {
+                item {
+                    Wave3FrontierEventPasteAndCrudBentoCard(
+                        activities = state.districtActivities,
+                        frontierOnly = state.frontierOnlyFilter,
+                        onAddActivity = { created ->
+                            onUpdateState(state.copy(districtActivities = listOf(created) + state.districtActivities))
+                        },
+                        onUpdateActivity = { updated ->
+                            onUpdateState(
+                                state.copy(
+                                    districtActivities = state.districtActivities.map {
+                                        if (it.id == updated.id) updated else it
+                                    }
+                                )
+                            )
+                        },
+                        onDeleteActivity = { actId ->
+                            onUpdateState(
+                                state.copy(
+                                    districtActivities = state.districtActivities.filterNot { it.id == actId }
+                                )
+                            )
+                        },
+                        onAddMilestone = { ms ->
+                            val merged = (state.milestones.filterNot { it.id == ms.id } + ms).sortedBy { it.date }
+                            onUpdateState(state.copy(milestones = merged))
+                        },
+                        onToast = onToast
+                    )
+                }
+
                 item {
                     ScoutQuestAndSpringCommandBentoCard(
                         state = state,
@@ -3609,6 +3689,15 @@ private fun Troop377Content(
         // GTSS 30-Min Lightning Clock, SAFE Checklist, Emergency ER/Council & Camping/Service Log
         if (subView == "safety") {
             item {
+                Wave3Troop377GtssDepartureGateBentoCard(
+                    state = state,
+                    onUpdateWave3 = { nextW3 ->
+                        onUpdateState(state.copy(wave3Operations = nextW3))
+                    },
+                    onToast = onToast
+                )
+            }
+            item {
                 Troop377OutingAutopilotBentoCard(
                     state = state,
                     onUpdateQuartermaster = { updatedQm ->
@@ -3685,6 +3774,29 @@ private fun Troop377Content(
         }
 
         if (subView == "fundraisers") {
+            item {
+                Wave3Troop377ReconciliationAndCrudBentoCard(
+                    state = state,
+                    onUpdateCampaign = { updatedCamp ->
+                        onUpdateState(
+                            state.copy(
+                                troopCampaigns = state.troopCampaigns.map {
+                                    if (it.id == updatedCamp.id) updatedCamp else it
+                                }
+                            )
+                        )
+                    },
+                    onDeleteCampaign = { campId ->
+                        onUpdateState(
+                            state.copy(
+                                troopCampaigns = state.troopCampaigns.filterNot { it.id == campId }
+                            )
+                        )
+                    },
+                    onToast = onToast
+                )
+            }
+
             item {
                 DeliveryDayTailgateDispatchBentoCard(
                     state = state,

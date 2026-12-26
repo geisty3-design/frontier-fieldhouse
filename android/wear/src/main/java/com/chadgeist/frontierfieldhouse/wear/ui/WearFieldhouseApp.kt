@@ -1378,13 +1378,18 @@ private fun WearFrontier44RollCallScreen(
     onBanner: (String) -> Unit
 ) {
     val context = LocalContext.current
-    var filterMode by remember { mutableStateOf("All") } // "All" | "Pack" | "Troop" | "In"
+    var filterMode by remember { mutableStateOf("All") } // "All" | "My6" | "Pack" | "Troop" | "In"
     val presentSet = remember(snapshot.rtPresentUnitCodes) { snapshot.rtPresentUnitCodes.toSet() }
     val pct = ((presentSet.size * 100.0) / WearFieldhouseStore.FRONTIER_44_UNITS.size).toInt()
+    val mySixSet = remember { WearFieldhouseStore.MY_SIX_RT_UNIT_CODES.toSet() }
+    val mySixPresentCount = remember(presentSet) {
+        WearFieldhouseStore.MY_SIX_RT_UNIT_CODES.count { presentSet.contains(it) }
+    }
 
     val shown = remember(filterMode, presentSet) {
         WearFieldhouseStore.FRONTIER_44_UNITS.filter { u ->
             when (filterMode) {
+                "My6" -> mySixSet.contains(u.unitCode)
                 "Pack" -> u.program == "Pack"
                 "Troop" -> u.program == "Troop"
                 "In" -> presentSet.contains(u.unitCode)
@@ -1406,9 +1411,9 @@ private fun WearFrontier44RollCallScreen(
                     fontWeight = FontWeight.ExtraBold
                 )
                 Text(
-                    text = "${presentSet.size}/44 Units ($pct%)",
+                    text = "${presentSet.size}/44 ($pct%) • My6: $mySixPresentCount/6",
                     color = SageMint,
-                    fontSize = 11.sp,
+                    fontSize = 10.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -1416,10 +1421,10 @@ private fun WearFrontier44RollCallScreen(
 
         item {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+                horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                listOf("All" to "44", "Pack" to "P18", "Troop" to "T26", "In" to "✓").forEach { (mode, lbl) ->
+                listOf("All" to "44", "My6" to "My6", "Pack" to "P18", "Troop" to "T26", "In" to "✓").forEach { (mode, lbl) ->
                     val active = filterMode == mode
                     Box(
                         modifier = Modifier
@@ -1429,11 +1434,11 @@ private fun WearFrontier44RollCallScreen(
                                 pulseWristHaptic(context)
                                 filterMode = mode
                             }
-                            .padding(horizontal = 8.dp, vertical = 5.dp)
+                            .padding(horizontal = 6.dp, vertical = 5.dp)
                     ) {
                         Text(
                             text = lbl,
-                            fontSize = 10.sp,
+                            fontSize = 9.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = if (active) PineBlack else TextCream
                         )
@@ -1442,8 +1447,36 @@ private fun WearFrontier44RollCallScreen(
             }
         }
 
+        if (mySixPresentCount > 0) {
+            item {
+                CompactChip(
+                    onClick = {
+                        pulseWristHaptic(context)
+                        val act = WearFieldhouseStore.createLogRtMySixAction()
+                        WearSyncClient.dispatchActionToPhone(context, act)
+                        onUpdateSnapshot(snapshot.copy(rtMySixLoggedCount = mySixPresentCount))
+                        onBanner("✓ Queued $mySixPresentCount RT logs to phone")
+                    },
+                    label = {
+                        Text(
+                            text = "✓ Log My $mySixPresentCount Present to my.scouting",
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    colors = ChipDefaults.chipColors(
+                        backgroundColor = AmberGold,
+                        contentColor = PineBlack
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+
         items(shown, key = { it.unitCode }) { u ->
             val checked = presentSet.contains(u.unitCode)
+            val isMySix = mySixSet.contains(u.unitCode)
             Chip(
                 onClick = {
                     val now = System.currentTimeMillis()
@@ -1470,7 +1503,7 @@ private fun WearFrontier44RollCallScreen(
                 },
                 label = {
                     Text(
-                        text = "${if (checked) "✓ " else ""}${u.displayLabel}",
+                        text = "${if (checked) "✓ " else ""}${u.displayLabel}${if (isMySix) " ★" else ""}",
                         fontWeight = FontWeight.ExtraBold
                     )
                 },
@@ -1493,6 +1526,11 @@ private fun WearHmsrBellsAndT377Screen(
     snapshot: WearFieldhouseSnapshot
 ) {
     val nextBell = WearFieldhouseStore.computeNextHmsrBell(snapshot.hmsrBells)
+    val gtssText = snapshot.troop377DepartureHeadline.ifBlank {
+        "Go/No-Go: ${snapshot.troop377ReadinessPct}%"
+    }
+    val gtssGo = gtssText.startsWith("GO", ignoreCase = true) ||
+        (snapshot.troop377DepartureHeadline.isBlank() && snapshot.troop377ReadinessPct >= 85)
 
     CrownAwareWatchPage {
         item {
@@ -1506,12 +1544,25 @@ private fun WearHmsrBellsAndT377Screen(
                 onClick = {},
                 label = {
                     Text(
-                        "Go/No-Go: ${snapshot.troop377ReadinessPct}%",
+                        gtssText,
                         fontWeight = FontWeight.ExtraBold,
-                        color = if (snapshot.troop377ReadinessPct >= 85) SageMint else AmberGold
+                        color = if (gtssGo) SageMint else AmberGold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 },
-                secondaryLabel = { Text(snapshot.troop377OutingName, maxLines = 1) },
+                secondaryLabel = {
+                    Text(
+                        buildString {
+                            append(snapshot.troop377OutingName.ifBlank { "2027 GTSS Gate" })
+                            if (snapshot.troop377BayReconBadge.isNotBlank()) {
+                                append(" · ${snapshot.troop377BayReconBadge}")
+                            }
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
                 colors = ChipDefaults.chipColors(backgroundColor = PineSurfaceHigh),
                 modifier = Modifier.fillMaxWidth()
             )

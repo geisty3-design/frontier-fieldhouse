@@ -759,6 +759,25 @@ export interface Wave1OnboardingState {
   deletedContactIds: string[]; // Tombstone IDs so selectively cleared/deleted contacts do not resurrect
 }
 
+export interface Wave3AolPackBridgePlan {
+  unitId: string; // 'pack-307' | 'pack-333' | 'pack-358' | 'pack-585'
+  expectedAolCount: number; // Aggregate count only — strictly zero youth PII
+  troopVisitDate: string; // YYYY-MM-DD or ''
+  crossoverCeremonyDate: string; // YYYY-MM-DD or ''
+  targetTroopCodes: string[]; // e.g. ['T-358B', 'T-377F']
+  jan1ActiveTransferVerified: boolean;
+  notes: string;
+}
+
+export interface Wave3OperationsState {
+  aolBridgeByPack: Record<string, Wave3AolPackBridgePlan>;
+  gtssTentingSeparateAnd2YrVerified: boolean;
+  gtssEscooterAndBuddyBriefed: boolean;
+  gtssRequirePartC72Hr: boolean;
+  awardArrowheadTenureMet: boolean;
+  awardCommissionerKeyProjectNote: string;
+}
+
 export interface FieldhouseState {
   schemaVersion: number;
   themeMode?: FieldhouseThemeMode;
@@ -789,6 +808,7 @@ export interface FieldhouseState {
   districtOpsV410?: DistrictOpsV410State;
   fieldOpsV430?: FieldOpsV430State;
   wave1Onboarding?: Wave1OnboardingState;
+  wave3Operations?: Wave3OperationsState;
   hmsrCamp: HmsrSummerCampState;
   outingCalculator: OutingCalculatorState;
   policies: PolicyReferenceCard[];

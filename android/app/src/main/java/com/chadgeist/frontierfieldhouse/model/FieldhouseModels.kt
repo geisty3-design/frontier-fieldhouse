@@ -820,6 +820,30 @@ data class Wave1OnboardingStateKt(
     val deletedContactIds: List<String> = emptyList()
 )
 
+data class Wave3AolPackBridgePlanKt(
+    val unitId: String,
+    val expectedAolCount: Int = 0,
+    val troopVisitDate: String = "",
+    val crossoverCeremonyDate: String = "",
+    val targetTroopCodes: List<String> = emptyList(),
+    val jan1ActiveTransferVerified: Boolean = false,
+    val notes: String = ""
+)
+
+data class Wave3OperationsStateKt(
+    val aolBridgeByPack: Map<String, Wave3AolPackBridgePlanKt> = mapOf(
+        "pack-307" to Wave3AolPackBridgePlanKt(unitId = "pack-307", targetTroopCodes = listOf("T-307F")),
+        "pack-333" to Wave3AolPackBridgePlanKt(unitId = "pack-333"),
+        "pack-358" to Wave3AolPackBridgePlanKt(unitId = "pack-358", targetTroopCodes = listOf("T-358B")),
+        "pack-585" to Wave3AolPackBridgePlanKt(unitId = "pack-585", targetTroopCodes = listOf("T-585F"))
+    ),
+    val gtssTentingSeparateAnd2YrVerified: Boolean = false,
+    val gtssEscooterAndBuddyBriefed: Boolean = false,
+    val gtssRequirePartC72Hr: Boolean = false,
+    val awardArrowheadTenureMet: Boolean = false,
+    val awardCommissionerKeyProjectNote: String = ""
+)
+
 data class FieldhouseState(
     val schemaVersion: Int,
     val frontierOnlyFilter: Boolean,
@@ -852,7 +876,8 @@ data class FieldhouseState(
     val platformV400: PlatformV400StateKt = PlatformV400StateKt(),
     val districtOpsV410: DistrictOpsV410StateKt = DistrictOpsV410StateKt(),
     val fieldOpsV430: FieldOpsV430StateKt = FieldOpsV430StateKt(),
-    val wave1Onboarding: Wave1OnboardingStateKt = Wave1OnboardingStateKt()
+    val wave1Onboarding: Wave1OnboardingStateKt = Wave1OnboardingStateKt(),
+    val wave3Operations: Wave3OperationsStateKt = Wave3OperationsStateKt()
 )
 
 object FieldhouseDomainLogic {
