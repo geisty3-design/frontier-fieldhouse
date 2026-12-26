@@ -80,8 +80,9 @@ data class OfficialUnitMetricsKt(
     fun compactSummary(): String {
         val count = enteredCount
         if (count == 0) return "— (0/6)"
+        val unitSize = this.size
         val parts = buildList {
-            if (size.isNotBlank()) add("Size ${size.trim()}")
+            if (unitSize.isNotBlank()) add("Size ${unitSize.trim()}")
             if (training.isNotBlank()) add("Trn ${training.trim()}")
             if (retention.isNotBlank()) add("Ret ${retention.trim()}")
         }
