@@ -550,7 +550,7 @@ export function evaluateCommissionerAwardAudit(
     },
     {
       id: 'five-plus',
-      label: `5+ Logged Contacts Logged Across Assigned Units (${win.pillLabel})`,
+      label: `5+ Logged Contacts Logged Across Assigned Units (${win.shortLabel})`,
       detail: `${unitsMeetingFivePlus}/${totalUnits} units at 5+ contacts (${activeContacts.length} total window logs)`,
       met: totalUnits > 0 && unitsMeetingFivePlus >= totalUnits,
     },
@@ -582,7 +582,7 @@ export function evaluateCommissionerAwardAudit(
   const arrowheadReady = yptValid && basicTrained && w3.awardArrowheadTenureMet && unitsWithActiveGoals >= Math.min(3, totalUnits);
 
   return {
-    windowLabel: win.pillLabel,
+    windowLabel: win.shortLabel,
     unitsMeetingFivePlus,
     totalAssignedUnits: totalUnits,
     unitsWithActiveGoals,
@@ -647,7 +647,7 @@ export function evaluateFundraiserBayReconciliation(
   state: FieldhouseState
 ): FundraiserBayReconciliationModel {
   const calc = state.fundraiserCalculator || DEFAULT_FUNDRAISER_CALCULATOR;
-  const v430 = resolveFieldOpsV430(state.fieldOpsV430);
+  const v430 = resolveFieldOpsV430(state);
   const bays = v430.deliveryDayBays || [];
 
   const masterGlazedDoz = Math.max(0, Number(calc.originalGlazedDozens) || 0);
@@ -711,7 +711,7 @@ export function buildTroop377CollaboratorDispatchText(
   state: FieldhouseState,
   collaborator: TroopCollaborator | 'All'
 ): string {
-  const v430 = resolveFieldOpsV430(state.fieldOpsV430);
+  const v430 = resolveFieldOpsV430(state);
   const recon = evaluateFundraiserBayReconciliation(state);
 
   const activeCampaigns = state.troopCampaigns.filter(
@@ -799,10 +799,8 @@ export function evaluateTroop377GtssDepartureVerdict(
   const w3 = resolveWave3Operations(state);
   const twoLeg = evaluateTwoLegCarpool(calc);
 
-  const outboundOk =
-    twoLeg.outbound.seatbelts >= twoLeg.totalPassengers && !twoLeg.outbound.oneOnOneRisk;
-  const returnOk =
-    twoLeg.returnLeg.seatbelts >= twoLeg.totalPassengers && !twoLeg.returnLeg.oneOnOneRisk;
+  const outboundOk = twoLeg.outbound.compliant;
+  const returnOk = twoLeg.returnLeg.compliant;
 
   const youthTarget = Math.max(calc.youthCount || 0, hmsr.youthAttendingCount || 0);
   const youthPartsABOk =
