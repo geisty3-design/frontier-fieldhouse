@@ -13,6 +13,8 @@ import {
   Plus,
   Share2,
   Sparkles,
+  Table,
+  Trash2,
   UserPlus,
   X,
 } from 'lucide-react';
@@ -22,6 +24,7 @@ import {
   CommissionerRecognitionState,
   DroppedYouthOutreachState,
   FieldOpsV370State,
+  FieldhouseState,
   FrontierUnit,
   ScouterProfileOverride,
   UnitContactEntry,
@@ -73,12 +76,14 @@ import {
   AnnualServicePlan2027GridCard,
   Jan2027CutoverTriageCard,
 } from './FieldhouseV370Widgets';
+import { Wave2FollowUpAndYptRadarCard } from './Wave2CadenceModalsAndCards';
 import {
   getActiveYearWindow,
   isContactInActiveWindow,
 } from '../utils/v340Features';
 
 interface UnitsHubTabProps {
+  fullState?: FieldhouseState;
   units: FrontierUnit[];
   contacts: UnitContactEntry[];
   recognition?: CommissionerRecognitionState;
@@ -96,6 +101,8 @@ interface UnitsHubTabProps {
   selectedUnitId?: string;
   onSelectUnitId?: (unitId: string) => void;
   onOpenContactLogger: (unitTarget: string, prefill?: ContactLoggerPrefill) => void;
+  onEditContact?: (contact: UnitContactEntry) => void;
+  onDeleteContact?: (contactId: string) => void;
   onUpdateUnit: (updated: FrontierUnit) => void;
   onReplaceUnits?: (updatedUnits: FrontierUnit[]) => void;
   onToggleFollowUpCompleted?: (contactId: string) => void;
@@ -109,6 +116,8 @@ interface UnitsHubTabProps {
   onOpenMonthlyReport: () => void;
   onOpenQuickUnitSetup?: (unitId: string) => void;
   onOpenMyScoutingQueue?: () => void;
+  onOpenBatchMetricsModal?: () => void;
+  onOpenParkingLotPrep?: (unitId: string) => void;
   onToast: (msg: string) => void;
 }
 
@@ -130,6 +139,7 @@ function unitPhotoFor(unit: FrontierUnit): string {
 }
 
 export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
+  fullState,
   units,
   contacts,
   recognition,
@@ -147,6 +157,8 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
   selectedUnitId: controlledUnitId,
   onSelectUnitId,
   onOpenContactLogger,
+  onEditContact,
+  onDeleteContact,
   onUpdateUnit,
   onReplaceUnits,
   onToggleFollowUpCompleted,
@@ -160,6 +172,8 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
   onOpenMonthlyReport,
   onOpenQuickUnitSetup,
   onOpenMyScoutingQueue,
+  onOpenBatchMetricsModal,
+  onOpenParkingLotPrep,
   onToast,
 }) => {
   const [section, setSection] = useState<UnitsSectionId>('portfolio');
@@ -347,6 +361,16 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                         'noopener,noreferrer'
                       ),
                   },
+                  ...(onOpenParkingLotPrep
+                    ? [
+                        {
+                          id: 'parking-prep',
+                          label: 'Parking-Lot Visit Prep Card',
+                          icon: <Sparkles className="h-3.5 w-3.5" />,
+                          onSelect: () => onOpenParkingLotPrep(unit.id),
+                        },
+                      ]
+                    : []),
                   ...(unit.pairedGroup
                     ? [
                         {
@@ -1001,6 +1025,26 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                       >
                         {entry.syncedToMyScouting ? '✓ Synced' : 'Queue'}
                       </button>
+                      {onEditContact && (
+                        <button
+                          type="button"
+                          onClick={() => onEditContact(entry)}
+                          className="fh-btn-tonal p-1.5"
+                          aria-label="Edit contact log"
+                        >
+                          <Edit3 className="h-3 w-3" />
+                        </button>
+                      )}
+                      {onDeleteContact && (
+                        <button
+                          type="button"
+                          onClick={() => onDeleteContact(entry.id)}
+                          className="fh-btn-tonal p-1.5 text-rose-300"
+                          aria-label="Delete contact log"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={async () => {
@@ -1151,6 +1195,26 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                   <ActionOverflowMenu
                     ariaLabel="Portfolio actions"
                     items={[
+                      ...(onOpenBatchMetricsModal
+                        ? [
+                            {
+                              id: 'batch-metrics',
+                              label: '1-Paste All 6 Units Metrics',
+                              icon: <Table className="h-3.5 w-3.5" />,
+                              onSelect: onOpenBatchMetricsModal,
+                            },
+                          ]
+                        : []),
+                      ...(onOpenParkingLotPrep
+                        ? [
+                            {
+                              id: 'parking-prep',
+                              label: 'Parking-Lot Visit Prep Card',
+                              icon: <Sparkles className="h-3.5 w-3.5" />,
+                              onSelect: () => onOpenParkingLotPrep(selectedId),
+                            },
+                          ]
+                        : []),
                       ...(onOpenQuickUnitSetup
                         ? [
                             {
@@ -1325,6 +1389,22 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
             <aside className="hidden lg:block lg:col-span-6 sticky top-24 fieldhouse-card">
               {renderDossierBody(activeDossierMetric)}
             </aside>
+          )}
+
+          {/* WAVE 2: FOLLOW-UP INBOX, YPT/CHARTER RADAR & 6:15 PM HUDDLE BRIEF */}
+          {fullState && (
+            <div className="lg:col-span-12">
+              <Wave2FollowUpAndYptRadarCard
+                state={fullState}
+                onToggleFollowUpCompleted={(cid) => onToggleFollowUpCompleted?.(cid)}
+                onEditContact={onEditContact}
+                onSelectUnit={(uid) => selectUnit(uid, true)}
+                onUpdateUnit={onUpdateUnit}
+                onOpenBatchMetricsModal={() => onOpenBatchMetricsModal?.()}
+                onOpenParkingLotPrep={(uid) => onOpenParkingLotPrep?.(uid)}
+                onToast={onToast}
+              />
+            </div>
           )}
 
           {/* FULL-WIDTH COMMISSIONER OPS DECK: my.scouting CSV Sync, Follow-Ups & 60-Day Radar */}

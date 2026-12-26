@@ -141,6 +141,14 @@ import {
   createCapturedBeanFromShare,
   resolveDreambeansBridge,
 } from './utils/v380DreambeansSuite';
+import {
+  deleteContactWithTombstoneInState,
+  updateExistingContactInState,
+} from './utils/wave2CadenceSuite';
+import {
+  MultiUnitBatchMetricsModal,
+  ParkingLotPrepModal,
+} from './components/Wave2CadenceModalsAndCards';
 
 const STORAGE_KEY = 'frontier_fieldhouse_state_v1';
 
@@ -189,7 +197,7 @@ export const App: React.FC = () => {
     setActiveOrg((prevOrg) =>
       mapOrgSectionToBottomTab(prevOrg) === nextTab
         ? prevOrg
-        : mapTabToDefaultOrgSection(nextTab)
+                        : mapTabToDefaultOrgSection(nextTab)
     );
   }, []);
 
@@ -208,6 +216,7 @@ export const App: React.FC = () => {
   const [contactModalOpen, setContactModalOpen] = useState(false);
   const [contactTargetUnit, setContactTargetUnit] = useState<string>('pack-358');
   const [contactPrefill, setContactPrefill] = useState<ContactLoggerPrefill | null>(null);
+  const [editingContact, setEditingContact] = useState<UnitContactEntry | null>(null);
   const [qrModalPayload, setQrModalPayload] = useState<QrSheetPayload | null>(null);
   const [qrScannerOpen, setQrScannerOpen] = useState(false);
   const [icsImportOpen, setIcsImportOpen] = useState(false);
@@ -216,6 +225,8 @@ export const App: React.FC = () => {
   const [myScoutingQueueOpen, setMyScoutingQueueOpen] = useState(false);
   const [selectiveClearOpen, setSelectiveClearOpen] = useState(false);
   const [selectiveClearUnitId, setSelectiveClearUnitId] = useState<string | null>(null);
+  const [batchMetricsOpen, setBatchMetricsOpen] = useState(false);
+  const [parkingLotPrepUnitId, setParkingLotPrepUnitId] = useState<string | null>(null);
   const [lastCloudSyncIso, setLastCloudSyncIso] = useState<string | null>(null);
   const [cloudSyncBusy, setCloudSyncBusy] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
@@ -747,6 +758,25 @@ export const App: React.FC = () => {
         ? `Logged paired visit (${entries.map((e) => e.unitName).join(' & ')})`
         : `Logged visit for ${entries[0].unitName}`
     );
+  };
+
+  const handleUpdateExistingContact = (updated: UnitContactEntry) => {
+    commitState((prev) => updateExistingContactInState(prev, updated));
+    if (auth.currentUser) {
+      void pushContactToFirestore(updated, auth.currentUser);
+    }
+    showToast(`Updated ${updated.unitName} contact (${updated.contactDate})`);
+  };
+
+  const handleDeleteExistingContact = (contactId: string) => {
+    const target = stateRef.current.contacts.find((c) => c.id === contactId);
+    commitState((prev) => deleteContactWithTombstoneInState(prev, contactId));
+    if (auth.currentUser) {
+      const uid = auth.currentUser.uid;
+      const docId = contactId.startsWith(`${uid}_`) ? contactId : `${uid}_${contactId}`;
+      void deleteDoc(doc(db, 'unitContacts', docId)).catch(() => {});
+    }
+    showToast(`Deleted contact log${target ? ` for ${target.unitName}` : ''}`);
   };
 
   const handleToggleContactSynced = (contactId: string) => {
@@ -1311,10 +1341,19 @@ export const App: React.FC = () => {
                 }))
               }
               onOpenContactLogger={(unitTarget, prefill) => {
+                setEditingContact(null);
                 setContactTargetUnit(unitTarget);
                 setContactPrefill(prefill ?? null);
                 setContactModalOpen(true);
               }}
+              onEditContact={(entry) => {
+                setEditingContact(entry);
+                setContactTargetUnit(entry.unitId);
+                setContactPrefill(null);
+                setContactModalOpen(true);
+              }}
+              onDeleteContact={handleDeleteExistingContact}
+              onOpenParkingLotPrep={(uid) => setParkingLotPrepUnitId(uid)}
               onSaveVoiceContacts={handleSaveContacts}
               onToggleContactSynced={handleToggleContactSynced}
               onToggleFollowUpCompleted={(contactId) =>
@@ -1397,6 +1436,7 @@ export const App: React.FC = () => {
               {ucRollupSection === 'overview' && (
                 <div className="space-y-6">
                   <UnitsHubTab
+                    fullState={state}
                     units={state.units}
                     contacts={state.contacts}
                     recognition={state.commissionerRecognition}
@@ -1420,10 +1460,18 @@ export const App: React.FC = () => {
                       setSelectedUnitId(uid);
                     }}
                     onOpenContactLogger={(unitTarget, prefill) => {
+                      setEditingContact(null);
                       setContactTargetUnit(unitTarget);
                       setContactPrefill(prefill ?? null);
                       setContactModalOpen(true);
                     }}
+                    onEditContact={(entry) => {
+                      setEditingContact(entry);
+                      setContactTargetUnit(entry.unitId);
+                      setContactPrefill(null);
+                      setContactModalOpen(true);
+                    }}
+                    onDeleteContact={handleDeleteExistingContact}
                     onUpdateUnit={(updatedUnit) =>
                       commitState((prev) => ({
                         ...prev,
@@ -1494,6 +1542,8 @@ export const App: React.FC = () => {
                     onOpenMonthlyReport={openMonthlyDistrictReport}
                     onOpenQuickUnitSetup={(uid) => setGuidedSetupUnitId(uid)}
                     onOpenMyScoutingQueue={() => setMyScoutingQueueOpen(true)}
+                    onOpenBatchMetricsModal={() => setBatchMetricsOpen(true)}
+                    onOpenParkingLotPrep={(uid) => setParkingLotPrepUnitId(uid)}
                     onToast={showToast}
                   />
 
@@ -2294,12 +2344,16 @@ export const App: React.FC = () => {
         isOpen={contactModalOpen}
         initialUnitTarget={contactTargetUnit}
         initialPrefill={contactPrefill}
+        editingContact={editingContact}
         units={state.units}
         onClose={() => {
           setContactModalOpen(false);
           setContactPrefill(null);
+          setEditingContact(null);
         }}
         onSaveContacts={handleSaveContacts}
+        onUpdateContact={handleUpdateExistingContact}
+        onDeleteContact={handleDeleteExistingContact}
         onToast={showToast}
       />
 
@@ -2384,6 +2438,49 @@ export const App: React.FC = () => {
           setSelectiveClearOpen(false);
           setSelectiveClearUnitId(null);
         }}
+      />
+
+      <MultiUnitBatchMetricsModal
+        isOpen={batchMetricsOpen}
+        units={state.units}
+        onApplyUnits={(updatedUnits) =>
+          commitState((prev) => ({
+            ...prev,
+            units: updatedUnits,
+          }))
+        }
+        onClose={() => setBatchMetricsOpen(false)}
+        onToast={showToast}
+      />
+
+      <ParkingLotPrepModal
+        isOpen={Boolean(parkingLotPrepUnitId)}
+        initialUnitId={parkingLotPrepUnitId || selectedUnitId}
+        state={state}
+        privacyBlurMode={Boolean(state.privacyBlurMode)}
+        onToggleFollowUpCompleted={(contactId) =>
+          commitState((prev) => ({
+            ...prev,
+            contacts: prev.contacts.map((c) =>
+              c.id === contactId
+                ? {
+                    ...c,
+                    followUpCompleted: !c.followUpCompleted,
+                    updatedAt: new Date().toISOString(),
+                  }
+                : c
+            ),
+          }))
+        }
+        onStartVisitLog={(uid, prefill) => {
+          setEditingContact(null);
+          setContactTargetUnit(uid);
+          setContactPrefill(prefill);
+          setContactModalOpen(true);
+        }}
+        onOpenQuickUnitSetup={(uid) => setGuidedSetupUnitId(uid)}
+        onClose={() => setParkingLotPrepUnitId(null)}
+        onToast={showToast}
       />
 
       <SettingsModal

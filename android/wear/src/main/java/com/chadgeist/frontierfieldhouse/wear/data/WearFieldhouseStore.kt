@@ -19,7 +19,16 @@ data class WearUnitPulse(
     val yearContacts: Int,
     val targetContacts: Int = 5,
     val healthAvg: Double = 3.0,
-    val metricsSummary: String = ""
+    val metricsSummary: String = "",
+    val training: String = "",
+    val size: String = "",
+    val growth: String = "",
+    val advancementsLeadership: String = "",
+    val outdoorSuperActivity: String = "",
+    val retention: String = "",
+    val openFollowUpId: String = "",
+    val openFollowUpText: String = "",
+    val openFollowUpDue: String = ""
 )
 
 data class WearFrontierMasterUnit(
@@ -223,6 +232,15 @@ object WearFieldhouseStore {
                         put("targetContacts", u.targetContacts)
                         put("healthAvg", u.healthAvg)
                         put("metricsSummary", u.metricsSummary)
+                        put("training", u.training)
+                        put("size", u.size)
+                        put("growth", u.growth)
+                        put("advancementsLeadership", u.advancementsLeadership)
+                        put("outdoorSuperActivity", u.outdoorSuperActivity)
+                        put("retention", u.retention)
+                        put("openFollowUpId", u.openFollowUpId)
+                        put("openFollowUpText", u.openFollowUpText)
+                        put("openFollowUpDue", u.openFollowUpDue)
                     })
                 }
             })
@@ -291,7 +309,16 @@ object WearFieldhouseStore {
                         yearContacts = u.optInt("yearContacts", 0),
                         targetContacts = u.optInt("targetContacts", 5),
                         healthAvg = u.optDouble("healthAvg", 3.0),
-                        metricsSummary = u.optString("metricsSummary", "")
+                        metricsSummary = u.optString("metricsSummary", ""),
+                        training = u.optString("training", ""),
+                        size = u.optString("size", ""),
+                        growth = u.optString("growth", ""),
+                        advancementsLeadership = u.optString("advancementsLeadership", ""),
+                        outdoorSuperActivity = u.optString("outdoorSuperActivity", ""),
+                        retention = u.optString("retention", ""),
+                        openFollowUpId = u.optString("openFollowUpId", ""),
+                        openFollowUpText = u.optString("openFollowUpText", ""),
+                        openFollowUpDue = u.optString("openFollowUpDue", "")
                     )
                 }
             } else base.units
@@ -523,6 +550,24 @@ object WearFieldhouseStore {
                 put("unitLabel", unitLabel)
                 put("transcript", transcript.trim())
                 put("contactDate", todayIso)
+            }
+        )
+    }
+
+    fun createCompleteFollowUpAction(
+        contactId: String,
+        unitId: String,
+        unitLabel: String
+    ): WearOutboxAction {
+        val now = System.currentTimeMillis()
+        return WearOutboxAction(
+            id = "wact-fup-$now",
+            type = "COMPLETE_FOLLOW_UP",
+            createdEpochMs = now,
+            payload = JSONObject().apply {
+                put("contactId", contactId.trim())
+                put("unitId", unitId.trim())
+                put("unitLabel", unitLabel.trim())
             }
         )
     }

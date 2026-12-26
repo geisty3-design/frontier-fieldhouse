@@ -1064,7 +1064,10 @@ fun UnitDossierContent(
     onOpenQrSheet: (AndroidQrSheetPayload) -> Unit,
     onScheduleVisit: (FrontierUnit) -> Unit,
     onToast: (String) -> Unit,
-    onOpenQuickSetup: (() -> Unit)? = null
+    onOpenQuickSetup: (() -> Unit)? = null,
+    onOpenParkingLotPrep: (() -> Unit)? = null,
+    onEditContact: ((UnitContactEntry) -> Unit)? = null,
+    onDeleteContact: ((String) -> Unit)? = null
 ) {
     val context = LocalContext.current
     var dossierTab by remember(unit.id) { mutableStateOf("pulse") }
@@ -1122,6 +1125,13 @@ fun UnitDossierContent(
                     )
                     ActionOverflowMenuButton(
                         options = buildList {
+                            if (onOpenParkingLotPrep != null) {
+                                add(
+                                    OverflowMenuOption("Parking-Lot Visit Prep Card", Icons.Rounded.AutoAwesome) {
+                                        onOpenParkingLotPrep()
+                                    }
+                                )
+                            }
                             if (onOpenQuickSetup != null) {
                                 add(
                                     OverflowMenuOption("60-Second Guided Unit Setup", Icons.Rounded.Tune) {
@@ -1604,6 +1614,19 @@ fun UnitDossierContent(
                                             )
                                         }
                                     )
+                                    if (onEditContact != null) {
+                                        SmallActionPill(
+                                            text = "Edit",
+                                            onClick = { onEditContact(log) }
+                                        )
+                                    }
+                                    if (onDeleteContact != null) {
+                                        SmallActionPill(
+                                            text = "✕",
+                                            contentColor = Color(0xFFFCA5A5),
+                                            onClick = { onDeleteContact(log.id) }
+                                        )
+                                    }
                                     SmallActionPill(
                                         text = "Copy",
                                         onClick = {

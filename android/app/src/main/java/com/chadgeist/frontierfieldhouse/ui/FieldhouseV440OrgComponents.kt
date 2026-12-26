@@ -248,7 +248,10 @@ fun SingleUnitDedicatedAndroidView(
     onScheduleVisit: (FrontierUnit) -> Unit,
     onToast: (String) -> Unit,
     onOpenQuickSetup: ((String) -> Unit)? = null,
-    onOpenSelectiveClear: ((String) -> Unit)? = null
+    onOpenSelectiveClear: ((String) -> Unit)? = null,
+    onOpenParkingLotPrep: ((String) -> Unit)? = null,
+    onEditContact: ((UnitContactEntry) -> Unit)? = null,
+    onDeleteContact: ((String) -> Unit)? = null
 ) {
     val context = LocalContext.current
     var unitSubTab by remember(unit.id) { mutableStateOf("overview") }
@@ -367,11 +370,20 @@ fun SingleUnitDedicatedAndroidView(
                     )
                 }
 
-                if (onOpenQuickSetup != null || onOpenSelectiveClear != null) {
+                if (onOpenParkingLotPrep != null || onOpenQuickSetup != null || onOpenSelectiveClear != null) {
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        if (onOpenParkingLotPrep != null) {
+                            SmallActionPill(
+                                text = "Parking-Lot Prep",
+                                icon = Icons.Rounded.AutoAwesome,
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                onClick = { onOpenParkingLotPrep(unit.id) }
+                            )
+                        }
                         if (onOpenQuickSetup != null) {
                             SmallActionPill(
                                 text = "60s Setup & 1-Paste Metrics",
@@ -436,7 +448,10 @@ fun SingleUnitDedicatedAndroidView(
                             onOpenQrSheet = onOpenQrSheet,
                             onScheduleVisit = onScheduleVisit,
                             onToast = onToast,
-                            onOpenQuickSetup = onOpenQuickSetup?.let { cb -> { cb(unit.id) } }
+                            onOpenQuickSetup = onOpenQuickSetup?.let { cb -> { cb(unit.id) } },
+                            onOpenParkingLotPrep = onOpenParkingLotPrep?.let { cb -> { cb(unit.id) } },
+                            onEditContact = onEditContact,
+                            onDeleteContact = onDeleteContact
                         )
                     }
                 }
@@ -652,6 +667,19 @@ fun SingleUnitDedicatedAndroidView(
                                     )
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    if (onEditContact != null) {
+                                        SmallActionPill(
+                                            text = "Edit",
+                                            onClick = { onEditContact(log) }
+                                        )
+                                    }
+                                    if (onDeleteContact != null) {
+                                        SmallActionPill(
+                                            text = "✕",
+                                            contentColor = Color(0xFFFCA5A5),
+                                            onClick = { onDeleteContact(log.id) }
+                                        )
+                                    }
                                     SmallActionPill(
                                         text = "Copy",
                                         icon = Icons.Rounded.ContentCopy,

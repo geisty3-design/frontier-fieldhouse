@@ -291,6 +291,9 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
   onSelectOrg: (org: ActiveOrgSectionId) => void;
   onUpdateUnit: (updated: FrontierUnit) => void;
   onOpenContactLogger: (unitTarget: string, prefill?: ContactLoggerPrefill) => void;
+  onEditContact?: (contact: UnitContactEntry) => void;
+  onDeleteContact?: (contactId: string) => void;
+  onOpenParkingLotPrep?: (unitId: string) => void;
   onSaveVoiceContacts: (entries: UnitContactEntry[]) => void;
   onToggleContactSynced: (contactId: string) => void;
   onToggleFollowUpCompleted: (contactId: string) => void;
@@ -308,6 +311,9 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
   onSelectOrg,
   onUpdateUnit,
   onOpenContactLogger,
+  onEditContact,
+  onDeleteContact,
+  onOpenParkingLotPrep,
   onSaveVoiceContacts,
   onToggleContactSynced,
   onToggleFollowUpCompleted,
@@ -405,6 +411,17 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {onOpenParkingLotPrep && (
+              <button
+                type="button"
+                onClick={() => onOpenParkingLotPrep(unit.id)}
+                className="fh-btn-tonal inline-flex min-h-[40px] items-center gap-1.5 px-3.5 text-xs font-extrabold text-emerald-300"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                Parking-Lot Prep
+              </button>
+            )}
+
             {onOpenQuickSetup && (
               <button
                 type="button"
@@ -880,7 +897,7 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
                       <div className="text-xs font-extrabold">
                         {c.contactDate} • {c.contactFormat}
                       </div>
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => onToggleContactSynced(c.id)}
@@ -892,6 +909,26 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
                         >
                           {c.syncedToMyScouting ? '✓ Synced my.scouting' : 'Unsynced'}
                         </button>
+                        {onEditContact && (
+                          <button
+                            type="button"
+                            onClick={() => onEditContact(c)}
+                            className="fh-btn-tonal inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold"
+                          >
+                            <Edit3 className="h-3 w-3" />
+                            Edit
+                          </button>
+                        )}
+                        {onDeleteContact && (
+                          <button
+                            type="button"
+                            onClick={() => onDeleteContact(c.id)}
+                            className="fh-btn-tonal inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold text-rose-300"
+                            aria-label="Delete contact log"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => {

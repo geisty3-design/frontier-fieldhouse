@@ -1759,5 +1759,185 @@ class FieldhouseLogicTest {
         assertEquals(1, afterClear.contacts.size)
         assertEquals("pack-358", afterClear.contacts.first().unitId)
     }
+
+    @Test
+    fun v480Wave2BatchMetricsEditDeletePrepFollowUpYptRadarHuddleAndWearSyncWork() {
+        val base = FieldhouseSeedAndCodec.createSeedState()
+        val refToday = LocalDate.of(2026, 12, 26)
+
+        // 1. Wave 2 Item 1: Multi-Unit my.scouting Portfolio Batch Table Importer (keeps paired Pack 358B & Troop 358B distinct!)
+        val batchTable = """
+            Unit	Training	Size	Growth	Advancements/Leadership	Outdoor/Super Activity	Retention
+            Pack 307F	83%	31	+4	78%	Yes	88%
+            Pack 358B	90%	44	+6	85%	Yes	92%
+            Troop 358B	100%	27	+3	76%	9 nights	95%
+        """.trimIndent()
+        val matches = com.chadgeist.frontierfieldhouse.util.FieldhouseWave2Logic
+            .parseMultiUnitMyScoutingBatch(batchTable, base.units)
+        assertEquals(3, matches.size)
+        val batchUnits = com.chadgeist.frontierfieldhouse.util.FieldhouseWave2Logic
+            .applyMultiUnitMetricsBatch(
+                units = base.units,
+                matches = matches,
+                stampSnapshots = true,
+                recordedDate = "2026-12-26",
+                snapshotNote = "Dec 2026 Batch"
+            )
+        val p307 = batchUnits.first { it.id == "pack-307" }
+        val p358 = batchUnits.first { it.id == "pack-358" }
+        val t358 = batchUnits.first { it.id == "troop-358" }
+        assertEquals(31, p307.youthMemberCount)
+        assertEquals("88%", p307.unitMetrics.retention)
+        assertEquals("44", p358.unitMetrics.size)
+        assertEquals("92%", p358.unitMetrics.retention)
+        assertEquals("27", t358.unitMetrics.size)
+        assertEquals("95%", t358.unitMetrics.retention)
+        assertEquals(1, p358.unitMetricsHistory.size)
+        assertEquals(1, t358.unitMetricsHistory.size)
+
+        // 2. Wave 2 Item 2: Edit & Delete Existing Logged Unit Contacts (with Cloud Tombstones)
+        val cOverdue = com.chadgeist.frontierfieldhouse.model.UnitContactEntry(
+            id = "cnt-w2-overdue",
+            unitId = "pack-358",
+            unitName = "Pack 358",
+            contactDate = "2026-12-10",
+            contactFormat = "In-Person Visit",
+            leadersSpokenWith = "Terence Wade",
+            strengthsObserved = "Strong winter den turnout",
+            collaborativeGoals = "Confirm AOL crossover date",
+            followUpAction = "Share Troop 358B crossover bridge checklist",
+            followUpDueDate = "2026-12-20",
+            syncedToMyScouting = false,
+            createdAt = "2026-12-10T19:00:00Z",
+            updatedAt = "2026-12-10T19:00:00Z"
+        )
+        val cUpcoming = com.chadgeist.frontierfieldhouse.model.UnitContactEntry(
+            id = "cnt-w2-upcoming",
+            unitId = "troop-358",
+            unitName = "Troop 358",
+            contactDate = "2026-12-22",
+            contactFormat = "Committee Meeting",
+            leadersSpokenWith = "Robert Wright",
+            strengthsObserved = "Klondike sled inspection complete",
+            collaborativeGoals = "Verify two-deep driver roster",
+            followUpAction = "Send Klondike station gear list",
+            followUpDueDate = "2027-01-10",
+            syncedToMyScouting = true,
+            createdAt = "2026-12-22T19:30:00Z",
+            updatedAt = "2026-12-22T19:30:00Z"
+        )
+        var working = base.copy(
+            units = batchUnits.map { u ->
+                when (u.id) {
+                    "pack-358" -> u.copy(
+                        confidentialCoachingNote = "PRIVATE_SENSITIVE_COACHING_DO_NOT_LEAK",
+                        charterExpiresOn = "2027-01-15",
+                        leaders = listOf(
+                            com.chadgeist.frontierfieldhouse.model.UnitLeader(
+                                id = "ldr-tw",
+                                role = "Cubmaster",
+                                name = "Terence Wade",
+                                contactNote = "",
+                                yptCurrent = true,
+                                phone = "610-555-0135",
+                                email = "twade@example.org",
+                                yptExpiresOn = "2026-12-20"
+                            )
+                        )
+                    )
+                    else -> u
+                }
+            },
+            contacts = listOf(cUpcoming, cOverdue)
+        )
+
+        working = com.chadgeist.frontierfieldhouse.util.FieldhouseWave2Logic
+            .updateExistingContactInState(
+                working,
+                cOverdue.copy(followUpAction = "Share updated 2027 AOL crossover checklist")
+            )
+        assertEquals(
+            "Share updated 2027 AOL crossover checklist",
+            working.contacts.first { it.id == "cnt-w2-overdue" }.followUpAction
+        )
+
+        // 3. Wave 2 Items 3 & 4: Follow-Up Inbox urgency sorting + Parking-Lot Prep Card confidentiality
+        val inbox = com.chadgeist.frontierfieldhouse.util.FieldhouseWave2Logic
+            .getOpenFollowUpInboxItems(working.contacts, refToday)
+        assertEquals(2, inbox.size)
+        assertEquals("cnt-w2-overdue", inbox[0].contactId)
+        assertEquals("overdue", inbox[0].urgency)
+        assertEquals("cnt-w2-upcoming", inbox[1].contactId)
+
+        val prep = com.chadgeist.frontierfieldhouse.util.FieldhouseWave2Logic
+            .buildParkingLotPrepModel(
+                unit = working.units.first { it.id == "pack-358" },
+                allContacts = working.contacts,
+                annualContactsCount = 1,
+                today = refToday
+            )
+        val prepShare = com.chadgeist.frontierfieldhouse.util.FieldhouseWave2Logic
+            .formatParkingLotPrepShareText(prep)
+        assertTrue(prepShare.contains("Retention: 92%"))
+        assertFalse(prepShare.contains("PRIVATE_SENSITIVE_COACHING_DO_NOT_LEAK"))
+
+        // 4. Wave 2 Items 5 & 6: YPT/Charter Radar + Courteous Key-3 Nudge + 6:15 PM District Huddle Brief
+        val radar = com.chadgeist.frontierfieldhouse.util.FieldhouseWave2Logic
+            .scanAdultYptAndCharterRadar(working.units, refToday)
+        assertEquals(2, radar.size)
+        assertEquals("expired", radar[0].severity)
+        assertEquals("critical-30", radar[1].severity)
+
+        val nudge = com.chadgeist.frontierfieldhouse.util.FieldhouseWave2Logic
+            .buildCourteousKey3RenewalNudge(
+                unit = working.units.first { it.id == "pack-358" },
+                unitAlerts = radar
+            )
+        assertTrue(nudge.contains("Terence Wade"))
+        assertTrue(nudge.contains("Jan 1, 2027"))
+
+        val huddleBrief = com.chadgeist.frontierfieldhouse.util.FieldhouseWave2Logic
+            .buildSixFifteenCommissionerHuddleBrief(working, refToday)
+        assertTrue(huddleBrief.contains("Andy Rimby"))
+        assertTrue(huddleBrief.contains("Abby Wertman"))
+        assertTrue(huddleBrief.contains("Retention 92%"))
+        assertFalse(huddleBrief.contains("PRIVATE_SENSITIVE_COACHING_DO_NOT_LEAK"))
+
+        // 5. Wave 2 Item 7: Pixel Watch 4 6-Column Metrics + 1-Tap Wrist COMPLETE_FOLLOW_UP Sync
+        val watchJson = com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge
+            .buildWatchSnapshotJson(working)
+        val unitsJson = org.json.JSONObject(watchJson).getJSONArray("units")
+        var foundP358Watch = false
+        for (i in 0 until unitsJson.length()) {
+            val uObj = unitsJson.getJSONObject(i)
+            if (uObj.getString("id") == "pack-358") {
+                foundP358Watch = true
+                assertEquals("92%", uObj.getString("retention"))
+                assertEquals("44", uObj.getString("size"))
+                assertEquals("cnt-w2-overdue", uObj.getString("openFollowUpId"))
+            }
+        }
+        assertTrue(foundP358Watch)
+
+        val completePayload = org.json.JSONObject().apply {
+            put("type", "COMPLETE_FOLLOW_UP")
+            put(
+                "payload",
+                org.json.JSONObject()
+                    .put("contactId", "cnt-w2-overdue")
+                    .put("unitId", "pack-358")
+            )
+        }
+        val (afterWristDone, _, mutated) = com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge
+            .applyWatchActionToState(working, completePayload)
+        assertTrue(mutated)
+        assertTrue(afterWristDone.contacts.first { it.id == "cnt-w2-overdue" }.followUpCompleted)
+
+        // Delete contact with tombstone
+        val afterDelete = com.chadgeist.frontierfieldhouse.util.FieldhouseWave2Logic
+            .deleteContactWithTombstoneInState(afterWristDone, "cnt-w2-overdue")
+        assertEquals(1, afterDelete.contacts.size)
+        assertTrue(afterDelete.wave1Onboarding.deletedContactIds.contains("cnt-w2-overdue"))
+    }
 }
 

@@ -248,6 +248,9 @@ fun FrontierFieldhouseScreen(
     var guidedSetupUnitId by remember { mutableStateOf<String?>(null) }
     var showMyScoutingQueueDialog by remember { mutableStateOf(false) }
     var selectiveClearScopeKey by remember { mutableStateOf<String?>(null) }
+    var editingContactEntry by remember { mutableStateOf<UnitContactEntry?>(null) }
+    var showBatchMetricsDialog by remember { mutableStateOf(false) }
+    var parkingLotPrepUnitId by remember { mutableStateOf<String?>(null) }
 
     val unsyncedMyScoutingCount = remember(state.contacts) {
         com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic
@@ -783,9 +786,22 @@ fun FrontierFieldhouseScreen(
                         onDismissMobileSheet = { openDossierOnPhone = false },
                         onUpdateState = onUpdateState,
                         onOpenContactLogger = { target, prefill ->
+                            editingContactEntry = null
                             contactLoggerTarget = target
                             contactLoggerPrefill = prefill
                             showContactLogger = true
+                        },
+                        onEditContact = { entry ->
+                            editingContactEntry = entry
+                            contactLoggerTarget = entry.unitId
+                            contactLoggerPrefill = null
+                            showContactLogger = true
+                        },
+                        onDeleteContact = { contactId ->
+                            val nextState = com.chadgeist.frontierfieldhouse.util.FieldhouseWave2Logic
+                                .deleteContactWithTombstoneInState(state, contactId)
+                            onUpdateState(nextState)
+                            toast("Deleted contact log")
                         },
                         onOpenQrSheet = { qrSheetPayload = it },
                         onOpenIcsImporter = { showIcsImporter = true },
@@ -793,6 +809,8 @@ fun FrontierFieldhouseScreen(
                         onOpenQuickSetup = { uid -> guidedSetupUnitId = uid },
                         onOpenMyScoutingQueue = { showMyScoutingQueueDialog = true },
                         onOpenSelectiveClear = { scopeKey -> selectiveClearScopeKey = scopeKey },
+                        onOpenBatchMetrics = { showBatchMetricsDialog = true },
+                        onOpenParkingLotPrep = { uid -> parkingLotPrepUnitId = uid },
                         onToast = ::toast
                     )
                     FieldhouseTab.ROUNDTABLE -> RoundtableHubContent(
@@ -1060,15 +1078,18 @@ fun FrontierFieldhouseScreen(
         ContactLoggerDialog(
             initialTarget = contactLoggerTarget,
             prefill = contactLoggerPrefill,
+            editingContact = editingContactEntry,
             units = state.units,
             onDismiss = {
                 showContactLogger = false
                 contactLoggerPrefill = null
+                editingContactEntry = null
             },
             onSaveEntries = { newEntries ->
                 onUpdateState(state.copy(contacts = newEntries + state.contacts))
                 showContactLogger = false
                 contactLoggerPrefill = null
+                editingContactEntry = null
                 toast(
                     if (newEntries.size > 1) {
                         "Logged paired contact across ${newEntries.joinToString(" & ") { it.unitName }}"
@@ -1077,6 +1098,62 @@ fun FrontierFieldhouseScreen(
                     }
                 )
             },
+            onUpdateEntry = { updatedEntry ->
+                val nextState = com.chadgeist.frontierfieldhouse.util.FieldhouseWave2Logic
+                    .updateExistingContactInState(state, updatedEntry)
+                onUpdateState(nextState)
+                showContactLogger = false
+                contactLoggerPrefill = null
+                editingContactEntry = null
+                toast("Updated ${updatedEntry.unitName} contact (${updatedEntry.contactDate})")
+            },
+            onDeleteEntry = { contactId ->
+                val nextState = com.chadgeist.frontierfieldhouse.util.FieldhouseWave2Logic
+                    .deleteContactWithTombstoneInState(state, contactId)
+                onUpdateState(nextState)
+                showContactLogger = false
+                contactLoggerPrefill = null
+                editingContactEntry = null
+                toast("Deleted contact log")
+            },
+            onToast = ::toast
+        )
+    }
+
+    if (showBatchMetricsDialog) {
+        MultiUnitBatchMetricsAndroidDialog(
+            units = state.units,
+            onApplyUnits = { updatedUnits ->
+                onUpdateState(state.copy(units = updatedUnits, updatedAt = Instant.now().toString()))
+            },
+            onDismiss = { showBatchMetricsDialog = false },
+            onToast = ::toast
+        )
+    }
+
+    if (parkingLotPrepUnitId != null) {
+        ParkingLotPrepAndroidDialog(
+            state = state,
+            initialUnitId = parkingLotPrepUnitId!!,
+            onToggleFollowUpCompleted = { cid ->
+                val now = Instant.now().toString()
+                onUpdateState(
+                    state.copy(
+                        contacts = state.contacts.map {
+                            if (it.id == cid) it.copy(followUpCompleted = !it.followUpCompleted, updatedAt = now) else it
+                        },
+                        updatedAt = now
+                    )
+                )
+            },
+            onStartVisitLog = { uid, prefill ->
+                editingContactEntry = null
+                contactLoggerTarget = uid
+                contactLoggerPrefill = prefill
+                showContactLogger = true
+            },
+            onOpenQuickSetup = { uid -> guidedSetupUnitId = uid },
+            onDismiss = { parkingLotPrepUnitId = null },
             onToast = ::toast
         )
     }
@@ -1781,12 +1858,16 @@ private fun UnitsHubContent(
     onDismissMobileSheet: () -> Unit,
     onUpdateState: (FieldhouseState) -> Unit,
     onOpenContactLogger: (String, ContactPrefillKt?) -> Unit,
+    onEditContact: (UnitContactEntry) -> Unit = {},
+    onDeleteContact: (String) -> Unit = {},
     onOpenQrSheet: (AndroidQrSheetPayload) -> Unit,
     onOpenIcsImporter: () -> Unit,
     onOpenMonthlyReport: () -> Unit,
     onOpenQuickSetup: (String) -> Unit = {},
     onOpenMyScoutingQueue: () -> Unit = {},
     onOpenSelectiveClear: (String) -> Unit = {},
+    onOpenBatchMetrics: () -> Unit = {},
+    onOpenParkingLotPrep: (String) -> Unit = {},
     onToast: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -1888,7 +1969,10 @@ private fun UnitsHubContent(
                     onScheduleVisit = ::scheduleUnitCalendarVisit,
                     onToast = onToast,
                     onOpenQuickSetup = onOpenQuickSetup,
-                    onOpenSelectiveClear = onOpenSelectiveClear
+                    onOpenSelectiveClear = onOpenSelectiveClear,
+                    onOpenParkingLotPrep = onOpenParkingLotPrep,
+                    onEditContact = onEditContact,
+                    onDeleteContact = onDeleteContact
                 )
             }
             return
@@ -1925,6 +2009,12 @@ private fun UnitsHubContent(
                 Spacer(Modifier.width(8.dp))
                 ActionOverflowMenuButton(
                     options = listOf(
+                        OverflowMenuOption("1-Paste All 6 Units Metrics", Icons.Rounded.ContentPaste) {
+                            onOpenBatchMetrics()
+                        },
+                        OverflowMenuOption("Parking-Lot Visit Prep Card", Icons.Rounded.AutoAwesome) {
+                            onOpenParkingLotPrep(selectedUnitId)
+                        },
                         OverflowMenuOption("60-Second Guided Unit Setup", Icons.Rounded.Tune) {
                             onOpenQuickSetup(selectedUnitId)
                         },
@@ -2088,6 +2178,19 @@ private fun UnitsHubContent(
                                         }
                                     )
                                 }
+
+                                item {
+                                    Wave2FollowUpAndYptRadarBentoCard(
+                                        state = state,
+                                        onUpdateState = onUpdateState,
+                                        onSelectUnit = { uid -> onSelectUnit(uid, false) },
+                                        onEditContact = onEditContact,
+                                        onOpenBatchMetrics = onOpenBatchMetrics,
+                                        onOpenParkingLotPrep = onOpenParkingLotPrep,
+                                        onOpenQrSheet = onOpenQrSheet,
+                                        onToast = onToast
+                                    )
+                                }
                             }
 
                             BentoCard(
@@ -2107,7 +2210,10 @@ private fun UnitsHubContent(
                                         onOpenQrSheet = onOpenQrSheet,
                                         onScheduleVisit = ::scheduleUnitCalendarVisit,
                                         onToast = onToast,
-                                        onOpenQuickSetup = { onOpenQuickSetup(activeTriple.first.id) }
+                                        onOpenQuickSetup = { onOpenQuickSetup(activeTriple.first.id) },
+                                        onOpenParkingLotPrep = { onOpenParkingLotPrep(activeTriple.first.id) },
+                                        onEditContact = onEditContact,
+                                        onDeleteContact = onDeleteContact
                                     )
                                 }
                             }
@@ -2245,6 +2351,22 @@ private fun UnitsHubContent(
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
                                 )
                             }
+
+                            item {
+                                Wave2FollowUpAndYptRadarBentoCard(
+                                    state = state,
+                                    onUpdateState = onUpdateState,
+                                    onSelectUnit = { uid ->
+                                        onSelectUnit(uid, false)
+                                        onSelectOrgId("unit:$uid")
+                                    },
+                                    onEditContact = onEditContact,
+                                    onOpenBatchMetrics = onOpenBatchMetrics,
+                                    onOpenParkingLotPrep = onOpenParkingLotPrep,
+                                    onOpenQrSheet = onOpenQrSheet,
+                                    onToast = onToast
+                                )
+                            }
                         }
 
                         if (openMobileSheet && activeTriple != null) {
@@ -2271,7 +2393,10 @@ private fun UnitsHubContent(
                                         onOpenQrSheet = onOpenQrSheet,
                                         onScheduleVisit = ::scheduleUnitCalendarVisit,
                                         onToast = onToast,
-                                        onOpenQuickSetup = { onOpenQuickSetup(activeTriple.first.id) }
+                                        onOpenQuickSetup = { onOpenQuickSetup(activeTriple.first.id) },
+                                        onOpenParkingLotPrep = { onOpenParkingLotPrep(activeTriple.first.id) },
+                                        onEditContact = onEditContact,
+                                        onDeleteContact = onDeleteContact
                                     )
                                 }
                             }
@@ -4521,21 +4646,43 @@ private fun Policy2027Content(
 private fun ContactLoggerDialog(
     initialTarget: String,
     prefill: ContactPrefillKt?,
+    editingContact: UnitContactEntry? = null,
     units: List<FrontierUnit>,
     onDismiss: () -> Unit,
     onSaveEntries: (List<UnitContactEntry>) -> Unit,
+    onUpdateEntry: ((UnitContactEntry) -> Unit)? = null,
+    onDeleteEntry: ((String) -> Unit)? = null,
     onToast: (String) -> Unit
 ) {
     val context = LocalContext.current
-    var target by remember(initialTarget) { mutableStateOf(initialTarget) }
-    var dateStr by remember { mutableStateOf(LocalDate.now().toString()) }
-    var format by remember { mutableStateOf("In-Person Visit") }
-    var leaders by remember { mutableStateOf("") }
-    var strengths by remember(prefill) { mutableStateOf(prefill?.strengths ?: "") }
-    var goals by remember(prefill) { mutableStateOf(prefill?.goals ?: "") }
-    var followUp by remember(prefill) { mutableStateOf(prefill?.followUp ?: "") }
-    var followUpDue by remember { mutableStateOf("") }
-    var synced by remember { mutableStateOf(false) }
+    var target by remember(initialTarget, editingContact?.id) {
+        mutableStateOf(editingContact?.unitId ?: initialTarget)
+    }
+    var dateStr by remember(editingContact?.id) {
+        mutableStateOf(editingContact?.contactDate ?: LocalDate.now().toString())
+    }
+    var format by remember(editingContact?.id) {
+        mutableStateOf(editingContact?.contactFormat ?: "In-Person Visit")
+    }
+    var leaders by remember(editingContact?.id) {
+        mutableStateOf(editingContact?.leadersSpokenWith ?: "")
+    }
+    var strengths by remember(prefill, editingContact?.id) {
+        mutableStateOf(editingContact?.strengthsObserved ?: prefill?.strengths ?: "")
+    }
+    var goals by remember(prefill, editingContact?.id) {
+        mutableStateOf(editingContact?.collaborativeGoals ?: prefill?.goals ?: "")
+    }
+    var followUp by remember(prefill, editingContact?.id) {
+        mutableStateOf(editingContact?.followUpAction ?: prefill?.followUp ?: "")
+    }
+    var followUpDue by remember(editingContact?.id) {
+        mutableStateOf(editingContact?.followUpDueDate ?: "")
+    }
+    var synced by remember(editingContact?.id) {
+        mutableStateOf(editingContact?.syncedToMyScouting ?: false)
+    }
+    var confirmDelete by remember(editingContact?.id) { mutableStateOf(false) }
     var voiceTargetField by remember { mutableStateOf("strengths") }
 
     val voiceLauncher = rememberLauncherForActivityResult(
@@ -4569,10 +4716,14 @@ private fun ContactLoggerDialog(
         }
     }
 
-    val targetOptions = listOf(
-        "paired-358" to "Paired: Pack 358 + Troop 358",
-        "paired-585" to "Paired: Pack 585 + Troop 585"
-    ) + units.map { it.id to it.name }
+    val targetOptions = if (editingContact != null) {
+        units.map { it.id to it.name }
+    } else {
+        listOf(
+            "paired-358" to "Paired: Pack 358 + Troop 358",
+            "paired-585" to "Paired: Pack 585 + Troop 585"
+        ) + units.map { it.id to it.name }
+    }
 
     val formats = listOf("In-Person Visit", "Phone/Text", "Email Outreach", "Committee Meeting", "District Event")
 
@@ -4587,7 +4738,11 @@ private fun ContactLoggerDialog(
         shape = RoundedCornerShape(30.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         title = {
-            Text("30-Second Unit Contact Logger", fontWeight = FontWeight.ExtraBold)
+            Text(
+                if (editingContact != null) "Edit ${editingContact.unitName} Contact Log"
+                else "30-Second Unit Contact Logger",
+                fontWeight = FontWeight.ExtraBold
+            )
         },
         text = {
             Column(
@@ -4728,14 +4883,51 @@ private fun ContactLoggerDialog(
                     Spacer(Modifier.width(6.dp))
                     Text("Copy for Commissioner Tools", fontWeight = FontWeight.Bold)
                 }
+
+                if (editingContact != null && onDeleteEntry != null) {
+                    OutlinedButton(
+                        onClick = {
+                            if (!confirmDelete) {
+                                confirmDelete = true
+                            } else {
+                                onDeleteEntry(editingContact.id)
+                            }
+                        },
+                        shape = CircleShape,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            if (confirmDelete) "Confirm Delete Contact Log" else "Delete Contact Log",
+                            color = MaterialTheme.colorScheme.error,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
+                }
             }
         },
         confirmButton = {
             ExpressivePrimaryButton(
-                text = "Save Log",
+                text = if (editingContact != null) "Save Changes" else "Save Log",
                 onClick = {
-                    if (resolvedUnits.isNotEmpty()) {
-                        val now = Instant.now().toString()
+                    val now = Instant.now().toString()
+                    if (editingContact != null && onUpdateEntry != null) {
+                        val u = resolvedUnits.firstOrNull() ?: units.firstOrNull() ?: return@ExpressivePrimaryButton
+                        onUpdateEntry(
+                            editingContact.copy(
+                                unitId = u.id,
+                                unitName = u.name,
+                                contactDate = dateStr.ifBlank { LocalDate.now().toString() },
+                                contactFormat = format,
+                                leadersSpokenWith = leaders.ifBlank { "${u.name} Leadership" },
+                                strengthsObserved = strengths.trim(),
+                                collaborativeGoals = goals.trim(),
+                                followUpAction = followUp.trim(),
+                                followUpDueDate = followUpDue.trim(),
+                                syncedToMyScouting = synced,
+                                updatedAt = now
+                            )
+                        )
+                    } else if (resolvedUnits.isNotEmpty()) {
                         val created = resolvedUnits.mapIndexed { idx, u ->
                             UnitContactEntry(
                                 id = "cnt-${u.id}-${System.currentTimeMillis()}-$idx",
@@ -4746,8 +4938,8 @@ private fun ContactLoggerDialog(
                                 leadersSpokenWith = leaders.ifBlank { "${u.name} Leadership" },
                                 strengthsObserved = strengths.ifBlank { "Positive Scout Spirit and program delivery." },
                                 collaborativeGoals = goals.ifBlank { "Continuing seasonal unit goals and renewals." },
-                                followUpAction = followUp.ifBlank { "Check in before next Frontier Roundtable." },
-                                followUpDueDate = followUpDue,
+                                followUpAction = followUp.trim(),
+                                followUpDueDate = followUpDue.trim(),
                                 syncedToMyScouting = synced,
                                 createdAt = now,
                                 updatedAt = now

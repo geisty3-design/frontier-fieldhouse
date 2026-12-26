@@ -109,6 +109,9 @@ object PhoneWearSyncBridge {
                     val lastDate = unitContacts.firstOrNull()?.contactDate
                     val days = FieldhouseDomainLogic.daysSinceContact(lastDate, today)?.toInt() ?: -1
                     val yearCount = unitContacts.count { it.contactDate.startsWith(yearPrefix) }
+                    val topFollowUp = FieldhouseWave2Logic
+                        .getOpenFollowUpInboxItems(unitContacts, today)
+                        .firstOrNull()
                     put(JSONObject().apply {
                         put("id", u.id)
                         put("label", UNIT_MODEL_BADGE[u.id] ?: u.name)
@@ -117,6 +120,15 @@ object PhoneWearSyncBridge {
                         put("targetContacts", u.annualTargetContacts)
                         put("healthAvg", u.health.average)
                         put("metricsSummary", u.unitMetrics.compactSummary())
+                        put("training", u.unitMetrics.training)
+                        put("size", u.unitMetrics.size)
+                        put("growth", u.unitMetrics.growth)
+                        put("advancementsLeadership", u.unitMetrics.advancementsLeadership)
+                        put("outdoorSuperActivity", u.unitMetrics.outdoorSuperActivity)
+                        put("retention", u.unitMetrics.retention)
+                        put("openFollowUpId", topFollowUp?.contactId.orEmpty())
+                        put("openFollowUpText", topFollowUp?.followUpAction.orEmpty())
+                        put("openFollowUpDue", topFollowUp?.followUpDueDate.orEmpty())
                     })
                 }
             })
@@ -398,6 +410,36 @@ object PhoneWearSyncBridge {
                         updatedAt = nowIso
                     ),
                     "Pixel Watch 4 Tailgate: $bayName → $stLabel",
+                    true
+                )
+            }
+
+            "COMPLETE_FOLLOW_UP" -> {
+                val contactId = payload.optString("contactId", "").trim()
+                val unitId = payload.optString("unitId", "").trim()
+                val targetId = when {
+                    contactId.isNotBlank() && state.contacts.any { it.id == contactId } -> contactId
+                    unitId.isNotBlank() -> FieldhouseWave2Logic
+                        .getOpenFollowUpInboxItems(state.contacts.filter { it.unitId == unitId })
+                        .firstOrNull()
+                        ?.contactId
+                        .orEmpty()
+                    else -> ""
+                }
+                if (targetId.isBlank()) {
+                    return Triple(state, "No matching open follow-up to complete", false)
+                }
+                val matchedUnitName = state.contacts.firstOrNull { it.id == targetId }?.unitName
+                    ?: payload.optString("unitLabel", "Unit").ifBlank { "Unit" }
+                val updatedContacts = state.contacts.map { c ->
+                    if (c.id == targetId) c.copy(followUpCompleted = true, updatedAt = nowIso) else c
+                }
+                Triple(
+                    state.copy(
+                        contacts = updatedContacts,
+                        updatedAt = nowIso
+                    ),
+                    "Pixel Watch 4 completed follow-up ($matchedUnitName)",
                     true
                 )
             }

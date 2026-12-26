@@ -6,6 +6,7 @@ import {
   Mic,
   MicOff,
   ShieldCheck,
+  Trash2,
   Users,
   X,
 } from 'lucide-react';
@@ -22,9 +23,12 @@ interface ContactLoggerModalProps {
   isOpen: boolean;
   initialUnitTarget: string;
   initialPrefill?: ContactLoggerPrefill | null;
+  editingContact?: UnitContactEntry | null;
   units: FrontierUnit[];
   onClose: () => void;
   onSaveContacts: (entries: UnitContactEntry[]) => void;
+  onUpdateContact?: (updated: UnitContactEntry) => void;
+  onDeleteContact?: (contactId: string) => void;
   onToast: (msg: string) => void;
 }
 
@@ -88,9 +92,12 @@ export const ContactLoggerModal: React.FC<ContactLoggerModalProps> = ({
   isOpen,
   initialUnitTarget,
   initialPrefill,
+  editingContact,
   units,
   onClose,
   onSaveContacts,
+  onUpdateContact,
+  onDeleteContact,
   onToast,
 }) => {
   const todayStr = new Date().toISOString().slice(0, 10);
@@ -105,21 +112,37 @@ export const ContactLoggerModal: React.FC<ContactLoggerModalProps> = ({
   const [followUpDueDate, setFollowUpDueDate] = useState<string>('');
   const [syncedToMyScouting, setSyncedToMyScouting] = useState<boolean>(false);
   const [copiedPreview, setCopiedPreview] = useState<boolean>(false);
+  const [confirmDelete, setConfirmDelete] = useState<boolean>(false);
   const [listeningField, setListeningField] = useState<'strengths' | 'goals' | null>(null);
 
   useEffect(() => {
     if (isOpen) {
-      setTarget(initialUnitTarget || 'pack-358');
-      setContactDate(new Date().toISOString().slice(0, 10));
       setCopiedPreview(false);
+      setConfirmDelete(false);
       setListeningField(null);
-      if (initialPrefill) {
-        if (initialPrefill.strengths !== undefined) setStrengthsObserved(initialPrefill.strengths);
-        if (initialPrefill.goals !== undefined) setCollaborativeGoals(initialPrefill.goals);
-        if (initialPrefill.followUp !== undefined) setFollowUpAction(initialPrefill.followUp);
+      if (editingContact) {
+        setTarget(editingContact.unitId);
+        setContactDate(editingContact.contactDate);
+        setContactFormat(editingContact.contactFormat);
+        setLeadersSpokenWith(editingContact.leadersSpokenWith || '');
+        setStrengthsObserved(editingContact.strengthsObserved || '');
+        setCollaborativeGoals(editingContact.collaborativeGoals || '');
+        setFollowUpAction(editingContact.followUpAction || '');
+        setFollowUpDueDate(editingContact.followUpDueDate || '');
+        setSyncedToMyScouting(Boolean(editingContact.syncedToMyScouting));
+      } else {
+        setTarget(initialUnitTarget || 'pack-358');
+        setContactDate(new Date().toISOString().slice(0, 10));
+        setContactFormat('In-Person Visit');
+        setLeadersSpokenWith('');
+        setStrengthsObserved(initialPrefill?.strengths ?? '');
+        setCollaborativeGoals(initialPrefill?.goals ?? '');
+        setFollowUpAction(initialPrefill?.followUp ?? '');
+        setFollowUpDueDate('');
+        setSyncedToMyScouting(false);
       }
     }
-  }, [isOpen, initialUnitTarget, initialPrefill]);
+  }, [isOpen, initialUnitTarget, initialPrefill, editingContact]);
 
   const targetUnits = useMemo(() => {
     if (target === 'paired-358') return units.filter((u) => u.pairedGroup === '358');
@@ -230,6 +253,27 @@ export const ContactLoggerModal: React.FC<ContactLoggerModalProps> = ({
     triggerHaptic(12);
 
     const nowIso = new Date().toISOString();
+
+    if (editingContact && onUpdateContact) {
+      const targetUnit = units.find((u) => u.id === target) || targetUnits[0];
+      onUpdateContact({
+        ...editingContact,
+        unitId: targetUnit.id,
+        unitName: targetUnit.name,
+        contactDate,
+        contactFormat,
+        leadersSpokenWith: leadersSpokenWith.trim() || `${targetUnit.name} Leadership`,
+        strengthsObserved: strengthsObserved.trim(),
+        collaborativeGoals: collaborativeGoals.trim(),
+        followUpAction: followUpAction.trim(),
+        followUpDueDate,
+        syncedToMyScouting,
+        updatedAt: nowIso,
+      });
+      onClose();
+      return;
+    }
+
     const createdEntries: UnitContactEntry[] = targetUnits.map((u, idx) => ({
       id: `cnt-${u.id}-${Date.now()}-${idx}`,
       unitId: u.id,
@@ -243,7 +287,7 @@ export const ContactLoggerModal: React.FC<ContactLoggerModalProps> = ({
       collaborativeGoals:
         collaborativeGoals.trim() ||
         'Unit leaders continuing program, advancement, and renewal readiness priorities.',
-      followUpAction: followUpAction.trim() || 'Check in ahead of next Frontier Roundtable.',
+      followUpAction: followUpAction.trim(),
       followUpDueDate,
       syncedToMyScouting,
       createdAt: nowIso,
@@ -280,10 +324,10 @@ export const ContactLoggerModal: React.FC<ContactLoggerModalProps> = ({
                 color: 'var(--fh-on-secondary-container)',
               }}
             >
-              30-Second Field Logger
+              {editingContact ? 'Edit Existing Log' : '30-Second Field Logger'}
             </span>
             <h2 id="contact-logger-title" className="mt-2 text-xl font-extrabold tracking-tight">
-              Log Collaborative Unit Contact
+              {editingContact ? `Edit ${editingContact.unitName} Contact` : 'Log Collaborative Unit Contact'}
             </h2>
           </div>
           <button
@@ -304,7 +348,7 @@ export const ContactLoggerModal: React.FC<ContactLoggerModalProps> = ({
                 className="block text-xs font-bold mb-1.5"
                 style={{ color: 'var(--fh-ink-muted)' }}
               >
-                Unit or Paired Charter Visit
+                {editingContact ? 'Assigned Unit' : 'Unit or Paired Charter Visit'}
               </label>
               <select
                 id="contact-unit-select"
@@ -312,10 +356,12 @@ export const ContactLoggerModal: React.FC<ContactLoggerModalProps> = ({
                 onChange={(e) => setTarget(e.target.value)}
                 className="fh-input w-full font-semibold"
               >
-                <optgroup label="Paired Pack + Troop Visits">
-                  <option value="paired-358">Paired Visit: Pack 358 + Troop 358</option>
-                  <option value="paired-585">Paired Visit: Pack 585 + Troop 585</option>
-                </optgroup>
+                {!editingContact && (
+                  <optgroup label="Paired Pack + Troop Visits">
+                    <option value="paired-358">Paired Visit: Pack 358 + Troop 358</option>
+                    <option value="paired-585">Paired Visit: Pack 585 + Troop 585</option>
+                  </optgroup>
+                )}
                 <optgroup label="Individual Frontier Units (6)">
                   {units.map((u) => (
                     <option key={u.id} value={u.id}>
@@ -603,27 +649,51 @@ export const ContactLoggerModal: React.FC<ContactLoggerModalProps> = ({
           </label>
 
           {/* Action Buttons */}
-          <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:justify-between">
-            <button
-              id="copy-commissioner-tools-btn"
-              type="button"
-              onClick={handleCopyForMyScouting}
-              className="fh-btn-tonal inline-flex min-h-[46px] items-center justify-center gap-2 px-5 py-2.5 text-xs"
-            >
-              {copiedPreview ? (
-                <Check className="h-4 w-4 text-emerald-400" />
-              ) : (
-                <ClipboardCopy className="h-4 w-4" />
+          <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                id="copy-commissioner-tools-btn"
+                type="button"
+                onClick={handleCopyForMyScouting}
+                className="fh-btn-tonal inline-flex min-h-[46px] items-center justify-center gap-2 px-5 py-2.5 text-xs"
+              >
+                {copiedPreview ? (
+                  <Check className="h-4 w-4 text-emerald-400" />
+                ) : (
+                  <ClipboardCopy className="h-4 w-4" />
+                )}
+                {copiedPreview ? 'Copied for Commissioner Tools!' : 'Copy for Commissioner Tools'}
+              </button>
+
+              {editingContact && onDeleteContact && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!confirmDelete) {
+                      setConfirmDelete(true);
+                      return;
+                    }
+                    onDeleteContact(editingContact.id);
+                    onClose();
+                  }}
+                  className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-full border border-rose-500/40 bg-rose-500/15 px-4 py-2.5 text-xs font-extrabold text-rose-300"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  {confirmDelete ? 'Confirm Delete Log' : 'Delete Log'}
+                </button>
               )}
-              {copiedPreview ? 'Copied for Commissioner Tools!' : 'Copy for Commissioner Tools'}
-            </button>
+            </div>
 
             <button
               id="save-unit-contact-btn"
               type="submit"
               className="fh-btn-primary inline-flex min-h-[46px] items-center justify-center gap-2 px-6 py-2.5 text-sm shadow-md"
             >
-              {target.startsWith('paired-') ? 'Save Paired 358/585 Log' : 'Save Contact Log'}
+              {editingContact
+                ? 'Save Changes'
+                : target.startsWith('paired-')
+                  ? 'Save Paired 358/585 Log'
+                  : 'Save Contact Log'}
             </button>
           </div>
         </form>

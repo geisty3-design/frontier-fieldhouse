@@ -863,7 +863,14 @@ private fun WearSixUnitsAndVoiceScreen(
     onBanner: (String) -> Unit
 ) {
     val context = LocalContext.current
-    var selectedUnit by remember { mutableStateOf(snapshot.units.firstOrNull() ?: WearFieldhouseStore.DEFAULT_SIX_UNITS.first()) }
+    var selectedUnitId by remember {
+        mutableStateOf(
+            snapshot.units.firstOrNull()?.id ?: WearFieldhouseStore.DEFAULT_SIX_UNITS.first().id
+        )
+    }
+    val selectedUnit = snapshot.units.firstOrNull { it.id == selectedUnitId }
+        ?: snapshot.units.firstOrNull()
+        ?: WearFieldhouseStore.DEFAULT_SIX_UNITS.first()
 
     val voiceLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -908,21 +915,40 @@ private fun WearSixUnitsAndVoiceScreen(
         onBanner("✓ Logged ${unit.label}")
     }
 
+    fun completeOpenFollowUp(unit: WearUnitPulse) {
+        if (unit.openFollowUpText.isBlank()) return
+        val act = WearFieldhouseStore.createCompleteFollowUpAction(
+            contactId = unit.openFollowUpId,
+            unitId = unit.id,
+            unitLabel = unit.label
+        )
+        WearSyncClient.dispatchActionToPhone(context, act)
+        val nextUnits = snapshot.units.map { u ->
+            if (u.id == unit.id) {
+                u.copy(openFollowUpId = "", openFollowUpText = "", openFollowUpDue = "")
+            } else u
+        }
+        onUpdateSnapshot(snapshot.copy(units = nextUnits))
+        pulseWristHaptic(context)
+        onBanner("✓ Follow-up done (${unit.label})")
+    }
+
     CrownAwareWatchPage {
         item {
             ListHeader {
-                Text("My 6 Units & Voice", color = AmberGold, fontWeight = FontWeight.ExtraBold)
+                Text("My 6 Units & Metrics", color = AmberGold, fontWeight = FontWeight.ExtraBold)
             }
         }
 
         items(snapshot.units, key = { it.id }) { u ->
             val isSelected = selectedUnit.id == u.id
+            val followTag = if (u.openFollowUpText.isNotBlank()) " · 📌1" else ""
             val metricsTag = if (u.metricsSummary.isNotBlank() && !u.metricsSummary.startsWith("—")) {
                 " · ${u.metricsSummary}"
             } else ""
             val badgeText = when {
-                u.daysSinceContact < 0 -> "No visit · ${u.yearContacts}/${u.targetContacts}$metricsTag"
-                else -> "${u.daysSinceContact}d ago · ${u.yearContacts}/${u.targetContacts}$metricsTag"
+                u.daysSinceContact < 0 -> "No visit · ${u.yearContacts}/${u.targetContacts}$followTag$metricsTag"
+                else -> "${u.daysSinceContact}d ago · ${u.yearContacts}/${u.targetContacts}$followTag$metricsTag"
             }
             val statusTint = when {
                 u.daysSinceContact in 0..24 -> SageMint
@@ -933,7 +959,7 @@ private fun WearSixUnitsAndVoiceScreen(
             Chip(
                 onClick = {
                     pulseWristHaptic(context)
-                    selectedUnit = u
+                    selectedUnitId = u.id
                 },
                 label = {
                     Text(
@@ -950,6 +976,129 @@ private fun WearSixUnitsAndVoiceScreen(
                 ),
                 modifier = Modifier.fillMaxWidth()
             )
+        }
+
+        // Wave 2 Item 7: Selected Unit 6-Column my.scouting Metrics Strip
+        item {
+            val metricPairs = listOf(
+                "Trn" to selectedUnit.training,
+                "Size" to selectedUnit.size,
+                "Grw" to selectedUnit.growth,
+                "Adv" to selectedUnit.advancementsLeadership,
+                "Out" to selectedUnit.outdoorSuperActivity,
+                "Ret" to selectedUnit.retention
+            )
+            val hasAnyMetrics = metricPairs.any { it.second.isNotBlank() }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(PineSurface)
+                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = "${selectedUnit.label} • MY.SCOUTING 6-COL",
+                    color = AmberGold,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (!hasAnyMetrics) {
+                    Text(
+                        text = "No my.scouting metrics entered on phone yet.",
+                        color = TextMuted,
+                        fontSize = 10.sp
+                    )
+                } else {
+                    for (rowIdx in 0..1) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            for (colIdx in 0..2) {
+                                val (lbl, rawVal) = metricPairs[rowIdx * 3 + colIdx]
+                                val isRet = lbl == "Ret"
+                                val bg = if (isRet && rawVal.isNotBlank()) Color(0xFF003F87) else PineSurfaceHigh
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(bg)
+                                        .padding(horizontal = 4.dp, vertical = 3.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(
+                                        text = lbl,
+                                        color = if (isRet && rawVal.isNotBlank()) Color(0xFFBFDBFE) else TextMuted,
+                                        fontSize = 8.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = rawVal.ifBlank { "—" },
+                                        color = TextCream,
+                                        fontSize = 10.sp,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Wave 2 Item 7: Open Follow-Up Action + 1-Tap Wrist "✓ Follow-Up Done"
+        if (selectedUnit.openFollowUpText.isNotBlank()) {
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color(0xFF2B210B))
+                        .padding(horizontal = 8.dp, vertical = 7.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    val dueSuffix = if (selectedUnit.openFollowUpDue.isNotBlank()) {
+                        " • Due ${selectedUnit.openFollowUpDue}"
+                    } else ""
+                    Text(
+                        text = "OPEN FOLLOW-UP$dueSuffix",
+                        color = AmberGold,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = selectedUnit.openFollowUpText,
+                        color = TextCream,
+                        fontSize = 11.sp,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    CompactChip(
+                        onClick = { completeOpenFollowUp(selectedUnit) },
+                        label = {
+                            Text(
+                                "✓ Follow-Up Done",
+                                fontWeight = FontWeight.ExtraBold,
+                                color = PineBlack
+                            )
+                        },
+                        colors = ChipDefaults.chipColors(
+                            backgroundColor = SageMint,
+                            contentColor = PineBlack
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
         }
 
         item {
