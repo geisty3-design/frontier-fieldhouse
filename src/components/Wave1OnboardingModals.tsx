@@ -27,7 +27,7 @@ import {
   resolveUnitMetrics,
   stampUnitMetricsSnapshot,
 } from '../utils/officialUnitMetrics';
-import { formatForCommissionerTools } from '../utils/coachingAndSchedule';
+import { formatContactForCommissionerTools as formatForCommissionerTools } from './ContactLoggerModal';
 import {
   getUnsyncedMyScoutingContacts,
   SelectiveClearTarget,

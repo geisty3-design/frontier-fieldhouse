@@ -6,7 +6,9 @@ import {
   Wave1OnboardingState,
 } from '../types';
 import { EMPTY_OFFICIAL_UNIT_METRICS } from './officialUnitMetrics';
-import { DEFAULT_ROUNDTABLE_LOCATION } from './v220DefaultsAndHelpers';
+
+export const DEFAULT_ROUNDTABLE_LOCATION =
+  'Christ Lutheran Church, 325 Covered Bridge Rd, Oley, PA 19547';
 
 export const DEFAULT_WAVE1_ONBOARDING: Wave1OnboardingState = {
   trustedLeaderSenders: [],
