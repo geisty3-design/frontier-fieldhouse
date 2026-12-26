@@ -1,0 +1,88 @@
+{
+  "name": "Frontier Fieldhouse",
+  "short_name": "Fieldhouse",
+  "description": "Private personal field-operations hub for Frontier District Unit Commissioner service, Frontier Roundtable & District Activities, Troop 377 Special Events & Outings, and 2027 Scouting America policy quick-reference.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0f1f18",
+  "theme_color": "#0f1f18",
+  "categories": ["productivity", "utilities"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icons/fieldhouse-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Log Unit Contact",
+      "short_name": "Log Contact",
+      "description": "Open the 30-Second Unit Commissioner Contact Logger",
+      "url": "./?action=log-contact",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Outing Rule Checker",
+      "short_name": "Rule Checker",
+      "description": "Check outing seatbelt capacity, two-deep ratios, and 2027 GTSS rules",
+      "url": "./?action=rule-checker",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Morning Beans & Dreambeans",
+      "short_name": "Morning Beans",
+      "description": "Open your 3-Bean Scouting deck and Google Dreambeans sync inbox",
+      "url": "./?action=dreambeans",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": {
+      "title": "share_title",
+      "text": "share_text",
+      "url": "share_url"
+    }
+  }
+}
