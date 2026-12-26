@@ -285,6 +285,14 @@ object FieldhouseSeedAndCodec {
                         put("advancement", u.health.advancement)
                         put("renewalReadiness", u.health.renewalReadiness)
                     })
+                    put("unitMetrics", JSONObject().apply {
+                        put("training", u.unitMetrics.training.trim())
+                        put("size", u.unitMetrics.size.trim())
+                        put("growth", u.unitMetrics.growth.trim())
+                        put("advancementsLeadership", u.unitMetrics.advancementsLeadership.trim())
+                        put("outdoorSuperActivity", u.unitMetrics.outdoorSuperActivity.trim())
+                        put("retention", u.unitMetrics.retention.trim())
+                    })
                     put("leaders", JSONArray().apply {
                         u.leaders.forEach { l ->
                             put(JSONObject().apply {
@@ -1160,7 +1168,17 @@ object FieldhouseSeedAndCodec {
                         }
                     } else emptyList(),
                     charterExpiresOn = u.optString("charterExpiresOn", ""),
-                    youthMemberCount = u.optInt("youthMemberCount", 0)
+                    youthMemberCount = u.optInt("youthMemberCount", 0),
+                    unitMetrics = u.optJSONObject("unitMetrics")?.let { mo ->
+                        com.chadgeist.frontierfieldhouse.model.OfficialUnitMetricsKt(
+                            training = mo.optString("training", "").trim(),
+                            size = mo.optString("size", "").trim(),
+                            growth = mo.optString("growth", "").trim(),
+                            advancementsLeadership = mo.optString("advancementsLeadership", "").trim(),
+                            outdoorSuperActivity = mo.optString("outdoorSuperActivity", "").trim(),
+                            retention = mo.optString("retention", "").trim()
+                        )
+                    } ?: com.chadgeist.frontierfieldhouse.model.OfficialUnitMetricsKt()
                 )
             }
         } else seed.units

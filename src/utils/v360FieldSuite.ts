@@ -422,7 +422,39 @@ export function parseMyScoutingCsvToUnits(
     const unitObj = unitClones.get(unitId);
     if (unitObj && youthCnt > 0) {
       unitObj.youthMemberCount = youthCnt;
+      const curMetrics = unitObj.unitMetrics || {
+        training: '',
+        size: '',
+        growth: '',
+        advancementsLeadership: '',
+        outdoorSuperActivity: '',
+        retention: '',
+      };
+      if (!curMetrics.size.trim()) {
+        unitObj.unitMetrics = { ...curMetrics, size: String(youthCnt) };
+      }
       unitObj.updatedAt = new Date().toISOString();
+    }
+  }
+
+  for (const unitId of touchedSet) {
+    const unitObj = unitClones.get(unitId);
+    if (!unitObj) continue;
+    const namedLeaders = unitObj.leaders.filter((l) => l.name.trim().length > 0);
+    if (namedLeaders.length > 0) {
+      const trainedCnt = namedLeaders.filter((l) => l.positionTrained !== false).length;
+      const pct = Math.round((trainedCnt * 100) / namedLeaders.length);
+      const curMetrics = unitObj.unitMetrics || {
+        training: '',
+        size: '',
+        growth: '',
+        advancementsLeadership: '',
+        outdoorSuperActivity: '',
+        retention: '',
+      };
+      if (!curMetrics.training.trim()) {
+        unitObj.unitMetrics = { ...curMetrics, training: `${pct}%` };
+      }
     }
   }
 

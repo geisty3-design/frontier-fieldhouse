@@ -118,6 +118,14 @@ export function normalizeLegacyBoilerplate(state: FieldhouseState): FieldhouseSt
 
   const cleanedUnits = state.units.map((u) => ({
     ...u,
+    unitMetrics: {
+      training: (u.unitMetrics?.training || '').trim(),
+      size: (u.unitMetrics?.size || '').trim(),
+      growth: (u.unitMetrics?.growth || '').trim(),
+      advancementsLeadership: (u.unitMetrics?.advancementsLeadership || '').trim(),
+      outdoorSuperActivity: (u.unitMetrics?.outdoorSuperActivity || '').trim(),
+      retention: (u.unitMetrics?.retention || '').trim(),
+    },
     meetingNight: cleanMeetingNight(u.meetingNight),
     leaders: u.leaders.map((l) => ({
       ...l,

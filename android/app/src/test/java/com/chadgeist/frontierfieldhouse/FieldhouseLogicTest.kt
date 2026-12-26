@@ -1566,6 +1566,64 @@ class FieldhouseLogicTest {
         assertEquals("Sarah Jenkins", p307.leaders.first().name)
         assertEquals("Cubmaster", p307.leaders.first().role)
     }
+
+    @Test
+    fun v460OfficialMyScoutingSixUnitMetricsRoundTripAndExportsWork() {
+        val base = FieldhouseSeedAndCodec.createSeedState()
+        // 1. All 6 units start 100% blank (0/6 entered) with zero fake metrics
+        assertTrue(base.units.all { it.unitMetrics.enteredCount == 0 && it.unitMetrics.compactSummary() == "— (0/6)" })
+
+        // 2. Enter real my.scouting 6-column metrics on Pack 358 and verify JSON round-trip
+        val updatedUnits = base.units.map { u ->
+            if (u.id == "pack-358") {
+                u.copy(
+                    confidentialCoachingNote = "PRIVATE COACHING SECRET",
+                    youthMemberCount = 24,
+                    unitMetrics = com.chadgeist.frontierfieldhouse.model.OfficialUnitMetricsKt(
+                        training = "85%",
+                        size = "24",
+                        growth = "+12%",
+                        advancementsLeadership = "74%",
+                        outdoorSuperActivity = "Yes",
+                        retention = "88%"
+                    )
+                )
+            } else u
+        }
+        val stateWithMetrics = base.copy(units = updatedUnits)
+        val encoded = FieldhouseSeedAndCodec.encodeToJson(stateWithMetrics)
+        val decoded = FieldhouseSeedAndCodec.decodeFromJson(encoded)
+        val p358 = decoded.units.first { it.id == "pack-358" }
+        assertEquals(6, p358.unitMetrics.enteredCount)
+        assertEquals("85%", p358.unitMetrics.training)
+        assertEquals("24", p358.unitMetrics.size)
+        assertEquals("+12%", p358.unitMetrics.growth)
+        assertEquals("74%", p358.unitMetrics.advancementsLeadership)
+        assertEquals("Yes", p358.unitMetrics.outdoorSuperActivity)
+        assertEquals("88%", p358.unitMetrics.retention)
+
+        // 3. Matrix CSV, Detailed Unit Assessment, and Unit Service Plan output the 6 official metrics & never leak confidentialCoachingNote
+        val window = com.chadgeist.frontierfieldhouse.util.FieldhouseV340Logic.computeActiveYearWindow(false, "2027-01-15")
+        val rows = com.chadgeist.frontierfieldhouse.util.FieldhouseV350Logic.buildSixUnitMatrixRows(decoded.units, decoded.contacts, window)
+        val csv = com.chadgeist.frontierfieldhouse.util.FieldhouseV350Logic.buildSixUnitMatrixCsv(rows, window.pillLabel)
+        assertTrue(csv.contains("Training,Size,Growth,Advancements_Leadership,Outdoor_SuperActivity,Retention"))
+        assertTrue(csv.contains("\"85%\",\"24\",\"+12%\",\"74%\",\"Yes\",\"88%\""))
+        org.junit.Assert.assertFalse(csv.contains("PRIVATE COACHING SECRET"))
+
+        val assessment = com.chadgeist.frontierfieldhouse.util.FieldhouseCoachingAndReport
+            .buildDetailedUnitAssessmentText(p358, 2, decoded.profileOverride)
+        assertTrue(assessment.contains("OFFICIAL MY.SCOUTING UNIT METRICS (6/6 Entered)"))
+        assertTrue(assessment.contains("Advancements / Leadership: 74%"))
+        assertTrue(assessment.contains("Outdoor / Super Activity: Yes"))
+        assertTrue(assessment.contains("Retention: 88%"))
+        org.junit.Assert.assertFalse(assessment.contains("PRIVATE COACHING SECRET"))
+
+        val usp = com.chadgeist.frontierfieldhouse.util.FieldhouseV400PlatformLogic
+            .formatUnitServicePlanForMyScouting(p358, emptyList(), decoded, "2027-01-15")
+        assertTrue(usp.contains("Official my.scouting Unit Metrics:"))
+        assertTrue(usp.contains("Retention: 88%"))
+        org.junit.Assert.assertFalse(usp.contains("PRIVATE COACHING SECRET"))
+    }
 }
 
 

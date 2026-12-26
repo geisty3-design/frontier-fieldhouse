@@ -1767,9 +1767,7 @@ private fun UnitsHubContent(
     val currentUnder25 = enriched.count { it.third != null && it.third!! < 25L }
     val needsVisitCount = enriched.count { it.third == null || it.third!! >= 25L }
     val fivePlusMet = state.units.count { (annualCountsById[it.id] ?: 0) >= it.annualTargetContacts }
-    val portfolioAvgPulse = if (state.units.isNotEmpty()) {
-        "%.1f".format(state.units.map { it.health.average }.average())
-    } else "0.0"
+    val portfolioMetricsEntered = "${state.units.sumOf { it.unitMetrics.enteredCount }}/${state.units.size * 6}"
 
     val unsyncedContacts = remember(state.contacts) {
         state.contacts.filter { !it.syncedToMyScouting }.sortedByDescending { it.contactDate }
@@ -1905,7 +1903,7 @@ private fun UnitsHubContent(
                                         subtitle = "Packs 307 · 333 · 358 · 585 & Troops 358 · 585",
                                         stats = listOf(
                                             "Current" to "$currentUnder25/6",
-                                            "Avg Pulse" to portfolioAvgPulse,
+                                            "Unit Metrics" to portfolioMetricsEntered,
                                             "5+ Goal" to "$fivePlusMet/6"
                                         ),
                                         trailingHeader = {
@@ -2051,7 +2049,7 @@ private fun UnitsHubContent(
                                     subtitle = "Packs 307F · 333F · 358B · 585F & Troops 358B · 585F",
                                     stats = listOf(
                                         "Current" to "$currentUnder25/6",
-                                        "Avg Pulse" to portfolioAvgPulse,
+                                        "Unit Metrics" to portfolioMetricsEntered,
                                         "5+ Goal" to "$fivePlusMet/6"
                                     ),
                                     trailingHeader = {

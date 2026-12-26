@@ -554,21 +554,15 @@ export function formatUnitServicePlanForMyScouting(
 ): string {
   const profile = resolveActiveProfile(state.profileOverride);
   const unitGoals = goals.filter((g) => g.unitId === unit.id);
-  const avg = (
-    (unit.health.membership +
-      unit.health.leadership +
-      unit.health.program +
-      unit.health.advancement +
-      unit.health.renewalReadiness) /
-    5
-  ).toFixed(1);
+  const m = unit.unitMetrics;
+  const cell = (v?: string) => (v && v.trim() ? v.trim() : '—');
 
   return [
     `SCOUTING AMERICA DETAILED ASSESSMENT & UNIT SERVICE PLAN — ${unit.name.toUpperCase()}`,
     `Date: ${todayIso} | Commissioner: ${profile.name} (BSA ID #${profile.bsaId})`,
     `District/Council: ${profile.district}, ${profile.council}`,
     `Chartered Partner: ${unit.charteredOrg} | Meeting: ${unit.meetingNight} @ ${unit.meetingLocation}`,
-    `Composite Health Pulse: ${avg}/5.0 (Membership ${unit.health.membership} · Leadership ${unit.health.leadership} · Program ${unit.health.program} · Advancement ${unit.health.advancement} · Renewal ${unit.health.renewalReadiness})`,
+    `Official my.scouting Unit Metrics: Training ${cell(m?.training)} · Size ${cell(m?.size)} · Growth ${cell(m?.growth)} · Advancements/Leadership ${cell(m?.advancementsLeadership)} · Outdoor/Super Activity ${cell(m?.outdoorSuperActivity)} · Retention ${cell(m?.retention)}`,
     ``,
     `COLLABORATIVE UNIT-OWNED GOALS (${unitGoals.length}):`,
     ...(unitGoals.length === 0

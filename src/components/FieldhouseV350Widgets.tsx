@@ -76,13 +76,6 @@ export const SixUnitExecutiveMatrixCard: React.FC<{
     computeDaysSinceFn
   );
 
-  const scoreCellColor = (val: number) =>
-    val >= 4
-      ? 'bg-emerald-500/20 text-emerald-200'
-      : val === 3
-        ? 'bg-amber-500/20 text-amber-200'
-        : 'bg-rose-500/25 text-rose-200';
-
   const handleDownloadCsv = () => {
     triggerHaptic(8);
     const csv = buildSixUnitMatrixCsv(rows, yearWindow.shortLabel);
@@ -116,15 +109,15 @@ export const SixUnitExecutiveMatrixCard: React.FC<{
 
   return (
     <section
-      aria-label="6-Unit Executive Matrix and District Huddle Heatmap"
+      aria-label="6-Unit Executive Matrix and my.scouting Unit Metrics"
       className="fieldhouse-card overflow-hidden"
     >
       <PhotoBannerStrip
         imageSrc="./images/frontier-ridge.jpg"
         imageAlt="Sunrise mist over Appalachian ridge"
         badge={`6:15 PM STAFF HUDDLE · ${yearWindow.shortLabel.toUpperCase()}`}
-        title="6-Unit Executive Heatmap"
-        subtitle="Side-by-side health pillars, Key-3 training & cadence for Andy & Abby"
+        title="6-Unit my.scouting Metrics Matrix"
+        subtitle="Training · Size · Growth · Advancements / Leadership · Outdoor / Super Activity · Retention"
         heightClass="h-36 sm:h-40"
         rightSlot={
           <div className="flex items-center gap-2">
@@ -150,7 +143,7 @@ export const SixUnitExecutiveMatrixCard: React.FC<{
 
       <div className="p-5 sm:p-6 space-y-4">
         <div className="overflow-x-auto no-scrollbar">
-          <table className="w-full min-w-[640px] text-left text-xs tabular-nums">
+          <table className="w-full min-w-[740px] text-left text-xs tabular-nums">
             <thead>
               <tr
                 className="text-[10px] font-extrabold uppercase tracking-wider"
@@ -160,13 +153,14 @@ export const SixUnitExecutiveMatrixCard: React.FC<{
                 }}
               >
                 <th className="py-2.5 pr-3">Unit</th>
-                <th className="px-1.5 py-2.5 text-center" title="Membership">M</th>
-                <th className="px-1.5 py-2.5 text-center" title="Leadership">L</th>
-                <th className="px-1.5 py-2.5 text-center" title="Program">P</th>
-                <th className="px-1.5 py-2.5 text-center" title="Advancement">A</th>
-                <th className="px-1.5 py-2.5 text-center" title="2027 Renewal">R</th>
-                <th className="px-2.5 py-2.5 text-center">Avg</th>
-                <th className="px-2.5 py-2.5 text-center">Key-3</th>
+                <th className="px-2 py-2.5 text-center">Training</th>
+                <th className="px-2 py-2.5 text-center">Size</th>
+                <th className="px-2 py-2.5 text-center">Growth</th>
+                <th className="px-2 py-2.5 text-center">Advancements / Leadership</th>
+                <th className="px-2 py-2.5 text-center">Outdoor / Super Activity</th>
+                <th className="px-2.5 py-2.5 text-center rounded-t-lg bg-[#003f87] text-white">
+                  Retention
+                </th>
                 <th className="px-2.5 py-2.5 text-center">Last Visit</th>
                 <th className="px-2.5 py-2.5 text-center">5+ Goal</th>
                 <th className="py-2.5 pl-2 text-right">Status</th>
@@ -175,6 +169,8 @@ export const SixUnitExecutiveMatrixCard: React.FC<{
             <tbody className="divide-y divide-white/5">
               {rows.map((r) => {
                 const u = r.unit;
+                const m = u.unitMetrics;
+                const cell = (v?: string) => (v && v.trim() ? v.trim() : '—');
                 const visitTone =
                   r.daysSince === null || r.daysSince >= 35
                     ? 'text-rose-300'
@@ -196,29 +192,29 @@ export const SixUnitExecutiveMatrixCard: React.FC<{
                         className="truncate max-w-[160px] text-[11px]"
                         style={{ color: 'var(--fh-ink-muted)' }}
                       >
-                        {u.charteredOrg}
+                        {u.charteredOrg || '—'}
                       </div>
                     </td>
                     {[
-                      u.health.membership,
-                      u.health.leadership,
-                      u.health.program,
-                      u.health.advancement,
-                      u.health.renewalReadiness,
-                    ].map((score, idx) => (
-                      <td key={idx} className="px-1 py-3 text-center">
-                        <span
-                          className={`inline-flex h-6 w-6 items-center justify-center rounded-lg font-mono font-extrabold ${scoreCellColor(score)}`}
-                        >
-                          {score}
-                        </span>
-                      </td>
-                    ))}
-                    <td className="px-2.5 py-3 text-center font-mono font-extrabold">
-                      {r.avgPulse.toFixed(1)}
-                    </td>
-                    <td className="px-2.5 py-3 text-center font-mono">
-                      {r.trainedPct}%
+                      m?.training,
+                      m?.size,
+                      m?.growth,
+                      m?.advancementsLeadership,
+                      m?.outdoorSuperActivity,
+                    ].map((rawVal, idx) => {
+                      const txt = cell(rawVal);
+                      return (
+                        <td key={idx} className="px-2 py-3 text-center font-mono font-bold">
+                          <span className={txt === '—' ? 'opacity-45' : 'text-slate-100'}>
+                            {txt}
+                          </span>
+                        </td>
+                      );
+                    })}
+                    <td className="px-2.5 py-3 text-center font-mono font-extrabold bg-[#003f87]/25">
+                      <span className={cell(m?.retention) === '—' ? 'opacity-45' : 'text-amber-300'}>
+                        {cell(m?.retention)}
+                      </span>
                     </td>
                     <td className={`px-2.5 py-3 text-center font-mono font-bold ${visitTone}`}>
                       {r.daysSince === null ? '—' : `${r.daysSince}d`}

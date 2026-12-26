@@ -375,7 +375,7 @@ fun SingleUnitDedicatedAndroidView(
                         fontFamily = FontFamily.Monospace
                     )
                     Text(
-                        text = "Health Pulse: ${"%.1f".format(unit.health.average)}/5.0",
+                        text = "my.scouting Metrics: ${unit.unitMetrics.compactSummary()}",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold
@@ -387,7 +387,7 @@ fun SingleUnitDedicatedAndroidView(
         item {
             SegmentedSubViewBar(
                 items = listOf(
-                    "overview" to "Health & Key-3",
+                    "overview" to "Metrics (${unit.unitMetrics.enteredCount}/6) & Key-3",
                     "service_plan" to "Goals & Jan 1",
                     "voice_logs" to "Voice & Visits (${logs.size})"
                 ),

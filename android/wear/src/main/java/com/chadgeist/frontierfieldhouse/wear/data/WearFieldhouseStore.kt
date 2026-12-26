@@ -18,7 +18,8 @@ data class WearUnitPulse(
     val daysSinceContact: Int, // -1 if none logged yet
     val yearContacts: Int,
     val targetContacts: Int = 5,
-    val healthAvg: Double = 3.0
+    val healthAvg: Double = 3.0,
+    val metricsSummary: String = ""
 )
 
 data class WearFrontierMasterUnit(
@@ -221,6 +222,7 @@ object WearFieldhouseStore {
                         put("yearContacts", u.yearContacts)
                         put("targetContacts", u.targetContacts)
                         put("healthAvg", u.healthAvg)
+                        put("metricsSummary", u.metricsSummary)
                     })
                 }
             })
@@ -288,7 +290,8 @@ object WearFieldhouseStore {
                         daysSinceContact = u.optInt("daysSinceContact", -1),
                         yearContacts = u.optInt("yearContacts", 0),
                         targetContacts = u.optInt("targetContacts", 5),
-                        healthAvg = u.optDouble("healthAvg", 3.0)
+                        healthAvg = u.optDouble("healthAvg", 3.0),
+                        metricsSummary = u.optString("metricsSummary", "")
                     )
                 }
             } else base.units

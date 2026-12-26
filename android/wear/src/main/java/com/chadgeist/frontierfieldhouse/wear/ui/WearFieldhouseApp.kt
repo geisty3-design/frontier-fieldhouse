@@ -917,9 +917,12 @@ private fun WearSixUnitsAndVoiceScreen(
 
         items(snapshot.units, key = { it.id }) { u ->
             val isSelected = selectedUnit.id == u.id
+            val metricsTag = if (u.metricsSummary.isNotBlank() && !u.metricsSummary.startsWith("—")) {
+                " · ${u.metricsSummary}"
+            } else ""
             val badgeText = when {
-                u.daysSinceContact < 0 -> "No visit yet · ${u.yearContacts}/${u.targetContacts}"
-                else -> "${u.daysSinceContact}d ago · ${u.yearContacts}/${u.targetContacts} yr"
+                u.daysSinceContact < 0 -> "No visit · ${u.yearContacts}/${u.targetContacts}$metricsTag"
+                else -> "${u.daysSinceContact}d ago · ${u.yearContacts}/${u.targetContacts}$metricsTag"
             }
             val statusTint = when {
                 u.daysSinceContact in 0..24 -> SageMint

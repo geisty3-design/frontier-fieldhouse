@@ -222,7 +222,7 @@ object FieldhouseV350Logic {
             val status = when {
                 daysSince == null || daysSince >= 35L -> "Priority"
                 daysSince >= 25L -> "Due <10d"
-                avg >= 4.2 -> "Thriving"
+                u.unitMetrics.enteredCount == 6 -> "Current"
                 else -> "Steady"
             }
             UnitExecutiveMatrixRowKt(
@@ -238,12 +238,14 @@ object FieldhouseV350Logic {
     }
 
     fun buildSixUnitMatrixCsv(rows: List<UnitExecutiveMatrixRowKt>, windowLabel: String): String = buildString {
-        appendLine("Unit,CharteredOrg,M,L,P,A,R,AvgPulse,Key3TrainedPct,DaysSinceVisit,GoalProgress,Window,Status")
+        appendLine("Unit,CharteredOrg,Training,Size,Growth,Advancements_Leadership,Outdoor_SuperActivity,Retention,Key3TrainedPct,DaysSinceVisit,GoalProgress,Window,Status")
         rows.forEach { r ->
             val u = r.unit
-            val org = "\"${u.charteredOrg.replace("\"", "'")}\""
+            val m = u.unitMetrics
+            fun csvCell(v: String): String = "\"${v.trim().replace("\"", "'")}\""
+            val org = csvCell(u.charteredOrg)
             val days = r.daysSince?.toString() ?: "N/A"
-            appendLine("${u.name},$org,${u.health.membership},${u.health.leadership},${u.health.program},${u.health.advancement},${u.health.renewalReadiness},${"%.1f".format(r.avgPulse)},${r.trainedPct}%,$days,${r.annualCount}/${r.targetContacts},\"$windowLabel\",${r.statusLabel}")
+            appendLine("${u.name},$org,${csvCell(m.training)},${csvCell(m.size)},${csvCell(m.growth)},${csvCell(m.advancementsLeadership)},${csvCell(m.outdoorSuperActivity)},${csvCell(m.retention)},${r.trainedPct}%,$days,${r.annualCount}/${r.targetContacts},\"$windowLabel\",${r.statusLabel}")
         }
     }
 
@@ -277,11 +279,12 @@ object FieldhouseV350Logic {
         appendLine("Commissioner: $commissionerName | Window: $windowLabel")
         appendLine("Portfolio Summary: $currentCount/${rows.size} Current (<25d) · $fivePlus/${rows.size} at 5+ Goal")
         appendLine("==================================================================")
-        appendLine("[UNIT HEALTH & CADENCE HEATMAP]")
+        appendLine("[MY.SCOUTING UNIT METRICS & CADENCE MATRIX]")
         rows.forEach { r ->
             val u = r.unit
+            val m = u.unitMetrics
             val dTxt = r.daysSince?.let { "${it}d ago" } ?: "No visit"
-            appendLine("• ${u.name} (${r.statusLabel}) — Pulse ${"%.1f".format(r.avgPulse)}/5 [M${u.health.membership} L${u.health.leadership} P${u.health.program} A${u.health.advancement} R${u.health.renewalReadiness}] · Key-3 ${r.trainedPct}% · Last: $dTxt · Goal: ${r.annualCount}/${r.targetContacts}")
+            appendLine("• ${u.name} (${r.statusLabel}) — [Trn ${m.cellOrDash(m.training)} | Size ${m.cellOrDash(m.size)} | Grw ${m.cellOrDash(m.growth)} | Adv/Ldr ${m.cellOrDash(m.advancementsLeadership)} | Out/Sup ${m.cellOrDash(m.outdoorSuperActivity)} | Ret ${m.cellOrDash(m.retention)}] · Key-3 ${r.trainedPct}% · Last: $dTxt · Goal: ${r.annualCount}/${r.targetContacts}")
         }
     }
 

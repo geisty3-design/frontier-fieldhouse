@@ -459,13 +459,12 @@ object FieldhouseV400PlatformLogic {
     ): String {
         val profile = state.profileOverride
         val unitGoals = goals.filter { it.unitId == unit.id }
-        val avg = "%.1f".format(java.util.Locale.US, unit.health.average)
         return buildString {
             appendLine("SCOUTING AMERICA DETAILED ASSESSMENT & UNIT SERVICE PLAN — ${unit.name.uppercase()}")
             appendLine("Date: $todayIso | Commissioner: ${profile.name} (BSA ID #${profile.bsaId})")
             appendLine("District/Council: ${profile.district}, ${profile.council}")
-            appendLine("Chartered Partner: ${unit.charteredOrg} | Meeting: ${unit.meetingNight} @ ${unit.meetingLocation}")
-            appendLine("Composite Health Pulse: $avg/5.0 (Membership ${unit.health.membership} · Leadership ${unit.health.leadership} · Program ${unit.health.program} · Advancement ${unit.health.advancement} · Renewal ${unit.health.renewalReadiness})")
+            appendLine("Chartered Partner: ${unit.charteredOrg.ifBlank { "TBD" }} | Meeting: ${unit.meetingNight.ifBlank { "TBD" }} @ ${unit.meetingLocation.ifBlank { "TBD" }}")
+            appendLine("Official my.scouting Unit Metrics: ${unit.unitMetrics.oneLineSummary()}")
             appendLine()
             appendLine("COLLABORATIVE UNIT-OWNED GOALS (${unitGoals.size}):")
             if (unitGoals.isEmpty()) {

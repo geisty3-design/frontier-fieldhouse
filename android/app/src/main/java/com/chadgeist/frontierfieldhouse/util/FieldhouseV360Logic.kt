@@ -266,7 +266,27 @@ object FieldhouseV360Logic {
         youthCounts.forEach { (unitId, cnt) ->
             val cur = unitMap[unitId]
             if (cur != null && cnt > 0) {
-                unitMap[unitId] = cur.copy(youthMemberCount = cnt, updatedAt = nowIso)
+                val nextMetrics = if (cur.unitMetrics.size.isBlank()) {
+                    cur.unitMetrics.copy(size = cnt.toString())
+                } else cur.unitMetrics
+                unitMap[unitId] = cur.copy(
+                    youthMemberCount = cnt,
+                    unitMetrics = nextMetrics,
+                    updatedAt = nowIso
+                )
+            }
+        }
+
+        touched.forEach { unitId ->
+            val cur = unitMap[unitId] ?: return@forEach
+            val named = cur.leaders.filter { it.name.isNotBlank() }
+            if (named.isNotEmpty() && cur.unitMetrics.training.isBlank()) {
+                val trainedCnt = named.count { it.positionTrained }
+                val pct = Math.round((trainedCnt * 100.0) / named.size).toInt()
+                unitMap[unitId] = cur.copy(
+                    unitMetrics = cur.unitMetrics.copy(training = "$pct%"),
+                    updatedAt = nowIso
+                )
             }
         }
 

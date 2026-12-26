@@ -25,7 +25,6 @@ import {
   FieldOpsV430State,
   FieldhouseState,
   FrontierUnit,
-  HealthPulse,
   PlatformV400State,
   TabId,
   UnitContactEntry,
@@ -45,6 +44,11 @@ import {
 } from '../utils/v430CommandSuite';
 import { maskConfidentialText } from '../utils/v310Helpers';
 import { getActiveYearWindow, isContactInActiveWindow } from '../utils/v340Features';
+import {
+  countEnteredUnitMetrics,
+  formatCompactUnitMetricsSummary,
+} from '../utils/officialUnitMetrics';
+import { OfficialUnitMetricsPanel } from './OfficialUnitMetricsPanel';
 
 export type ActiveOrgSectionId =
   | 'unit:pack-307'
@@ -345,16 +349,8 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
   );
 
   const daysSince = computeDaysSince(unitContacts[0]?.contactDate ?? null);
-  const healthAvg =
-    Math.round(
-      ((unit.health.membership +
-        unit.health.leadership +
-        unit.health.program +
-        unit.health.advancement +
-        unit.health.renewalReadiness) /
-        5) *
-        10
-    ) / 10;
+  const enteredMetricsCount = countEnteredUnitMetrics(unit);
+  const metricsSummary = formatCompactUnitMetricsSummary(unit);
 
   const v430 = resolveFieldOpsV430(state);
   const corRow = v430.corTriageByUnit[unit.id] || {
@@ -373,17 +369,6 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
         ...v430.corTriageByUnit,
         [unit.id]: { ...corRow, ...patch, unitId: unit.id },
       },
-    });
-  };
-
-  const updateHealthField = (field: keyof HealthPulse, val: number) => {
-    onUpdateUnit({
-      ...unit,
-      health: {
-        ...unit.health,
-        [field]: val,
-      },
-      updatedAt: new Date().toISOString(),
     });
   };
 
@@ -411,7 +396,7 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
 
             <h2 className="font-display text-2xl font-extrabold mt-1">{badge}</h2>
             <p className="text-xs mt-0.5" style={{ color: 'var(--fh-ink-muted)' }}>
-              {unit.charteredOrg} • {unit.meetingNight} • {unit.meetingLocation}
+              {unit.charteredOrg || 'Charter Org (not entered)'} • {unit.meetingNight || 'Meeting Night (not entered)'} • {unit.meetingLocation || 'Venue (not entered)'}
             </p>
           </div>
 
@@ -462,7 +447,7 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
           </div>
         </div>
 
-        {/* Annual 5+ Contact Progress & Health Summary Strip */}
+        {/* Annual 5+ Contact Progress & my.scouting Unit Metrics Summary Strip */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="fieldhouse-subcard p-3 space-y-1.5">
             <div className="flex items-center justify-between text-xs">
@@ -481,11 +466,17 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
             </div>
           </div>
 
-          <div className="fieldhouse-subcard p-3 flex items-center justify-between">
+          <div className="fieldhouse-subcard p-3 flex items-center justify-between gap-2">
             <span className="text-xs" style={{ color: 'var(--fh-ink-muted)' }}>
-              Unit Health Pulse
+              my.scouting Metrics
             </span>
-            <span className="text-sm font-extrabold text-emerald-300">{healthAvg} / 5.0</span>
+            <span
+              className={`font-mono text-xs font-extrabold ${
+                enteredMetricsCount > 0 ? 'text-sky-300' : 'opacity-70'
+              }`}
+            >
+              {metricsSummary}
+            </span>
           </div>
 
           <div className="fieldhouse-subcard p-3 flex items-center justify-between">
@@ -551,7 +542,7 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
       <div className="flex flex-wrap gap-2">
         {(
           [
-            ['roster', `Health & Key-3 Roster (${unit.leaders.length})`],
+            ['roster', `Unit Metrics (${enteredMetricsCount}/6) & Key-3 (${unit.leaders.length})`],
             ['goals-cutover', 'Service Plan & Jan 1 Cutover'],
             ['history', `Visit History & Coaching (${unitContacts.length})`],
           ] as const
@@ -571,46 +562,26 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
         ))}
       </div>
 
-      {/* SUB-TAB 1: HEALTH PULSE & KEY-3 ROSTER */}
+      {/* SUB-TAB 1: OFFICIAL 6-COLUMN MY.SCOUTING UNIT METRICS & KEY-3 ROSTER */}
       {subTab === 'roster' && (
-        <div className="grid gap-5 lg:grid-cols-12 items-start">
-          <section className="lg:col-span-5 fieldhouse-card p-5 space-y-3.5">
-            <h3 className="text-sm font-extrabold">1–5 Unit Health Pulse ({badge})</h3>
-            {(
-              [
-                ['membership', 'Membership & Recruiting'],
-                ['leadership', 'Key-3 & Adult Depth'],
-                ['program', 'Outdoor / Den Program'],
-                ['advancement', 'Advancement Momentum'],
-                ['renewalReadiness', 'Renewal & YPT Readiness'],
-              ] as const
-            ).map(([key, label]) => (
-              <div key={key} className="space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <span>{label}</span>
-                  <span className="font-extrabold text-amber-300">{unit.health[key]} / 5</span>
-                </div>
-                <div className="flex gap-1.5">
-                  {[1, 2, 3, 4, 5].map((score) => (
-                    <button
-                      key={score}
-                      type="button"
-                      onClick={() => updateHealthField(key, score)}
-                      className={`flex-1 rounded-lg py-1 text-xs font-extrabold transition ${
-                        unit.health[key] === score
-                          ? 'bg-amber-500 text-slate-950'
-                          : 'bg-white/5 text-slate-300 border border-white/10'
-                      }`}
-                    >
-                      {score}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
+        <div className="space-y-5">
+          <section className="fieldhouse-card p-5">
+            <OfficialUnitMetricsPanel
+              unit={unit}
+              onUpdateMetrics={(nextMetrics, parsedYouthCount) =>
+                onUpdateUnit({
+                  ...unit,
+                  unitMetrics: nextMetrics,
+                  youthMemberCount:
+                    parsedYouthCount !== undefined ? parsedYouthCount : unit.youthMemberCount,
+                  updatedAt: new Date().toISOString(),
+                })
+              }
+              onToast={onToast}
+            />
           </section>
 
-          <section className="lg:col-span-7 fieldhouse-card p-5 space-y-3.5">
+          <section className="fieldhouse-card p-5 space-y-3.5">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-extrabold flex items-center gap-2">
                 <Users className="h-4 w-4 text-emerald-400" />

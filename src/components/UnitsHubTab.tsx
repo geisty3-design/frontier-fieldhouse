@@ -49,21 +49,20 @@ import {
 } from '../utils/workspaceMergeAndClean';
 import {
   buildKey3WelcomeKitText,
-  computeHealthTrendDelta,
-  getEffectiveHealthHistory,
   maskConfidentialText,
-  recordHealthSnapshot,
 } from '../utils/v310Helpers';
 import {
   ActionOverflowMenu,
-  HealthRadarChart,
-  HealthRing,
-  HealthTrendSparkline,
   PhotoBannerStrip,
   PhotoStageHero,
   SegmentedSubNav,
   SwipeableUnitRow,
 } from './ProUiPrimitives';
+import {
+  OfficialUnitMetricsPanel,
+  UnitMetricsCompletionBadge,
+} from './OfficialUnitMetricsPanel';
+import { countEnteredUnitMetrics } from '../utils/officialUnitMetrics';
 import { AolCrossoverAndTroopDirectoryCard } from './FieldhouseV310Widgets';
 import { SixUnitExecutiveMatrixCard } from './FieldhouseV350Widgets';
 import {
@@ -256,21 +255,10 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
   const fivePlusCount = unitMetrics.filter(
     (m) => m.annualCount >= m.unit.annualTargetContacts
   ).length;
-  const portfolioAvg = useMemo(() => {
-    if (units.length === 0) return '0.0';
-    const sum = units.reduce(
-      (acc, u) =>
-        acc +
-        (u.health.membership +
-          u.health.leadership +
-          u.health.program +
-          u.health.advancement +
-          u.health.renewalReadiness) /
-          5,
-      0
-    );
-    return (sum / units.length).toFixed(1);
-  }, [units]);
+  const totalEnteredUnitMetrics = useMemo(
+    () => units.reduce((acc, u) => acc + countEnteredUnitMetrics(u), 0),
+    [units]
+  );
 
   const totalOutreachFamilies =
     outreach.activePaidRenewalNeedsSync +
@@ -409,7 +397,11 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
           active={dossierTab}
           onSelect={setDossierTab}
           items={[
-            { id: 'overview', label: 'Pulse' },
+            {
+              id: 'overview',
+              label: 'Unit Metrics',
+              badge: countEnteredUnitMetrics(unit) || undefined,
+            },
             { id: 'roster', label: 'Roster', badge: namedLeaders.length },
             { id: 'coaching', label: 'Coaching' },
             { id: 'history', label: 'Logs', badge: unitContacts.length },
@@ -418,27 +410,19 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
 
         {dossierTab === 'overview' && (
           <div className="space-y-3">
-            <div className="fieldhouse-subcard p-4 space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-bold" style={{ color: 'var(--fh-ink-muted)' }}>
-                  90-Day Momentum
-                </span>
-                <HealthTrendSparkline
-                  averages={getEffectiveHealthHistory(unit).map((s) => s.average)}
-                  delta={computeHealthTrendDelta(unit)}
-                />
-              </div>
-              <HealthRadarChart
-                health={unit.health}
-                onChange={(nextHealth) => {
-                  const nextHistory = recordHealthSnapshot(unit, nextHealth);
+            <div className="fieldhouse-subcard p-4">
+              <OfficialUnitMetricsPanel
+                unit={unit}
+                onUpdateMetrics={(nextMetrics, parsedYouthCount) =>
                   onUpdateUnit({
                     ...unit,
-                    health: nextHealth,
-                    healthHistory: nextHistory,
+                    unitMetrics: nextMetrics,
+                    youthMemberCount:
+                      parsedYouthCount !== undefined ? parsedYouthCount : unit.youthMemberCount,
                     updatedAt: new Date().toISOString(),
-                  });
-                }}
+                  })
+                }
+                onToast={onToast}
               />
             </div>
 
@@ -1069,7 +1053,7 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
             value: `${currentUnder25Count}/6`,
             accent: currentUnder25Count >= 5 ? 'emerald' : 'amber',
           },
-          { label: 'Avg Pulse', value: `${portfolioAvg}` },
+          { label: 'Unit Metrics', value: `${totalEnteredUnitMetrics}/36` },
           { label: '5+ Goal', value: `${fivePlusCount}/6`, accent: 'emerald' },
         ]}
       />
@@ -1255,25 +1239,19 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                                 <span className={`h-2 w-2 rounded-full ${dotColor}`} />
                                 {daysSince === null ? 'New' : `${daysSince}d`}
                               </span>
-                              <HealthTrendSparkline
-                                averages={getEffectiveHealthHistory(unit).map((s) => s.average)}
-                                delta={computeHealthTrendDelta(unit)}
-                                width={40}
-                                height={15}
-                              />
                             </div>
                             <p
                               className="truncate text-xs"
                               style={{ color: 'var(--fh-ink-muted)' }}
                             >
-                              {cleanMeetingNight(unit.meetingNight)} · {annualCount}/
+                              {cleanMeetingNight(unit.meetingNight) || 'Night TBD'} · {annualCount}/
                               {unit.annualTargetContacts} visits
                             </p>
                           </div>
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
-                          <HealthRing health={unit.health} size={40} />
+                          <UnitMetricsCompletionBadge unit={unit} />
                         </div>
                       </div>
                     </SwipeableUnitRow>

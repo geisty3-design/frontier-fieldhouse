@@ -163,19 +163,28 @@ export function buildSixUnitMatrixCsv(
   yearLabel: string
 ): string {
   const header =
-    'Unit,CharteredOrg,Membership,Leadership,Program,Advancement,Renewal2027,AvgPulse,Key3TrainedPct,DaysSinceVisit,ContactsInWindow,Window,Status';
+    'Unit,CharteredOrg,Training,Size,Growth,AdvancementsLeadership,OutdoorSuperActivity,Retention,Key3TrainedPct,DaysSinceVisit,ContactsInWindow,Window,Status';
   const lines = rows.map((r) => {
     const u = r.unit;
+    const m = u.unitMetrics || {
+      training: '',
+      size: '',
+      growth: '',
+      advancementsLeadership: '',
+      outdoorSuperActivity: '',
+      retention: '',
+    };
+    const csvCell = (val?: string) => `"${(val || '—').replace(/"/g, "'")}"`;
     const safeOrg = `"${u.charteredOrg.replace(/"/g, "'")}"`;
     return [
       u.name,
       safeOrg,
-      u.health.membership,
-      u.health.leadership,
-      u.health.program,
-      u.health.advancement,
-      u.health.renewalReadiness,
-      r.avgPulse.toFixed(1),
+      csvCell(m.training),
+      csvCell(m.size),
+      csvCell(m.growth),
+      csvCell(m.advancementsLeadership),
+      csvCell(m.outdoorSuperActivity),
+      csvCell(m.retention),
       `${r.trainedPct}%`,
       r.daysSince === null ? 'N/A' : r.daysSince,
       `${r.annualCount}/${r.targetContacts}`,
@@ -199,11 +208,13 @@ export function buildSixUnitMatrixHandoutText(
     `Commissioner: ${commissionerName} | Window: ${yearLabel}`,
     `Portfolio Summary: ${currentCount}/${rows.length} Current (<25d) · ${fivePlusCount}/${rows.length} at 5+ Annual Goal`,
     `====================================================================`,
-    `[UNIT HEALTH & CADENCE HEATMAP]`,
+    `[MY.SCOUTING UNIT METRICS & CADENCE]`,
     ...rows.map((r) => {
       const u = r.unit;
+      const m = u.unitMetrics;
+      const cell = (v?: string) => (v && v.trim() ? v.trim() : '—');
       const daysTxt = r.daysSince === null ? 'No visit' : `${r.daysSince}d ago`;
-      return `• ${u.name} (${r.statusLabel}) — Pulse ${r.avgPulse.toFixed(1)}/5 [M${u.health.membership} L${u.health.leadership} P${u.health.program} A${u.health.advancement} R${u.health.renewalReadiness}] · Key-3 Trained ${r.trainedPct}% · Last: ${daysTxt} · Goal: ${r.annualCount}/${r.targetContacts}`;
+      return `• ${u.name} (${r.statusLabel}) — [Trn: ${cell(m?.training)} | Size: ${cell(m?.size)} | Grw: ${cell(m?.growth)} | Adv/Ldr: ${cell(m?.advancementsLeadership)} | Out/Super: ${cell(m?.outdoorSuperActivity)} | Ret: ${cell(m?.retention)}] · Last: ${daysTxt} · Goal: ${r.annualCount}/${r.targetContacts}`;
     }),
   ].join('\n');
 }

@@ -56,14 +56,8 @@ export function buildDetailedUnitAssessmentText(
   annualContacts: number,
   profile: ScouterProfileOverride
 ): string {
-  const avg = (
-    (unit.health.membership +
-      unit.health.leadership +
-      unit.health.program +
-      unit.health.advancement +
-      unit.health.renewalReadiness) /
-    5
-  ).toFixed(1);
+  const m = unit.unitMetrics;
+  const cell = (v?: string) => (v && v.trim() ? v.trim() : '— (not entered yet)');
 
   const corLabel = unit.corName?.trim() || 'Chartered Organization Representative (Verify name)';
   const corDate = unit.lastCorCheckIn?.trim() || 'Due this quarter';
@@ -77,12 +71,13 @@ export function buildDetailedUnitAssessmentText(
     `Unit Commissioner: ${profile.name} (BSA ID: ${profile.bsaId}) — ${profile.district}, ${profile.council}`,
     `Assessment Date: ${new Date().toISOString().slice(0, 10)} | Annual Logged Contacts: ${annualContacts}/${unit.annualTargetContacts}+`,
     `------------------------------------------------------------------`,
-    `1. COLLABORATIVE UNIT HEALTH SCORECARD (Avg ${avg}/5.0):`,
-    `   • Membership & Retention: ${unit.health.membership}/5`,
-    `   • Volunteer Leadership & Two-Deep Depth: ${unit.health.leadership}/5`,
-    `   • Hands-On Outdoor & Meeting Program: ${unit.health.program}/5`,
-    `   • Youth Advancement & Recognition Pace: ${unit.health.advancement}/5`,
-    `   • Active Registration & Renewal Readiness: ${unit.health.renewalReadiness}/5`,
+    `1. OFFICIAL MY.SCOUTING UNIT METRICS:`,
+    `   • Training: ${cell(m?.training)}`,
+    `   • Size: ${cell(m?.size)}`,
+    `   • Growth: ${cell(m?.growth)}`,
+    `   • Advancements / Leadership: ${cell(m?.advancementsLeadership)}`,
+    `   • Outdoor / Super Activity: ${cell(m?.outdoorSuperActivity)}`,
+    `   • Retention: ${cell(m?.retention)}`,
     ``,
     `2. CHARTER PARTNER & GOVERNANCE RELATIONSHIP:`,
     `   • COR / Partner Contact: ${corLabel} (Last Check-In: ${corDate})`,

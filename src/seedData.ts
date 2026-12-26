@@ -1,4 +1,5 @@
 import { FieldhouseState } from './types';
+import { EMPTY_OFFICIAL_UNIT_METRICS } from './utils/officialUnitMetrics';
 import { DEFAULT_FIELD_COMMAND_V360 } from './utils/v360FieldSuite';
 
 export const USER_PROFILE = {
@@ -42,6 +43,7 @@ export function createInitialSeedState(): FieldhouseState {
         meetingLocation: '',
         annualTargetContacts: 5,
         health: { ...neutralHealth },
+        unitMetrics: { ...EMPTY_OFFICIAL_UNIT_METRICS },
         confidentialCoachingNote: '',
         leaders: [],
       },
@@ -55,6 +57,7 @@ export function createInitialSeedState(): FieldhouseState {
         meetingLocation: '',
         annualTargetContacts: 5,
         health: { ...neutralHealth },
+        unitMetrics: { ...EMPTY_OFFICIAL_UNIT_METRICS },
         confidentialCoachingNote: '',
         leaders: [],
       },
@@ -69,6 +72,7 @@ export function createInitialSeedState(): FieldhouseState {
         meetingLocation: '',
         annualTargetContacts: 5,
         health: { ...neutralHealth },
+        unitMetrics: { ...EMPTY_OFFICIAL_UNIT_METRICS },
         confidentialCoachingNote: '',
         leaders: [],
       },
@@ -83,6 +87,7 @@ export function createInitialSeedState(): FieldhouseState {
         meetingLocation: '',
         annualTargetContacts: 5,
         health: { ...neutralHealth },
+        unitMetrics: { ...EMPTY_OFFICIAL_UNIT_METRICS },
         confidentialCoachingNote: '',
         leaders: [],
       },
@@ -97,6 +102,7 @@ export function createInitialSeedState(): FieldhouseState {
         meetingLocation: '',
         annualTargetContacts: 5,
         health: { ...neutralHealth },
+        unitMetrics: { ...EMPTY_OFFICIAL_UNIT_METRICS },
         confidentialCoachingNote: '',
         leaders: [],
       },
@@ -111,6 +117,7 @@ export function createInitialSeedState(): FieldhouseState {
         meetingLocation: '',
         annualTargetContacts: 5,
         health: { ...neutralHealth },
+        unitMetrics: { ...EMPTY_OFFICIAL_UNIT_METRICS },
         confidentialCoachingNote: '',
         leaders: [],
       },

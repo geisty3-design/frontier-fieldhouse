@@ -116,6 +116,7 @@ object PhoneWearSyncBridge {
                         put("yearContacts", yearCount)
                         put("targetContacts", u.annualTargetContacts)
                         put("healthAvg", u.health.average)
+                        put("metricsSummary", u.unitMetrics.compactSummary())
                     })
                 }
             })

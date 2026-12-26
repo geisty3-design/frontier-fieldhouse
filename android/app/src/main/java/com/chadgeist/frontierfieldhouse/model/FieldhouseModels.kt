@@ -57,6 +57,58 @@ data class UnitContactEntry(
     val followUpCompleted: Boolean = false
 )
 
+data class OfficialUnitMetricsKt(
+    val training: String = "",
+    val size: String = "",
+    val growth: String = "",
+    val advancementsLeadership: String = "",
+    val outdoorSuperActivity: String = "",
+    val retention: String = ""
+) {
+    val enteredCount: Int
+        get() = listOf(
+            training,
+            size,
+            growth,
+            advancementsLeadership,
+            outdoorSuperActivity,
+            retention
+        ).count { it.trim().isNotEmpty() }
+
+    fun cellOrDash(raw: String): String = raw.trim().ifEmpty { "—" }
+
+    fun compactSummary(): String {
+        val count = enteredCount
+        if (count == 0) return "— (0/6)"
+        val parts = buildList {
+            if (size.isNotBlank()) add("Size ${size.trim()}")
+            if (training.isNotBlank()) add("Trn ${training.trim()}")
+            if (retention.isNotBlank()) add("Ret ${retention.trim()}")
+        }
+        return if (parts.isNotEmpty()) "${parts.joinToString(" · ")} ($count/6)" else "$count/6 Entered"
+    }
+
+    fun oneLineSummary(): String {
+        return listOf(
+            "Training" to training,
+            "Size" to size,
+            "Growth" to growth,
+            "Advancements / Leadership" to advancementsLeadership,
+            "Outdoor / Super Activity" to outdoorSuperActivity,
+            "Retention" to retention
+        ).joinToString(" · ") { (label, v) -> "$label: ${cellOrDash(v)}" }
+    }
+
+    fun bulletLines(indent: String = "   • "): List<String> = listOf(
+        "${indent}Training: ${cellOrDash(training)}",
+        "${indent}Size: ${cellOrDash(size)}",
+        "${indent}Growth: ${cellOrDash(growth)}",
+        "${indent}Advancements / Leadership: ${cellOrDash(advancementsLeadership)}",
+        "${indent}Outdoor / Super Activity: ${cellOrDash(outdoorSuperActivity)}",
+        "${indent}Retention: ${cellOrDash(retention)}"
+    )
+}
+
 data class FrontierUnit(
     val id: String,
     val name: String,
@@ -79,7 +131,8 @@ data class FrontierUnit(
     val updatedAt: String = "",
     val healthHistory: List<UnitHealthSnapshot> = emptyList(),
     val charterExpiresOn: String = "",
-    val youthMemberCount: Int = 0
+    val youthMemberCount: Int = 0,
+    val unitMetrics: OfficialUnitMetricsKt = OfficialUnitMetricsKt()
 )
 
 data class DroppedYouthOutreachState(

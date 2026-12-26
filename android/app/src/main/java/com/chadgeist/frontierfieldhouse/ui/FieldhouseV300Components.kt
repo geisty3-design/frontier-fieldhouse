@@ -354,6 +354,322 @@ fun UnitHealthRadarEditor(
     }
 }
 
+private data class OfficialMetricColumnSpecKt(
+    val key: String,
+    val label: String,
+    val shortLabel: String,
+    val placeholder: String,
+    val infoTooltip: String,
+    val isRetention: Boolean = false
+)
+
+private val OFFICIAL_METRIC_COLUMN_SPECS_KT = listOf(
+    OfficialMetricColumnSpecKt(
+        key = "training",
+        label = "Training",
+        shortLabel = "Trn",
+        placeholder = "e.g. 85%",
+        infoTooltip = "Percentage of direct-contact / Key-3 adult leaders who have completed position-specific training in my.scouting."
+    ),
+    OfficialMetricColumnSpecKt(
+        key = "size",
+        label = "Size",
+        shortLabel = "Size",
+        placeholder = "e.g. 24",
+        infoTooltip = "Total active registered youth membership count on the official my.scouting roster (aggregate count only — zero youth PII)."
+    ),
+    OfficialMetricColumnSpecKt(
+        key = "growth",
+        label = "Growth",
+        shortLabel = "Grw",
+        placeholder = "e.g. +12%",
+        infoTooltip = "Net youth membership growth compared to prior year or baseline in my.scouting Unit Metrics."
+    ),
+    OfficialMetricColumnSpecKt(
+        key = "advancementsLeadership",
+        label = "Advancements / Leadership",
+        shortLabel = "Adv/Ldr",
+        placeholder = "e.g. 74%",
+        infoTooltip = "Youth rank advancement pace and leadership depth recorded in Scouting America my.scouting Unit Metrics."
+    ),
+    OfficialMetricColumnSpecKt(
+        key = "outdoorSuperActivity",
+        label = "Outdoor / Super Activity",
+        shortLabel = "Out/Sup",
+        placeholder = "e.g. Yes / 80%",
+        infoTooltip = "Outdoor camping / activity participation and annual Super Activity or long-term camp indicator in my.scouting."
+    ),
+    OfficialMetricColumnSpecKt(
+        key = "retention",
+        label = "Retention",
+        shortLabel = "Retention",
+        placeholder = "e.g. 88%",
+        infoTooltip = "Youth membership retention rate across renewal cycles in my.scouting Commissioner Tools.",
+        isRetention = true
+    )
+)
+
+@Composable
+fun UnitMetricsCompletionPill(unit: FrontierUnit) {
+    val m = unit.unitMetrics
+    val count = m.enteredCount
+    if (count == 0) {
+        Surface(
+            shape = RoundedCornerShape(999.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHighest
+        ) {
+            Text(
+                text = "Metrics —",
+                fontSize = 10.sp,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+            )
+        }
+    } else {
+        val label = if (m.retention.isNotBlank()) {
+            "Ret ${m.retention.trim()} ($count/6)"
+        } else {
+            "Metrics $count/6"
+        }
+        Surface(
+            shape = RoundedCornerShape(999.dp),
+            color = Color(0xFF003F87).copy(alpha = 0.36f),
+            modifier = Modifier.border(1.dp, Color(0xFF60A5FA).copy(alpha = 0.45f), RoundedCornerShape(999.dp))
+        ) {
+            Text(
+                text = label,
+                fontSize = 10.sp,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.ExtraBold,
+                color = Color(0xFFDBEAFE),
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+            )
+        }
+    }
+}
+
+@Composable
+fun OfficialMyScoutingUnitMetricsEditor(
+    unit: FrontierUnit,
+    onSaveUnit: (FrontierUnit) -> Unit,
+    onToast: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val metrics = unit.unitMetrics
+    val enteredCount = metrics.enteredCount
+    var activeTooltipKey by remember(unit.id) { mutableStateOf<String?>(null) }
+
+    fun valueForKey(key: String): String = when (key) {
+        "training" -> metrics.training
+        "size" -> metrics.size
+        "growth" -> metrics.growth
+        "advancementsLeadership" -> metrics.advancementsLeadership
+        "outdoorSuperActivity" -> metrics.outdoorSuperActivity
+        "retention" -> metrics.retention
+        else -> ""
+    }
+
+    fun updateField(key: String, rawValue: String) {
+        val nextMetrics = when (key) {
+            "training" -> metrics.copy(training = rawValue)
+            "size" -> metrics.copy(size = rawValue)
+            "growth" -> metrics.copy(growth = rawValue)
+            "advancementsLeadership" -> metrics.copy(advancementsLeadership = rawValue)
+            "outdoorSuperActivity" -> metrics.copy(outdoorSuperActivity = rawValue)
+            "retention" -> metrics.copy(retention = rawValue)
+            else -> metrics
+        }
+        var nextUnit = unit.copy(unitMetrics = nextMetrics)
+        if (key == "size") {
+            val trimmed = rawValue.trim()
+            if (trimmed.isEmpty()) {
+                nextUnit = nextUnit.copy(youthMemberCount = 0)
+            } else {
+                val parsed = trimmed.toIntOrNull()
+                if (parsed != null && parsed >= 0) {
+                    nextUnit = nextUnit.copy(youthMemberCount = parsed)
+                }
+            }
+        }
+        onSaveUnit(nextUnit)
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "OFFICIAL MY.SCOUTING UNIT METRICS",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Gold400,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    text = "${unit.name} · $enteredCount/6 Entered (Blank until you enter real my.scouting numbers)",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                SmallActionPill(
+                    text = "Copy",
+                    icon = Icons.Rounded.ContentCopy,
+                    onClick = {
+                        val txt = "${unit.name} — Official my.scouting Unit Metrics\n${metrics.oneLineSummary()}"
+                        v300Copy(context, "${unit.name} Unit Metrics", txt)
+                        onToast("Copied ${unit.name} my.scouting Unit Metrics")
+                    }
+                )
+                if (enteredCount > 0) {
+                    SmallActionPill(
+                        text = "Clear",
+                        onClick = {
+                            onSaveUnit(
+                                unit.copy(
+                                    unitMetrics = OfficialUnitMetricsKt(),
+                                    youthMemberCount = 0
+                                )
+                            )
+                            onToast("Cleared ${unit.name} Unit Metrics")
+                        }
+                    )
+                }
+            }
+        }
+
+        // Authentic 6-Column my.scouting Commissioner Tools Strip (5 white columns + royal-blue #003F87 Retention)
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = Color.White,
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .border(1.dp, Color(0xFFCBD5E1), RoundedCornerShape(14.dp))
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OFFICIAL_METRIC_COLUMN_SPECS_KT.forEachIndexed { index, spec ->
+                    val cellBg = if (spec.isRetention) Color(0xFF003F87) else Color.White
+                    val titleFg = if (spec.isRetention) Color.White else Color(0xFF334155)
+                    val valueFg = if (spec.isRetention) Color.White else Color(0xFF0F172A)
+                    val displayVal = metrics.cellOrDash(valueForKey(spec.key))
+                    if (index > 0 && !spec.isRetention) {
+                        Box(
+                            modifier = Modifier
+                                .width(1.dp)
+                                .height(64.dp)
+                                .background(Color(0xFFE2E8F0))
+                        )
+                    }
+                    Column(
+                        modifier = Modifier
+                            .width(if (spec.label.length > 14) 142.dp else 96.dp)
+                            .background(cellBg)
+                            .clickable {
+                                activeTooltipKey = if (activeTooltipKey == spec.key) null else spec.key
+                            }
+                            .padding(horizontal = 10.dp, vertical = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = spec.label,
+                                fontSize = 11.sp,
+                                fontWeight = if (spec.isRetention) FontWeight.Bold else FontWeight.Medium,
+                                color = titleFg,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (!spec.isRetention) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(14.dp)
+                                        .clip(CircleShape)
+                                        .border(1.dp, Color(0xFF64748B), CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "i",
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF475569)
+                                    )
+                                }
+                            }
+                        }
+                        Text(
+                            text = displayVal,
+                            fontSize = 14.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = if (displayVal == "—") {
+                                if (spec.isRetention) Color.White.copy(alpha = 0.7f) else Color(0xFF94A3B8)
+                            } else valueFg
+                        )
+                    }
+                }
+            }
+        }
+
+        val activeSpec = OFFICIAL_METRIC_COLUMN_SPECS_KT.firstOrNull { it.key == activeTooltipKey }
+        if (activeSpec != null) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "${activeSpec.label}: ${activeSpec.infoTooltip}",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = { activeTooltipKey = null }) {
+                        Text("Close")
+                    }
+                }
+            }
+        }
+
+        // 6 Editable Inputs (2 columns × 3 rows)
+        OFFICIAL_METRIC_COLUMN_SPECS_KT.chunked(2).forEach { pair ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                pair.forEach { spec ->
+                    OutlinedTextField(
+                        value = valueForKey(spec.key),
+                        onValueChange = { updateField(spec.key, it) },
+                        singleLine = true,
+                        label = {
+                            Text(
+                                text = spec.label,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
+                        placeholder = { Text(spec.placeholder) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+    }
+}
+
 // ============================================================================
 // 4. COMPACT SWIPEABLE SINGLE-SCREEN UNIT ROW
 // ============================================================================
@@ -454,10 +770,9 @@ fun SwipeableCompactUnitRow(
                             .size(48.dp)
                             .clip(RoundedCornerShape(16.dp))
                     )
-                    UnitHealthRingCanvas(health = unit.health, size = 40.dp)
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -481,7 +796,7 @@ fun SwipeableCompactUnitRow(
                                 fontFamily = FontFamily.Monospace,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            UnitHealthSparklineCanvas(unit = unit)
+                            UnitMetricsCompletionPill(unit = unit)
                         }
                         Text(
                             text = "${FieldhouseSeedAndCodec.cleanMeetingNight(unit.meetingNight)} · $annualCount/${unit.annualTargetContacts} yr",
@@ -549,7 +864,7 @@ fun UnitDossierContent(
             AndroidQrSheetPayload(
                 isReport = true,
                 title = "${unit.name} — 30/60/90 Assessment",
-                subtitle = "${unit.charteredOrg} • ${state.profileOverride.name}",
+                subtitle = "${unit.charteredOrg.ifBlank { "Charter Partner TBD" }} • ${state.profileOverride.name}",
                 qrText = "${unit.name} Assessment (${logs.size}/${unit.annualTargetContacts})",
                 fullText = txt
             )
@@ -563,7 +878,7 @@ fun UnitDossierContent(
             photoResId = if (unit.unitType == "Pack") R.drawable.photo_trail_bridge else R.drawable.photo_hmsr_camp,
             badge = daysSince?.let { "${it}D AGO · ${logs.size}/${unit.annualTargetContacts} YR" } ?: "FIRST VISIT · ${logs.size}/${unit.annualTargetContacts} YR",
             title = unit.name,
-            subtitle = "${FieldhouseSeedAndCodec.cleanMeetingNight(unit.meetingNight)} · ${unit.meetingLocation}",
+            subtitle = "${FieldhouseSeedAndCodec.cleanMeetingNight(unit.meetingNight)} · ${unit.meetingLocation.ifBlank { "Venue TBD" }}",
             height = 164.dp,
             trailing = {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -620,7 +935,7 @@ fun UnitDossierContent(
 
         SegmentedSubViewBar(
             items = listOf(
-                "pulse" to "Pulse",
+                "pulse" to "Unit Metrics (${unit.unitMetrics.enteredCount}/6)",
                 "roster" to "Roster (${namedLeaders.size})",
                 "coaching" to "Coaching",
                 "logs" to "Logs (${logs.size})"
@@ -632,25 +947,10 @@ fun UnitDossierContent(
         when (dossierTab) {
             "pulse" -> {
                 TonalListTile {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            "90-Day Health Momentum",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        UnitHealthSparklineCanvas(unit = unit)
-                    }
-                    UnitHealthRadarEditor(
-                        health = unit.health,
-                        onUpdateHealth = { nextHealth ->
-                            val nextHist = com.chadgeist.frontierfieldhouse.util.FieldhouseV310Logic
-                                .recordHealthSnapshot(unit, nextHealth)
-                            saveUnit(unit.copy(health = nextHealth, healthHistory = nextHist))
-                        }
+                    OfficialMyScoutingUnitMetricsEditor(
+                        unit = unit,
+                        onSaveUnit = ::saveUnit,
+                        onToast = onToast
                     )
                 }
                 Row(

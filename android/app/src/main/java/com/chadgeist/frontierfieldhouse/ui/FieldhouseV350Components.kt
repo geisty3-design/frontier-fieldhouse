@@ -75,8 +75,8 @@ fun SixUnitExecutiveMatrixBentoCard(
         PhotographicCardBanner(
             photoResId = R.drawable.photo_frontier_ridge,
             badge = "6:15 PM STAFF HUDDLE · ${yearWindow.pillLabel.uppercase()}",
-            title = "6-Unit Executive Heatmap",
-            subtitle = "Side-by-side health pillars, Key-3 training & cadence",
+            title = "6-Unit my.scouting Metrics Matrix",
+            subtitle = "Training · Size · Growth · Advancements / Leadership · Outdoor / Super Activity · Retention",
             trailing = {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     SmallActionPill(
@@ -102,7 +102,7 @@ fun SixUnitExecutiveMatrixBentoCard(
                             )
                             FieldhouseV340Logic.exportAndShareOnePagePdf(
                                 context = context,
-                                title = "Frontier 6-Unit Executive Matrix",
+                                title = "Frontier 6-Unit my.scouting Matrix",
                                 subtitle = "6:15 PM District Commissioner Huddle · ${yearWindow.pillLabel}",
                                 qrText = "Frontier 6-Unit Matrix (${yearWindow.pillLabel})",
                                 fullText = txt
@@ -125,11 +125,29 @@ fun SixUnitExecutiveMatrixBentoCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("UNIT", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold, modifier = Modifier.width(116.dp))
-                listOf("M", "L", "P", "A", "R").forEach { col ->
-                    Text(col, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, modifier = Modifier.width(30.dp))
+                listOf(
+                    "TRAINING" to 68.dp,
+                    "SIZE" to 52.dp,
+                    "GROWTH" to 64.dp,
+                    "ADV/LDR" to 72.dp,
+                    "OUT/SUP" to 72.dp
+                ).forEach { (col, w) ->
+                    Text(col, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, modifier = Modifier.width(w))
                 }
-                Text("AVG", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, modifier = Modifier.width(44.dp))
-                Text("KEY3", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, modifier = Modifier.width(48.dp))
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = Color(0xFF003F87),
+                    modifier = Modifier.width(80.dp)
+                ) {
+                    Text(
+                        "RETENTION",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.White,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(vertical = 3.dp)
+                    )
+                }
                 Text("LAST", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, modifier = Modifier.width(48.dp))
                 Text("GOAL", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, modifier = Modifier.width(48.dp))
                 Text("STATUS", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.End, modifier = Modifier.width(74.dp))
@@ -137,6 +155,7 @@ fun SixUnitExecutiveMatrixBentoCard(
 
             rows.forEach { r ->
                 val u = r.unit
+                val m = u.unitMetrics
                 TonalListTile(
                     onClick = {
                         tap()
@@ -146,39 +165,46 @@ fun SixUnitExecutiveMatrixBentoCard(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.width(116.dp)) {
                             Text(u.name, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.ExtraBold)
-                            Text(u.charteredOrg, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                            Text(
+                                u.charteredOrg.ifBlank { "Partner TBD" },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
+                            )
                         }
                         listOf(
-                            u.health.membership,
-                            u.health.leadership,
-                            u.health.program,
-                            u.health.advancement,
-                            u.health.renewalReadiness
-                        ).forEach { s ->
-                            val (bg, fg) = scoreBgAndFg(s)
-                            Box(modifier = Modifier.width(30.dp), contentAlignment = Alignment.Center) {
-                                Surface(shape = RoundedCornerShape(7.dp), color = bg, modifier = Modifier.size(24.dp)) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Text("$s", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace, color = fg)
-                                    }
-                                }
+                            m.cellOrDash(m.training) to 68.dp,
+                            m.cellOrDash(m.size) to 52.dp,
+                            m.cellOrDash(m.growth) to 64.dp,
+                            m.cellOrDash(m.advancementsLeadership) to 72.dp,
+                            m.cellOrDash(m.outdoorSuperActivity) to 72.dp
+                        ).forEach { (cellVal, w) ->
+                            Text(
+                                text = cellVal,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold,
+                                color = if (cellVal == "—") MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.width(w)
+                            )
+                        }
+                        Box(modifier = Modifier.width(80.dp), contentAlignment = Alignment.Center) {
+                            val retVal = m.cellOrDash(m.retention)
+                            Surface(
+                                shape = RoundedCornerShape(7.dp),
+                                color = Color(0xFF003F87).copy(alpha = if (retVal == "—") 0.35f else 0.9f)
+                            ) {
+                                Text(
+                                    text = retVal,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
                             }
                         }
-                        Text(
-                            "%.1f".format(r.avgPulse),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.ExtraBold,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.width(44.dp)
-                        )
-                        Text(
-                            "${r.trainedPct}%",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontFamily = FontFamily.Monospace,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.width(48.dp)
-                        )
                         val visitColor = when {
                             r.daysSince == null || r.daysSince >= 35L -> Color(0xFFFCA5A5)
                             r.daysSince >= 25L -> Gold400
@@ -213,7 +239,7 @@ fun SixUnitExecutiveMatrixBentoCard(
             }
         }
         Text(
-            "Tap any unit row to open its full dossier · M/L/P/A/R = Membership, Leadership, Program, Advancement, 2027 Renewal",
+            "Tap any unit row to open its Official my.scouting Unit Metrics & Key-3 dossier · Blank cells show — until you enter real numbers.",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

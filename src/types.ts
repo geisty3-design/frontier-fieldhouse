@@ -20,11 +20,24 @@ export interface UnitLeader {
 }
 
 export interface HealthPulse {
-  membership: number; // 1-5
-  leadership: number; // 1-5
-  program: number; // 1-5
-  advancement: number; // 1-5
-  renewalReadiness: number; // 1-5
+  membership: number; // legacy compatibility
+  leadership: number;
+  program: number;
+  advancement: number;
+  renewalReadiness: number;
+}
+
+/**
+ * Official 6-column my.scouting Commissioner Tools Unit Metrics
+ * All 6 fields start blank ("") so only real user-entered numbers appear.
+ */
+export interface OfficialUnitMetrics {
+  training: string;
+  size: string;
+  growth: string;
+  advancementsLeadership: string;
+  outdoorSuperActivity: string;
+  retention: string;
 }
 
 export interface UnitHealthSnapshot {
@@ -76,6 +89,7 @@ export interface FrontierUnit {
   budgetPlanReady?: boolean;
   annualTargetContacts: number; // default 5
   health: HealthPulse;
+  unitMetrics?: OfficialUnitMetrics;
   healthHistory?: UnitHealthSnapshot[];
   confidentialCoachingNote: string;
   leaders: UnitLeader[];

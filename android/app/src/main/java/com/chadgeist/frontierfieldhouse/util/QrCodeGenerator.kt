@@ -432,7 +432,7 @@ object FieldhouseCoachingAndReport {
                     ins.daysSinceContact < 25L -> "Current (${ins.daysSinceContact}d)"
                     else -> "Due (${ins.daysSinceContact}d)"
                 }
-                appendLine("  - ${u.name} (${u.meetingNight}): $status | Contacts: $totalLogs/${u.annualTargetContacts} | Pulse: ${"%.1f".format(u.health.average)}/5 (90d $deltaTag) | USP: $usp/2")
+                appendLine("  - ${u.name} (${u.meetingNight.ifBlank { "Schedule TBD" }}): $status | Contacts: $totalLogs/${u.annualTargetContacts} | Metrics: ${u.unitMetrics.compactSummary()} | USP: $usp/2")
             }
             appendLine()
             appendLine("## 2. Commissioner Award of Excellence & Arrowhead Progress")
@@ -501,25 +501,21 @@ object FieldhouseCoachingAndReport {
         annualContacts: Int,
         profile: ScouterProfileOverride
     ): String {
-        val avg = "%.1f".format(unit.health.average)
         val corLabel = unit.corName.ifBlank { "Chartered Organization Representative (Verify name)" }
         val corDate = unit.lastCorCheckIn.ifBlank { "Due this quarter" }
         val cal = if (unit.calendarShared) "Shared with families" else "Drafting with committee"
         val bud = if (unit.budgetPlanReady) "Ready" else "In committee review"
         val today = LocalDate.now().toString()
+        val m = unit.unitMetrics
 
         return buildString {
             appendLine("MY.SCOUTING DETAILED UNIT ASSESSMENT & 30/60/90-DAY COLLABORATIVE PLAN")
-            appendLine("Unit: ${unit.name} (${unit.charteredOrg})")
+            appendLine("Unit: ${unit.name} (${unit.charteredOrg.ifBlank { "Charter Partner TBD" }})")
             appendLine("Unit Commissioner: ${profile.name} (BSA ID: ${profile.bsaId}) — ${profile.district}, ${profile.council}")
             appendLine("Assessment Date: $today | Annual Logged Contacts: $annualContacts/${unit.annualTargetContacts}+")
             appendLine("------------------------------------------------------------------")
-            appendLine("1. COLLABORATIVE UNIT HEALTH SCORECARD (Avg $avg/5.0):")
-            appendLine("   • Membership & Retention: ${unit.health.membership}/5")
-            appendLine("   • Volunteer Leadership & Two-Deep Depth: ${unit.health.leadership}/5")
-            appendLine("   • Hands-On Outdoor & Meeting Program: ${unit.health.program}/5")
-            appendLine("   • Youth Advancement & Recognition Pace: ${unit.health.advancement}/5")
-            appendLine("   • Active Registration & Renewal Readiness: ${unit.health.renewalReadiness}/5")
+            appendLine("1. OFFICIAL MY.SCOUTING UNIT METRICS (${m.enteredCount}/6 Entered):")
+            m.bulletLines().forEach { appendLine(it) }
             appendLine()
             appendLine("2. CHARTER PARTNER & GOVERNANCE RELATIONSHIP:")
             appendLine("   • COR / Partner Contact: $corLabel (Last Check-In: $corDate)")

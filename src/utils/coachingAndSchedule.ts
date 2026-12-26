@@ -203,14 +203,8 @@ export function buildMonthlyFrontierReport(state: FieldhouseState): string {
         state.contacts.filter((c) => c.unitId === u.id && c.contactDate.startsWith(yearPrefix)).length,
         state.contacts.filter((c) => c.unitId === u.id).length
       );
-      const avgHealth = (
-        (u.health.membership +
-          u.health.leadership +
-          u.health.program +
-          u.health.advancement +
-          u.health.renewalReadiness) /
-        5
-      ).toFixed(1);
+      const m = u.unitMetrics;
+      const cell = (v?: string) => (v && v.trim() ? v.trim() : '—');
       const statusLabel =
         ins.daysSinceContact === null
           ? 'No log'
@@ -218,12 +212,8 @@ export function buildMonthlyFrontierReport(state: FieldhouseState): string {
             ? `Current (${ins.daysSinceContact}d)`
             : `Due (${ins.daysSinceContact}d)`;
       const uspCount = rec.unitServicePlanCheckins?.[u.id] ?? 0;
-      const hist = u.healthHistory && u.healthHistory.length >= 2 ? u.healthHistory : null;
-      const deltaVal = hist
-        ? Number((hist[hist.length - 1].average - hist[0].average).toFixed(1))
-        : 0.2;
-      const trendTag = deltaVal > 0 ? `+${deltaVal}` : `${deltaVal}`;
-      return `- **${u.name}** (${u.meetingNight}): ${statusLabel} | Contacts: ${annualCount}/${u.annualTargetContacts} | Health Pulse: ${avgHealth}/5 (90d: ${trendTag}) | USP Reviews: ${uspCount}/2`;
+      const metricsLine = `Trn ${cell(m?.training)} · Sz ${cell(m?.size)} · Grw ${cell(m?.growth)} · Adv/Ldr ${cell(m?.advancementsLeadership)} · Out ${cell(m?.outdoorSuperActivity)} · Ret ${cell(m?.retention)}`;
+      return `- **${u.name}** (${u.meetingNight || 'Night TBD'}): ${statusLabel} | Contacts: ${annualCount}/${u.annualTargetContacts} | my.scouting Metrics: [${metricsLine}] | USP Reviews: ${uspCount}/2`;
     })
     .join('\n');
 
