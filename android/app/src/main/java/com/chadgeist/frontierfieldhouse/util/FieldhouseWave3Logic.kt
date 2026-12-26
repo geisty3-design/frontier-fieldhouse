@@ -362,26 +362,26 @@ object FieldhouseWave3Logic {
         val checklistLabels = mutableListOf<String>()
 
         for (line in lines) {
-            Regex("^(?:event|title|subject|activity)\\s*:\\s*(.+)$", RegexOption.IGNORE_CASE)
-                .find(line)?.let {
-                    if (title.isEmpty()) title = it.groupValues[1].trim()
-                    continue
-                }
-            Regex("^(?:location|venue|where|place|camp)\\s*:\\s*(.+)$", RegexOption.IGNORE_CASE)
-                .find(line)?.let {
-                    if (venue.isEmpty()) venue = it.groupValues[1].trim()
-                    continue
-                }
-            Regex("^(?:leads?|chair|staff|coordinator|contact)\\s*:\\s*(.+)$", RegexOption.IGNORE_CASE)
-                .find(line)?.let {
-                    if (volunteerLeads.isEmpty()) volunteerLeads = it.groupValues[1].trim()
-                    continue
-                }
-            Regex("^(?:gear|supplies|equipment|bins?)\\s*:\\s*(.+)$", RegexOption.IGNORE_CASE)
-                .find(line)?.let {
-                    if (gearBins.isEmpty()) gearBins = it.groupValues[1].trim()
-                    continue
-                }
+            val titleMatch = Regex("^(?:event|title|subject|activity)\\s*:\\s*(.+)$", RegexOption.IGNORE_CASE).find(line)
+            if (titleMatch != null) {
+                if (title.isEmpty()) title = titleMatch.groupValues[1].trim()
+                continue
+            }
+            val locMatch = Regex("^(?:location|venue|where|place|camp)\\s*:\\s*(.+)$", RegexOption.IGNORE_CASE).find(line)
+            if (locMatch != null) {
+                if (venue.isEmpty()) venue = locMatch.groupValues[1].trim()
+                continue
+            }
+            val leadMatch = Regex("^(?:leads?|chair|staff|coordinator|contact)\\s*:\\s*(.+)$", RegexOption.IGNORE_CASE).find(line)
+            if (leadMatch != null) {
+                if (volunteerLeads.isEmpty()) volunteerLeads = leadMatch.groupValues[1].trim()
+                continue
+            }
+            val gearMatch = Regex("^(?:gear|supplies|equipment|bins?)\\s*:\\s*(.+)$", RegexOption.IGNORE_CASE).find(line)
+            if (gearMatch != null) {
+                if (gearBins.isEmpty()) gearBins = gearMatch.groupValues[1].trim()
+                continue
+            }
             Regex("(\\d{1,3})\\s+patrols?\\b", RegexOption.IGNORE_CASE).find(line)?.let {
                 if (patrolCount == 0) patrolCount = it.groupValues[1].toIntOrNull()?.coerceAtLeast(0) ?: 0
             }
