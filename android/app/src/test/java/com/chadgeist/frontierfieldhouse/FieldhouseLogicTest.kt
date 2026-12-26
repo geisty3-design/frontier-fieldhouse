@@ -1732,7 +1732,9 @@ class FieldhouseLogicTest {
             collaborativeGoals = "Finalize Blue & Gold",
             followUpAction = "Send crossover checklist",
             followUpDueDate = "2027-01-20",
-            syncedToMyScouting = false
+            syncedToMyScouting = false,
+            createdAt = "2027-01-08T19:00:00Z",
+            updatedAt = "2027-01-08T19:00:00Z"
         )
         stateAfterSync = stateAfterSync.copy(
             units = stateAfterSync.units.map {
