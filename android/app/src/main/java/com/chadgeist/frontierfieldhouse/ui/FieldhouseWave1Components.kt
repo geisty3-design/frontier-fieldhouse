@@ -28,7 +28,6 @@ import com.chadgeist.frontierfieldhouse.ui.components.StatusCapsule
 import com.chadgeist.frontierfieldhouse.ui.components.TonalListTile
 import com.chadgeist.frontierfieldhouse.ui.theme.Gold400
 import com.chadgeist.frontierfieldhouse.ui.theme.Pine950
-import com.chadgeist.frontierfieldhouse.util.FieldhouseDomainLogic
 import com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic
 import java.time.Instant
 
@@ -84,6 +83,7 @@ fun GuidedUnitSetupAndroidDialog(
                     id = "ldr-${unit.id}-${idx + 1}",
                     role = role,
                     name = "",
+                    contactNote = "",
                     phone = "",
                     email = ""
                 )
@@ -287,6 +287,7 @@ fun GuidedUnitSetupAndroidDialog(
                                     id = "ldr-${unit.id}-${System.currentTimeMillis()}",
                                     role = "Leader",
                                     name = "",
+                                    contactNote = "",
                                     phone = "",
                                     email = ""
                                 )
