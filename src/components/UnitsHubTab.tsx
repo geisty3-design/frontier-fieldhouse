@@ -107,6 +107,8 @@ interface UnitsHubTabProps {
   onAddRenewalItem: (label: string, dueDate: string) => void;
   onOpenQrSheet: (payload: QrSheetPayload) => void;
   onOpenMonthlyReport: () => void;
+  onOpenQuickUnitSetup?: (unitId: string) => void;
+  onOpenMyScoutingQueue?: () => void;
   onToast: (msg: string) => void;
 }
 
@@ -156,6 +158,8 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
   onAddRenewalItem,
   onOpenQrSheet,
   onOpenMonthlyReport,
+  onOpenQuickUnitSetup,
+  onOpenMyScoutingQueue,
   onToast,
 }) => {
   const [section, setSection] = useState<UnitsSectionId>('portfolio');
@@ -413,14 +417,19 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
             <div className="fieldhouse-subcard p-4">
               <OfficialUnitMetricsPanel
                 unit={unit}
-                onUpdateMetrics={(nextMetrics, parsedYouthCount) =>
+                onUpdateMetrics={(nextMetrics, parsedYouthCount, nextSnapshots) =>
                   onUpdateUnit({
                     ...unit,
                     unitMetrics: nextMetrics,
                     youthMemberCount:
                       parsedYouthCount !== undefined ? parsedYouthCount : unit.youthMemberCount,
+                    unitMetricsHistory:
+                      nextSnapshots !== undefined ? nextSnapshots : unit.unitMetricsHistory,
                     updatedAt: new Date().toISOString(),
                   })
+                }
+                onOpenQuickSetup={
+                  onOpenQuickUnitSetup ? () => onOpenQuickUnitSetup(unit.id) : undefined
                 }
                 onToast={onToast}
               />
@@ -1142,6 +1151,26 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                   <ActionOverflowMenu
                     ariaLabel="Portfolio actions"
                     items={[
+                      ...(onOpenQuickUnitSetup
+                        ? [
+                            {
+                              id: 'quick-setup',
+                              label: '60s Guided Unit Setup',
+                              icon: <Edit3 className="h-3.5 w-3.5" />,
+                              onSelect: () => onOpenQuickUnitSetup(selectedId),
+                            },
+                          ]
+                        : []),
+                      ...(onOpenMyScoutingQueue
+                        ? [
+                            {
+                              id: 'paste-queue',
+                              label: `my.scouting Paste Queue (${unsyncedContacts.length})`,
+                              icon: <ClipboardCopy className="h-3.5 w-3.5" />,
+                              onSelect: onOpenMyScoutingQueue,
+                            },
+                          ]
+                        : []),
                       {
                         id: 'pair-358',
                         label: 'Log Paired 358 Visit',
@@ -1166,16 +1195,25 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
               </div>
 
               {unsyncedContacts.length > 0 && (
-                <div className="fieldhouse-subcard flex items-center justify-between gap-3 px-4 py-3 text-xs">
+                <div className="fieldhouse-subcard flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs">
                   <span className="font-bold">
                     <span className="font-mono text-amber-300">{unsyncedContacts.length}</span>{' '}
                     queued for my.scouting
                   </span>
                   <div className="flex items-center gap-2">
+                    {onOpenMyScoutingQueue && (
+                      <button
+                        type="button"
+                        onClick={onOpenMyScoutingQueue}
+                        className="fh-btn-primary px-3.5 py-1.5 text-[11px] font-extrabold"
+                      >
+                        1-Tap Paste Queue
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={handleBatchCopyUnsynced}
-                      className="fh-btn-primary px-3.5 py-1.5 text-[11px]"
+                      className="fh-btn-tonal px-3 py-1.5 text-[11px]"
                     >
                       Copy All
                     </button>

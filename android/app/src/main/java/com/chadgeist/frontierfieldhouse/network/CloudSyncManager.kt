@@ -132,7 +132,8 @@ object CloudSyncManager {
     suspend fun syncWorkspace(
         context: Context,
         localState: FieldhouseState,
-        forcePushLocal: Boolean = false
+        forcePushLocal: Boolean = false,
+        pullCloudOnly: Boolean = false
     ): CloudSyncOutcome = withContext(Dispatchers.IO) {
         val authPair = fetchFreshIdTokenBlocking(context)
             ?: return@withContext CloudSyncOutcome(
@@ -162,24 +163,38 @@ object CloudSyncManager {
                     val remotePayload = fields?.optJSONObject("payloadJson")?.optString("stringValue", "").orEmpty()
                     val remoteUpdatedAt = fields?.optJSONObject("updatedAt")?.optString("stringValue", "").orEmpty()
 
-                    if (remotePayload.isNotBlank() && remoteUpdatedAt != localState.updatedAt) {
+                    if (remotePayload.isNotBlank()) {
                         val decodedRemote = FieldhouseSeedAndCodec.decodeFromJson(remotePayload)
-                        val remoteWasPreV3 = JSONObject(remotePayload).optInt("schemaVersion", 1) < 3
-                        val mergedState = FieldhouseSeedAndCodec.mergeWorkspaces(localState, decodedRemote)
-                        stampSyncTime(context)
-                        if (remoteWasPreV3 ||
-                            mergedState.contacts.size > decodedRemote.contacts.size ||
-                            remoteUpdatedAt < localState.updatedAt
-                        ) {
-                            pushWorkspaceBlocking(wsUrl, uid, idToken, mergedState)
-                            mergedState.contacts.take(20).forEach { pushContactBlocking(uid, idToken, it) }
+                        if (pullCloudOnly) {
+                            stampSyncTime(context)
+                            return@withContext CloudSyncOutcome(
+                                success = true,
+                                updatedState = decodedRemote,
+                                pulledFromCloud = true,
+                                message = "Pulled latest full workspace from Google Cloud"
+                            )
                         }
-                        return@withContext CloudSyncOutcome(
-                            success = true,
-                            updatedState = mergedState,
-                            pulledFromCloud = !remoteWasPreV3 && remoteUpdatedAt > localState.updatedAt,
-                            message = if (remoteWasPreV3) "Upgraded Google Cloud workspace to Clean Slate" else "Merged Frontier workspace with Google Cloud"
-                        )
+                        if (remoteUpdatedAt != localState.updatedAt) {
+                            val remoteWasPreV3 = JSONObject(remotePayload).optInt("schemaVersion", 1) < 3
+                            val mergedState = FieldhouseSeedAndCodec.mergeWorkspaces(localState, decodedRemote)
+                            stampSyncTime(context)
+                            if (remoteWasPreV3 ||
+                                mergedState.contacts.size > decodedRemote.contacts.size ||
+                                remoteUpdatedAt < localState.updatedAt
+                            ) {
+                                pushWorkspaceBlocking(wsUrl, uid, idToken, mergedState)
+                                mergedState.contacts.take(25).forEach { pushContactBlocking(uid, idToken, it) }
+                                mergedState.wave1Onboarding.deletedContactIds.takeLast(20).forEach {
+                                    deleteContactBlocking(uid, idToken, it)
+                                }
+                            }
+                            return@withContext CloudSyncOutcome(
+                                success = true,
+                                updatedState = mergedState,
+                                pulledFromCloud = !remoteWasPreV3 && remoteUpdatedAt > localState.updatedAt,
+                                message = if (remoteWasPreV3) "Upgraded Google Cloud workspace to Clean Slate" else "Merged full workspace across devices"
+                            )
+                        }
                     }
                 } else {
                     getConn.disconnect()
@@ -188,13 +203,16 @@ object CloudSyncManager {
 
             val pushedOk = pushWorkspaceBlocking(wsUrl, uid, idToken, localState)
             if (pushedOk) {
-                localState.contacts.take(20).forEach { pushContactBlocking(uid, idToken, it) }
+                localState.contacts.take(25).forEach { pushContactBlocking(uid, idToken, it) }
+                localState.wave1Onboarding.deletedContactIds.takeLast(20).forEach {
+                    deleteContactBlocking(uid, idToken, it)
+                }
                 stampSyncTime(context)
                 CloudSyncOutcome(
                     success = true,
                     updatedState = null,
                     pulledFromCloud = false,
-                    message = "Backed up Frontier workspace to Google Cloud"
+                    message = "Pushed full Frontier workspace to Google Cloud"
                 )
             } else {
                 CloudSyncOutcome(
@@ -235,7 +253,17 @@ object CloudSyncManager {
         idToken: String,
         state: FieldhouseState
     ): Boolean {
-        val payloadJson = FieldhouseSeedAndCodec.encodeToJson(state)
+        var payloadJson = FieldhouseSeedAndCodec.encodeToJson(state)
+        if (payloadJson.length > 240_000 && state.platformV400.checkpoints.isNotEmpty()) {
+            payloadJson = FieldhouseSeedAndCodec.encodeToJson(
+                state.copy(platformV400 = state.platformV400.copy(checkpoints = state.platformV400.checkpoints.take(2)))
+            )
+        }
+        if (payloadJson.length > 245_000 && state.platformV400.checkpoints.isNotEmpty()) {
+            payloadJson = FieldhouseSeedAndCodec.encodeToJson(
+                state.copy(platformV400 = state.platformV400.copy(checkpoints = emptyList()))
+            )
+        }
         val body = JSONObject().apply {
             put("fields", JSONObject().apply {
                 put("ownerId", strVal(uid))
@@ -245,6 +273,26 @@ object CloudSyncManager {
             })
         }
         return firestorePatchBlocking(wsUrl, idToken, body.toString())
+    }
+
+    private fun deleteContactBlocking(uid: String, idToken: String, rawContactId: String): Boolean {
+        val prefix = "${uid}_"
+        val docId = if (rawContactId.startsWith(prefix)) rawContactId else "$prefix$rawContactId"
+        val contactUrl =
+            "https://firestore.googleapis.com/v1/projects/$GCP_PROJECT_ID/databases/$FIRESTORE_DB_ID/documents/unitContacts/$docId"
+        val conn = (URL(contactUrl).openConnection() as HttpURLConnection).apply {
+            requestMethod = "DELETE"
+            setRequestProperty("Authorization", "Bearer $idToken")
+            connectTimeout = 8_000
+            readTimeout = 8_000
+        }
+        return try {
+            conn.responseCode in 200..299 || conn.responseCode == 404
+        } catch (_: Exception) {
+            false
+        } finally {
+            conn.disconnect()
+        }
     }
 
     private fun pushContactBlocking(uid: String, idToken: String, entry: UnitContactEntry): Boolean {

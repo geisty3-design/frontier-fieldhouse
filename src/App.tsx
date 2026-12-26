@@ -16,6 +16,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   onSnapshot,
   query,
@@ -32,6 +33,17 @@ import {
 } from './firebase';
 import { clearAccessToken } from './services/googleAuth';
 import { GmailCalendarSyncModal } from './components/GmailCalendarSyncModal';
+import {
+  GuidedUnitSetupModal,
+  SelectiveSectionClearModal,
+  UnsyncedMyScoutingQueueModal,
+} from './components/Wave1OnboardingModals';
+import {
+  applySelectiveSectionClear,
+  resolveWave1Onboarding,
+  SelectiveClearTarget,
+  upsertTrustedLeaderSender,
+} from './utils/wave1OnboardingSuite';
 import { createInitialSeedState } from './seedData';
 import {
   DistrictMilestone,
@@ -200,6 +212,12 @@ export const App: React.FC = () => {
   const [qrScannerOpen, setQrScannerOpen] = useState(false);
   const [icsImportOpen, setIcsImportOpen] = useState(false);
   const [gmailCalendarSyncOpen, setGmailCalendarSyncOpen] = useState(false);
+  const [guidedSetupUnitId, setGuidedSetupUnitId] = useState<string | null>(null);
+  const [myScoutingQueueOpen, setMyScoutingQueueOpen] = useState(false);
+  const [selectiveClearOpen, setSelectiveClearOpen] = useState(false);
+  const [selectiveClearUnitId, setSelectiveClearUnitId] = useState<string | null>(null);
+  const [lastCloudSyncIso, setLastCloudSyncIso] = useState<string | null>(null);
+  const [cloudSyncBusy, setCloudSyncBusy] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [redLanternOpen, setRedLanternOpen] = useState(false);
   const [nativeAuthMode, setNativeAuthMode] = useState<boolean>(false);
@@ -225,6 +243,7 @@ export const App: React.FC = () => {
   const focusLens: FocusLensId = state.focusLens || 'all';
   const viewDensity = resolveFieldOpsV370(state.fieldOpsV370).viewDensity;
   const activeProfile = resolveActiveProfile(state.profileOverride);
+  const unsyncedMyScoutingCount = state.contacts.filter((c) => !c.syncedToMyScouting).length;
 
   useEffect(() => {
     document.documentElement.dataset.theme = themeMode;
@@ -296,12 +315,35 @@ export const App: React.FC = () => {
     async (nextState: FieldhouseState, user: User) => {
       const wsPath = `fieldhouseWorkspaces/${user.uid}`;
       try {
+        let payloadJson = JSON.stringify(nextState);
+        // Guard against 250,000-char Firestore rule ceiling by trimming nested vault checkpoints on the wire if needed
+        if (payloadJson.length > 240_000 && nextState.platformV400?.checkpoints?.length) {
+          const compact: FieldhouseState = {
+            ...nextState,
+            platformV400: {
+              ...nextState.platformV400,
+              checkpoints: nextState.platformV400.checkpoints.slice(0, 2),
+            },
+          };
+          payloadJson = JSON.stringify(compact);
+        }
+        if (payloadJson.length > 245_000 && nextState.platformV400?.checkpoints?.length) {
+          const ultraCompact: FieldhouseState = {
+            ...nextState,
+            platformV400: {
+              ...nextState.platformV400,
+              checkpoints: [],
+            },
+          };
+          payloadJson = JSON.stringify(ultraCompact);
+        }
         await setDoc(doc(db, 'fieldhouseWorkspaces', user.uid), {
           ownerId: user.uid,
-          payloadJson: JSON.stringify(nextState),
-          schemaVersion: nextState.schemaVersion || 1,
+          payloadJson,
+          schemaVersion: nextState.schemaVersion || 3,
           updatedAt: nextState.updatedAt,
         });
+        setLastCloudSyncIso(new Date().toISOString());
       } catch (err) {
         if (String(err).includes('Missing or insufficient permissions')) {
           handleFirestoreError(err, OperationType.WRITE, wsPath);
@@ -517,11 +559,14 @@ export const App: React.FC = () => {
         (snap) => {
           if (snap.empty) return;
           const remoteContactsById = new Map<string, UnitContactEntry>();
+          const deletedIds = new Set(
+            resolveWave1Onboarding(stateRef.current).deletedContactIds
+          );
           const prefix = `${user.uid}_`;
           snap.forEach((d) => {
             const c = d.data();
             const localId = d.id.startsWith(prefix) ? d.id.slice(prefix.length) : d.id;
-            if (LEGACY_DEMO_CONTACT_IDS.has(localId)) {
+            if (LEGACY_DEMO_CONTACT_IDS.has(localId) || deletedIds.has(localId)) {
               void deleteDoc(d.ref).catch(() => {});
               return;
             }
@@ -543,10 +588,14 @@ export const App: React.FC = () => {
           });
 
           setState((prev) => {
+            const prevDeleted = new Set(resolveWave1Onboarding(prev).deletedContactIds);
             const mergedMap = new Map<string, UnitContactEntry>();
-            prev.contacts.forEach((c) => mergedMap.set(c.id, c));
+            prev.contacts.forEach((c) => {
+              if (!prevDeleted.has(c.id)) mergedMap.set(c.id, c);
+            });
             let changed = false;
             remoteContactsById.forEach((rc, id) => {
+              if (prevDeleted.has(id)) return;
               const existing = mergedMap.get(id);
               if (!existing || rc.updatedAt > existing.updatedAt) {
                 mergedMap.set(id, {
@@ -568,6 +617,7 @@ export const App: React.FC = () => {
             }
             return next;
           });
+          setLastCloudSyncIso(new Date().toISOString());
         },
         (err) => handleFirestoreError(err, OperationType.LIST, 'unitContacts')
       );
@@ -580,16 +630,68 @@ export const App: React.FC = () => {
     };
   }, [pushWorkspaceToFirestore, pushContactToFirestore, purgeRemoteContactsForUser]);
 
+  const syncWithFirestoreWorkspace = useCallback(
+    async (user: User, mode: 'merge' | 'pull' | 'push') => {
+      setCloudSyncBusy(true);
+      try {
+        const wsRef = doc(db, 'fieldhouseWorkspaces', user.uid);
+        if (mode === 'push') {
+          await pushWorkspaceToFirestore(stateRef.current, user);
+          for (const c of stateRef.current.contacts) {
+            await pushContactToFirestore(c, user);
+          }
+          showToast('Pushed full workspace to Google Cloud');
+          return;
+        }
+
+        const snap = await getDoc(wsRef);
+        if (!snap.exists() || !snap.data()?.payloadJson) {
+          await pushWorkspaceToFirestore(stateRef.current, user);
+          for (const c of stateRef.current.contacts) {
+            await pushContactToFirestore(c, user);
+          }
+          showToast('Initialized Google Cloud workspace backup');
+          return;
+        }
+
+        const remoteRaw = JSON.parse(String(snap.data()?.payloadJson)) as FieldhouseState;
+        const resolvedState =
+          mode === 'pull'
+            ? normalizeLegacyBoilerplate(remoteRaw)
+            : mergeFieldhouseStates(stateRef.current, remoteRaw);
+
+        applyingRemoteRef.current = true;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(resolvedState));
+        setState(resolvedState);
+        applyingRemoteRef.current = false;
+
+        if (mode === 'merge') {
+          await pushWorkspaceToFirestore(resolvedState, user);
+          for (const c of resolvedState.contacts) {
+            await pushContactToFirestore(c, user);
+          }
+          showToast(`Merged full workspace across devices (${user.email})`);
+        } else {
+          setLastCloudSyncIso(new Date().toISOString());
+          showToast('Pulled latest full workspace from Google Cloud');
+        }
+      } catch {
+        applyingRemoteRef.current = false;
+        showToast('Cloud sync unavailable right now — local data is safe');
+      } finally {
+        setCloudSyncBusy(false);
+      }
+    },
+    [pushWorkspaceToFirestore, pushContactToFirestore, showToast]
+  );
+
   const handleSignInGoogle = async () => {
     try {
       setAuthFallbackNeeded(false);
       const cred = await signInWithPopup(auth, googleProvider);
       if (cred.user) {
-        await pushWorkspaceToFirestore(stateRef.current, cred.user);
-        for (const c of stateRef.current.contacts) {
-          await pushContactToFirestore(c, cred.user);
-        }
-        showToast(`Cloud sync active (${cred.user.email})`);
+        // Safe Get-Then-Merge so signing in on a blank new browser/phone never wipes cloud data!
+        await syncWithFirestoreWorkspace(cred.user, 'merge');
       }
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code || '';
@@ -610,6 +712,25 @@ export const App: React.FC = () => {
     await signOut(auth);
     showToast('Signed out of cloud sync — local data preserved');
   };
+
+  const handleExecuteSelectiveClear = useCallback(
+    (target: SelectiveClearTarget) => {
+      const { nextState, purgedContactIds, summary } = applySelectiveSectionClear(
+        stateRef.current,
+        target
+      );
+      commitState(() => nextState);
+      if (auth.currentUser && purgedContactIds.length > 0) {
+        const uid = auth.currentUser.uid;
+        purgedContactIds.forEach((cid) => {
+          const docId = cid.startsWith(`${uid}_`) ? cid : `${uid}_${cid}`;
+          void deleteDoc(doc(db, 'unitContacts', docId)).catch(() => {});
+        });
+      }
+      showToast(summary);
+    },
+    [commitState, showToast]
+  );
 
   const handleSaveContacts = (entries: UnitContactEntry[]) => {
     commitState((prev) => ({
@@ -939,6 +1060,8 @@ export const App: React.FC = () => {
           onOpenMonthlyReport={openMonthlyDistrictReport}
           onOpenRedLantern={() => setRedLanternOpen(true)}
           onOpenSettings={() => setSettingsOpen(true)}
+          unsyncedMyScoutingCount={unsyncedMyScoutingCount}
+          onOpenMyScoutingQueue={() => setMyScoutingQueueOpen(true)}
           isOnline={isOnline}
           cloudSyncedUserEmail={currentUser?.email ?? null}
         />
@@ -1233,6 +1356,11 @@ export const App: React.FC = () => {
               onUpdateV390={(updatedV390) =>
                 commitState((prev) => ({ ...prev, flagshipV390: updatedV390 }), false)
               }
+              onOpenQuickSetup={(uid) => setGuidedSetupUnitId(uid)}
+              onOpenSelectiveClear={(uid) => {
+                setSelectiveClearUnitId(uid);
+                setSelectiveClearOpen(true);
+              }}
               onToast={showToast}
             />
           )}
@@ -1364,6 +1492,8 @@ export const App: React.FC = () => {
                     }
                     onOpenQrSheet={(payload) => setQrModalPayload(payload)}
                     onOpenMonthlyReport={openMonthlyDistrictReport}
+                    onOpenQuickUnitSetup={(uid) => setGuidedSetupUnitId(uid)}
+                    onOpenMyScoutingQueue={() => setMyScoutingQueueOpen(true)}
                     onToast={showToast}
                   />
 
@@ -2205,6 +2335,57 @@ export const App: React.FC = () => {
         onClose={() => setGmailCalendarSyncOpen(false)}
       />
 
+      <GuidedUnitSetupModal
+        isOpen={Boolean(guidedSetupUnitId)}
+        units={state.units}
+        initialUnitId={guidedSetupUnitId || selectedUnitId}
+        onSaveUnitSetup={(updatedUnit, trustedLeadersToRemember) => {
+          commitState((prev) => {
+            const pw1 = resolveWave1Onboarding(prev);
+            let nextTrusted = [...pw1.trustedLeaderSenders];
+            for (const ldr of trustedLeadersToRemember) {
+              nextTrusted = upsertTrustedLeaderSender(nextTrusted, {
+                email: ldr.email,
+                name: ldr.name,
+                role: ldr.role,
+                targetOrgId: ldr.unitId,
+                defaultTarget: 'unit-contact',
+              });
+            }
+            return {
+              ...prev,
+              units: prev.units.map((u) => (u.id === updatedUnit.id ? updatedUnit : u)),
+              wave1Onboarding: {
+                ...pw1,
+                trustedLeaderSenders: nextTrusted,
+              },
+            };
+          });
+        }}
+        onClose={() => setGuidedSetupUnitId(null)}
+        onToast={showToast}
+      />
+
+      <UnsyncedMyScoutingQueueModal
+        isOpen={myScoutingQueueOpen}
+        contacts={state.contacts}
+        onToggleContactSynced={handleToggleContactSynced}
+        onMarkAllSynced={handleMarkAllContactsSynced}
+        onClose={() => setMyScoutingQueueOpen(false)}
+        onToast={showToast}
+      />
+
+      <SelectiveSectionClearModal
+        isOpen={selectiveClearOpen}
+        state={state}
+        initialUnitId={selectiveClearUnitId}
+        onExecuteSelectiveClear={handleExecuteSelectiveClear}
+        onClose={() => {
+          setSelectiveClearOpen(false);
+          setSelectiveClearUnitId(null);
+        }}
+      />
+
       <SettingsModal
         isOpen={settingsOpen}
         state={state}
@@ -2218,6 +2399,15 @@ export const App: React.FC = () => {
         }
         userEmail={currentUser?.email ?? null}
         authFallbackNeeded={authFallbackNeeded}
+        cloudSyncBusy={cloudSyncBusy}
+        lastCloudSyncIso={lastCloudSyncIso}
+        onManualCloudSync={
+          currentUser
+            ? async (mode) => {
+                await syncWithFirestoreWorkspace(currentUser, mode);
+              }
+            : undefined
+        }
         onSignInGoogle={handleSignInGoogle}
         onSignOutGoogle={handleSignOutGoogle}
         onImportState={(imported) =>
@@ -2231,6 +2421,12 @@ export const App: React.FC = () => {
             void pushWorkspaceToFirestore(fresh, auth.currentUser);
           }
           showToast('Cleared all data — ready for your manual entries or Gmail/Calendar sync');
+        }}
+        onOpenSelectiveClear={() => {
+          setSelectiveClearUnitId(
+            activeOrg.startsWith('unit:') ? activeOrg.slice(5) : selectedUnitId
+          );
+          setSelectiveClearOpen(true);
         }}
         onOpenMonthlyReport={() => {
           setSettingsOpen(false);

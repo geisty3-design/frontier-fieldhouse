@@ -24,7 +24,7 @@ import {
 } from '../utils/v220DefaultsAndHelpers';
 import { SnapshotVaultSection } from './FieldhouseV310Widgets';
 
-const APP_VERSION = '4.6.0';
+const APP_VERSION = '4.7.0';
 const DEFAULT_GITHUB_REPO = 'geisty3-design/frontier-fieldhouse';
 
 interface SettingsModalProps {
@@ -35,10 +35,14 @@ interface SettingsModalProps {
   onUpdateProfile: (profile: ScouterProfileOverride) => void;
   userEmail: string | null;
   authFallbackNeeded: boolean;
+  cloudSyncBusy?: boolean;
+  lastCloudSyncIso?: string | null;
+  onManualCloudSync?: (mode: 'merge' | 'pull' | 'push') => Promise<void>;
   onSignInGoogle: () => Promise<void>;
   onSignOutGoogle: () => Promise<void>;
   onImportState: (imported: FieldhouseState) => void;
   onResetDemoData: () => void;
+  onOpenSelectiveClear?: () => void;
   onOpenMonthlyReport?: () => void;
   onOpenGmailCalendarSync?: () => void;
   canInstallPwa: boolean;
@@ -55,10 +59,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onUpdateProfile,
   userEmail,
   authFallbackNeeded,
+  cloudSyncBusy = false,
+  lastCloudSyncIso = null,
+  onManualCloudSync,
   onSignInGoogle,
   onSignOutGoogle,
   onImportState,
   onResetDemoData,
+  onOpenSelectiveClear,
   onOpenMonthlyReport,
   onOpenGmailCalendarSync,
   canInstallPwa,
@@ -386,32 +394,72 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           )}
         </div>
 
-        {/* Optional Google Sign-In Cloud Sync */}
+        {/* Wave 1 Item 4: Full-Workspace Cross-Device Cloud Sync */}
         <div className="fieldhouse-subcard p-4 space-y-3">
-          <div className="flex items-center gap-2">
-            <Cloud className="h-4 w-4" style={{ color: 'var(--fh-primary)' }} />
-            <h3 className="text-xs font-extrabold uppercase tracking-wider">
-              Cross-Device Cloud Backup
-            </h3>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Cloud className="h-4 w-4" style={{ color: 'var(--fh-primary)' }} />
+              <h3 className="text-xs font-extrabold uppercase tracking-wider">
+                Full-Workspace Cloud Sync (All 4 Tabs)
+              </h3>
+            </div>
+            {lastCloudSyncIso && (
+              <span className="font-mono text-[10px] text-emerald-300">
+                Synced {new Date(lastCloudSyncIso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              </span>
+            )}
           </div>
           <p className="text-xs leading-relaxed" style={{ color: 'var(--fh-ink-muted)' }}>
-            All field changes save immediately on this device for offline church basements &amp;
-            campouts. Sign in with Google anytime to mirror your workspace across devices.
+            Syncs your entire clean-slate workspace (6 units, official my.scouting metrics &amp;
+            snapshots, Frontier RT, Troop 377 events, and Trusted Leader memory) across Web PWA,
+            Pixel 10 Pro XL, and tablet without overwriting newer data on sign-in.
           </p>
 
           {userEmail ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-emerald-500/14 px-4 py-3">
-              <span className="text-xs font-semibold text-emerald-400">
-                Signed in as <strong>{userEmail}</strong>
-              </span>
-              <button
-                type="button"
-                onClick={onSignOutGoogle}
-                className="fh-btn-tonal inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                Sign Out
-              </button>
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-emerald-500/14 px-4 py-3">
+                <span className="text-xs font-semibold text-emerald-400">
+                  Signed in as <strong>{userEmail}</strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={onSignOutGoogle}
+                  className="fh-btn-tonal inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  Sign Out
+                </button>
+              </div>
+
+              {onManualCloudSync && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    disabled={cloudSyncBusy}
+                    onClick={() => void onManualCloudSync('merge')}
+                    className="fh-btn-primary inline-flex min-h-[40px] items-center justify-center gap-1.5 px-3 text-xs font-extrabold disabled:opacity-40"
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${cloudSyncBusy ? 'animate-spin' : ''}`} />
+                    Merge Sync Now
+                  </button>
+                  <button
+                    type="button"
+                    disabled={cloudSyncBusy}
+                    onClick={() => void onManualCloudSync('pull')}
+                    className="fh-btn-tonal inline-flex min-h-[40px] items-center justify-center gap-1.5 px-3 text-xs font-bold disabled:opacity-40"
+                  >
+                    Pull Cloud → Device
+                  </button>
+                  <button
+                    type="button"
+                    disabled={cloudSyncBusy}
+                    onClick={() => void onManualCloudSync('push')}
+                    className="fh-btn-tonal inline-flex min-h-[40px] items-center justify-center gap-1.5 px-3 text-xs font-bold disabled:opacity-40"
+                  >
+                    Push Device → Cloud
+                  </button>
+                </div>
+              )}
             </div>
           ) : (
             <div className="space-y-2">
@@ -422,7 +470,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 className="fh-btn-primary inline-flex w-full min-h-[44px] items-center justify-center gap-2 px-4 text-xs"
               >
                 <LogIn className="h-4 w-4" />
-                Sign in with Google
+                Sign in with Google (Safe Merge)
               </button>
 
               {(isInIframe || authFallbackNeeded) && (
@@ -440,7 +488,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           )}
         </div>
 
-        {/* One-Tap Monthly Report, Sanitized Fellow-Scouter Template & JSON Backup */}
         {/* 5-Slot Offline Snapshot Vault */}
         <SnapshotVaultSection
           state={state}
@@ -527,8 +574,31 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </button>
         </div>
 
-        {/* Clear All Data (Start Fresh — Only User Input & Gmail/Calendar Sync) */}
-        <div className="rounded-[22px] bg-rose-500/12 p-4">
+        {/* Wave 1 Item 7: Selective Single-Unit / Single-Org Clear + Full Clean-Slate Reset */}
+        <div className="rounded-[22px] bg-rose-500/12 p-4 space-y-3">
+          {onOpenSelectiveClear && (
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-rose-400/20">
+              <div>
+                <div className="text-xs font-extrabold text-amber-300">
+                  Selective Section Reset
+                </div>
+                <p className="text-[11px]" style={{ color: 'var(--fh-ink-muted)' }}>
+                  Clear just 1 unit, Frontier RT, or a single Troop 377 campaign without wiping the rest.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenSelectiveClear();
+                }}
+                className="fh-btn-tonal px-3 py-1.5 text-xs font-extrabold text-amber-200"
+              >
+                Clear One Section...
+              </button>
+            </div>
+          )}
+
           {!confirmReset ? (
             <button
               id="reset-demo-data-btn"

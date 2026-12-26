@@ -48,6 +48,8 @@ interface HeaderMilestonesProps {
   onOpenMonthlyReport?: () => void;
   onOpenRedLantern?: () => void;
   onOpenSettings: () => void;
+  unsyncedMyScoutingCount?: number;
+  onOpenMyScoutingQueue?: () => void;
   isOnline: boolean;
   cloudSyncedUserEmail: string | null;
 }
@@ -124,6 +126,8 @@ export const HeaderMilestones: React.FC<HeaderMilestonesProps> = ({
   onOpenCommandPalette,
   onOpenRedLantern,
   onOpenSettings,
+  unsyncedMyScoutingCount = 0,
+  onOpenMyScoutingQueue,
   isOnline,
   cloudSyncedUserEmail,
 }) => {
@@ -237,6 +241,23 @@ export const HeaderMilestones: React.FC<HeaderMilestonesProps> = ({
 
           {/* Right Action Cluster — Spacious gap-2.5 on mobile & desktop */}
           <div className="flex items-center gap-2.5 shrink-0">
+            {onOpenMyScoutingQueue && unsyncedMyScoutingCount > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic(8);
+                  onOpenMyScoutingQueue();
+                }}
+                title="Open Unsynced my.scouting Contact Paste Queue"
+                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-amber-400/50 bg-amber-500/20 px-3 text-xs font-extrabold text-amber-200 hover:bg-amber-500/30 transition"
+              >
+                <span>my.scouting</span>
+                <span className="rounded-full bg-amber-400 px-1.5 py-0.5 font-mono text-[10px] font-black text-slate-950">
+                  {unsyncedMyScoutingCount}
+                </span>
+              </button>
+            )}
+
             {onOpenCommandPalette && (
               <button
                 type="button"

@@ -3,13 +3,16 @@ import {
   DistrictActivityCard,
   FieldhouseState,
   FrontierUnit,
+  OfficialUnitMetricsSnapshot,
   StationJudgeEntry,
   StationJudgeState,
   TroopEventCampaign,
+  TrustedLeaderSender,
   UnitContactEntry,
 } from '../types';
 import { createInitialSeedState } from '../seedData';
 import { DEFAULT_STATION_JUDGE } from './v220DefaultsAndHelpers';
+import { normalizeLeaderEmail, resolveWave1Onboarding } from './wave1OnboardingSuite';
 
 const BOILERPLATE_LEADER_PATTERNS = [
   /tap edit to set name/i,
@@ -116,6 +119,9 @@ export function normalizeLegacyBoilerplate(state: FieldhouseState): FieldhouseSt
     ? DEFAULT_FRONTIER_RT_VENUE
     : state.roundtable.location;
 
+  const w1 = resolveWave1Onboarding(state);
+  const deletedSet = new Set(w1.deletedContactIds);
+
   const cleanedUnits = state.units.map((u) => ({
     ...u,
     unitMetrics: {
@@ -126,6 +132,21 @@ export function normalizeLegacyBoilerplate(state: FieldhouseState): FieldhouseSt
       outdoorSuperActivity: (u.unitMetrics?.outdoorSuperActivity || '').trim(),
       retention: (u.unitMetrics?.retention || '').trim(),
     },
+    unitMetricsHistory: Array.isArray(u.unitMetricsHistory)
+      ? u.unitMetricsHistory.map((snap) => ({
+          id: snap.id || `ums-${u.id}-${snap.recordedDate}`,
+          recordedDate: (snap.recordedDate || '').trim(),
+          metrics: {
+            training: (snap.metrics?.training || '').trim(),
+            size: (snap.metrics?.size || '').trim(),
+            growth: (snap.metrics?.growth || '').trim(),
+            advancementsLeadership: (snap.metrics?.advancementsLeadership || '').trim(),
+            outdoorSuperActivity: (snap.metrics?.outdoorSuperActivity || '').trim(),
+            retention: (snap.metrics?.retention || '').trim(),
+          },
+          note: snap.note?.trim() || undefined,
+        }))
+      : [],
     meetingNight: cleanMeetingNight(u.meetingNight),
     leaders: u.leaders.map((l) => ({
       ...l,
@@ -142,8 +163,11 @@ export function normalizeLegacyBoilerplate(state: FieldhouseState): FieldhouseSt
       location: cleanedRtLocation,
     },
     units: cleanedUnits,
-    contacts: (state.contacts || []).filter((c) => !LEGACY_DEMO_CONTACT_IDS.has(c.id)),
+    contacts: (state.contacts || []).filter(
+      (c) => !LEGACY_DEMO_CONTACT_IDS.has(c.id) && !deletedSet.has(c.id)
+    ),
     milestones: (state.milestones || []).filter((m) => !LEGACY_DEMO_MILESTONE_IDS.has(m.id)),
+    wave1Onboarding: w1,
   };
 }
 
@@ -243,15 +267,60 @@ export function mergeFieldhouseStates(
   const primary = remoteIsNewer ? remote : local;
   void DEFAULT_STATION_JUDGE;
 
-  const mergedUnits: FrontierUnit[] = mergeByIdWithTimestamp(
+  const localW1 = resolveWave1Onboarding(local);
+  const remoteW1 = resolveWave1Onboarding(remote);
+  const mergedDeletedContactIds = Array.from(
+    new Set([...localW1.deletedContactIds, ...remoteW1.deletedContactIds])
+  );
+  const deletedContactSet = new Set(mergedDeletedContactIds);
+  const mergedImportedSyncKeys = Array.from(
+    new Set([...localW1.importedSyncKeys, ...remoteW1.importedSyncKeys])
+  );
+
+  const trustedMap = new Map<string, TrustedLeaderSender>();
+  for (const s of localW1.trustedLeaderSenders) {
+    const key = normalizeLeaderEmail(s.email);
+    if (key) trustedMap.set(key, s);
+  }
+  for (const rs of remoteW1.trustedLeaderSenders) {
+    const key = normalizeLeaderEmail(rs.email);
+    if (!key) continue;
+    const existing = trustedMap.get(key);
+    if (!existing || (rs.updatedAt || '') > (existing.updatedAt || '')) {
+      trustedMap.set(key, rs);
+    }
+  }
+
+  const baseMergedUnits: FrontierUnit[] = mergeByIdWithTimestamp(
     local.units,
     remote.units,
     remoteIsNewer
   );
 
+  const mergedUnits: FrontierUnit[] = baseMergedUnits.map((u) => {
+    const lUnit = local.units.find((x) => x.id === u.id);
+    const rUnit = remote.units.find((x) => x.id === u.id);
+    // If the winning unit was explicitly cleared to 0 metrics and empty history, keep it empty
+    if ((u.unitMetricsHistory || []).length === 0 && (u.updatedAt || '') > '') {
+      const loser = u === rUnit ? lUnit : rUnit;
+      if (loser && (u.updatedAt || '') > (loser.updatedAt || '')) {
+        return u;
+      }
+    }
+    const snapMap = new Map<string, OfficialUnitMetricsSnapshot>();
+    for (const s of lUnit?.unitMetricsHistory || []) snapMap.set(s.id, s);
+    for (const s of rUnit?.unitMetricsHistory || []) snapMap.set(s.id, s);
+    return {
+      ...u,
+      unitMetricsHistory: Array.from(snapMap.values())
+        .sort((a, b) => (b.recordedDate || '').localeCompare(a.recordedDate || ''))
+        .slice(0, 24),
+    };
+  });
+
   const mergedContacts: UnitContactEntry[] = mergeByIdWithTimestamp(
-    local.contacts.filter((c) => !LEGACY_DEMO_CONTACT_IDS.has(c.id)),
-    remote.contacts.filter((c) => !LEGACY_DEMO_CONTACT_IDS.has(c.id)),
+    local.contacts.filter((c) => !LEGACY_DEMO_CONTACT_IDS.has(c.id) && !deletedContactSet.has(c.id)),
+    remote.contacts.filter((c) => !LEGACY_DEMO_CONTACT_IDS.has(c.id) && !deletedContactSet.has(c.id)),
     remoteIsNewer
   ).sort((a, b) => (b.contactDate || '').localeCompare(a.contactDate || ''));
 
@@ -396,6 +465,11 @@ export function mergeFieldhouseStates(
       remote.renewalBridgingChecklist,
       remoteIsNewer
     ),
+    wave1Onboarding: {
+      trustedLeaderSenders: Array.from(trustedMap.values()).slice(0, 120),
+      importedSyncKeys: mergedImportedSyncKeys.slice(-500),
+      deletedContactIds: mergedDeletedContactIds.slice(-500),
+    },
     stationJudge: mergedStationJudge,
     updatedAt:
       (remote.updatedAt || '') > (local.updatedAt || '') ? remote.updatedAt : local.updatedAt,

@@ -298,6 +298,8 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
   onIncrementUspRecognitionCount: (unitId: string, count: number) => void;
   onUpdateV430: (updated: FieldOpsV430State) => void;
   onUpdateV390: (updated: NonNullable<FieldhouseState['flagshipV390']>) => void;
+  onOpenQuickSetup?: (unitId: string) => void;
+  onOpenSelectiveClear?: (unitId: string) => void;
   onToast: (msg: string) => void;
 }> = ({
   state,
@@ -313,6 +315,8 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
   onIncrementUspRecognitionCount,
   onUpdateV430,
   onUpdateV390,
+  onOpenQuickSetup,
+  onOpenSelectiveClear,
   onToast,
 }) => {
   const unit = state.units.find((u) => u.id === unitId) || state.units[0];
@@ -401,6 +405,16 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {onOpenQuickSetup && (
+              <button
+                type="button"
+                onClick={() => onOpenQuickSetup(unit.id)}
+                className="fh-btn-tonal inline-flex min-h-[40px] items-center gap-1.5 px-3.5 text-xs font-extrabold text-amber-300"
+              >
+                60s Unit Setup
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => onOpenContactLogger(unit.id)}
@@ -442,6 +456,16 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
               >
                 <ArrowLeftRight className="h-3.5 w-3.5 text-amber-400" />
                 {UNIT_BADGE_BY_ID[siblingUnit.id] || siblingUnit.name}
+              </button>
+            )}
+
+            {onOpenSelectiveClear && (
+              <button
+                type="button"
+                onClick={() => onOpenSelectiveClear(unit.id)}
+                className="fh-btn-tonal inline-flex min-h-[40px] items-center gap-1.5 px-3 text-xs font-bold text-rose-300"
+              >
+                Reset Unit
               </button>
             )}
           </div>
@@ -568,14 +592,19 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
           <section className="fieldhouse-card p-5">
             <OfficialUnitMetricsPanel
               unit={unit}
-              onUpdateMetrics={(nextMetrics, parsedYouthCount) =>
+              onUpdateMetrics={(nextMetrics, parsedYouthCount, nextSnapshots) =>
                 onUpdateUnit({
                   ...unit,
                   unitMetrics: nextMetrics,
                   youthMemberCount:
                     parsedYouthCount !== undefined ? parsedYouthCount : unit.youthMemberCount,
+                  unitMetricsHistory:
+                    nextSnapshots !== undefined ? nextSnapshots : unit.unitMetricsHistory,
                   updatedAt: new Date().toISOString(),
                 })
+              }
+              onOpenQuickSetup={
+                onOpenQuickSetup ? () => onOpenQuickSetup(unit.id) : undefined
               }
               onToast={onToast}
             />

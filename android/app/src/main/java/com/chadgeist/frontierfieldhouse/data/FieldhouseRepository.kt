@@ -293,6 +293,25 @@ object FieldhouseSeedAndCodec {
                         put("outdoorSuperActivity", u.unitMetrics.outdoorSuperActivity.trim())
                         put("retention", u.unitMetrics.retention.trim())
                     })
+                    if (u.unitMetricsHistory.isNotEmpty()) {
+                        put("unitMetricsHistory", JSONArray().apply {
+                            u.unitMetricsHistory.forEach { snap ->
+                                put(JSONObject().apply {
+                                    put("id", snap.id)
+                                    put("recordedDate", snap.recordedDate)
+                                    if (snap.note.isNotBlank()) put("note", snap.note)
+                                    put("metrics", JSONObject().apply {
+                                        put("training", snap.metrics.training.trim())
+                                        put("size", snap.metrics.size.trim())
+                                        put("growth", snap.metrics.growth.trim())
+                                        put("advancementsLeadership", snap.metrics.advancementsLeadership.trim())
+                                        put("outdoorSuperActivity", snap.metrics.outdoorSuperActivity.trim())
+                                        put("retention", snap.metrics.retention.trim())
+                                    })
+                                })
+                            }
+                        })
+                    }
                     put("leaders", JSONArray().apply {
                         u.leaders.forEach { l ->
                             put(JSONObject().apply {
@@ -1063,6 +1082,24 @@ object FieldhouseSeedAndCodec {
             })
         })
 
+        val w1 = state.wave1Onboarding
+        root.put("wave1Onboarding", JSONObject().apply {
+            put("trustedLeaderSenders", JSONArray().apply {
+                w1.trustedLeaderSenders.forEach { s ->
+                    put(JSONObject().apply {
+                        put("email", s.email.trim().lowercase())
+                        put("name", s.name.trim())
+                        put("role", s.role.trim())
+                        put("targetOrgId", s.targetOrgId.trim())
+                        put("defaultTarget", s.defaultTarget.trim())
+                        put("updatedAt", s.updatedAt)
+                    })
+                }
+            })
+            put("importedSyncKeys", JSONArray(w1.importedSyncKeys))
+            put("deletedContactIds", JSONArray(w1.deletedContactIds))
+        })
+
         return root.toString(2)
     }
 
@@ -1178,7 +1215,28 @@ object FieldhouseSeedAndCodec {
                             outdoorSuperActivity = mo.optString("outdoorSuperActivity", "").trim(),
                             retention = mo.optString("retention", "").trim()
                         )
-                    } ?: com.chadgeist.frontierfieldhouse.model.OfficialUnitMetricsKt()
+                    } ?: com.chadgeist.frontierfieldhouse.model.OfficialUnitMetricsKt(),
+                    unitMetricsHistory = u.optJSONArray("unitMetricsHistory")?.let { umArr ->
+                        (0 until umArr.length()).mapNotNull { idx ->
+                            val so = umArr.optJSONObject(idx) ?: return@mapNotNull null
+                            val smo = so.optJSONObject("metrics")
+                            val rDate = so.optString("recordedDate", "").trim()
+                            if (rDate.isBlank()) null
+                            else com.chadgeist.frontierfieldhouse.model.OfficialUnitMetricsSnapshotKt(
+                                id = so.optString("id", "ums-${u.optString("id")}-$rDate"),
+                                recordedDate = rDate,
+                                metrics = com.chadgeist.frontierfieldhouse.model.OfficialUnitMetricsKt(
+                                    training = smo?.optString("training", "")?.trim().orEmpty(),
+                                    size = smo?.optString("size", "")?.trim().orEmpty(),
+                                    growth = smo?.optString("growth", "")?.trim().orEmpty(),
+                                    advancementsLeadership = smo?.optString("advancementsLeadership", "")?.trim().orEmpty(),
+                                    outdoorSuperActivity = smo?.optString("outdoorSuperActivity", "")?.trim().orEmpty(),
+                                    retention = smo?.optString("retention", "")?.trim().orEmpty()
+                                ),
+                                note = so.optString("note", "").trim()
+                            )
+                        }
+                    } ?: emptyList()
                 )
             }
         } else seed.units
@@ -2251,6 +2309,42 @@ object FieldhouseSeedAndCodec {
             )
         } else seed.fieldOpsV430
 
+        val w1Obj = root.optJSONObject("wave1Onboarding")
+        val decodedWave1 = if (w1Obj != null) {
+            val tArr = w1Obj.optJSONArray("trustedLeaderSenders")
+            val trusted = if (tArr != null) {
+                (0 until tArr.length()).mapNotNull { idx ->
+                    val o = tArr.optJSONObject(idx) ?: return@mapNotNull null
+                    val em = o.optString("email", "").trim().lowercase()
+                    if (em.isBlank()) null
+                    else com.chadgeist.frontierfieldhouse.model.TrustedLeaderSenderKt(
+                        email = em,
+                        name = o.optString("name", "").trim(),
+                        role = o.optString("role", "Unit Leader").trim(),
+                        targetOrgId = o.optString("targetOrgId", "pack-307").trim(),
+                        defaultTarget = o.optString("defaultTarget", "unit-contact").trim(),
+                        updatedAt = o.optString("updatedAt", "")
+                    )
+                }
+            } else emptyList()
+
+            val kArr = w1Obj.optJSONArray("importedSyncKeys")
+            val syncKeys = if (kArr != null) {
+                (0 until kArr.length()).map { kArr.optString(it, "").trim() }.filter { it.isNotBlank() }.distinct()
+            } else emptyList()
+
+            val dArr = w1Obj.optJSONArray("deletedContactIds")
+            val delIds = if (dArr != null) {
+                (0 until dArr.length()).map { dArr.optString(it, "").trim() }.filter { it.isNotBlank() }.distinct()
+            } else emptyList()
+
+            com.chadgeist.frontierfieldhouse.model.Wave1OnboardingStateKt(
+                trustedLeaderSenders = trusted,
+                importedSyncKeys = syncKeys,
+                deletedContactIds = delIds
+            )
+        } else com.chadgeist.frontierfieldhouse.model.Wave1OnboardingStateKt()
+
         return normalizeLegacyBoilerplate(
             FieldhouseState(
                 schemaVersion = root.optInt("schemaVersion", 1),
@@ -2283,7 +2377,8 @@ object FieldhouseSeedAndCodec {
                 flagshipV390 = decodedFlagshipV390,
                 platformV400 = decodedPlatformV400,
                 districtOpsV410 = decodedDistrictV410,
-                fieldOpsV430 = decodedFieldOpsV430
+                fieldOpsV430 = decodedFieldOpsV430,
+                wave1Onboarding = decodedWave1
             )
         )
     }
@@ -2391,6 +2486,8 @@ object FieldhouseSeedAndCodec {
             state.roundtable.location
         }
 
+        val deletedContactSet = state.wave1Onboarding.deletedContactIds.toSet()
+
         val cleanedUnits = state.units.map { u ->
             u.copy(
                 meetingNight = cleanMeetingNight(u.meetingNight).let {
@@ -2409,7 +2506,9 @@ object FieldhouseSeedAndCodec {
             schemaVersion = 3,
             roundtable = state.roundtable.copy(location = cleanedRtLocation),
             units = cleanedUnits,
-            contacts = state.contacts.filterNot { LEGACY_DEMO_CONTACT_IDS.contains(it.id) },
+            contacts = state.contacts.filterNot {
+                LEGACY_DEMO_CONTACT_IDS.contains(it.id) || deletedContactSet.contains(it.id)
+            },
             milestones = state.milestones.filterNot { LEGACY_DEMO_MILESTONE_IDS.contains(it.id) }
         )
     }
@@ -2454,21 +2553,50 @@ object FieldhouseSeedAndCodec {
         val remoteNewer = rawRemote.updatedAt >= rawLocal.updatedAt
         val primary = if (remoteNewer) remote else local
 
-        // Merge units per unit.updatedAt
+        val mergedDeletedIds = (local.wave1Onboarding.deletedContactIds + remote.wave1Onboarding.deletedContactIds)
+            .distinct()
+            .takeLast(500)
+        val deletedSet = mergedDeletedIds.toSet()
+        val mergedSyncKeys = (local.wave1Onboarding.importedSyncKeys + remote.wave1Onboarding.importedSyncKeys)
+            .distinct()
+            .takeLast(500)
+        val trustedMap = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.TrustedLeaderSenderKt>()
+        local.wave1Onboarding.trustedLeaderSenders.forEach { trustedMap[it.email.trim().lowercase()] = it }
+        remote.wave1Onboarding.trustedLeaderSenders.forEach { rs ->
+            val k = rs.email.trim().lowercase()
+            val cur = trustedMap[k]
+            if (cur == null || rs.updatedAt > cur.updatedAt) {
+                trustedMap[k] = rs
+            }
+        }
+
+        // Merge units per unit.updatedAt + union of unitMetricsHistory unless winner explicitly cleared
         val unitMap = LinkedHashMap<String, FrontierUnit>()
         local.units.forEach { unitMap[it.id] = it }
         remote.units.forEach { ru ->
             val lu = unitMap[ru.id]
-            if (lu == null || ru.updatedAt > lu.updatedAt || (ru.updatedAt == lu.updatedAt && remoteNewer)) {
+            if (lu == null) {
                 unitMap[ru.id] = ru
+            } else {
+                val winner = if (ru.updatedAt > lu.updatedAt || (ru.updatedAt == lu.updatedAt && remoteNewer)) ru else lu
+                val loser = if (winner === ru) lu else ru
+                val mergedHistory = if (winner.unitMetricsHistory.isEmpty() && winner.updatedAt > loser.updatedAt) {
+                    emptyList()
+                } else {
+                    val snaps = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.OfficialUnitMetricsSnapshotKt>()
+                    lu.unitMetricsHistory.forEach { snaps[it.id] = it }
+                    ru.unitMetricsHistory.forEach { snaps[it.id] = it }
+                    snaps.values.sortedByDescending { it.recordedDate }.take(24)
+                }
+                unitMap[ru.id] = winner.copy(unitMetricsHistory = mergedHistory)
             }
         }
 
-        // Merge contacts per contact.updatedAt (excluding legacy demo IDs)
+        // Merge contacts per contact.updatedAt (excluding legacy demo IDs and deletedContactIds)
         val contactMap = LinkedHashMap<String, UnitContactEntry>()
-        local.contacts.filterNot { LEGACY_DEMO_CONTACT_IDS.contains(it.id) }
+        local.contacts.filterNot { LEGACY_DEMO_CONTACT_IDS.contains(it.id) || deletedSet.contains(it.id) }
             .forEach { contactMap[it.id] = it }
-        remote.contacts.filterNot { LEGACY_DEMO_CONTACT_IDS.contains(it.id) }
+        remote.contacts.filterNot { LEGACY_DEMO_CONTACT_IDS.contains(it.id) || deletedSet.contains(it.id) }
             .forEach { rc ->
                 val lc = contactMap[rc.id]
                 if (lc == null || rc.updatedAt > lc.updatedAt || (rc.updatedAt == lc.updatedAt && remoteNewer)) {
@@ -2604,6 +2732,11 @@ object FieldhouseSeedAndCodec {
                 fieldOpsV430 = primary.fieldOpsV430.copy(
                     corTriageByUnit = local.fieldOpsV430.corTriageByUnit + remote.fieldOpsV430.corTriageByUnit + primary.fieldOpsV430.corTriageByUnit,
                     eapIncidentChecks = local.fieldOpsV430.eapIncidentChecks + remote.fieldOpsV430.eapIncidentChecks + primary.fieldOpsV430.eapIncidentChecks
+                ),
+                wave1Onboarding = com.chadgeist.frontierfieldhouse.model.Wave1OnboardingStateKt(
+                    trustedLeaderSenders = trustedMap.values.toList().take(120),
+                    importedSyncKeys = mergedSyncKeys,
+                    deletedContactIds = mergedDeletedIds
                 ),
                 updatedAt = maxOf(local.updatedAt, remote.updatedAt)
             )

@@ -1,0 +1,440 @@
+import {
+  FieldhouseState,
+  FrontierUnit,
+  TrustedLeaderSender,
+  UnitContactEntry,
+  Wave1OnboardingState,
+} from '../types';
+import { EMPTY_OFFICIAL_UNIT_METRICS } from './officialUnitMetrics';
+import { DEFAULT_ROUNDTABLE_LOCATION } from './v220DefaultsAndHelpers';
+
+export const DEFAULT_WAVE1_ONBOARDING: Wave1OnboardingState = {
+  trustedLeaderSenders: [],
+  importedSyncKeys: [],
+  deletedContactIds: [],
+};
+
+export function resolveWave1Onboarding(
+  stateOrRaw?: FieldhouseState | Wave1OnboardingState | null
+): Wave1OnboardingState {
+  if (!stateOrRaw) return { ...DEFAULT_WAVE1_ONBOARDING };
+  const raw: Partial<Wave1OnboardingState> =
+    'units' in stateOrRaw && 'contacts' in stateOrRaw
+      ? stateOrRaw.wave1Onboarding || {}
+      : (stateOrRaw as Partial<Wave1OnboardingState>);
+
+  return {
+    trustedLeaderSenders: Array.isArray(raw.trustedLeaderSenders)
+      ? raw.trustedLeaderSenders.filter((s) => Boolean(s?.email?.trim()))
+      : [],
+    importedSyncKeys: Array.isArray(raw.importedSyncKeys)
+      ? Array.from(new Set(raw.importedSyncKeys.filter(Boolean)))
+      : [],
+    deletedContactIds: Array.isArray(raw.deletedContactIds)
+      ? Array.from(new Set(raw.deletedContactIds.filter(Boolean)))
+      : [],
+  };
+}
+
+// ============================================================================
+// WAVE 1 ITEM 5: SMART GMAIL / CALENDAR DEDUPLICATION & TRUSTED LEADER MEMORY
+// ============================================================================
+
+export function normalizeLeaderEmail(raw: string | undefined): string {
+  return (raw || '').trim().toLowerCase();
+}
+
+function normalizeSyncTitle(raw: string): string {
+  return (raw || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .slice(0, 64);
+}
+
+export function buildCalendarSyncFingerprints(candidate: {
+  id: string;
+  title: string;
+  dateIso: string;
+}): string[] {
+  const keys = [`cal-id:${candidate.id}`];
+  const norm = normalizeSyncTitle(candidate.title);
+  if (candidate.dateIso && norm) {
+    keys.push(`cal-sig:${candidate.dateIso}:${norm}`);
+  }
+  return keys;
+}
+
+export function buildGmailSyncFingerprints(candidate: {
+  id: string;
+  senderEmail: string;
+  subject: string;
+  dateIso: string;
+}): string[] {
+  const keys = [`gmail-id:${candidate.id}`];
+  const email = normalizeLeaderEmail(candidate.senderEmail);
+  const subj = normalizeSyncTitle(candidate.subject);
+  if (candidate.dateIso && (email || subj)) {
+    keys.push(`gmail-sig:${candidate.dateIso}:${email}:${subj}`);
+  }
+  return keys;
+}
+
+export function isCalendarCandidateAlreadySynced(
+  candidate: { id: string; title: string; dateIso: string },
+  state: FieldhouseState
+): boolean {
+  const w1 = resolveWave1Onboarding(state);
+  const keySet = new Set(w1.importedSyncKeys);
+  const prints = buildCalendarSyncFingerprints(candidate);
+  if (prints.some((k) => keySet.has(k))) return true;
+
+  const normTitle = normalizeSyncTitle(candidate.title);
+  return state.milestones.some(
+    (m) => m.date === candidate.dateIso && normalizeSyncTitle(m.title) === normTitle
+  );
+}
+
+export function isGmailCandidateAlreadySynced(
+  candidate: {
+    id: string;
+    senderEmail: string;
+    senderName: string;
+    subject: string;
+    dateIso: string;
+  },
+  state: FieldhouseState
+): boolean {
+  const w1 = resolveWave1Onboarding(state);
+  const keySet = new Set(w1.importedSyncKeys);
+  const prints = buildGmailSyncFingerprints(candidate);
+  if (prints.some((k) => keySet.has(k))) return true;
+
+  const normSubj = normalizeSyncTitle(candidate.subject);
+  return state.contacts.some(
+    (c) =>
+      c.id === `cnt-${candidate.id}` ||
+      (c.contactDate === candidate.dateIso &&
+        normSubj.length > 4 &&
+        normalizeSyncTitle(c.strengthsObserved).includes(normSubj))
+  );
+}
+
+/**
+ * Looks up a trusted adult sender by email across both explicit TrustedLeaderSender memory
+ * AND any real adult leader emails already entered on the 6 units' Key-3 rosters.
+ */
+export function findTrustedLeaderForEmail(
+  rawEmail: string | undefined,
+  state: FieldhouseState
+): TrustedLeaderSender | null {
+  const email = normalizeLeaderEmail(rawEmail);
+  if (!email || !email.includes('@')) return null;
+
+  const w1 = resolveWave1Onboarding(state);
+  const explicit = w1.trustedLeaderSenders.find(
+    (s) => normalizeLeaderEmail(s.email) === email
+  );
+  if (explicit) return explicit;
+
+  for (const unit of state.units) {
+    for (const ldr of unit.leaders) {
+      if (normalizeLeaderEmail(ldr.email) === email && ldr.name.trim()) {
+        return {
+          email,
+          name: ldr.name.trim(),
+          role: ldr.role.trim() || (unit.unitType === 'Troop' ? 'Troop Key Leader' : 'Pack Key Leader'),
+          targetOrgId: unit.id,
+          defaultTarget: 'unit-contact',
+          updatedAt: unit.updatedAt || state.updatedAt || new Date().toISOString(),
+        };
+      }
+    }
+  }
+
+  return null;
+}
+
+export function upsertTrustedLeaderSender(
+  existing: TrustedLeaderSender[],
+  incoming: Omit<TrustedLeaderSender, 'updatedAt'> & { updatedAt?: string }
+): TrustedLeaderSender[] {
+  const email = normalizeLeaderEmail(incoming.email);
+  if (!email || !email.includes('@')) return existing;
+
+  const entry: TrustedLeaderSender = {
+    email,
+    name: incoming.name.trim(),
+    role: incoming.role.trim() || 'Unit Leader',
+    targetOrgId: incoming.targetOrgId || 'pack-307',
+    defaultTarget: incoming.defaultTarget || 'unit-contact',
+    updatedAt: incoming.updatedAt || new Date().toISOString(),
+  };
+
+  const filtered = existing.filter((s) => normalizeLeaderEmail(s.email) !== email);
+  return [entry, ...filtered].slice(0, 120);
+}
+
+export function removeTrustedLeaderSender(
+  existing: TrustedLeaderSender[],
+  rawEmail: string
+): TrustedLeaderSender[] {
+  const email = normalizeLeaderEmail(rawEmail);
+  return existing.filter((s) => normalizeLeaderEmail(s.email) !== email);
+}
+
+// ============================================================================
+// WAVE 1 ITEM 6: UNSYNCED MY.SCOUTING PASTE QUEUE ("COMPUTER NIGHT TRAY")
+// ============================================================================
+
+export function getUnsyncedMyScoutingContacts(
+  contacts: UnitContactEntry[]
+): UnitContactEntry[] {
+  return contacts
+    .filter((c) => !c.syncedToMyScouting)
+    .slice()
+    .sort((a, b) => {
+      const dateCmp = (a.contactDate || '').localeCompare(b.contactDate || '');
+      if (dateCmp !== 0) return dateCmp;
+      return (a.createdAt || '').localeCompare(b.createdAt || '');
+    });
+}
+
+// ============================================================================
+// WAVE 1 ITEM 7: SELECTIVE SINGLE-UNIT / SINGLE-ORG CLEAR
+// ============================================================================
+
+export type SelectiveClearTarget =
+  | { kind: 'unit'; unitId: string; includeContacts: boolean }
+  | { kind: 'frontier-rt' }
+  | { kind: 'troop-377' }
+  | { kind: 'troop-campaign'; campaignId: string };
+
+export function resetSingleFrontierUnitToBlank(
+  unit: FrontierUnit,
+  nowIso: string
+): FrontierUnit {
+  return {
+    ...unit,
+    charteredOrg: '',
+    meetingNight: '',
+    meetingLocation: '',
+    meetingAddress: '',
+    corName: '',
+    lastCorCheckIn: '',
+    charterExpiresOn: '',
+    youthMemberCount: 0,
+    calendarShared: false,
+    budgetPlanReady: false,
+    unitMetrics: { ...EMPTY_OFFICIAL_UNIT_METRICS },
+    unitMetricsHistory: [],
+    healthHistory: [],
+    confidentialCoachingNote: '',
+    leaders: [],
+    updatedAt: nowIso,
+  };
+}
+
+export function applySelectiveSectionClear(
+  state: FieldhouseState,
+  target: SelectiveClearTarget
+): {
+  nextState: FieldhouseState;
+  purgedContactIds: string[];
+  summary: string;
+} {
+  const nowIso = new Date().toISOString();
+  const w1 = resolveWave1Onboarding(state);
+
+  if (target.kind === 'unit') {
+    const unit = state.units.find((u) => u.id === target.unitId);
+    const unitLabel = unit?.name || target.unitId;
+    const purgedContactIds = target.includeContacts
+      ? state.contacts.filter((c) => c.unitId === target.unitId).map((c) => c.id)
+      : [];
+
+    const nextUnits = state.units.map((u) =>
+      u.id === target.unitId ? resetSingleFrontierUnitToBlank(u, nowIso) : u
+    );
+
+    const nextContacts = target.includeContacts
+      ? state.contacts.filter((c) => c.unitId !== target.unitId)
+      : state.contacts;
+
+    const nextAol = state.aolCrossover
+      ? {
+          ...state.aolCrossover,
+          packs: state.aolCrossover.packs.map((p) =>
+            p.unitId === target.unitId
+              ? {
+                  ...p,
+                  aolDenCount: 0,
+                  troopVisitCompleted: false,
+                  crossoverDateLabel: '',
+                  bridgedCount: 0,
+                  targetTroopsNote: '',
+                }
+              : p
+          ),
+        }
+      : state.aolCrossover;
+
+    const nextV370 = state.fieldOpsV370
+      ? {
+          ...state.fieldOpsV370,
+          cutoverChecksByUnit: {
+            ...state.fieldOpsV370.cutoverChecksByUnit,
+            [target.unitId]: {
+              graceRosterCleared: false,
+              key3YptVerified: false,
+              gtss2027Shared: false,
+              gtaGrandfatheringBriefed: false,
+            },
+          },
+        }
+      : state.fieldOpsV370;
+
+    const nextV400 = state.platformV400
+      ? {
+          ...state.platformV400,
+          unitServicePlanGoals: (state.platformV400.unitServicePlanGoals || []).filter(
+            (g) => g.unitId !== target.unitId
+          ),
+        }
+      : state.platformV400;
+
+    const nextV430 = state.fieldOpsV430
+      ? {
+          ...state.fieldOpsV430,
+          corTriageByUnit: {
+            ...state.fieldOpsV430.corTriageByUnit,
+            [target.unitId]: {
+              unitId: target.unitId,
+              corSignoffReady: false,
+              key3ActiveAndSafeguardingCurrent: false,
+              councilSyncExceptionsCount: 0,
+              charterAgreementDate: '',
+              feb2028CycleBriefed: false,
+            },
+          },
+        }
+      : state.fieldOpsV430;
+
+    return {
+      nextState: {
+        ...state,
+        units: nextUnits,
+        contacts: nextContacts,
+        aolCrossover: nextAol,
+        fieldOpsV370: nextV370,
+        platformV400: nextV400,
+        fieldOpsV430: nextV430,
+        wave1Onboarding: {
+          ...w1,
+          deletedContactIds: Array.from(new Set([...w1.deletedContactIds, ...purgedContactIds])),
+        },
+        updatedAt: nowIso,
+      },
+      purgedContactIds,
+      summary: target.includeContacts
+        ? `Cleared ${unitLabel} (metrics, roster, notes & ${purgedContactIds.length} contact log${purgedContactIds.length === 1 ? '' : 's'})`
+        : `Cleared ${unitLabel} (metrics, roster & notes — kept contact logs)`,
+    };
+  }
+
+  if (target.kind === 'frontier-rt') {
+    return {
+      nextState: {
+        ...state,
+        roundtable: {
+          nextMeetingDate: '',
+          location: DEFAULT_ROUNDTABLE_LOCATION,
+          commissionerStaffAgenda: [],
+          commissionerPrivateNotes: '',
+          roundtableOpeningAgenda: [],
+          workshopMonthTheme: '',
+          workshopAudience: 'All Frontier Leaders',
+          workshopBreakoutTopic: '',
+          workshopTakeaways: '',
+          workshopChecklist: [],
+        },
+        districtActivities: [],
+        milestones: state.milestones.filter((m) => m.category !== 'Roundtable'),
+        districtOpsV410: state.districtOpsV410
+          ? {
+              ...state.districtOpsV410,
+              rtPresentUnitCodes: [],
+              spotlightUnitCode: '',
+              spotlightWinNote: '',
+              rtPresenterPipeline: [],
+            }
+          : state.districtOpsV410,
+        fieldOpsV430: state.fieldOpsV430
+          ? {
+              ...state.fieldOpsV430,
+              rtTopicPollOptions: [],
+            }
+          : state.fieldOpsV430,
+        updatedAt: nowIso,
+      },
+      purgedContactIds: [],
+      summary: 'Cleared Frontier District Roundtable & District Activities (6 Units & Troop 377 untouched)',
+    };
+  }
+
+  if (target.kind === 'troop-377') {
+    return {
+      nextState: {
+        ...state,
+        troopCampaigns: [],
+        milestones: state.milestones.filter((m) => m.category !== 'Troop 377'),
+        hmsrCamp: {
+          campDatesLabel: '',
+          campsiteName: '',
+          meritBadgePrepNotes: '',
+          depositMilestones: [],
+          adultCoverageRoster: [],
+          youthAttendingCount: 0,
+          youthPartsABCount: 0,
+          youthPartCPhysicalCount: 0,
+          adultsAttendingCount: 0,
+          adultsPartsABCCount: 0,
+        },
+        outingCalculator: {
+          outingName: '',
+          isOvernight: true,
+          youthCount: 0,
+          femaleYouthAttending: false,
+          registered21PlusLeaders: 0,
+          registeredFemale21PlusLeaders: 0,
+          additionalAdultDrivers: 0,
+          vehicles: [],
+        },
+        fieldOpsV430: state.fieldOpsV430
+          ? {
+              ...state.fieldOpsV430,
+              deliveryDayBays: [],
+              masterTruckVerified: false,
+              glazeStagingStartedEpochMs: null,
+              deliveryVarianceSummary: '',
+            }
+          : state.fieldOpsV430,
+        updatedAt: nowIso,
+      },
+      purgedContactIds: [],
+      summary: 'Cleared Troop 377 campaigns, HMSR camp & outing data (6 Units & Frontier RT untouched)',
+    };
+  }
+
+  // Single Troop 377 campaign removal
+  const removed = state.troopCampaigns.find((c) => c.id === target.campaignId);
+  return {
+    nextState: {
+      ...state,
+      troopCampaigns: state.troopCampaigns.filter((c) => c.id !== target.campaignId),
+      updatedAt: nowIso,
+    },
+    purgedContactIds: [],
+    summary: `Removed Troop 377 campaign "${removed?.title || target.campaignId}"`,
+  };
+}

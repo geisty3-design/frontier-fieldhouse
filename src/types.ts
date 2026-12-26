@@ -40,6 +40,13 @@ export interface OfficialUnitMetrics {
   retention: string;
 }
 
+export interface OfficialUnitMetricsSnapshot {
+  id: string;
+  recordedDate: string; // YYYY-MM-DD
+  metrics: OfficialUnitMetrics;
+  note?: string;
+}
+
 export interface UnitHealthSnapshot {
   date: string; // YYYY-MM or YYYY-MM-DD
   average: number;
@@ -90,6 +97,7 @@ export interface FrontierUnit {
   annualTargetContacts: number; // default 5
   health: HealthPulse;
   unitMetrics?: OfficialUnitMetrics;
+  unitMetricsHistory?: OfficialUnitMetricsSnapshot[];
   healthHistory?: UnitHealthSnapshot[];
   confidentialCoachingNote: string;
   leaders: UnitLeader[];
@@ -736,6 +744,21 @@ export interface FieldOpsV430State {
   rtTopicPollOptions: RtTopicPollOption[];
 }
 
+export interface TrustedLeaderSender {
+  email: string; // normalized lowercase adult email only — zero youth PII
+  name: string;
+  role: string;
+  targetOrgId: string; // 'pack-307'..'troop-585' | 'frontier-rt' | 'troop-377'
+  defaultTarget: 'unit-contact' | 'unit-leader' | 'milestone' | 'district-activity' | 'troop377-event';
+  updatedAt: string;
+}
+
+export interface Wave1OnboardingState {
+  trustedLeaderSenders: TrustedLeaderSender[];
+  importedSyncKeys: string[]; // Deduplication fingerprints for Gmail & Calendar syncs
+  deletedContactIds: string[]; // Tombstone IDs so selectively cleared/deleted contacts do not resurrect
+}
+
 export interface FieldhouseState {
   schemaVersion: number;
   themeMode?: FieldhouseThemeMode;
@@ -765,6 +788,7 @@ export interface FieldhouseState {
   platformV400?: PlatformV400State;
   districtOpsV410?: DistrictOpsV410State;
   fieldOpsV430?: FieldOpsV430State;
+  wave1Onboarding?: Wave1OnboardingState;
   hmsrCamp: HmsrSummerCampState;
   outingCalculator: OutingCalculatorState;
   policies: PolicyReferenceCard[];

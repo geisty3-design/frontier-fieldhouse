@@ -245,7 +245,9 @@ fun SingleUnitDedicatedAndroidView(
     onOpenContactLogger: (String, ContactPrefillKt?) -> Unit,
     onOpenQrSheet: (AndroidQrSheetPayload) -> Unit,
     onScheduleVisit: (FrontierUnit) -> Unit,
-    onToast: (String) -> Unit
+    onToast: (String) -> Unit,
+    onOpenQuickSetup: ((String) -> Unit)? = null,
+    onOpenSelectiveClear: ((String) -> Unit)? = null
 ) {
     val context = LocalContext.current
     var unitSubTab by remember(unit.id) { mutableStateOf("overview") }
@@ -364,6 +366,29 @@ fun SingleUnitDedicatedAndroidView(
                     )
                 }
 
+                if (onOpenQuickSetup != null || onOpenSelectiveClear != null) {
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (onOpenQuickSetup != null) {
+                            SmallActionPill(
+                                text = "60s Setup & 1-Paste Metrics",
+                                icon = Icons.Rounded.Tune,
+                                containerColor = Gold400,
+                                contentColor = Pine950,
+                                onClick = { onOpenQuickSetup(unit.id) }
+                            )
+                        }
+                        if (onOpenSelectiveClear != null) {
+                            SmallActionPill(
+                                text = "Reset ${unit.name}...",
+                                onClick = { onOpenSelectiveClear("unit:${unit.id}") }
+                            )
+                        }
+                    }
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -409,7 +434,8 @@ fun SingleUnitDedicatedAndroidView(
                             onOpenContactLogger = onOpenContactLogger,
                             onOpenQrSheet = onOpenQrSheet,
                             onScheduleVisit = onScheduleVisit,
-                            onToast = onToast
+                            onToast = onToast,
+                            onOpenQuickSetup = onOpenQuickSetup?.let { cb -> { cb(unit.id) } }
                         )
                     }
                 }
@@ -716,7 +742,11 @@ fun GmailCalendarSyncAndroidDialog(
         val loaded = com.chadgeist.frontierfieldhouse.util.FieldhouseGmailCalendarSync
             .queryPixelGoogleCalendarEvents(context)
         calendarItems = loaded
-        checkedCalIds = loaded.associate { it.id to it.looksScouting }
+        checkedCalIds = loaded.associate { cand ->
+            val alreadySynced = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic
+                .isCalendarCandidateAlreadySynced(cand, state)
+            cand.id to (cand.looksScouting && !alreadySynced)
+        }
         targetByCalId = loaded.associate { it.id to it.suggestedTarget }
         unitByCalId = loaded.mapNotNull { c -> c.matchedUnitId?.let { c.id to it } }.toMap()
     }
@@ -740,19 +770,41 @@ fun GmailCalendarSyncAndroidDialog(
 
     // Gmail Share / Paste state
     var rawGmailText by remember(initialGmailText) { mutableStateOf(initialGmailText.orEmpty()) }
+    var rememberTrustedSender by remember { mutableStateOf(true) }
     val parsedGmail = remember(rawGmailText) {
         com.chadgeist.frontierfieldhouse.util.FieldhouseGmailCalendarSync.parseGmailMessageText(rawGmailText)
     }
-    var selectedGmailTarget by remember(parsedGmail?.suggestedTarget) {
-        mutableStateOf(parsedGmail?.suggestedTarget ?: "unit-contact")
+    val matchedTrustedLeader = remember(parsedGmail?.senderEmail, state.wave1Onboarding.trustedLeaderSenders, state.units) {
+        com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic
+            .findTrustedLeaderForEmail(parsedGmail?.senderEmail, state)
     }
-    var selectedGmailUnitId by remember(parsedGmail?.matchedUnitId) {
-        mutableStateOf(parsedGmail?.matchedUnitId ?: "pack-307")
+    val gmailAlreadySynced = remember(parsedGmail, state.wave1Onboarding.importedSyncKeys, state.contacts) {
+        parsedGmail != null && com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic
+            .isGmailCandidateAlreadySynced(parsedGmail, state)
     }
+
+    val autoTarget = remember(parsedGmail?.suggestedTarget, matchedTrustedLeader) {
+        matchedTrustedLeader?.defaultTarget?.ifBlank { null }
+            ?: parsedGmail?.suggestedTarget
+            ?: "unit-contact"
+    }
+    val autoUnitId = remember(parsedGmail?.matchedUnitId, matchedTrustedLeader, state.units) {
+        val trustedOrg = matchedTrustedLeader?.targetOrgId.orEmpty()
+        when {
+            state.units.any { it.id == trustedOrg } -> trustedOrg
+            parsedGmail?.matchedUnitId != null -> parsedGmail.matchedUnitId
+            else -> "pack-307"
+        }
+    }
+
+    var selectedGmailTarget by remember(autoTarget) { mutableStateOf(autoTarget) }
+    var selectedGmailUnitId by remember(autoUnitId) { mutableStateOf(autoUnitId) }
 
     val visibleCal = remember(calendarItems, scoutingOnly) {
         if (scoutingOnly) calendarItems.filter { it.looksScouting } else calendarItems
     }
+
+    val savedTrustedSenders = state.wave1Onboarding.trustedLeaderSenders
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -761,7 +813,7 @@ fun GmailCalendarSyncAndroidDialog(
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "READ-ONLY • ZERO AUTO-WRITES TO CALENDAR",
+                    text = "READ-ONLY • SMART DEDUP & TRUSTED LEADERS",
                     style = MaterialTheme.typography.labelSmall,
                     color = Color(0xFF34D399),
                     fontWeight = FontWeight.ExtraBold
@@ -853,6 +905,8 @@ fun GmailCalendarSyncAndroidDialog(
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 items(visibleCal, key = { it.id }) { ev ->
+                                    val alreadySynced = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic
+                                        .isCalendarCandidateAlreadySynced(ev, state)
                                     val isChecked = checkedCalIds[ev.id] == true
                                     val curTarget = targetByCalId[ev.id] ?: ev.suggestedTarget
                                     Surface(
@@ -872,7 +926,24 @@ fun GmailCalendarSyncAndroidDialog(
                                                     }
                                                 )
                                                 Column(modifier = Modifier.weight(1f)) {
-                                                    Text(ev.title, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.ExtraBold)
+                                                    Row(
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                    ) {
+                                                        Text(
+                                                            ev.title,
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            fontWeight = FontWeight.ExtraBold,
+                                                            modifier = Modifier.weight(1f, fill = false)
+                                                        )
+                                                        if (alreadySynced) {
+                                                            StatusCapsule(
+                                                                text = "Already Synced ✓",
+                                                                containerColor = Color(0xFF14532D),
+                                                                contentColor = Color(0xFF86EFAC)
+                                                            )
+                                                        }
+                                                    }
                                                     Text(
                                                         buildString {
                                                             append("${ev.dateIso} · ${ev.timeLabel}")
@@ -924,80 +995,186 @@ fun GmailCalendarSyncAndroidDialog(
                         }
                     }
                 } else {
-                    Text(
-                        "Tip: In Gmail on your Pixel, tap Share → Frontier Fieldhouse on any unit email, or paste an email below (zero youth PII stored).",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    OutlinedTextField(
-                        value = rawGmailText,
-                        onValueChange = { rawGmailText = it },
-                        label = { Text("Paste Gmail Scouting Email (From / Subject / Body)") },
-                        minLines = 4,
-                        maxLines = 6,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            "Tip: In Gmail on your Pixel, tap Share → Frontier Fieldhouse on any unit email, or paste an email below (zero youth PII stored).",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
 
-                    if (parsedGmail != null) {
-                        TonalListTile {
-                            Text("Detected: ${parsedGmail.subject}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.ExtraBold)
-                            if (parsedGmail.senderName.isNotBlank()) {
+                        if (savedTrustedSenders.isNotEmpty()) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
-                                    "Adult Sender: ${parsedGmail.senderName} (${parsedGmail.inferredRole}) ${parsedGmail.senderEmail}",
-                                    style = MaterialTheme.typography.labelSmall
+                                    "TRUSTED ADULT SENDERS (${savedTrustedSenders.size})",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Gold400,
+                                    fontWeight = FontWeight.ExtraBold
                                 )
-                            }
-                            Row(
-                                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                listOf(
-                                    "unit-contact" to "Unit Contact + Leader",
-                                    "unit-leader" to "Key-3 Leader Only",
-                                    "milestone" to "Schedule",
-                                    "district-activity" to "Frontier Event",
-                                    "troop377-event" to "Troop 377"
-                                ).forEach { (tid, lbl) ->
-                                    FilterChip(
-                                        selected = selectedGmailTarget == tid,
-                                        onClick = { selectedGmailTarget = tid },
-                                        label = { Text(lbl, style = MaterialTheme.typography.labelSmall) }
-                                    )
-                                }
-                            }
-                            if (selectedGmailTarget == "unit-contact" || selectedGmailTarget == "unit-leader") {
                                 Row(
                                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    state.units.forEach { u ->
-                                        FilterChip(
-                                            selected = selectedGmailUnitId == u.id,
-                                            onClick = { selectedGmailUnitId = u.id },
-                                            label = { Text(u.name, style = MaterialTheme.typography.labelSmall) }
-                                        )
+                                    savedTrustedSenders.forEach { sender ->
+                                        val orgLabel = state.units.firstOrNull { it.id == sender.targetOrgId }?.name
+                                            ?: sender.targetOrgId
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = MaterialTheme.colorScheme.surfaceContainerHigh
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                Text(
+                                                    "${sender.name} → $orgLabel",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                                Text(
+                                                    "✕",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = Color(0xFFFCA5A5),
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    modifier = Modifier.clickable {
+                                                        val nextList = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic
+                                                            .removeTrustedLeaderSender(savedTrustedSenders, sender.email)
+                                                        onUpdateState(
+                                                            state.copy(
+                                                                wave1Onboarding = state.wave1Onboarding.copy(
+                                                                    trustedLeaderSenders = nextList
+                                                                )
+                                                            )
+                                                        )
+                                                        onToast("Removed trusted sender ${sender.email}")
+                                                    }
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }
                         }
 
-                        Button(
-                            onClick = {
-                                val nextState = com.chadgeist.frontierfieldhouse.util.FieldhouseGmailCalendarSync
-                                    .applyGmailCandidateToState(
-                                        state = state,
-                                        candidate = parsedGmail,
-                                        target = selectedGmailTarget,
-                                        targetUnitId = selectedGmailUnitId
-                                    )
-                                onUpdateState(nextState)
-                                onToast("Imported Gmail Scouting item (${parsedGmail.subject.take(28)})")
-                                onDismiss()
-                            },
-                            colors = ButtonDefaults.buttonColors(containerColor = Gold400, contentColor = Pine950),
+                        OutlinedTextField(
+                            value = rawGmailText,
+                            onValueChange = { rawGmailText = it },
+                            label = { Text("Paste Gmail Scouting Email (From / Subject / Body)") },
+                            minLines = 3,
+                            maxLines = 5,
                             modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Import from Gmail", fontWeight = FontWeight.ExtraBold)
+                        )
+
+                        if (parsedGmail != null) {
+                            TonalListTile {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        "Detected: ${parsedGmail.subject}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    if (gmailAlreadySynced) {
+                                        StatusCapsule(
+                                            text = "Already Synced ✓",
+                                            containerColor = Color(0xFF14532D),
+                                            contentColor = Color(0xFF86EFAC)
+                                        )
+                                    } else if (matchedTrustedLeader != null) {
+                                        StatusCapsule(
+                                            text = "Trusted ✓",
+                                            containerColor = Color(0xFF14532D),
+                                            contentColor = Color(0xFF86EFAC)
+                                        )
+                                    }
+                                }
+                                if (parsedGmail.senderName.isNotBlank() || parsedGmail.senderEmail.isNotBlank()) {
+                                    Text(
+                                        "Adult Sender: ${parsedGmail.senderName.ifBlank { matchedTrustedLeader?.name.orEmpty() }} (${matchedTrustedLeader?.role ?: parsedGmail.inferredRole}) ${parsedGmail.senderEmail}",
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
+                                }
+                                Row(
+                                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    listOf(
+                                        "unit-contact" to "Unit Contact + Leader",
+                                        "unit-leader" to "Key-3 Leader Only",
+                                        "milestone" to "Schedule",
+                                        "district-activity" to "Frontier Event",
+                                        "troop377-event" to "Troop 377"
+                                    ).forEach { (tid, lbl) ->
+                                        FilterChip(
+                                            selected = selectedGmailTarget == tid,
+                                            onClick = { selectedGmailTarget = tid },
+                                            label = { Text(lbl, style = MaterialTheme.typography.labelSmall) }
+                                        )
+                                    }
+                                }
+                                if (selectedGmailTarget == "unit-contact" || selectedGmailTarget == "unit-leader") {
+                                    Row(
+                                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        state.units.forEach { u ->
+                                            FilterChip(
+                                                selected = selectedGmailUnitId == u.id,
+                                                onClick = { selectedGmailUnitId = u.id },
+                                                label = { Text(u.name, style = MaterialTheme.typography.labelSmall) }
+                                            )
+                                        }
+                                    }
+                                }
+                                if (parsedGmail.senderEmail.contains('@')) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Checkbox(
+                                            checked = rememberTrustedSender,
+                                            onCheckedChange = { rememberTrustedSender = it }
+                                        )
+                                        Text(
+                                            "Remember adult sender for auto-routing",
+                                            style = MaterialTheme.typography.labelSmall
+                                        )
+                                    }
+                                }
+                            }
+
+                            Button(
+                                onClick = {
+                                    val nextState = com.chadgeist.frontierfieldhouse.util.FieldhouseGmailCalendarSync
+                                        .applyGmailCandidateToState(
+                                            state = state,
+                                            candidate = parsedGmail,
+                                            target = selectedGmailTarget,
+                                            targetUnitId = selectedGmailUnitId,
+                                            rememberTrustedSender = rememberTrustedSender
+                                        )
+                                    onUpdateState(nextState)
+                                    onToast("Imported Gmail Scouting item (${parsedGmail.subject.take(28)})")
+                                    onDismiss()
+                                },
+                                enabled = !gmailAlreadySynced,
+                                colors = ButtonDefaults.buttonColors(containerColor = Gold400, contentColor = Pine950),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    if (gmailAlreadySynced) "Already Imported from Gmail" else "Import from Gmail",
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
                         }
                     }
                 }
@@ -1010,4 +1187,5 @@ fun GmailCalendarSyncAndroidDialog(
         }
     )
 }
+
 

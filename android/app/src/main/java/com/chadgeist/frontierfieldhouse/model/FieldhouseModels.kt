@@ -110,6 +110,13 @@ data class OfficialUnitMetricsKt(
     )
 }
 
+data class OfficialUnitMetricsSnapshotKt(
+    val id: String,
+    val recordedDate: String,
+    val metrics: OfficialUnitMetricsKt,
+    val note: String = ""
+)
+
 data class FrontierUnit(
     val id: String,
     val name: String,
@@ -133,7 +140,8 @@ data class FrontierUnit(
     val healthHistory: List<UnitHealthSnapshot> = emptyList(),
     val charterExpiresOn: String = "",
     val youthMemberCount: Int = 0,
-    val unitMetrics: OfficialUnitMetricsKt = OfficialUnitMetricsKt()
+    val unitMetrics: OfficialUnitMetricsKt = OfficialUnitMetricsKt(),
+    val unitMetricsHistory: List<OfficialUnitMetricsSnapshotKt> = emptyList()
 )
 
 data class DroppedYouthOutreachState(
@@ -797,6 +805,21 @@ data class FieldOpsV430StateKt(
     val rtTopicPollOptions: List<RtTopicPollOptionKt> = emptyList()
 )
 
+data class TrustedLeaderSenderKt(
+    val email: String,
+    val name: String,
+    val role: String,
+    val targetOrgId: String,
+    val defaultTarget: String = "unit-contact",
+    val updatedAt: String = ""
+)
+
+data class Wave1OnboardingStateKt(
+    val trustedLeaderSenders: List<TrustedLeaderSenderKt> = emptyList(),
+    val importedSyncKeys: List<String> = emptyList(),
+    val deletedContactIds: List<String> = emptyList()
+)
+
 data class FieldhouseState(
     val schemaVersion: Int,
     val frontierOnlyFilter: Boolean,
@@ -828,7 +851,8 @@ data class FieldhouseState(
     val flagshipV390: FlagshipV390StateKt = FlagshipV390StateKt(),
     val platformV400: PlatformV400StateKt = PlatformV400StateKt(),
     val districtOpsV410: DistrictOpsV410StateKt = DistrictOpsV410StateKt(),
-    val fieldOpsV430: FieldOpsV430StateKt = FieldOpsV430StateKt()
+    val fieldOpsV430: FieldOpsV430StateKt = FieldOpsV430StateKt(),
+    val wave1Onboarding: Wave1OnboardingStateKt = Wave1OnboardingStateKt()
 )
 
 object FieldhouseDomainLogic {

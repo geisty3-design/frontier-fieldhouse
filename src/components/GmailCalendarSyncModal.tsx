@@ -34,6 +34,16 @@ import {
   upsertUnitLeaderFromGmailCandidate,
 } from '../utils/gmailCalendarSync';
 import { mergeImportedMilestones, parseIcsCalendarEvents } from '../utils/v340Features';
+import {
+  buildCalendarSyncFingerprints,
+  buildGmailSyncFingerprints,
+  findTrustedLeaderForEmail,
+  isCalendarCandidateAlreadySynced,
+  isGmailCandidateAlreadySynced,
+  removeTrustedLeaderSender,
+  resolveWave1Onboarding,
+  upsertTrustedLeaderSender,
+} from '../utils/wave1OnboardingSuite';
 import { FieldhouseState } from '../types';
 
 interface GmailCalendarSyncModalProps {
@@ -70,12 +80,15 @@ export const GmailCalendarSyncModal: React.FC<GmailCalendarSyncModalProps> = ({
   const [checkedGmailIds, setCheckedGmailIds] = useState<Record<string, boolean>>({});
   const [gmailTargets, setGmailTargets] = useState<Record<string, GmailImportTarget>>({});
   const [gmailUnitOverrides, setGmailUnitOverrides] = useState<Record<string, string>>({});
+  const [rememberTrustedSenders, setRememberTrustedSenders] = useState(true);
 
   // Paste Email / .ICS state
   const [pastedEmailRaw, setPastedEmailRaw] = useState('');
   const [pastedIcsRaw, setPastedIcsRaw] = useState('');
 
   if (!isOpen) return null;
+
+  const wave1 = resolveWave1Onboarding(state);
 
   const applyClientOverrideIfEntered = () => {
     if (clientIdDraft.trim().endsWith('.apps.googleusercontent.com')) {
@@ -94,7 +107,8 @@ export const GmailCalendarSyncModal: React.FC<GmailCalendarSyncModalProps> = ({
       const nextTargets: Record<string, CalendarImportTarget> = {};
       const nextUnits: Record<string, string> = {};
       for (const it of items) {
-        nextChecked[it.id] = it.looksScouting;
+        const already = isCalendarCandidateAlreadySynced(it, state);
+        nextChecked[it.id] = it.looksScouting && !already;
         nextTargets[it.id] = it.suggestedTarget;
         if (it.matchedUnitId) nextUnits[it.id] = it.matchedUnitId;
       }
@@ -120,9 +134,25 @@ export const GmailCalendarSyncModal: React.FC<GmailCalendarSyncModalProps> = ({
       const nextTargets: Record<string, GmailImportTarget> = {};
       const nextUnits: Record<string, string> = {};
       for (const it of items) {
-        nextChecked[it.id] = true;
-        nextTargets[it.id] = it.suggestedTarget;
-        if (it.matchedUnitId) nextUnits[it.id] = it.matchedUnitId;
+        const already = isGmailCandidateAlreadySynced(it, state);
+        const trusted = findTrustedLeaderForEmail(it.senderEmail, state);
+        nextChecked[it.id] = !already;
+        if (trusted) {
+          nextTargets[it.id] =
+            trusted.targetOrgId === 'frontier-rt'
+              ? 'district-activity'
+              : trusted.targetOrgId === 'troop-377'
+                ? 'troop377-event'
+                : trusted.defaultTarget;
+          if (state.units.some((u) => u.id === trusted.targetOrgId)) {
+            nextUnits[it.id] = trusted.targetOrgId;
+          } else if (it.matchedUnitId) {
+            nextUnits[it.id] = it.matchedUnitId;
+          }
+        } else {
+          nextTargets[it.id] = it.suggestedTarget;
+          if (it.matchedUnitId) nextUnits[it.id] = it.matchedUnitId;
+        }
       }
       setCheckedGmailIds(nextChecked);
       setGmailTargets(nextTargets);
@@ -161,8 +191,11 @@ export const GmailCalendarSyncModal: React.FC<GmailCalendarSyncModalProps> = ({
       let nextUnits = [...prev.units];
       let nextActivities = [...prev.districtActivities];
       let nextCampaigns = [...prev.troopCampaigns];
+      const prevW1 = resolveWave1Onboarding(prev);
+      const newSyncKeys = [...prevW1.importedSyncKeys];
 
       for (const c of selected) {
+        newSyncKeys.push(...buildCalendarSyncFingerprints(c));
         const target = calTargets[c.id] || c.suggestedTarget;
         if (target === 'unit-meeting') {
           const uid = calUnitOverrides[c.id] || c.matchedUnitId || 'pack-307';
@@ -209,8 +242,12 @@ export const GmailCalendarSyncModal: React.FC<GmailCalendarSyncModalProps> = ({
         units: nextUnits,
         districtActivities: nextActivities,
         troopCampaigns: nextCampaigns,
+        wave1Onboarding: {
+          ...prevW1,
+          importedSyncKeys: Array.from(new Set(newSyncKeys)).slice(-500),
+        },
       };
-    }, `Synced ${selected.length} event${selected.length === 1 ? '' : 's'} from Google Calendar (read-only)`);
+    }, `Synced ${selected.length} event${selected.length === 1 ? '' : 's'} from Google Calendar (deduplicated)`);
     onClose();
   };
 
@@ -223,50 +260,99 @@ export const GmailCalendarSyncModal: React.FC<GmailCalendarSyncModalProps> = ({
       let nextMilestones = [...prev.milestones];
       let nextActivities = [...prev.districtActivities];
       let nextCampaigns = [...prev.troopCampaigns];
+      const prevW1 = resolveWave1Onboarding(prev);
+      let nextTrusted = [...prevW1.trustedLeaderSenders];
+      const nextKeys = [...prevW1.importedSyncKeys];
 
       for (const item of selected) {
-        const target = gmailTargets[item.id] || item.suggestedTarget;
-        const unitOverride = gmailUnitOverrides[item.id] || item.matchedUnitId || 'pack-307';
+        const trusted = findTrustedLeaderForEmail(item.senderEmail, prev);
+        const target =
+          gmailTargets[item.id] ||
+          (trusted
+            ? trusted.targetOrgId === 'frontier-rt'
+              ? 'district-activity'
+              : trusted.targetOrgId === 'troop-377'
+                ? 'troop377-event'
+                : trusted.defaultTarget
+            : item.suggestedTarget);
+        const unitOverride =
+          gmailUnitOverrides[item.id] ||
+          (trusted && prev.units.some((u) => u.id === trusted.targetOrgId)
+            ? trusted.targetOrgId
+            : item.matchedUnitId) ||
+          'pack-307';
+
+        const enrichedItem: SyncedGmailCandidate = trusted
+          ? {
+              ...item,
+              senderName: item.senderName || trusted.name,
+              inferredRole: trusted.role || item.inferredRole,
+            }
+          : item;
+
+        nextKeys.push(...buildGmailSyncFingerprints(enrichedItem));
 
         if (target === 'unit-contact') {
-          const entry = buildContactFromGmailCandidate(item, nextUnits, unitOverride);
-          if (entry) {
-            nextContacts = [entry, ...nextContacts];
+          if (!nextContacts.some((c) => c.id === `cnt-${enrichedItem.id}`)) {
+            const entry = buildContactFromGmailCandidate(enrichedItem, nextUnits, unitOverride);
+            if (entry) {
+              nextContacts = [entry, ...nextContacts];
+            }
           }
-          if (item.senderName) {
-            nextUnits = upsertUnitLeaderFromGmailCandidate(nextUnits, item, unitOverride);
+          if (enrichedItem.senderName) {
+            nextUnits = upsertUnitLeaderFromGmailCandidate(nextUnits, enrichedItem, unitOverride);
           }
         } else if (target === 'unit-leader') {
-          nextUnits = upsertUnitLeaderFromGmailCandidate(nextUnits, item, unitOverride);
+          nextUnits = upsertUnitLeaderFromGmailCandidate(nextUnits, enrichedItem, unitOverride);
         } else if (target === 'district-activity') {
-          nextActivities = [
-            buildDistrictActivityFromSyncItem({
-              id: item.id,
-              title: item.subject,
-              dateLabel: item.dateIso,
-              notes: item.snippet,
-            }),
-            ...nextActivities,
-          ];
+          if (!nextActivities.some((a) => a.title.toLowerCase() === enrichedItem.subject.toLowerCase())) {
+            nextActivities = [
+              buildDistrictActivityFromSyncItem({
+                id: enrichedItem.id,
+                title: enrichedItem.subject,
+                dateLabel: enrichedItem.dateIso,
+                notes: enrichedItem.snippet,
+              }),
+              ...nextActivities,
+            ];
+          }
         } else if (target === 'troop377-event') {
-          nextCampaigns = [
-            buildTroop377EventFromSyncItem({
-              id: item.id,
-              title: item.subject,
-              dateLabel: item.dateIso,
-              notes: item.snippet,
-            }),
-            ...nextCampaigns,
-          ];
+          if (!nextCampaigns.some((c) => c.title.toLowerCase() === enrichedItem.subject.toLowerCase())) {
+            nextCampaigns = [
+              buildTroop377EventFromSyncItem({
+                id: enrichedItem.id,
+                title: enrichedItem.subject,
+                dateLabel: enrichedItem.dateIso,
+                notes: enrichedItem.snippet,
+              }),
+              ...nextCampaigns,
+            ];
+          }
         } else {
           const ms = buildMilestoneFromSyncItem({
-            id: item.id,
-            title: item.subject,
-            dateIso: item.dateIso,
+            id: enrichedItem.id,
+            title: enrichedItem.subject,
+            dateIso: enrichedItem.dateIso,
             category: 'Commissioner',
             isFrontier: true,
           });
           nextMilestones = mergeImportedMilestones(nextMilestones, [ms]).merged;
+        }
+
+        if (rememberTrustedSenders && enrichedItem.senderEmail && enrichedItem.senderEmail.includes('@')) {
+          const targetOrgId =
+            target === 'district-activity'
+              ? 'frontier-rt'
+              : target === 'troop377-event'
+                ? 'troop-377'
+                : unitOverride;
+          nextTrusted = upsertTrustedLeaderSender(nextTrusted, {
+            email: enrichedItem.senderEmail,
+            name: enrichedItem.senderName || enrichedItem.senderEmail.split('@')[0],
+            role: enrichedItem.inferredRole || 'Unit Leader',
+            targetOrgId,
+            defaultTarget: target,
+          });
         }
       }
 
@@ -277,8 +363,13 @@ export const GmailCalendarSyncModal: React.FC<GmailCalendarSyncModalProps> = ({
         milestones: nextMilestones,
         districtActivities: nextActivities,
         troopCampaigns: nextCampaigns,
+        wave1Onboarding: {
+          ...prevW1,
+          trustedLeaderSenders: nextTrusted,
+          importedSyncKeys: Array.from(new Set(nextKeys)).slice(-500),
+        },
       };
-    }, `Imported ${selected.length} ${sourceLabel} item${selected.length === 1 ? '' : 's'}`);
+    }, `Imported ${selected.length} ${sourceLabel} item${selected.length === 1 ? '' : 's'} (deduplicated)`);
   };
 
   return (
@@ -456,7 +547,9 @@ export const GmailCalendarSyncModal: React.FC<GmailCalendarSyncModalProps> = ({
 
             {visibleCalItems.length > 0 && (
               <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-                {visibleCalItems.map((ev) => (
+                {visibleCalItems.map((ev) => {
+                  const alreadySynced = isCalendarCandidateAlreadySynced(ev, state);
+                  return (
                   <div key={ev.id} className="fieldhouse-subcard p-3 space-y-2 text-xs">
                     <div className="flex items-start justify-between gap-2">
                       <label className="flex items-start gap-2.5 cursor-pointer min-w-0">
@@ -469,7 +562,14 @@ export const GmailCalendarSyncModal: React.FC<GmailCalendarSyncModalProps> = ({
                           className="mt-0.5 h-4 w-4 rounded accent-amber-500"
                         />
                         <div className="min-w-0">
-                          <div className="font-extrabold truncate">{ev.title}</div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-extrabold truncate">{ev.title}</span>
+                            {alreadySynced && (
+                              <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-extrabold text-emerald-300">
+                                Already Synced ✓
+                              </span>
+                            )}
+                          </div>
                           <div className="text-[11px]" style={{ color: 'var(--fh-ink-muted)' }}>
                             {ev.dateIso}
                             {ev.timeLabel ? ` · ${ev.timeLabel}` : ''}
@@ -516,7 +616,8 @@ export const GmailCalendarSyncModal: React.FC<GmailCalendarSyncModalProps> = ({
                       </div>
                     )}
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
 
@@ -548,20 +649,79 @@ export const GmailCalendarSyncModal: React.FC<GmailCalendarSyncModalProps> = ({
               />
             </div>
 
-            <GoogleAuthorizeButton
-              onClick={handlePullGmail}
-              label={
-                busy
-                  ? 'Scanning Gmail Scouting Threads...'
-                  : gmailItems.length > 0
-                    ? 'Refresh Gmail Scouting Threads'
-                    : 'Pull Scouting Emails from Gmail'
-              }
-            />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <GoogleAuthorizeButton
+                onClick={handlePullGmail}
+                label={
+                  busy
+                    ? 'Scanning Gmail Scouting Threads...'
+                    : gmailItems.length > 0
+                      ? 'Refresh Gmail Scouting Threads'
+                      : 'Pull Scouting Emails from Gmail'
+                }
+              />
+
+              <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={rememberTrustedSenders}
+                  onChange={(e) => setRememberTrustedSenders(e.target.checked)}
+                  className="accent-emerald-400 h-4 w-4 rounded"
+                />
+                Remember approved adult senders
+              </label>
+            </div>
+
+            {wave1.trustedLeaderSenders.length > 0 && (
+              <div className="fieldhouse-subcard p-3 space-y-2">
+                <div className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">
+                  Trusted Leader Memory ({wave1.trustedLeaderSenders.length}) — Auto-Routes Future Emails
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {wave1.trustedLeaderSenders.map((s) => (
+                    <span
+                      key={s.email}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/12 px-2.5 py-1 text-[11px]"
+                    >
+                      <strong className="font-bold text-emerald-200">{s.name || s.email}</strong>
+                      <span className="opacity-75">({s.targetOrgId})</span>
+                      <button
+                        type="button"
+                        aria-label={`Forget ${s.email}`}
+                        onClick={() =>
+                          onApplySyncedState(
+                            (prev) => {
+                              const pw1 = resolveWave1Onboarding(prev);
+                              return {
+                                ...prev,
+                                wave1Onboarding: {
+                                  ...pw1,
+                                  trustedLeaderSenders: removeTrustedLeaderSender(
+                                    pw1.trustedLeaderSenders,
+                                    s.email
+                                  ),
+                                },
+                              };
+                            },
+                            `Removed ${s.email} from Trusted Leader Memory`
+                          )
+                        }
+                        className="text-rose-300 hover:text-rose-200 font-extrabold"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {gmailItems.length > 0 && (
               <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-                {gmailItems.map((m) => (
+                {gmailItems.map((m) => {
+                  const alreadySynced = isGmailCandidateAlreadySynced(m, state);
+                  const trusted = findTrustedLeaderForEmail(m.senderEmail, state);
+                  return (
                   <div key={m.id} className="fieldhouse-subcard p-3 space-y-2 text-xs">
                     <div className="flex items-start justify-between gap-2">
                       <label className="flex items-start gap-2.5 cursor-pointer min-w-0">
@@ -574,7 +734,19 @@ export const GmailCalendarSyncModal: React.FC<GmailCalendarSyncModalProps> = ({
                           className="mt-0.5 h-4 w-4 rounded accent-amber-500"
                         />
                         <div className="min-w-0">
-                          <div className="font-extrabold truncate">{m.subject}</div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-extrabold truncate">{m.subject}</span>
+                            {trusted && (
+                              <span className="rounded-full bg-sky-500/20 px-2 py-0.5 text-[10px] font-extrabold text-sky-200">
+                                Trusted ✓ {trusted.role}
+                              </span>
+                            )}
+                            {alreadySynced && (
+                              <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-extrabold text-emerald-300">
+                                Already Synced ✓
+                              </span>
+                            )}
+                          </div>
                           <div className="text-[11px]" style={{ color: 'var(--fh-ink-muted)' }}>
                             {m.dateIso} · {m.senderName || 'Sender'}{' '}
                             {m.senderEmail ? `<${m.senderEmail}>` : ''}
@@ -626,7 +798,8 @@ export const GmailCalendarSyncModal: React.FC<GmailCalendarSyncModalProps> = ({
                       </div>
                     )}
                   </div>
-                ))}
+                  );
+                })}
               </div>
             )}
 

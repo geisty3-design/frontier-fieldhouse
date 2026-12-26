@@ -363,11 +363,17 @@ object FieldhouseGmailCalendarSync {
             }
         }
 
+        val nextKeys = (
+            state.wave1Onboarding.importedSyncKeys +
+                selected.flatMap { FieldhouseWave1Logic.buildCalendarSyncFingerprints(it.id, it.title, it.dateIso) }
+            ).distinct().takeLast(500)
+
         return state.copy(
             milestones = mergedMs,
             units = nextUnits,
             districtActivities = nextActivities,
             troopCampaigns = nextCampaigns,
+            wave1Onboarding = state.wave1Onboarding.copy(importedSyncKeys = nextKeys),
             updatedAt = nowIso
         )
     }
@@ -376,9 +382,18 @@ object FieldhouseGmailCalendarSync {
         state: FieldhouseState,
         candidate: SyncedAndroidGmailCandidate,
         target: String,
-        targetUnitId: String
+        targetUnitId: String,
+        rememberTrustedSender: Boolean = true
     ): FieldhouseState {
         val nowIso = Instant.now().toString()
+        val trusted = FieldhouseWave1Logic.findTrustedLeaderForEmail(candidate.senderEmail, state)
+        val effectiveCandidate = if (trusted != null) {
+            candidate.copy(
+                senderName = candidate.senderName.ifBlank { trusted.name },
+                inferredRole = trusted.role.ifBlank { candidate.inferredRole }
+            )
+        } else candidate
+
         var nextContacts = state.contacts
         var nextUnits = state.units
         var nextMilestones = state.milestones
@@ -386,22 +401,22 @@ object FieldhouseGmailCalendarSync {
         var nextCampaigns = state.troopCampaigns
 
         fun upsertLeader(units: List<FrontierUnit>, uid: String): List<FrontierUnit> {
-            if (candidate.senderName.isBlank()) return units
+            if (effectiveCandidate.senderName.isBlank()) return units
             return units.map { u ->
                 if (u.id != uid) u
                 else {
                     val exists = u.leaders.any {
-                        (candidate.senderEmail.isNotBlank() && it.email.equals(candidate.senderEmail, ignoreCase = true)) ||
-                            it.name.equals(candidate.senderName, ignoreCase = true)
+                        (effectiveCandidate.senderEmail.isNotBlank() && it.email.equals(effectiveCandidate.senderEmail, ignoreCase = true)) ||
+                            it.name.equals(effectiveCandidate.senderName, ignoreCase = true)
                     }
                     if (exists) u
                     else u.copy(
                         leaders = u.leaders + UnitLeader(
                             id = "ldr-${System.currentTimeMillis()}",
-                            role = candidate.inferredRole,
-                            name = candidate.senderName,
-                            contactNote = candidate.senderEmail.ifBlank { "Synced from Gmail" },
-                            email = candidate.senderEmail
+                            role = effectiveCandidate.inferredRole,
+                            name = effectiveCandidate.senderName,
+                            contactNote = effectiveCandidate.senderEmail.ifBlank { "Synced from Gmail" },
+                            email = effectiveCandidate.senderEmail
                         ),
                         updatedAt = nowIso
                     )
@@ -412,66 +427,72 @@ object FieldhouseGmailCalendarSync {
         when (target) {
             "unit-contact" -> {
                 val unit = nextUnits.firstOrNull { it.id == targetUnitId } ?: nextUnits.first()
-                val contact = UnitContactEntry(
-                    id = "cnt-${candidate.id}",
-                    unitId = unit.id,
-                    unitName = unit.name,
-                    contactDate = candidate.dateIso,
-                    contactFormat = "Email Outreach",
-                    leadersSpokenWith = candidate.senderName.ifBlank { "Unit Leadership" },
-                    strengthsObserved = "Gmail Sync: ${candidate.subject}",
-                    collaborativeGoals = candidate.snippet,
-                    followUpAction = "",
-                    followUpDueDate = "",
-                    syncedToMyScouting = false,
-                    createdAt = nowIso,
-                    updatedAt = nowIso
-                )
-                nextContacts = listOf(contact) + nextContacts
+                if (!FieldhouseWave1Logic.isGmailCandidateAlreadySynced(effectiveCandidate, state)) {
+                    val contact = UnitContactEntry(
+                        id = "cnt-${effectiveCandidate.id}",
+                        unitId = unit.id,
+                        unitName = unit.name,
+                        contactDate = effectiveCandidate.dateIso,
+                        contactFormat = "Email Outreach",
+                        leadersSpokenWith = effectiveCandidate.senderName.ifBlank { "Unit Leadership" },
+                        strengthsObserved = "Gmail Sync: ${effectiveCandidate.subject}",
+                        collaborativeGoals = effectiveCandidate.snippet,
+                        followUpAction = "",
+                        followUpDueDate = "",
+                        syncedToMyScouting = false,
+                        createdAt = nowIso,
+                        updatedAt = nowIso
+                    )
+                    nextContacts = listOf(contact) + nextContacts
+                }
                 nextUnits = upsertLeader(nextUnits, unit.id)
             }
             "unit-leader" -> {
                 nextUnits = upsertLeader(nextUnits, targetUnitId)
             }
             "district-activity" -> {
-                nextActivities = listOf(
-                    DistrictActivityCard(
-                        id = "act-${candidate.id}",
-                        title = candidate.subject,
-                        dateLabel = candidate.dateIso,
-                        stage = "Planning",
-                        isFrontier = true,
-                        volunteerLeads = "Chad Geist",
-                        gearBins = "",
-                        facilityNotes = "",
-                        patrolCount = 0,
-                        retrospectiveNotes = candidate.snippet,
-                        checklist = emptyList()
-                    )
-                ) + nextActivities
+                if (nextActivities.none { it.title.equals(effectiveCandidate.subject, ignoreCase = true) }) {
+                    nextActivities = listOf(
+                        DistrictActivityCard(
+                            id = "act-${effectiveCandidate.id}",
+                            title = effectiveCandidate.subject,
+                            dateLabel = effectiveCandidate.dateIso,
+                            stage = "Planning",
+                            isFrontier = true,
+                            volunteerLeads = "Chad Geist",
+                            gearBins = "",
+                            facilityNotes = "",
+                            patrolCount = 0,
+                            retrospectiveNotes = effectiveCandidate.snippet,
+                            checklist = emptyList()
+                        )
+                    ) + nextActivities
+                }
             }
             "troop377-event" -> {
-                nextCampaigns = listOf(
-                    TroopEventCampaign(
-                        id = "camp-${candidate.id}",
-                        title = candidate.subject,
-                        status = "Active",
-                        keyDateLabel = candidate.dateIso,
-                        cutoffNote = "",
-                        sortingAndDeliveryPlan = candidate.snippet,
-                        summaryNotes = "",
-                        collaborators = listOf("Chad Geist"),
-                        targetUnitsOrGoal = "Troop 377",
-                        currentProgressLabel = "Synced from Gmail",
-                        checklist = emptyList()
-                    )
-                ) + nextCampaigns
+                if (nextCampaigns.none { it.title.equals(effectiveCandidate.subject, ignoreCase = true) }) {
+                    nextCampaigns = listOf(
+                        TroopEventCampaign(
+                            id = "camp-${effectiveCandidate.id}",
+                            title = effectiveCandidate.subject,
+                            status = "Active",
+                            keyDateLabel = effectiveCandidate.dateIso,
+                            cutoffNote = "",
+                            sortingAndDeliveryPlan = effectiveCandidate.snippet,
+                            summaryNotes = "",
+                            collaborators = listOf("Chad Geist"),
+                            targetUnitsOrGoal = "Troop 377",
+                            currentProgressLabel = "Synced from Gmail",
+                            checklist = emptyList()
+                        )
+                    ) + nextCampaigns
+                }
             }
             else -> {
                 val ms = DistrictMilestone(
-                    id = "ms-${candidate.id}",
-                    title = candidate.subject,
-                    date = candidate.dateIso,
+                    id = "ms-${effectiveCandidate.id}",
+                    title = effectiveCandidate.subject,
+                    date = effectiveCandidate.dateIso,
                     category = "Commissioner",
                     isFrontier = true
                 )
@@ -479,12 +500,43 @@ object FieldhouseGmailCalendarSync {
             }
         }
 
+        val nextKeys = (
+            state.wave1Onboarding.importedSyncKeys +
+                FieldhouseWave1Logic.buildGmailSyncFingerprints(
+                    effectiveCandidate.id,
+                    effectiveCandidate.senderEmail,
+                    effectiveCandidate.subject,
+                    effectiveCandidate.dateIso
+                )
+            ).distinct().takeLast(500)
+
+        val nextTrusted = if (rememberTrustedSender && effectiveCandidate.senderEmail.contains('@')) {
+            val orgId = when (target) {
+                "district-activity" -> "frontier-rt"
+                "troop377-event" -> "troop-377"
+                else -> targetUnitId
+            }
+            FieldhouseWave1Logic.upsertTrustedLeaderSender(
+                existing = state.wave1Onboarding.trustedLeaderSenders,
+                email = effectiveCandidate.senderEmail,
+                name = effectiveCandidate.senderName,
+                role = effectiveCandidate.inferredRole,
+                targetOrgId = orgId,
+                defaultTarget = target,
+                nowIso = nowIso
+            )
+        } else state.wave1Onboarding.trustedLeaderSenders
+
         return state.copy(
             contacts = nextContacts,
             units = nextUnits,
             milestones = nextMilestones,
             districtActivities = nextActivities,
             troopCampaigns = nextCampaigns,
+            wave1Onboarding = state.wave1Onboarding.copy(
+                trustedLeaderSenders = nextTrusted,
+                importedSyncKeys = nextKeys
+            ),
             updatedAt = nowIso
         )
     }

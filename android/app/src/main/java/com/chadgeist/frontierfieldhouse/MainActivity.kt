@@ -123,14 +123,19 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            fun runCloudSync(forcePushLocal: Boolean = false, announceResult: Boolean = false) {
+            fun runCloudSync(
+                forcePushLocal: Boolean = false,
+                pullCloudOnly: Boolean = false,
+                announceResult: Boolean = false
+            ) {
                 if (CloudSyncManager.getConnectedAccount(applicationContext) == null) return
                 scope.launch {
                     cloudSyncBusy = true
                     val outcome = CloudSyncManager.syncWorkspace(
                         context = applicationContext,
                         localState = appState,
-                        forcePushLocal = forcePushLocal
+                        forcePushLocal = forcePushLocal,
+                        pullCloudOnly = pullCloudOnly
                     )
                     cloudSyncBusy = false
                     cloudAccount = CloudSyncManager.getConnectedAccount(applicationContext)
@@ -263,7 +268,13 @@ class MainActivity : ComponentActivity() {
                         CloudSyncManager.startSignInInBrowser(applicationContext)
                     },
                     onSyncCloudNow = {
-                        runCloudSync(forcePushLocal = false, announceResult = true)
+                        runCloudSync(forcePushLocal = false, pullCloudOnly = false, announceResult = true)
+                    },
+                    onPullCloudToDevice = {
+                        runCloudSync(forcePushLocal = false, pullCloudOnly = true, announceResult = true)
+                    },
+                    onPushDeviceToCloud = {
+                        runCloudSync(forcePushLocal = true, pullCloudOnly = false, announceResult = true)
                     },
                     onDisconnectCloudSync = {
                         CloudSyncManager.signOut(applicationContext)

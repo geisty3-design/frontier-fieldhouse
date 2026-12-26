@@ -1624,9 +1624,138 @@ class FieldhouseLogicTest {
         assertTrue(usp.contains("Retention: 88%"))
         org.junit.Assert.assertFalse(usp.contains("PRIVATE COACHING SECRET"))
     }
+
+    @Test
+    fun v470Wave1OnboardingMetricsParserSnapshotsDedupQueueAndSelectiveClearWork() {
+        val base = FieldhouseSeedAndCodec.createSeedState()
+
+        // 1. Wave 1 Item 1: 1-Paste my.scouting Unit Metrics Parser (TSV row, Stacked DOM block, Inline Label: Value)
+        val (tsvParsed, tsvCount) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic
+            .parsePastedMyScoutingMetrics("Pack 358\t79%\t19\t+8%\t72%\tNo\t84%")
+        assertEquals(6, tsvCount)
+        assertEquals("79%", tsvParsed.training)
+        assertEquals("19", tsvParsed.size)
+        assertEquals("+8%", tsvParsed.growth)
+        assertEquals("72%", tsvParsed.advancementsLeadership)
+        assertEquals("No", tsvParsed.outdoorSuperActivity)
+        assertEquals("84%", tsvParsed.retention)
+
+        val stackedBlock = """
+            Training ⓘ
+            85%
+            Size ⓘ
+            24
+            Growth ⓘ
+            +14%
+            Advancements / Leadership ⓘ
+            78%
+            Outdoor / Super Activity ⓘ
+            Yes
+            Retention
+            90%
+        """.trimIndent()
+        val (stackedParsed, stackedCount) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic
+            .parsePastedMyScoutingMetrics(stackedBlock)
+        assertEquals(6, stackedCount)
+        assertEquals("85%", stackedParsed.training)
+        assertEquals("24", stackedParsed.size)
+        assertEquals("Yes", stackedParsed.outdoorSuperActivity)
+        assertEquals("90%", stackedParsed.retention)
+
+        val (inlineParsed, inlineCount) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic
+            .parsePastedMyScoutingMetrics("Training: 91% | Size: 27 | Retention: 93%")
+        assertEquals(3, inlineCount)
+        assertEquals("91%", inlineParsed.training)
+        assertEquals("27", inlineParsed.size)
+        assertEquals("93%", inlineParsed.retention)
+
+        // 2. Wave 1 Item 2: Dated my.scouting Snapshots & Real Delta Arrows + JSON Round-Trip
+        var p358 = base.units.first { it.id == "pack-358" }.copy(unitMetrics = tsvParsed, youthMemberCount = 19)
+        p358 = p358.copy(
+            unitMetricsHistory = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic
+                .stampUnitMetricsSnapshot(p358, recordedDate = "2026-12-01", note = "Dec Baseline")
+        )
+        p358 = p358.copy(unitMetrics = stackedParsed, youthMemberCount = 24)
+        p358 = p358.copy(
+            unitMetricsHistory = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic
+                .stampUnitMetricsSnapshot(p358, recordedDate = "2027-01-05", note = "Jan Update")
+        )
+        val deltas = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic.computeUnitMetricDeltas(p358)
+        assertEquals("↑ +6%", deltas["training"]?.deltaLabel)
+        assertEquals("↑ +5", deltas["size"]?.deltaLabel)
+        assertEquals("No → Yes", deltas["outdoorSuperActivity"]?.deltaLabel)
+        assertEquals("↑ +6%", deltas["retention"]?.deltaLabel)
+
+        // 3. Wave 1 Item 5 & 6: Gmail Trusted Leader Memory, Smart Deduplication & Unsynced Paste Queue
+        val gmailRaw = """
+            From: Terence Wade <twade358@example.org>
+            Subject: Pack 358 Committee Update
+            Date: 2027-01-10
+            Hi Chad, confirming our January committee goals and crossover planning.
+        """.trimIndent()
+        val gmailCand = com.chadgeist.frontierfieldhouse.util.FieldhouseGmailCalendarSync
+            .parseGmailMessageText(gmailRaw, "2027-01-10")!!
+        var stateAfterSync = base.copy(
+            units = base.units.map { if (it.id == "pack-358") p358 else it }
+        )
+        stateAfterSync = com.chadgeist.frontierfieldhouse.util.FieldhouseGmailCalendarSync
+            .applyGmailCandidateToState(
+                state = stateAfterSync,
+                candidate = gmailCand,
+                target = "unit-contact",
+                targetUnitId = "pack-358",
+                rememberTrustedSender = true
+            )
+        assertTrue(
+            com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic
+                .isGmailCandidateAlreadySynced(gmailCand, stateAfterSync)
+        )
+        val trustedMatch = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic
+            .findTrustedLeaderForEmail("TWADE358@example.org", stateAfterSync)
+        assertTrue(trustedMatch != null)
+        assertEquals("pack-358", trustedMatch!!.targetOrgId)
+
+        val unsyncedQueue = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic
+            .getUnsyncedMyScoutingContacts(stateAfterSync.contacts)
+        assertEquals(1, unsyncedQueue.size)
+        assertEquals("pack-358", unsyncedQueue.first().unitId)
+
+        // Add a Pack 307 contact + metric, then verify JSON codec round-trip of Wave 1 fields
+        val p307Contact = com.chadgeist.frontierfieldhouse.model.UnitContactEntry(
+            id = "cnt-p307-test",
+            unitId = "pack-307",
+            unitName = "Pack 307",
+            contactDate = "2027-01-08",
+            contactFormat = "In-Person Visit",
+            leadersSpokenWith = "Sarah Jenkins",
+            strengthsObserved = "Strong den engagement",
+            collaborativeGoals = "Finalize Blue & Gold",
+            followUpAction = "Send crossover checklist",
+            followUpDueDate = "2027-01-20",
+            syncedToMyScouting = false
+        )
+        stateAfterSync = stateAfterSync.copy(
+            units = stateAfterSync.units.map {
+                if (it.id == "pack-307") it.copy(charteredOrg = "Oley Civic Partner", unitMetrics = inlineParsed) else it
+            },
+            contacts = stateAfterSync.contacts + p307Contact
+        )
+
+        val roundTripped = FieldhouseSeedAndCodec.decodeFromJson(FieldhouseSeedAndCodec.encodeToJson(stateAfterSync))
+        assertEquals(2, roundTripped.units.first { it.id == "pack-358" }.unitMetricsHistory.size)
+        assertEquals(1, roundTripped.wave1Onboarding.trustedLeaderSenders.size)
+        assertTrue(roundTripped.wave1Onboarding.importedSyncKeys.isNotEmpty())
+
+        // 4. Wave 1 Item 7: Selective Single-Unit Clear tombstones Pack 307 contacts without touching Pack 358
+        val (afterClear, purgedIds, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic
+            .applySelectiveSectionClear(roundTripped, "unit:pack-307", includeUnitContacts = true)
+        assertEquals(listOf("cnt-p307-test"), purgedIds)
+        assertTrue(afterClear.wave1Onboarding.deletedContactIds.contains("cnt-p307-test"))
+        assertEquals(0, afterClear.units.first { it.id == "pack-307" }.unitMetrics.enteredCount)
+        assertEquals("", afterClear.units.first { it.id == "pack-307" }.charteredOrg)
+        assertEquals(6, afterClear.units.first { it.id == "pack-358" }.unitMetrics.enteredCount)
+        assertEquals(1, afterClear.contacts.size)
+        assertEquals("pack-358", afterClear.contacts.first().unitId)
+    }
 }
-
-
-
-
 

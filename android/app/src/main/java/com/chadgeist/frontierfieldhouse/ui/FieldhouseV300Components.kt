@@ -454,12 +454,27 @@ fun UnitMetricsCompletionPill(unit: FrontierUnit) {
 fun OfficialMyScoutingUnitMetricsEditor(
     unit: FrontierUnit,
     onSaveUnit: (FrontierUnit) -> Unit,
-    onToast: (String) -> Unit
+    onToast: (String) -> Unit,
+    onOpenQuickSetup: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val metrics = unit.unitMetrics
     val enteredCount = metrics.enteredCount
+    val history = remember(unit.unitMetricsHistory) {
+        unit.unitMetricsHistory.sortedByDescending { it.recordedDate }
+    }
+    val deltas = remember(unit.unitMetrics, unit.unitMetricsHistory) {
+        com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic.computeUnitMetricDeltas(unit)
+    }
+
     var activeTooltipKey by remember(unit.id) { mutableStateOf<String?>(null) }
+    var showPasteBox by remember(unit.id) { mutableStateOf(false) }
+    var pasteDraft by remember(unit.id) { mutableStateOf("") }
+    var showHistoryList by remember(unit.id) { mutableStateOf(false) }
+
+    val parsedPreview = remember(pasteDraft) {
+        com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic.parsePastedMyScoutingMetrics(pasteDraft)
+    }
 
     fun valueForKey(key: String): String = when (key) {
         "training" -> metrics.training
@@ -469,6 +484,13 @@ fun OfficialMyScoutingUnitMetricsEditor(
         "outdoorSuperActivity" -> metrics.outdoorSuperActivity
         "retention" -> metrics.retention
         else -> ""
+    }
+
+    fun syncYouthCountFromSize(target: FrontierUnit, rawSize: String): FrontierUnit {
+        val trimmed = rawSize.trim()
+        if (trimmed.isEmpty()) return target.copy(youthMemberCount = 0)
+        val parsed = trimmed.toIntOrNull()
+        return if (parsed != null && parsed >= 0) target.copy(youthMemberCount = parsed) else target
     }
 
     fun updateField(key: String, rawValue: String) {
@@ -483,26 +505,44 @@ fun OfficialMyScoutingUnitMetricsEditor(
         }
         var nextUnit = unit.copy(unitMetrics = nextMetrics)
         if (key == "size") {
-            val trimmed = rawValue.trim()
-            if (trimmed.isEmpty()) {
-                nextUnit = nextUnit.copy(youthMemberCount = 0)
-            } else {
-                val parsed = trimmed.toIntOrNull()
-                if (parsed != null && parsed >= 0) {
-                    nextUnit = nextUnit.copy(youthMemberCount = parsed)
-                }
-            }
+            nextUnit = syncYouthCountFromSize(nextUnit, rawValue)
         }
         onSaveUnit(nextUnit)
     }
 
+    fun applyParsedMetrics(andStampSnapshot: Boolean) {
+        val (parsed, matchedCount) = parsedPreview
+        if (matchedCount == 0) {
+            onToast("Paste a row or Label: Value text from my.scouting first")
+            return
+        }
+        val mergedMetrics = OfficialUnitMetricsKt(
+            training = parsed.training.ifBlank { metrics.training },
+            size = parsed.size.ifBlank { metrics.size },
+            growth = parsed.growth.ifBlank { metrics.growth },
+            advancementsLeadership = parsed.advancementsLeadership.ifBlank { metrics.advancementsLeadership },
+            outdoorSuperActivity = parsed.outdoorSuperActivity.ifBlank { metrics.outdoorSuperActivity },
+            retention = parsed.retention.ifBlank { metrics.retention }
+        )
+        var nextUnit = syncYouthCountFromSize(unit.copy(unitMetrics = mergedMetrics), mergedMetrics.size)
+        if (andStampSnapshot) {
+            nextUnit = nextUnit.copy(
+                unitMetricsHistory = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic
+                    .stampUnitMetricsSnapshot(nextUnit)
+            )
+        }
+        onSaveUnit(nextUnit)
+        pasteDraft = ""
+        showPasteBox = false
+        onToast(
+            if (andStampSnapshot) "Parsed $matchedCount/6 my.scouting metrics & stamped dated snapshot"
+            else "Parsed $matchedCount/6 my.scouting metrics for ${unit.name}"
+        )
+    }
+
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column {
                 Text(
                     text = "OFFICIAL MY.SCOUTING UNIT METRICS",
                     style = MaterialTheme.typography.labelSmall,
@@ -510,12 +550,50 @@ fun OfficialMyScoutingUnitMetricsEditor(
                     fontWeight = FontWeight.ExtraBold
                 )
                 Text(
-                    text = "${unit.name} · $enteredCount/6 Entered (Blank until you enter real my.scouting numbers)",
+                    text = "${unit.name} · $enteredCount/6 Entered${if (history.isNotEmpty()) " · ${history.size} Snapshot(s)" else ""}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (onOpenQuickSetup != null) {
+                    SmallActionPill(
+                        text = "60s Setup",
+                        icon = Icons.Rounded.Tune,
+                        containerColor = Gold400,
+                        contentColor = Pine950,
+                        onClick = onOpenQuickSetup
+                    )
+                }
+                SmallActionPill(
+                    text = if (showPasteBox) "Close Paste" else "1-Paste",
+                    icon = Icons.Rounded.ContentPaste,
+                    containerColor = if (showPasteBox) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = if (showPasteBox) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer,
+                    onClick = { showPasteBox = !showPasteBox }
+                )
+                if (enteredCount > 0) {
+                    SmallActionPill(
+                        text = "Stamp",
+                        icon = Icons.Rounded.History,
+                        onClick = {
+                            val nextHistory = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic
+                                .stampUnitMetricsSnapshot(unit)
+                            onSaveUnit(unit.copy(unitMetricsHistory = nextHistory))
+                            onToast("Stamped dated my.scouting snapshot for ${unit.name}")
+                        }
+                    )
+                }
+                if (history.isNotEmpty()) {
+                    SmallActionPill(
+                        text = "History (${history.size})",
+                        onClick = { showHistoryList = !showHistoryList }
+                    )
+                }
                 SmallActionPill(
                     text = "Copy",
                     icon = Icons.Rounded.ContentCopy,
@@ -542,7 +620,78 @@ fun OfficialMyScoutingUnitMetricsEditor(
             }
         }
 
-        // Authentic 6-Column my.scouting Commissioner Tools Strip (5 white columns + royal-blue #003F87 Retention)
+        if (showPasteBox) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "1-PASTE MY.SCOUTING ROW OR STACKED BLOCK",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Gold400,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        SmallActionPill(
+                            text = "Read Clipboard",
+                            onClick = {
+                                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                val clipText = cm.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+                                if (clipText.isNotBlank()) {
+                                    pasteDraft = clipText
+                                } else {
+                                    onToast("Clipboard is empty")
+                                }
+                            }
+                        )
+                    }
+                    OutlinedTextField(
+                        value = pasteDraft,
+                        onValueChange = { pasteDraft = it },
+                        minLines = 2,
+                        maxLines = 4,
+                        label = { Text("Paste copied my.scouting table row or Label: Value text") },
+                        placeholder = { Text("e.g. 78%\t24\t+12%\tYes\tYes\t88%") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (parsedPreview.second > 0) {
+                        Text(
+                            text = "Detected (${parsedPreview.second}/6): ${parsedPreview.first.oneLineSummary()}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color(0xFF34D399),
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { applyParsedMetrics(andStampSnapshot = true) },
+                            enabled = parsedPreview.second > 0,
+                            colors = ButtonDefaults.buttonColors(containerColor = Gold400, contentColor = Pine950),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("Apply & Stamp", fontWeight = FontWeight.ExtraBold)
+                        }
+                        OutlinedButton(
+                            onClick = { applyParsedMetrics(andStampSnapshot = false) },
+                            enabled = parsedPreview.second > 0
+                        ) {
+                            Text("Apply Only")
+                        }
+                    }
+                }
+            }
+        }
+
+        // Authentic 6-Column my.scouting Commissioner Tools Strip (5 white columns + royal-blue #003F87 Retention + real delta arrows)
         Surface(
             shape = RoundedCornerShape(14.dp),
             color = Color.White,
@@ -557,24 +706,25 @@ fun OfficialMyScoutingUnitMetricsEditor(
                     val titleFg = if (spec.isRetention) Color.White else Color(0xFF334155)
                     val valueFg = if (spec.isRetention) Color.White else Color(0xFF0F172A)
                     val displayVal = metrics.cellOrDash(valueForKey(spec.key))
+                    val delta = deltas[spec.key]
                     if (index > 0 && !spec.isRetention) {
                         Box(
                             modifier = Modifier
                                 .width(1.dp)
-                                .height(64.dp)
+                                .height(76.dp)
                                 .background(Color(0xFFE2E8F0))
                         )
                     }
                     Column(
                         modifier = Modifier
-                            .width(if (spec.label.length > 14) 142.dp else 96.dp)
+                            .width(if (spec.label.length > 14) 144.dp else 100.dp)
                             .background(cellBg)
                             .clickable {
                                 activeTooltipKey = if (activeTooltipKey == spec.key) null else spec.key
                             }
                             .padding(horizontal = 10.dp, vertical = 10.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -614,6 +764,87 @@ fun OfficialMyScoutingUnitMetricsEditor(
                                 if (spec.isRetention) Color.White.copy(alpha = 0.7f) else Color(0xFF94A3B8)
                             } else valueFg
                         )
+                        if (delta != null) {
+                            val pillBg = when (delta.direction) {
+                                "up" -> if (spec.isRetention) Color(0xFF065F46) else Color(0xFFDCFCE7)
+                                "down" -> if (spec.isRetention) Color(0xFF991B1B) else Color(0xFFFEE2E2)
+                                "changed" -> if (spec.isRetention) Color(0xFF92400E) else Color(0xFFFEF3C7)
+                                else -> if (spec.isRetention) Color.White.copy(alpha = 0.18f) else Color(0xFFF1F5F9)
+                            }
+                            val pillFg = when (delta.direction) {
+                                "up" -> if (spec.isRetention) Color(0xFFA7F3D0) else Color(0xFF166534)
+                                "down" -> if (spec.isRetention) Color(0xFFFECACA) else Color(0xFF991B1B)
+                                "changed" -> if (spec.isRetention) Color(0xFFFDE68A) else Color(0xFF92400E)
+                                else -> if (spec.isRetention) Color.White else Color(0xFF475569)
+                            }
+                            Surface(
+                                shape = CircleShape,
+                                color = pillBg
+                            ) {
+                                Text(
+                                    text = delta.deltaLabel,
+                                    fontSize = 9.sp,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = pillFg,
+                                    maxLines = 1,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        if (showHistoryList && history.isNotEmpty()) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "DATED MY.SCOUTING SNAPSHOTS (${history.size})",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Gold400,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    history.forEach { snap ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = snap.recordedDate + if (snap.note.isNotBlank()) " · ${snap.note}" else "",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                                Text(
+                                    text = snap.metrics.compactSummary(),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            TextButton(
+                                onClick = {
+                                    onSaveUnit(
+                                        unit.copy(
+                                            unitMetricsHistory = unit.unitMetricsHistory.filterNot { it.id == snap.id }
+                                        )
+                                    )
+                                    onToast("Removed snapshot ${snap.recordedDate}")
+                                }
+                            ) {
+                                Text("✕", color = Color(0xFFFCA5A5), fontWeight = FontWeight.ExtraBold)
+                            }
+                        }
                     }
                 }
             }
@@ -832,7 +1063,8 @@ fun UnitDossierContent(
     onOpenContactLogger: (String, ContactPrefillKt?) -> Unit,
     onOpenQrSheet: (AndroidQrSheetPayload) -> Unit,
     onScheduleVisit: (FrontierUnit) -> Unit,
-    onToast: (String) -> Unit
+    onToast: (String) -> Unit,
+    onOpenQuickSetup: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     var dossierTab by remember(unit.id) { mutableStateOf("pulse") }
@@ -890,6 +1122,13 @@ fun UnitDossierContent(
                     )
                     ActionOverflowMenuButton(
                         options = buildList {
+                            if (onOpenQuickSetup != null) {
+                                add(
+                                    OverflowMenuOption("60-Second Guided Unit Setup", Icons.Rounded.Tune) {
+                                        onOpenQuickSetup()
+                                    }
+                                )
+                            }
                             add(
                                 OverflowMenuOption("Navigate in Google Maps", Icons.Rounded.NearMe) {
                                     FieldhouseCoachingAndReport.openGoogleMapsNavigation(
@@ -950,7 +1189,8 @@ fun UnitDossierContent(
                     OfficialMyScoutingUnitMetricsEditor(
                         unit = unit,
                         onSaveUnit = ::saveUnit,
-                        onToast = onToast
+                        onToast = onToast,
+                        onOpenQuickSetup = onOpenQuickSetup
                     )
                 }
                 Row(

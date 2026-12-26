@@ -193,6 +193,8 @@ fun FrontierFieldhouseScreen(
     onUndo: () -> Unit = {},
     onConnectCloudSync: () -> Unit,
     onSyncCloudNow: () -> Unit,
+    onPullCloudToDevice: () -> Unit = {},
+    onPushDeviceToCloud: () -> Unit = {},
     onDisconnectCloudSync: () -> Unit,
     onResumeCloudPull: () -> Unit,
     onCycleThemeMode: () -> Unit,
@@ -243,6 +245,15 @@ fun FrontierFieldhouseScreen(
     var showOtaUpdateDialog by remember { mutableStateOf(false) }
     var showDreambeansSheet by remember { mutableStateOf(false) }
     var forceDreambeansSyncOpen by remember { mutableStateOf(false) }
+    var guidedSetupUnitId by remember { mutableStateOf<String?>(null) }
+    var showMyScoutingQueueDialog by remember { mutableStateOf(false) }
+    var selectiveClearScopeKey by remember { mutableStateOf<String?>(null) }
+
+    val unsyncedMyScoutingCount = remember(state.contacts) {
+        com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic
+            .getUnsyncedMyScoutingContacts(state.contacts)
+            .size
+    }
 
     LaunchedEffect(incomingSharedGmailText) {
         if (!incomingSharedGmailText.isNullOrBlank()) {
@@ -608,6 +619,8 @@ fun FrontierFieldhouseScreen(
                 dynamicColor = dynamicColor,
                 cloudAccount = cloudAccount,
                 latestRelease = latestRelease,
+                unsyncedMyScoutingCount = unsyncedMyScoutingCount,
+                onOpenMyScoutingQueue = { showMyScoutingQueueDialog = true },
                 canUndo = canUndo,
                 onUndo = onUndo,
                 onSelectFocusLens = { lens ->
@@ -777,6 +790,9 @@ fun FrontierFieldhouseScreen(
                         onOpenQrSheet = { qrSheetPayload = it },
                         onOpenIcsImporter = { showIcsImporter = true },
                         onOpenMonthlyReport = ::openMonthlyDistrictReport,
+                        onOpenQuickSetup = { uid -> guidedSetupUnitId = uid },
+                        onOpenMyScoutingQueue = { showMyScoutingQueueDialog = true },
+                        onOpenSelectiveClear = { scopeKey -> selectiveClearScopeKey = scopeKey },
                         onToast = ::toast
                     )
                     FieldhouseTab.ROUNDTABLE -> RoundtableHubContent(
@@ -1095,6 +1111,8 @@ fun FrontierFieldhouseScreen(
             cloudSyncBusy = cloudSyncBusy,
             onConnectCloudSync = onConnectCloudSync,
             onSyncCloudNow = onSyncCloudNow,
+            onPullCloudToDevice = onPullCloudToDevice,
+            onPushDeviceToCloud = onPushDeviceToCloud,
             onDisconnectCloudSync = onDisconnectCloudSync,
             onOpenMonthlyReport = {
                 showSettingsDialog = false
@@ -1104,6 +1122,10 @@ fun FrontierFieldhouseScreen(
                 showSettingsDialog = false
                 pendingGmailSyncText = null
                 showGmailCalendarSyncDialog = true
+            },
+            onOpenSelectiveClear = {
+                showSettingsDialog = false
+                selectiveClearScopeKey = if (activeOrgId.startsWith("unit:")) activeOrgId else "unit:$selectedUnitId"
             },
             onCycleThemeMode = onCycleThemeMode,
             onUpdateState = onUpdateState,
@@ -1120,6 +1142,38 @@ fun FrontierFieldhouseScreen(
                 showSettingsDialog = false
             },
             onToast = ::toast
+        )
+    }
+
+    if (guidedSetupUnitId != null) {
+        GuidedUnitSetupAndroidDialog(
+            state = state,
+            initialUnitId = guidedSetupUnitId!!,
+            onUpdateState = onUpdateState,
+            onDismiss = { guidedSetupUnitId = null },
+            onToast = ::toast
+        )
+    }
+
+    if (showMyScoutingQueueDialog) {
+        UnsyncedMyScoutingQueueAndroidDialog(
+            state = state,
+            onUpdateState = onUpdateState,
+            onDismiss = { showMyScoutingQueueDialog = false },
+            onToast = ::toast
+        )
+    }
+
+    if (selectiveClearScopeKey != null) {
+        SelectiveSectionClearAndroidDialog(
+            state = state,
+            initialScopeKey = selectiveClearScopeKey!!,
+            onApplyClear = { nextState, _, msg ->
+                onUpdateState(nextState)
+                selectiveClearScopeKey = null
+                toast(msg)
+            },
+            onDismiss = { selectiveClearScopeKey = null }
         )
     }
 
@@ -1173,6 +1227,8 @@ private fun SpatialTopHeader(
     @Suppress("UNUSED_PARAMETER") dynamicColor: Boolean,
     cloudAccount: CloudSyncAccount?,
     latestRelease: ReleaseUpdateInfo?,
+    unsyncedMyScoutingCount: Int = 0,
+    onOpenMyScoutingQueue: () -> Unit = {},
     canUndo: Boolean,
     onUndo: () -> Unit,
     onSelectFocusLens: (String) -> Unit,
@@ -1279,11 +1335,20 @@ private fun SpatialTopHeader(
                 }
             }
 
-            // Spacious 3-to-4 Icon Cluster (Replaces 7 cramped header buttons)
+            // Spacious Icon Cluster + Unsynced my.scouting Queue Pill
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                if (unsyncedMyScoutingCount > 0) {
+                    SmallActionPill(
+                        text = "my.scouting $unsyncedMyScoutingCount",
+                        containerColor = Gold400,
+                        contentColor = Pine950,
+                        onClick = onOpenMyScoutingQueue
+                    )
+                }
+
                 if (canUndo) {
                     HeaderCircleButton(
                         icon = Icons.Rounded.Undo,
@@ -1719,6 +1784,9 @@ private fun UnitsHubContent(
     onOpenQrSheet: (AndroidQrSheetPayload) -> Unit,
     onOpenIcsImporter: () -> Unit,
     onOpenMonthlyReport: () -> Unit,
+    onOpenQuickSetup: (String) -> Unit = {},
+    onOpenMyScoutingQueue: () -> Unit = {},
+    onOpenSelectiveClear: (String) -> Unit = {},
     onToast: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -1770,7 +1838,7 @@ private fun UnitsHubContent(
     val portfolioMetricsEntered = "${state.units.sumOf { it.unitMetrics.enteredCount }}/${state.units.size * 6}"
 
     val unsyncedContacts = remember(state.contacts) {
-        state.contacts.filter { !it.syncedToMyScouting }.sortedByDescending { it.contactDate }
+        com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic.getUnsyncedMyScoutingContacts(state.contacts)
     }
 
     val visibleUnits = enriched.filter { (u, _, days) ->
@@ -1818,7 +1886,9 @@ private fun UnitsHubContent(
                     onOpenContactLogger = onOpenContactLogger,
                     onOpenQrSheet = onOpenQrSheet,
                     onScheduleVisit = ::scheduleUnitCalendarVisit,
-                    onToast = onToast
+                    onToast = onToast,
+                    onOpenQuickSetup = onOpenQuickSetup,
+                    onOpenSelectiveClear = onOpenSelectiveClear
                 )
             }
             return
@@ -1855,6 +1925,12 @@ private fun UnitsHubContent(
                 Spacer(Modifier.width(8.dp))
                 ActionOverflowMenuButton(
                     options = listOf(
+                        OverflowMenuOption("60-Second Guided Unit Setup", Icons.Rounded.Tune) {
+                            onOpenQuickSetup(selectedUnitId)
+                        },
+                        OverflowMenuOption("my.scouting Paste Queue (${unsyncedContacts.size})", Icons.Rounded.ContentCopy) {
+                            onOpenMyScoutingQueue()
+                        },
                         OverflowMenuOption("Log Paired 358 Visit", Icons.Rounded.Layers) {
                             onOpenContactLogger("paired-358", null)
                         },
@@ -1873,6 +1949,9 @@ private fun UnitsHubContent(
                         },
                         OverflowMenuOption("Monthly Frontier Report", Icons.Rounded.Description) {
                             onOpenMonthlyReport()
+                        },
+                        OverflowMenuOption("Clear One Unit or Section...", Icons.Rounded.DeleteOutline) {
+                            onOpenSelectiveClear("unit:$selectedUnitId")
                         }
                     )
                 )
@@ -1907,12 +1986,20 @@ private fun UnitsHubContent(
                                             "5+ Goal" to "$fivePlusMet/6"
                                         ),
                                         trailingHeader = {
-                                            SmallActionPill(
-                                                text = "+ Log",
-                                                containerColor = MaterialTheme.colorScheme.primary,
-                                                contentColor = MaterialTheme.colorScheme.onPrimary,
-                                                onClick = { onOpenContactLogger(selectedUnitId, null) }
-                                            )
+                                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                SmallActionPill(
+                                                    text = "60s Setup",
+                                                    containerColor = Gold400,
+                                                    contentColor = Pine950,
+                                                    onClick = { onOpenQuickSetup(selectedUnitId) }
+                                                )
+                                                SmallActionPill(
+                                                    text = "+ Log",
+                                                    containerColor = MaterialTheme.colorScheme.primary,
+                                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                                    onClick = { onOpenContactLogger(selectedUnitId, null) }
+                                                )
+                                            }
                                         }
                                     )
                                 }
@@ -1947,7 +2034,7 @@ private fun UnitsHubContent(
 
                                 if (unsyncedContacts.isNotEmpty()) {
                                     item {
-                                        TonalListTile {
+                                        TonalListTile(onClick = onOpenMyScoutingQueue) {
                                             Row(
                                                 modifier = Modifier.fillMaxWidth(),
                                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1960,20 +2047,10 @@ private fun UnitsHubContent(
                                                 )
                                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                                     SmallActionPill(
-                                                        text = "Copy All",
-                                                        containerColor = MaterialTheme.colorScheme.primary,
-                                                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                                                        onClick = {
-                                                            val batch = unsyncedContacts.joinToString("\n\n====================================\n\n") { log ->
-                                                                FieldhouseDomainLogic.formatForCommissionerTools(
-                                                                    log.unitName, log.contactDate, log.contactFormat,
-                                                                    log.leadersSpokenWith, log.strengthsObserved,
-                                                                    log.collaborativeGoals, log.followUpAction, log.followUpDueDate
-                                                                )
-                                                            }
-                                                            copyToClipboard(context, "Batch Commissioner Contacts", batch)
-                                                            onToast("Copied ${unsyncedContacts.size} log(s) for my.scouting")
-                                                        }
+                                                        text = "1-Tap Queue",
+                                                        containerColor = Gold400,
+                                                        contentColor = Pine950,
+                                                        onClick = onOpenMyScoutingQueue
                                                     )
                                                     SmallActionPill(
                                                         text = "Mark Synced",
@@ -2029,7 +2106,8 @@ private fun UnitsHubContent(
                                         onOpenContactLogger = onOpenContactLogger,
                                         onOpenQrSheet = onOpenQrSheet,
                                         onScheduleVisit = ::scheduleUnitCalendarVisit,
-                                        onToast = onToast
+                                        onToast = onToast,
+                                        onOpenQuickSetup = { onOpenQuickSetup(activeTriple.first.id) }
                                     )
                                 }
                             }
@@ -2053,12 +2131,20 @@ private fun UnitsHubContent(
                                         "5+ Goal" to "$fivePlusMet/6"
                                     ),
                                     trailingHeader = {
-                                        SmallActionPill(
-                                            text = "+ Log",
-                                            containerColor = MaterialTheme.colorScheme.primary,
-                                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                                            onClick = { onOpenContactLogger(selectedUnitId, null) }
-                                        )
+                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            SmallActionPill(
+                                                text = "60s Setup",
+                                                containerColor = Gold400,
+                                                contentColor = Pine950,
+                                                onClick = { onOpenQuickSetup(selectedUnitId) }
+                                            )
+                                            SmallActionPill(
+                                                text = "+ Log",
+                                                containerColor = MaterialTheme.colorScheme.primary,
+                                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                                                onClick = { onOpenContactLogger(selectedUnitId, null) }
+                                            )
+                                        }
                                     }
                                 )
                             }
@@ -2093,7 +2179,7 @@ private fun UnitsHubContent(
 
                             if (unsyncedContacts.isNotEmpty()) {
                                 item {
-                                    TonalListTile {
+                                    TonalListTile(onClick = onOpenMyScoutingQueue) {
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
                                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -2106,20 +2192,10 @@ private fun UnitsHubContent(
                                             )
                                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                                 SmallActionPill(
-                                                    text = "Copy All",
-                                                    containerColor = MaterialTheme.colorScheme.primary,
-                                                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                                                    onClick = {
-                                                        val batch = unsyncedContacts.joinToString("\n\n====================================\n\n") { log ->
-                                                            FieldhouseDomainLogic.formatForCommissionerTools(
-                                                                log.unitName, log.contactDate, log.contactFormat,
-                                                                log.leadersSpokenWith, log.strengthsObserved,
-                                                                log.collaborativeGoals, log.followUpAction, log.followUpDueDate
-                                                            )
-                                                        }
-                                                        copyToClipboard(context, "Batch Commissioner Contacts", batch)
-                                                        onToast("Copied ${unsyncedContacts.size} log(s) for my.scouting")
-                                                    }
+                                                    text = "1-Tap Queue",
+                                                    containerColor = Gold400,
+                                                    contentColor = Pine950,
+                                                    onClick = onOpenMyScoutingQueue
                                                 )
                                                 SmallActionPill(
                                                     text = "Synced",
@@ -2194,7 +2270,8 @@ private fun UnitsHubContent(
                                         onOpenContactLogger = onOpenContactLogger,
                                         onOpenQrSheet = onOpenQrSheet,
                                         onScheduleVisit = ::scheduleUnitCalendarVisit,
-                                        onToast = onToast
+                                        onToast = onToast,
+                                        onOpenQuickSetup = { onOpenQuickSetup(activeTriple.first.id) }
                                     )
                                 }
                             }
@@ -4847,9 +4924,12 @@ private fun SettingsBackupDialog(
     cloudSyncBusy: Boolean,
     onConnectCloudSync: () -> Unit,
     onSyncCloudNow: () -> Unit,
+    onPullCloudToDevice: () -> Unit = {},
+    onPushDeviceToCloud: () -> Unit = {},
     onDisconnectCloudSync: () -> Unit,
     onOpenMonthlyReport: () -> Unit,
     onOpenGmailCalendarSync: () -> Unit = {},
+    onOpenSelectiveClear: () -> Unit = {},
     onCycleThemeMode: () -> Unit,
     onUpdateState: (FieldhouseState) -> Unit,
     onDismiss: () -> Unit,
@@ -4919,16 +4999,16 @@ private fun SettingsBackupDialog(
                     onToast = onToast
                 )
 
-                // 1. Live Two-Way Google Cloud Sync Card
+                // 1. Live Two-Way Full-Workspace Google Cloud Sync Card
                 TonalListTile {
                     Text(
-                        "Live Cross-Device Google Cloud Sync",
+                        "Full-Workspace Cross-Device Cloud Sync",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary
                     )
                     if (cloudAccount == null) {
                         Text(
-                            "Link Google Sign-In once to sync parking-lot voice visit logs & outreach counts automatically with your desktop web app.",
+                            "Link Google Sign-In once to sync all 6 unit metrics, dated snapshots, Key-3 rosters, Trusted Gmail senders, Frontier RT & Troop 377 across phone, tablet & web.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -4944,12 +5024,23 @@ private fun SettingsBackupDialog(
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Bold
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                             SmallActionPill(
-                                text = if (cloudSyncBusy) "Syncing..." else "Sync Now",
+                                text = if (cloudSyncBusy) "Syncing..." else "Merge Sync Now",
                                 containerColor = MaterialTheme.colorScheme.primary,
                                 contentColor = MaterialTheme.colorScheme.onPrimary,
                                 onClick = onSyncCloudNow
+                            )
+                            SmallActionPill(
+                                text = "Pull Cloud → Device",
+                                onClick = onPullCloudToDevice
+                            )
+                            SmallActionPill(
+                                text = "Push Device → Cloud",
+                                onClick = onPushDeviceToCloud
                             )
                             SmallActionPill(
                                 text = "Disconnect",
@@ -5073,6 +5164,18 @@ private fun SettingsBackupDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("Open Geist Command Center", fontWeight = FontWeight.Bold)
+                }
+
+                OutlinedButton(
+                    onClick = onOpenSelectiveClear,
+                    shape = CircleShape,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        "Clear One Unit or Section...",
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
 
                 if (!confirmReset) {
