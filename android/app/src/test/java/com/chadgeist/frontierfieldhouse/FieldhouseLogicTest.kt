@@ -1603,7 +1603,7 @@ class FieldhouseLogicTest {
         assertEquals("88%", p358.unitMetrics.retention)
 
         // 3. Matrix CSV, Detailed Unit Assessment, and Unit Service Plan output the 6 official metrics & never leak confidentialCoachingNote
-        val window = com.chadgeist.frontierfieldhouse.util.FieldhouseV340Logic.computeActiveYearWindow(false, "2027-01-15")
+        val window = com.chadgeist.frontierfieldhouse.util.FieldhouseV340Logic.getActiveYearWindow(decoded.contacts, false)
         val rows = com.chadgeist.frontierfieldhouse.util.FieldhouseV350Logic.buildSixUnitMatrixRows(decoded.units, decoded.contacts, window)
         val csv = com.chadgeist.frontierfieldhouse.util.FieldhouseV350Logic.buildSixUnitMatrixCsv(rows, window.pillLabel)
         assertTrue(csv.contains("Training,Size,Growth,Advancements_Leadership,Outdoor_SuperActivity,Retention"))
