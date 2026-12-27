@@ -124,7 +124,7 @@ fun Frontier44UnitMasterDirectoryBentoCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "V4.1 • DISTRICT 05 (18 PACKS • 26 TROOPS & 0022)",
+                        text = "FRONTIER DISTRICT 05 (18 PACKS • 26 TROOPS & 0022)",
                         style = MaterialTheme.typography.labelSmall,
                         color = Gold400,
                         fontWeight = FontWeight.ExtraBold
@@ -463,7 +463,7 @@ fun HybridRoundtableProducerBentoCard(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = "V4.1 • OLEY HYBRID STREAM & 3-MIN SPOTLIGHT",
+                text = "OLEY HYBRID STREAM & 3-MINUTE SPOTLIGHT",
                 style = MaterialTheme.typography.labelSmall,
                 color = Color(0xFF34D399),
                 fontWeight = FontWeight.ExtraBold
@@ -634,7 +634,7 @@ fun ScoutQuestAndSpringCommandBentoCard(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = "V4.1 • SPRING DISTRICT OPS (FLEETWOOD PARK)",
+                text = "SPRING DISTRICT ACTIVITIES (FLEETWOOD PARK)",
                 style = MaterialTheme.typography.labelSmall,
                 color = Gold400,
                 fontWeight = FontWeight.ExtraBold
@@ -788,7 +788,7 @@ fun CommissionerCorpsCoverageAndRelayBentoCard(
         ) {
             val mappedCount = resolved.count { it.assignedUc != "Unassigned / Open" }
             Text(
-                text = "V4.1 • 6:15 PM CABINET ($mappedCount/44 MAPPED)",
+                text = "6:15 PM COMMISSIONER STAFF ($mappedCount/44 MAPPED)",
                 style = MaterialTheme.typography.labelSmall,
                 color = Color(0xFF34D399),
                 fontWeight = FontWeight.ExtraBold
@@ -936,7 +936,7 @@ fun VolunteerRecognitionSpotterBentoCard(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
-                text = "V4.1 • NOV 15 FRONTIERSMAN & DISTRICT AWARD OF MERIT",
+                text = "NOV 15 FRONTIERSMAN & DISTRICT AWARD OF MERIT",
                 style = MaterialTheme.typography.labelSmall,
                 color = Gold400,
                 fontWeight = FontWeight.ExtraBold
@@ -1109,7 +1109,7 @@ fun Troop377CrossoverAndEarlyBirdBentoCard(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = "V4.1 • TROOP 377F CROSSOVER & JAN 31 HMSR EARLY-BIRD",
+                text = "TROOP 377F CROSSOVER & JAN 31 HMSR EARLY-BIRD",
                 style = MaterialTheme.typography.labelSmall,
                 color = Gold400,
                 fontWeight = FontWeight.ExtraBold
@@ -1336,7 +1336,7 @@ fun PixelWatch4CompanionBentoCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "V5.0.0 • PIXEL WATCH 4 WEAR OS + WRIST OTA AUTO-UPDATER",
+                        text = "PIXEL WATCH 4 WEAR OS + WRIST OTA AUTO-UPDATER",
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFF34D399),
                         fontWeight = FontWeight.ExtraBold

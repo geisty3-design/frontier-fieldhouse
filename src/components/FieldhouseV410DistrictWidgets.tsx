@@ -201,7 +201,7 @@ export const Frontier44UnitMasterDirectoryCard: React.FC<
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="fh-pill fh-pill-gold">v4.1 • District 05 Roster</span>
+            <span className="fh-pill fh-pill-gold">Frontier District 05 Roster</span>
             <span className="text-[11px] font-bold" style={{ color: 'var(--fh-ink-muted)' }}>
               18 Packs • 26 Troops &amp; 0022
             </span>
@@ -657,7 +657,7 @@ export const HybridRoundtableProducerCard: React.FC<HybridRoundtableProducerCard
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="fh-pill fh-pill-sage">v4.1 • Oley Hybrid RT</span>
+            <span className="fh-pill fh-pill-sage">Oley Hybrid Stream</span>
             <span className="text-[11px] font-bold" style={{ color: 'var(--fh-ink-muted)' }}>
               Pre-Flight {checkedStreamCount}/{HYBRID_RT_STREAM_CHECKLIST.length}
             </span>
@@ -995,7 +995,7 @@ export const ScoutQuestAndSpringCommandCard: React.FC<ScoutQuestAndSpringCommand
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="fh-pill fh-pill-gold">v4.1 • Spring District Ops</span>
+            <span className="fh-pill fh-pill-gold">Spring District Activities</span>
             <span className="text-[11px] font-bold" style={{ color: 'var(--fh-ink-muted)' }}>
               Fleetwood Park • IOLS/BALOO • Daniel Boone Day Camp
             </span>
@@ -1161,7 +1161,7 @@ export const CommissionerCorpsCoverageAndRelayCard: React.FC<
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="fh-pill fh-pill-sage">v4.1 • 6:15 PM Cabinet</span>
+            <span className="fh-pill fh-pill-sage">6:15 PM Commissioner Staff</span>
             <span className="text-[11px] font-bold" style={{ color: 'var(--fh-ink-muted)' }}>
               {assignedCount}/44 Mapped • {44 - assignedCount} Open
             </span>
@@ -1360,7 +1360,7 @@ export const VolunteerRecognitionSpotterCard: React.FC<
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="fh-pill fh-pill-gold">v4.1 • Frontiersman &amp; DAM</span>
+            <span className="fh-pill fh-pill-gold">Frontiersman &amp; District Award of Merit</span>
             <span className="text-[11px] font-bold" style={{ color: 'var(--fh-ink-muted)' }}>
               My 6 Units @ 5+ Contacts: {unitsWith5PlusContacts}/{state.units.length}
             </span>
@@ -1550,7 +1550,7 @@ export const Troop377CrossoverAndEarlyBirdCard: React.FC<
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="fh-pill fh-pill-gold">v4.1 • Troop 377F Family Troop</span>
+            <span className="fh-pill fh-pill-gold">Troop 377F Family Onboarding</span>
             <span className="text-[11px] font-bold" style={{ color: 'var(--fh-ink-muted)' }}>
               Onboarding {completedOrientationSteps}/{TROOP_377_ORIENTATION_ITEMS.length} • Zero Youth PII
             </span>

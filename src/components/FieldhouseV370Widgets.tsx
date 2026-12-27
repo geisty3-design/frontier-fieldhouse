@@ -108,7 +108,7 @@ export const FieldDensityAndPinnedBar: React.FC<FieldDensityAndPinnedBarProps> =
         </span>
         {pinnedTools.length === 0 ? (
           <span className="text-[11px] opacity-65">
-            Tap ★ on any v3.7 card to pin one-thumb shortcuts here
+            Tap ★ on any card to pin one-thumb shortcuts here
           </span>
         ) : (
           pinnedTools.map((tool) => {

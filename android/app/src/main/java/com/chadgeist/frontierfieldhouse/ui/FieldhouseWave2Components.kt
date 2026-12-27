@@ -71,7 +71,7 @@ fun MultiUnitBatchMetricsAndroidDialog(
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "WAVE 2 • MULTI-UNIT PORTFOLIO BATCH IMPORTER",
+                    text = "MULTI-UNIT MY.SCOUTING TABLE IMPORTER",
                     style = MaterialTheme.typography.labelSmall,
                     color = Gold400,
                     fontWeight = FontWeight.ExtraBold
@@ -299,7 +299,7 @@ fun ParkingLotPrepAndroidDialog(
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "WAVE 2 • 30-SECOND PRE-VISIT BRIEF",
+                    text = "30-SECOND PRE-VISIT BRIEF",
                     style = MaterialTheme.typography.labelSmall,
                     color = Gold400,
                     fontWeight = FontWeight.ExtraBold
@@ -648,7 +648,7 @@ fun Wave2FollowUpAndYptRadarBentoCard(
     BentoCard {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = "WAVE 2 • COMMISSIONER CADENCE & JAN 1 ZERO-GRACE RADAR",
+                text = "COMMISSIONER FOLLOW-UPS & YPT / CHARTER RADAR",
                 style = MaterialTheme.typography.labelSmall,
                 color = Gold400,
                 fontWeight = FontWeight.ExtraBold

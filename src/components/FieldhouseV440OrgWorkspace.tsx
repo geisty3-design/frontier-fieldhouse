@@ -4,19 +4,13 @@ import {
   Building2,
   Calendar,
   Check,
-  CheckCircle2,
   ClipboardCopy,
   Coffee,
-  Compass,
   Edit3,
   Layers,
-  MapPin,
   Mic,
   Plus,
-  Scale,
-  ShieldCheck,
   Sparkles,
-  Tent,
   Trash2,
   Users,
   Zap,
@@ -391,13 +385,33 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
 
   return (
     <div className="space-y-5">
+      <div className="flex items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => onSelectOrg('uc-portfolio')}
+          className="fh-btn-tonal inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold"
+        >
+          ← All 6 Units
+        </button>
+        {siblingUnit && (
+          <button
+            type="button"
+            onClick={() => onSelectOrg(`unit:${siblingUnit.id}` as ActiveOrgSectionId)}
+            className="fh-btn-tonal inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold"
+          >
+            <ArrowLeftRight className="h-3.5 w-3.5 text-amber-300" />
+            Switch to {UNIT_BADGE_BY_ID[siblingUnit.id] || siblingUnit.name}
+          </button>
+        )}
+      </div>
+
       {/* Dedicated Single-Unit Hero Header */}
       <section className="fieldhouse-card p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
-                Dedicated Unit Workspace • Frontier District (05)
+                Unit Workspace • Frontier District (05)
               </span>
               <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${daysPillClass}`}>
                 {daysSince === null ? 'No Visit Logged Yet' : `${daysSince}d Since Contact`}

@@ -118,10 +118,15 @@ interface UnitsHubTabProps {
   onOpenMyScoutingQueue?: () => void;
   onOpenBatchMetricsModal?: () => void;
   onOpenParkingLotPrep?: (unitId: string) => void;
+  onOpenDedicatedUnitWorkspace?: (unitId: string) => void;
+  controlledSection?: UnitsSectionId;
+  hideSubNav?: boolean;
+  hideHero?: boolean;
+  hideStackedExtras?: boolean;
   onToast: (msg: string) => void;
 }
 
-type UnitsSectionId = 'portfolio' | 'matrix' | 'outreach' | 'recognition';
+export type UnitsSectionId = 'portfolio' | 'matrix' | 'outreach' | 'recognition';
 type PortfolioFilter = 'all' | 'packs' | 'troops' | 'needs-visit';
 type DossierTabId = 'overview' | 'roster' | 'coaching' | 'history';
 
@@ -174,9 +179,14 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
   onOpenMyScoutingQueue,
   onOpenBatchMetricsModal,
   onOpenParkingLotPrep,
+  onOpenDedicatedUnitWorkspace,
+  controlledSection,
+  hideSubNav = false,
+  hideHero = false,
+  hideStackedExtras = false,
   onToast,
 }) => {
-  const [section, setSection] = useState<UnitsSectionId>('portfolio');
+  const [section, setSection] = useState<UnitsSectionId>(controlledSection || 'portfolio');
   const [filter, setFilter] = useState<PortfolioFilter>('all');
   const [internalUnitId, setInternalUnitId] = useState<string>(units[0]?.id || 'pack-358');
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState<boolean>(false);
@@ -201,6 +211,12 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
       setInternalUnitId(controlledUnitId);
     }
   }, [controlledUnitId]);
+
+  useEffect(() => {
+    if (controlledSection) {
+      setSection(controlledSection);
+    }
+  }, [controlledSection]);
 
   useEffect(() => {
     if (!jumpTargetId) return;
@@ -350,6 +366,19 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
               <ActionOverflowMenu
                 ariaLabel={`${unit.name} actions`}
                 items={[
+                  ...(onOpenDedicatedUnitWorkspace
+                    ? [
+                        {
+                          id: 'dedicated-ws',
+                          label: `Open ${unit.name} Full Workspace`,
+                          icon: <Compass className="h-3.5 w-3.5" />,
+                          onSelect: () => {
+                            setMobileDrawerOpen(false);
+                            onOpenDedicatedUnitWorkspace(unit.id);
+                          },
+                        },
+                      ]
+                    : []),
                   {
                     id: 'maps',
                     label: 'Navigate in Google Maps',
@@ -1084,44 +1113,46 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
 
   return (
     <div className="space-y-7">
-      {/* Full-Bleed Appalachian Dawn Photographic Stage */}
-      <PhotoStageHero
-        imageSrc="./images/frontier-ridge.jpg"
-        imageAlt="Golden sunrise mist rising over Hawk Mountain pine ridges"
-        eyebrow={`${activeProfile.district} · ${activeProfile.council}`}
-        title="Frontier Unit Fieldhouse"
-        subtitle={
-          recommendedNext
-            ? `Next up: ${recommendedNext.unit.name} (${cleanMeetingNight(recommendedNext.unit.meetingNight)})`
-            : 'Packs 307 · 333 · 358 · 585 & Troops 358 · 585'
-        }
-        primaryAction={{
-          label: 'Log Visit',
-          icon: <Plus className="h-3.5 w-3.5" />,
-          onClick: () => onOpenContactLogger(activeDossierMetric?.unit.id || 'pack-358'),
-        }}
-        stats={[
-          {
-            label: 'Current',
-            value: `${currentUnder25Count}/6`,
-            accent: currentUnder25Count >= 5 ? 'emerald' : 'amber',
-          },
-          { label: 'Unit Metrics', value: `${totalEnteredUnitMetrics}/36` },
-          { label: '5+ Goal', value: `${fivePlusCount}/6`, accent: 'emerald' },
-        ]}
-      />
+      {!hideHero && (
+        <PhotoStageHero
+          imageSrc="./images/frontier-ridge.jpg"
+          imageAlt="Golden sunrise mist rising over Hawk Mountain pine ridges"
+          eyebrow={`${activeProfile.district} · ${activeProfile.council}`}
+          title="Frontier Unit Fieldhouse"
+          subtitle={
+            recommendedNext
+              ? `Next up: ${recommendedNext.unit.name} (${cleanMeetingNight(recommendedNext.unit.meetingNight)})`
+              : 'Packs 307 · 333 · 358 · 585 & Troops 358 · 585'
+          }
+          primaryAction={{
+            label: 'Log Visit',
+            icon: <Plus className="h-3.5 w-3.5" />,
+            onClick: () => onOpenContactLogger(activeDossierMetric?.unit.id || 'pack-358'),
+          }}
+          stats={[
+            {
+              label: 'Current',
+              value: `${currentUnder25Count}/6`,
+              accent: currentUnder25Count >= 5 ? 'emerald' : 'amber',
+            },
+            { label: 'Unit Metrics', value: `${totalEnteredUnitMetrics}/36` },
+            { label: '5+ Goal', value: `${fivePlusCount}/6`, accent: 'emerald' },
+          ]}
+        />
+      )}
 
-      {/* Sub-View Switcher */}
-      <SegmentedSubNav<UnitsSectionId>
-        active={section}
-        onSelect={setSection}
-        items={[
-          { id: 'portfolio', label: '6 Units', badge: `${currentUnder25Count}/6` },
-          { id: 'matrix', label: 'Matrix' },
-          { id: 'outreach', label: 'Outreach & AOL', badge: totalOutreachFamilies },
-          { id: 'recognition', label: 'Recognition' },
-        ]}
-      />
+      {!hideSubNav && (
+        <SegmentedSubNav<UnitsSectionId>
+          active={section}
+          onSelect={setSection}
+          items={[
+            { id: 'portfolio', label: '6 Units', badge: `${currentUnder25Count}/6` },
+            { id: 'matrix', label: 'Matrix' },
+            { id: 'outreach', label: 'Outreach & AOL', badge: totalOutreachFamilies },
+            { id: 'recognition', label: 'Recognition' },
+          ]}
+        />
+      )}
 
       {section === 'matrix' && (
         <SixUnitExecutiveMatrixCard
@@ -1391,59 +1422,61 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
             </aside>
           )}
 
-          {/* WAVE 2: FOLLOW-UP INBOX, YPT/CHARTER RADAR & 6:15 PM HUDDLE BRIEF */}
-          {fullState && (
-            <div className="lg:col-span-12">
-              <Wave2FollowUpAndYptRadarCard
-                state={fullState}
-                onToggleFollowUpCompleted={(cid) => onToggleFollowUpCompleted?.(cid)}
-                onEditContact={onEditContact}
-                onSelectUnit={(uid) => selectUnit(uid, true)}
-                onUpdateUnit={onUpdateUnit}
-                onOpenBatchMetricsModal={() => onOpenBatchMetricsModal?.()}
-                onOpenParkingLotPrep={(uid) => onOpenParkingLotPrep?.(uid)}
-                onToast={onToast}
-              />
-            </div>
-          )}
+          {!hideStackedExtras && (
+            <>
+              {fullState && (
+                <div className="lg:col-span-12">
+                  <Wave2FollowUpAndYptRadarCard
+                    state={fullState}
+                    onToggleFollowUpCompleted={(cid) => onToggleFollowUpCompleted?.(cid)}
+                    onEditContact={onEditContact}
+                    onSelectUnit={(uid) => selectUnit(uid, true)}
+                    onUpdateUnit={onUpdateUnit}
+                    onOpenBatchMetricsModal={() => onOpenBatchMetricsModal?.()}
+                    onOpenParkingLotPrep={(uid) => onOpenParkingLotPrep?.(uid)}
+                    onToast={onToast}
+                  />
+                </div>
+              )}
 
-          {/* FULL-WIDTH COMMISSIONER OPS DECK: my.scouting CSV Sync, Follow-Ups & 60-Day Radar */}
-          <div className="lg:col-span-12">
-            <CommissionerOpsDeckV360
-              units={units}
-              contacts={contacts}
-              commissionerName={activeProfile.name}
-              onReplaceUnits={(updatedUnits) => {
-                if (onReplaceUnits) {
-                  onReplaceUnits(updatedUnits);
-                } else {
-                  updatedUnits.forEach((u) => onUpdateUnit(u));
-                }
-              }}
-              onToggleFollowUpCompleted={(contactId) => onToggleFollowUpCompleted?.(contactId)}
-              onSelectUnit={(unitId) => selectUnit(unitId, true)}
-              onToast={onToast}
-            />
-          </div>
+              <div className="lg:col-span-12">
+                <CommissionerOpsDeckV360
+                  units={units}
+                  contacts={contacts}
+                  commissionerName={activeProfile.name}
+                  onReplaceUnits={(updatedUnits) => {
+                    if (onReplaceUnits) {
+                      onReplaceUnits(updatedUnits);
+                    } else {
+                      updatedUnits.forEach((u) => onUpdateUnit(u));
+                    }
+                  }}
+                  onToggleFollowUpCompleted={(contactId) => onToggleFollowUpCompleted?.(contactId)}
+                  onSelectUnit={(unitId) => selectUnit(unitId, true)}
+                  onToast={onToast}
+                />
+              </div>
 
-          {onUpdateFieldOpsV370 && (
-            <div className="lg:col-span-12 space-y-6">
-              <Jan2027CutoverTriageCard
-                units={units}
-                commissionerName={activeProfile.name}
-                v370={fieldOpsV370}
-                onUpdateV370={onUpdateFieldOpsV370}
-                onToast={onToast}
-              />
-              <AnnualServicePlan2027GridCard
-                units={units}
-                contacts={contacts}
-                v370={fieldOpsV370}
-                onUpdateV370={onUpdateFieldOpsV370}
-                onOpenContactLogger={(target) => onOpenContactLogger(target)}
-                onToast={onToast}
-              />
-            </div>
+              {onUpdateFieldOpsV370 && (
+                <div className="lg:col-span-12 space-y-6">
+                  <Jan2027CutoverTriageCard
+                    units={units}
+                    commissionerName={activeProfile.name}
+                    v370={fieldOpsV370}
+                    onUpdateV370={onUpdateFieldOpsV370}
+                    onToast={onToast}
+                  />
+                  <AnnualServicePlan2027GridCard
+                    units={units}
+                    contacts={contacts}
+                    v370={fieldOpsV370}
+                    onUpdateV370={onUpdateFieldOpsV370}
+                    onOpenContactLogger={(target) => onOpenContactLogger(target)}
+                    onToast={onToast}
+                  />
+                </div>
+              )}
+            </>
           )}
         </div>
       )}
@@ -1685,7 +1718,7 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
             </form>
           </section>
 
-          {onUpdateAolCrossover && (
+          {!hideStackedExtras && onUpdateAolCrossover && (
             <div className="lg:col-span-12">
               <AolCrossoverAndTroopDirectoryCard
                 aolCrossover={aolCrossover}

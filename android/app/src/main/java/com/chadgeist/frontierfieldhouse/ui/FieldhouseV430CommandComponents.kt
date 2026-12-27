@@ -147,7 +147,7 @@ fun Jan1CorCutoverTriageBentoCard(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = "V4.3 • JAN 1, 2027 CUTOVER & COR TRIAGE MATRIX",
+                text = "JAN 1, 2027 ACTIVE-REGISTRATION CUTOVER & COR TRIAGE",
                 style = MaterialTheme.typography.labelSmall,
                 color = Gold400,
                 fontWeight = FontWeight.ExtraBold
@@ -313,7 +313,7 @@ fun DeliveryDayTailgateDispatchBentoCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "V4.3 • FEB 8, 2027 TAILGATE DISPATCH (WATCH-SYNCED)",
+                        text = "FEB 8, 2027 DELIVERY-DAY PICKUP BAYS (WATCH-SYNCED)",
                         style = MaterialTheme.typography.labelSmall,
                         color = Gold400,
                         fontWeight = FontWeight.ExtraBold
@@ -515,7 +515,7 @@ fun OfflineQrFieldhouseBeamBentoCard(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = "V4.3 • 100% OFFLINE QR \"FIELDHOUSE BEAM\"",
+                text = "OFFLINE QR HANDOUT & SCORE BEAM",
                 style = MaterialTheme.typography.labelSmall,
                 color = Color(0xFF34D399),
                 fontWeight = FontWeight.ExtraBold
@@ -651,7 +651,7 @@ fun Policy2027CanWeDoThisSimulatorBentoCard(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = "V4.3 • INTERACTIVE 2027 \"CAN WE DO THIS?\" SIMULATOR",
+                text = "INTERACTIVE 2027 \"CAN WE DO THIS?\" SCENARIO CHECKER",
                 style = MaterialTheme.typography.labelSmall,
                 color = Gold400,
                 fontWeight = FontWeight.ExtraBold
@@ -838,7 +838,7 @@ fun OfflineDaylightAlmanacAndEapBentoCard(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = "V4.3 • OFFLINE ASTRONOMICAL DAYLIGHT ALMANAC & POCKET EAP",
+                text = "DAYLIGHT ALMANAC & POCKET EMERGENCY ACTION PLAN",
                 style = MaterialTheme.typography.labelSmall,
                 color = Gold400,
                 fontWeight = FontWeight.ExtraBold
@@ -966,7 +966,7 @@ fun RtLiveTopicPollAndIcsBentoCard(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
-                text = "V4.3 • OLEY ROUNDTABLE LIVE POLL & MANUAL .ICS EXPORTER",
+                text = "ROUNDTABLE BREAKOUT POLL & MANUAL .ICS DOWNLOADS",
                 style = MaterialTheme.typography.labelSmall,
                 color = Color(0xFF34D399),
                 fontWeight = FontWeight.ExtraBold

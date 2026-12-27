@@ -224,7 +224,7 @@ fun FrontierFieldhouseScreen(
 
     var activeTab by remember { mutableStateOf(FieldhouseTab.UNITS) }
     var activeOrgId by remember { mutableStateOf("uc-portfolio") }
-    var showCockpitDrawer by remember { mutableStateOf(false) }
+    var showScheduleManager by remember { mutableStateOf(false) }
     var controlledRtSection by remember { mutableStateOf("cadence") }
     var selectedUnitId by remember { mutableStateOf("pack-358") }
     var openDossierOnPhone by remember { mutableStateOf(false) }
@@ -658,6 +658,17 @@ fun FrontierFieldhouseScreen(
                 onOpenRedLantern = { showRedLantern = true },
                 onOpenOtaUpdater = { showOtaUpdateDialog = true },
                 onOpenSettings = { showSettingsDialog = true },
+                capturedBeansCount = state.dreambeansBridge.capturedBeans.size,
+                onOpenDreambeansSheet = {
+                    forceDreambeansSyncOpen = true
+                    showDreambeansSheet = true
+                },
+                onOpenGmailCalendarSync = {
+                    pendingGmailSyncText = null
+                    showGmailCalendarSyncDialog = true
+                },
+                scheduleManagerOpen = showScheduleManager,
+                onToggleScheduleManager = { showScheduleManager = !showScheduleManager },
                 onAddMilestone = { ms ->
                     val nextList = (state.milestones + ms).sortedBy { it.date }
                     onUpdateState(state.copy(milestones = nextList))
@@ -669,93 +680,15 @@ fun FrontierFieldhouseScreen(
                 }
             )
 
-            OrganizationWorkspaceSwitcherBar(
-                state = state,
-                activeOrgId = activeOrgId,
-                showCockpitDrawer = showCockpitDrawer,
-                capturedBeansCount = state.dreambeansBridge.capturedBeans.size,
-                onSelectOrg = { org ->
-                    activeOrgId = org.orgId
-                    activeTab = org.targetTab
-                    if (org.unitId != null) {
-                        selectedUnitId = org.unitId
-                        openDossierOnPhone = false
-                    }
-                    if (org.rtSection != null) {
-                        controlledRtSection = org.rtSection
-                    }
-                },
-                onToggleCockpitDrawer = { showCockpitDrawer = !showCockpitDrawer },
-                onOpenDreambeansSheet = {
-                    forceDreambeansSyncOpen = true
-                    showDreambeansSheet = true
-                },
-                onOpenGmailCalendarSync = {
-                    pendingGmailSyncText = null
-                    showGmailCalendarSyncDialog = true
-                }
-            )
-
-            AnimatedVisibility(visible = showCockpitDrawer) {
-                Column {
-                    Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
-                        MissionModeCockpitBentoCard(
-                            state = state,
-                            onUpdateV400 = { updated ->
-                                onUpdateState(state.copy(platformV400 = updated))
-                            },
-                            onNavigateTab = { syncTabAndOrg(it) },
-                            onOpenQuickLog = {
-                                contactLoggerTarget = selectedUnitId
-                                contactLoggerPrefill = null
-                                showContactLogger = true
-                            },
-                            onOpenQrScanner = { showQrScanner = true },
-                            onToast = ::toast
-                        )
-                    }
-
-                    if (state.focusLens != "all") {
-                        Box(
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
-                        ) {
-                            FocusLensStripAndCockpit(
-                                focusLens = state.focusLens,
-                                state = state,
-                                isCampfire = themeMode == "campfire",
-                                showLensBar = false,
-                                onSelectLens = { lens ->
-                                    onUpdateState(state.copy(focusLens = lens))
-                                },
-                                onNavigateTab = { syncTabAndOrg(it) },
-                                onOpenContactLogger = { target ->
-                                    contactLoggerTarget = target
-                                    contactLoggerPrefill = null
-                                    showContactLogger = true
-                                },
-                                onTriggerThunderReset = ::triggerThunderHoldReset,
-                                onOpenRedLantern = { showRedLantern = true },
-                                onOpenQrScanner = { showQrScanner = true }
-                            )
-                        }
-                    }
-
-                    FieldDensityAndPinnedBarCompose(
-                        v370 = state.fieldOpsV370,
-                        activeTab = activeTab,
-                        capturedBeansCount = state.dreambeansBridge.capturedBeans.size,
-                        onOpenDreambeansSheet = {
-                            tap()
-                            forceDreambeansSyncOpen = true
-                            showDreambeansSheet = true
+            AnimatedVisibility(visible = showScheduleManager) {
+                Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+                    Wave4MilestoneRadarCrudBentoCard(
+                        milestones = state.milestones,
+                        frontierOnly = state.frontierOnlyFilter,
+                        onReplaceMilestones = { next ->
+                            onUpdateState(state.copy(milestones = next))
                         },
-                        onUpdateV370 = { updated ->
-                            onUpdateState(state.copy(fieldOpsV370 = updated))
-                        },
-                        onJumpToTab = { targetTab ->
-                            tap()
-                            syncTabAndOrg(targetTab)
-                        }
+                        onToast = ::toast
                     )
                 }
             }
@@ -1318,6 +1251,11 @@ private fun SpatialTopHeader(
     onOpenRedLantern: () -> Unit,
     onOpenOtaUpdater: () -> Unit,
     onOpenSettings: () -> Unit,
+    capturedBeansCount: Int = 0,
+    onOpenDreambeansSheet: () -> Unit = {},
+    onOpenGmailCalendarSync: () -> Unit = {},
+    scheduleManagerOpen: Boolean = false,
+    onToggleScheduleManager: () -> Unit = {},
     onAddMilestone: (DistrictMilestone) -> Unit = {},
     onDeleteMilestone: (String) -> Unit = {}
 ) {
@@ -1443,7 +1381,7 @@ private fun SpatialTopHeader(
                 Box {
                     HeaderCircleButton(
                         icon = Icons.Rounded.Tune,
-                        contentDescription = "Field Tools & Role Focus",
+                        contentDescription = "Field Tools & Sync",
                         active = privacyBlurMode || focusLens != "all",
                         onClick = { toolsMenuOpen = true }
                     )
@@ -1454,24 +1392,43 @@ private fun SpatialTopHeader(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                         shape = RoundedCornerShape(22.dp)
                     ) {
-                        listOf(
-                            "all" to "Focus: All Roles",
-                            "commissioner" to "Focus: Commissioner",
-                            "roundtable" to "Focus: Roundtable",
-                            "campout" to "Focus: Campout"
-                        ).forEach { (lensId, lbl) ->
+                        DropdownMenuItem(
+                            text = { Text("Sync Gmail & Google Calendar", fontWeight = FontWeight.Bold) },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Rounded.CloudDone,
+                                    contentDescription = null,
+                                    tint = Color(0xFF34D399)
+                                )
+                            },
+                            onClick = {
+                                tap()
+                                toolsMenuOpen = false
+                                onOpenGmailCalendarSync()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Field Sparks & Dreambeans ($capturedBeansCount)") },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Rounded.AutoAwesome,
+                                    contentDescription = null,
+                                    tint = Gold400
+                                )
+                            },
+                            onClick = {
+                                tap()
+                                toolsMenuOpen = false
+                                onOpenDreambeansSheet()
+                            }
+                        )
+                        if (focusLens != "all") {
                             DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = if (focusLens == lensId) "✓ $lbl" else lbl,
-                                        fontWeight = if (focusLens == lensId) FontWeight.ExtraBold else FontWeight.Medium,
-                                        color = if (focusLens == lensId) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-                                    )
-                                },
+                                text = { Text("Clear Role Filter ($focusLens)") },
                                 onClick = {
                                     tap()
                                     toolsMenuOpen = false
-                                    onSelectFocusLens(lensId)
+                                    onSelectFocusLens("all")
                                 }
                             )
                         }
@@ -1694,10 +1651,10 @@ private fun SpatialTopHeader(
 
                     Spacer(Modifier.width(6.dp))
                     SmallActionPill(
-                        text = "+ Event",
-                        onClick = { addingMilestone = !addingMilestone },
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
+                        text = if (scheduleManagerOpen) "Close" else "Manage",
+                        onClick = onToggleScheduleManager,
+                        containerColor = if (scheduleManagerOpen) Gold400 else MaterialTheme.colorScheme.primary,
+                        contentColor = if (scheduleManagerOpen) Pine950 else MaterialTheme.colorScheme.onPrimary
                     )
                     Spacer(Modifier.width(6.dp))
                     SmallActionPill(
@@ -1768,7 +1725,7 @@ private fun SpatialTopHeader(
                     Spacer(Modifier.height(10.dp))
                     if (filtered.isEmpty()) {
                         Text(
-                            "No events scheduled yet — tap + Event above to add your own dates manually.",
+                            "No events scheduled yet — tap Manage above to add your own dates manually.",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1837,6 +1794,82 @@ private fun SpatialTopHeader(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun CollapsibleToolsBentoCard(
+    title: String,
+    subtitle: String,
+    toolCount: Int,
+    defaultOpen: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val tap = rememberHapticTap()
+    var open by remember { mutableStateOf(defaultOpen) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Surface(
+            shape = RoundedCornerShape(22.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            tonalElevation = 2.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(22.dp))
+                .clickable {
+                    tap()
+                    open = !open
+                }
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    StatusCapsule(
+                        text = if (open) "Hide" else "Show $toolCount",
+                        containerColor = if (open) Gold400 else MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = if (open) Pine950 else MaterialTheme.colorScheme.primary
+                    )
+                    Icon(
+                        if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        }
+
+        AnimatedVisibility(visible = open) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                content = content
+            )
         }
     }
 }
@@ -1988,7 +2021,7 @@ private fun UnitsHubContent(
                 .padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Compact Top Scorecard + Segmented Sub-View Bar + `⋯` Overflow
+            // Clean 4-Tab Sub-View Bar + `⋯` Overflow
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1997,10 +2030,9 @@ private fun UnitsHubContent(
                 SegmentedSubViewBar(
                     items = listOf(
                         "portfolio" to "6 Units ($currentUnder25/6)",
-                        "cutover" to "Jan 1 & Plans",
-                        "matrix" to "Matrix",
-                        "outreach" to "Outreach (${state.droppedYouthOutreach.totalContacted})",
-                        "recognition" to "UC Corps ($fivePlusMet/6)"
+                        "bridging" to "Bridging & Paired",
+                        "recognition" to "Awards & UC Team",
+                        "vault" to "Voice & Vault"
                     ),
                     selectedId = subView,
                     onSelect = { subView = it },
@@ -2068,7 +2100,7 @@ private fun UnitsHubContent(
                                     PhotographicStageCard(
                                         photoResId = R.drawable.photo_frontier_ridge,
                                         eyebrow = "${state.profileOverride.district} · ${state.profileOverride.council}",
-                                        title = "Frontier Unit Fieldhouse",
+                                        title = "My 6 Frontier Units",
                                         subtitle = "Packs 307 · 333 · 358 · 585 & Troops 358 · 585",
                                         stats = listOf(
                                             "Current" to "$currentUnder25/6",
@@ -2180,16 +2212,41 @@ private fun UnitsHubContent(
                                 }
 
                                 item {
-                                    Wave2FollowUpAndYptRadarBentoCard(
-                                        state = state,
-                                        onUpdateState = onUpdateState,
-                                        onSelectUnit = { uid -> onSelectUnit(uid, false) },
-                                        onEditContact = onEditContact,
-                                        onOpenBatchMetrics = onOpenBatchMetrics,
-                                        onOpenParkingLotPrep = onOpenParkingLotPrep,
-                                        onOpenQrSheet = onOpenQrSheet,
-                                        onToast = onToast
-                                    )
+                                    CollapsibleToolsBentoCard(
+                                        title = "Follow-Up Inbox, YPT Radar & 6-Unit Matrix",
+                                        subtitle = "Open commitments, adult YPT/charter alerts, 6:15 PM huddle brief, and 6-unit matrix",
+                                        toolCount = 3
+                                    ) {
+                                        Wave2FollowUpAndYptRadarBentoCard(
+                                            state = state,
+                                            onUpdateState = onUpdateState,
+                                            onSelectUnit = { uid -> onSelectUnit(uid, false) },
+                                            onEditContact = onEditContact,
+                                            onOpenBatchMetrics = onOpenBatchMetrics,
+                                            onOpenParkingLotPrep = onOpenParkingLotPrep,
+                                            onOpenQrSheet = onOpenQrSheet,
+                                            onToast = onToast
+                                        )
+                                        SixUnitExecutiveMatrixBentoCard(
+                                            units = state.units,
+                                            contacts = state.contacts,
+                                            yearWindow = activeYearWindow,
+                                            commissionerName = state.profileOverride.name,
+                                            onSelectUnit = { uid ->
+                                                onSelectOrgId("unit:$uid")
+                                                onSelectUnit(uid, false)
+                                            },
+                                            onToast = onToast
+                                        )
+                                        UnitMomentumForecastBentoCard(
+                                            state = state,
+                                            onSelectUnit = { uid ->
+                                                onSelectOrgId("unit:$uid")
+                                                onSelectUnit(uid, false)
+                                            },
+                                            onLogUnit = { uid -> onOpenContactLogger(uid, null) }
+                                        )
+                                    }
                                 }
                             }
 
@@ -2200,6 +2257,17 @@ private fun UnitsHubContent(
                                     .verticalScroll(rememberScrollState())
                             ) {
                                 if (activeTriple != null) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.End
+                                    ) {
+                                        SmallActionPill(
+                                            text = "Open Full ${activeTriple.first.name} Workspace →",
+                                            containerColor = Gold400,
+                                            contentColor = Pine950,
+                                            onClick = { onSelectOrgId("unit:${activeTriple.first.id}") }
+                                        )
+                                    }
                                     UnitDossierContent(
                                         unit = activeTriple.first,
                                         logs = activeTriple.second,
@@ -2229,7 +2297,7 @@ private fun UnitsHubContent(
                                 PhotographicStageCard(
                                     photoResId = R.drawable.photo_frontier_ridge,
                                     eyebrow = "${state.profileOverride.district} · ${state.profileOverride.council}",
-                                    title = "UC 6-Unit Portfolio Rollup",
+                                    title = "My 6 Frontier Units",
                                     subtitle = "Packs 307F · 333F · 358B · 585F & Troops 358B · 585F",
                                     stats = listOf(
                                         "Current" to "$currentUnder25/6",
@@ -2353,19 +2421,44 @@ private fun UnitsHubContent(
                             }
 
                             item {
-                                Wave2FollowUpAndYptRadarBentoCard(
-                                    state = state,
-                                    onUpdateState = onUpdateState,
-                                    onSelectUnit = { uid ->
-                                        onSelectUnit(uid, false)
-                                        onSelectOrgId("unit:$uid")
-                                    },
-                                    onEditContact = onEditContact,
-                                    onOpenBatchMetrics = onOpenBatchMetrics,
-                                    onOpenParkingLotPrep = onOpenParkingLotPrep,
-                                    onOpenQrSheet = onOpenQrSheet,
-                                    onToast = onToast
-                                )
+                                CollapsibleToolsBentoCard(
+                                    title = "Follow-Up Inbox, YPT Radar & 6-Unit Matrix",
+                                    subtitle = "Open commitments, adult YPT/charter alerts, 6:15 PM huddle brief, and 6-unit matrix",
+                                    toolCount = 3
+                                ) {
+                                    Wave2FollowUpAndYptRadarBentoCard(
+                                        state = state,
+                                        onUpdateState = onUpdateState,
+                                        onSelectUnit = { uid ->
+                                            onSelectUnit(uid, false)
+                                            onSelectOrgId("unit:$uid")
+                                        },
+                                        onEditContact = onEditContact,
+                                        onOpenBatchMetrics = onOpenBatchMetrics,
+                                        onOpenParkingLotPrep = onOpenParkingLotPrep,
+                                        onOpenQrSheet = onOpenQrSheet,
+                                        onToast = onToast
+                                    )
+                                    SixUnitExecutiveMatrixBentoCard(
+                                        units = state.units,
+                                        contacts = state.contacts,
+                                        yearWindow = activeYearWindow,
+                                        commissionerName = state.profileOverride.name,
+                                        onSelectUnit = { uid ->
+                                            onSelectOrgId("unit:$uid")
+                                            onSelectUnit(uid, false)
+                                        },
+                                        onToast = onToast
+                                    )
+                                    UnitMomentumForecastBentoCard(
+                                        state = state,
+                                        onSelectUnit = { uid ->
+                                            onSelectOrgId("unit:$uid")
+                                            onSelectUnit(uid, false)
+                                        },
+                                        onLogUnit = { uid -> onOpenContactLogger(uid, null) }
+                                    )
+                                }
                             }
                         }
 
@@ -2404,7 +2497,7 @@ private fun UnitsHubContent(
                     }
                 }
 
-                "outreach" -> {
+                "bridging" -> {
                     val out = state.droppedYouthOutreach
                     val buildSummary = {
                         buildString {
@@ -2423,98 +2516,9 @@ private fun UnitsHubContent(
 
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 112.dp),
+                        contentPadding = PaddingValues(bottom = 132.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        item {
-                            BentoCard {
-                                PhotographicCardBanner(
-                                    photoResId = R.drawable.photo_trail_bridge,
-                                    badge = "DROPPED-YOUTH OUTREACH · AGGREGATE ONLY",
-                                    title = "Frontier Family Outreach",
-                                    subtitle = "Packs 307, 333, 358 & 585 · ${out.totalContacted} Families Contacted",
-                                    trailing = {
-                                        ActionOverflowMenuButton(
-                                            options = listOf(
-                                                OverflowMenuOption("Share Summary", Icons.Rounded.Share) {
-                                                    sharePlainText(context, "Frontier Dropped-Youth Outreach", buildSummary())
-                                                }
-                                            )
-                                        )
-                                    }
-                                )
-
-                                TonalListTile {
-                                    CounterRow(
-                                        label = "Active Paid Renewal Needing Council Sync",
-                                        count = out.activePaidRenewalNeedsSync,
-                                        onDelta = { d ->
-                                            onUpdateState(
-                                                state.copy(
-                                                    droppedYouthOutreach = out.copy(
-                                                        activePaidRenewalNeedsSync = maxOf(0, out.activePaidRenewalNeedsSync + d),
-                                                        lastUpdated = LocalDate.now().toString()
-                                                    )
-                                                )
-                                            )
-                                        }
-                                    )
-                                    CounterRow(
-                                        label = "Bounced Emails Queued for Phone/Text",
-                                        count = out.bouncedEmailsForPhoneText,
-                                        onDelta = { d ->
-                                            onUpdateState(
-                                                state.copy(
-                                                    droppedYouthOutreach = out.copy(
-                                                        bouncedEmailsForPhoneText = maxOf(0, out.bouncedEmailsForPhoneText + d),
-                                                        lastUpdated = LocalDate.now().toString()
-                                                    )
-                                                )
-                                            )
-                                        }
-                                    )
-                                    CounterRow(
-                                        label = "Confirmed Stepping Back or Moved",
-                                        count = out.confirmedSteppingBackOrMoved,
-                                        onDelta = { d ->
-                                            onUpdateState(
-                                                state.copy(
-                                                    droppedYouthOutreach = out.copy(
-                                                        confirmedSteppingBackOrMoved = maxOf(0, out.confirmedSteppingBackOrMoved + d),
-                                                        lastUpdated = LocalDate.now().toString()
-                                                    )
-                                                )
-                                            )
-                                        }
-                                    )
-                                    CounterRow(
-                                        label = "Awaiting Family Reply",
-                                        count = out.awaitingReply,
-                                        onDelta = { d ->
-                                            onUpdateState(
-                                                state.copy(
-                                                    droppedYouthOutreach = out.copy(
-                                                        awaitingReply = maxOf(0, out.awaitingReply + d),
-                                                        lastUpdated = LocalDate.now().toString()
-                                                    )
-                                                )
-                                            )
-                                        }
-                                    )
-                                }
-
-                                ExpressivePrimaryButton(
-                                    text = "Copy Summary for Andy & Abby",
-                                    icon = Icons.Rounded.ContentCopy,
-                                    onClick = {
-                                        copyToClipboard(context, "Frontier Outreach Summary", buildSummary())
-                                        onToast("Copied summary for Andy Rimby & Abby Wertman")
-                                    },
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
-                        }
-
                         item {
                             Wave4PairedCharterSynergyBentoCard(
                                 state = state,
@@ -2539,37 +2543,122 @@ private fun UnitsHubContent(
                         }
 
                         item {
-                            AolCrossoverAndTroopDirectoryBentoCard(
-                                aolCrossover = state.aolCrossover,
-                                profile = state.profileOverride,
-                                onUpdateAolCrossover = { nextAol ->
-                                    onUpdateState(state.copy(aolCrossover = nextAol))
-                                },
-                                onToast = onToast
-                            )
-                        }
-
-                        item {
-                            BentoCard {
-                                Text(
-                                    "2027 Renewal, AOL Bridging & SAFEguarding",
-                                    style = MaterialTheme.typography.titleLarge
-                                )
-                                state.renewalBridgingChecklist.forEach { item ->
-                                    TonalListTile(
-                                        onClick = {
-                                            onUpdateState(
-                                                state.copy(
-                                                    renewalBridgingChecklist = state.renewalBridgingChecklist.map {
-                                                        if (it.id == item.id) it.copy(completed = !it.completed) else it
+                            CollapsibleToolsBentoCard(
+                                title = "Dropped-Youth Outreach, Jan 1 Cutover & Renewal Plans",
+                                subtitle = "${out.totalContacted} families contacted, 6-unit COR/active-registration matrix, Unit Service Plans, and renewal checklist",
+                                toolCount = 4
+                            ) {
+                                BentoCard {
+                                    PhotographicCardBanner(
+                                        photoResId = R.drawable.photo_trail_bridge,
+                                        badge = "DROPPED-YOUTH OUTREACH · AGGREGATE ONLY",
+                                        title = "Frontier Family Outreach",
+                                        subtitle = "Packs 307, 333, 358 & 585 · ${out.totalContacted} Families Contacted",
+                                        trailing = {
+                                            ActionOverflowMenuButton(
+                                                options = listOf(
+                                                    OverflowMenuOption("Share Summary", Icons.Rounded.Share) {
+                                                        sharePlainText(context, "Frontier Dropped-Youth Outreach", buildSummary())
                                                     }
                                                 )
                                             )
                                         }
-                                    ) {
-                                        ChecklistRow(
-                                            item = item,
-                                            onToggle = {
+                                    )
+
+                                    TonalListTile {
+                                        CounterRow(
+                                            label = "Active Paid Renewal Needing Council Sync",
+                                            count = out.activePaidRenewalNeedsSync,
+                                            onDelta = { d ->
+                                                onUpdateState(
+                                                    state.copy(
+                                                        droppedYouthOutreach = out.copy(
+                                                            activePaidRenewalNeedsSync = maxOf(0, out.activePaidRenewalNeedsSync + d),
+                                                            lastUpdated = LocalDate.now().toString()
+                                                        )
+                                                    )
+                                                )
+                                            }
+                                        )
+                                        CounterRow(
+                                            label = "Bounced Emails Queued for Phone/Text",
+                                            count = out.bouncedEmailsForPhoneText,
+                                            onDelta = { d ->
+                                                onUpdateState(
+                                                    state.copy(
+                                                        droppedYouthOutreach = out.copy(
+                                                            bouncedEmailsForPhoneText = maxOf(0, out.bouncedEmailsForPhoneText + d),
+                                                            lastUpdated = LocalDate.now().toString()
+                                                        )
+                                                    )
+                                                )
+                                            }
+                                        )
+                                        CounterRow(
+                                            label = "Confirmed Stepping Back or Moved",
+                                            count = out.confirmedSteppingBackOrMoved,
+                                            onDelta = { d ->
+                                                onUpdateState(
+                                                    state.copy(
+                                                        droppedYouthOutreach = out.copy(
+                                                            confirmedSteppingBackOrMoved = maxOf(0, out.confirmedSteppingBackOrMoved + d),
+                                                            lastUpdated = LocalDate.now().toString()
+                                                        )
+                                                    )
+                                                )
+                                            }
+                                        )
+                                        CounterRow(
+                                            label = "Awaiting Family Reply",
+                                            count = out.awaitingReply,
+                                            onDelta = { d ->
+                                                onUpdateState(
+                                                    state.copy(
+                                                        droppedYouthOutreach = out.copy(
+                                                            awaitingReply = maxOf(0, out.awaitingReply + d),
+                                                            lastUpdated = LocalDate.now().toString()
+                                                        )
+                                                    )
+                                                )
+                                            }
+                                        )
+                                    }
+
+                                    ExpressivePrimaryButton(
+                                        text = "Copy Summary for Andy & Abby",
+                                        icon = Icons.Rounded.ContentCopy,
+                                        onClick = {
+                                            copyToClipboard(context, "Frontier Outreach Summary", buildSummary())
+                                            onToast("Copied summary for Andy Rimby & Abby Wertman")
+                                        },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+
+                                Jan1CorCutoverTriageBentoCard(
+                                    state = state,
+                                    onUpdateV430 = { updated ->
+                                        onUpdateState(state.copy(fieldOpsV430 = updated))
+                                    },
+                                    onToast = onToast
+                                )
+
+                                UnitServicePlanBuilderBentoCard(
+                                    state = state,
+                                    selectedUnitId = selectedUnitId,
+                                    onSelectUnitId = { uid -> onSelectUnit(uid, false) },
+                                    onUpdateState = onUpdateState,
+                                    onToast = onToast
+                                )
+
+                                BentoCard {
+                                    Text(
+                                        "2027 Renewal, AOL Bridging & SAFEguarding",
+                                        style = MaterialTheme.typography.titleLarge
+                                    )
+                                    state.renewalBridgingChecklist.forEach { item ->
+                                        TonalListTile(
+                                            onClick = {
                                                 onUpdateState(
                                                     state.copy(
                                                         renewalBridgingChecklist = state.renewalBridgingChecklist.map {
@@ -2578,33 +2667,46 @@ private fun UnitsHubContent(
                                                     )
                                                 )
                                             }
+                                        ) {
+                                            ChecklistRow(
+                                                item = item,
+                                                onToggle = {
+                                                    onUpdateState(
+                                                        state.copy(
+                                                            renewalBridgingChecklist = state.renewalBridgingChecklist.map {
+                                                                if (it.id == item.id) it.copy(completed = !it.completed) else it
+                                                            }
+                                                        )
+                                                    )
+                                                }
+                                            )
+                                        }
+                                    }
+
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        ModernTextField(
+                                            value = newRenewalDraft,
+                                            onValueChange = { newRenewalDraft = it },
+                                            label = "Add renewal or AOL bridging item",
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        ExpressivePrimaryButton(
+                                            text = "Add",
+                                            onClick = {
+                                                if (newRenewalDraft.isNotBlank()) {
+                                                    val next = state.renewalBridgingChecklist + ChecklistItem(
+                                                        id = "ren-${System.currentTimeMillis()}",
+                                                        label = newRenewalDraft.trim()
+                                                    )
+                                                    onUpdateState(state.copy(renewalBridgingChecklist = next))
+                                                    newRenewalDraft = ""
+                                                }
+                                            }
                                         )
                                     }
-                                }
-
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    ModernTextField(
-                                        value = newRenewalDraft,
-                                        onValueChange = { newRenewalDraft = it },
-                                        label = "Add renewal or AOL bridging item",
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    ExpressivePrimaryButton(
-                                        text = "Add",
-                                        onClick = {
-                                            if (newRenewalDraft.isNotBlank()) {
-                                                val next = state.renewalBridgingChecklist + ChecklistItem(
-                                                    id = "ren-${System.currentTimeMillis()}",
-                                                    label = newRenewalDraft.trim()
-                                                )
-                                                onUpdateState(state.copy(renewalBridgingChecklist = next))
-                                                newRenewalDraft = ""
-                                            }
-                                        }
-                                    )
                                 }
                             }
                         }
@@ -2620,7 +2722,7 @@ private fun UnitsHubContent(
 
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 112.dp),
+                        contentPadding = PaddingValues(bottom = 132.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         item {
@@ -2637,139 +2739,116 @@ private fun UnitsHubContent(
                         }
 
                         item {
-                            BentoCard {
-                                PhotographicCardBanner(
-                                    photoResId = R.drawable.photo_frontier_ridge,
-                                    badge = "USP $uspDone/$uspMax · RT ${rec.roundtablesAttendedThisYear}/9+ · YPT ${yptDaysLeft}D",
-                                    title = "Excellence & Arrowhead Honor",
-                                    subtitle = "SAFEguarding through ${rec.yptExpirationDate} · CED ${rec.continuingEdDate}",
-                                    trailing = {
-                                        SmallActionPill(
-                                            text = if (editingRecDates) "Done" else "Edit",
-                                            onClick = { editingRecDates = !editingRecDates }
-                                        )
-                                    }
+                            CollapsibleToolsBentoCard(
+                                title = "44-Unit UC Coverage Map, Volunteer Citations & Bi-Annual USP",
+                                subtitle = "District commissioner relay across 44 Frontier units, Frontiersman/DAM spotter, and SAFEguarding/CED dates",
+                                toolCount = 3
+                            ) {
+                                CommissionerCorpsCoverageAndRelayBentoCard(
+                                    state = state,
+                                    senderName = state.profileOverride.name,
+                                    onUpdateV410 = { updated ->
+                                        onUpdateState(state.copy(districtOpsV410 = updated))
+                                    },
+                                    onToast = onToast
                                 )
 
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    VisualRingGaugeStat(
-                                        label = "Roundtables",
-                                        value = rec.roundtablesAttendedThisYear,
-                                        target = 9,
-                                        onDelta = { d ->
-                                            onUpdateState(
-                                                state.copy(
-                                                    commissionerRecognition = rec.copy(
-                                                        roundtablesAttendedThisYear = (rec.roundtablesAttendedThisYear + d).coerceIn(0, 12)
-                                                    )
-                                                )
-                                            )
-                                        },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    VisualRingGaugeStat(
-                                        label = "5+ Contacts",
-                                        value = fivePlusMet,
-                                        target = state.units.size,
-                                        onDelta = {},
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
+                                VolunteerRecognitionSpotterBentoCard(
+                                    state = state,
+                                    onUpdateV410 = { updated ->
+                                        onUpdateState(state.copy(districtOpsV410 = updated))
+                                    },
+                                    onToast = onToast
+                                )
 
-                                if (editingRecDates) {
-                                    TonalListTile {
-                                        ModernTextField(
-                                            value = rec.yptExpirationDate,
-                                            onValueChange = { v ->
-                                                onUpdateState(state.copy(commissionerRecognition = rec.copy(yptExpirationDate = v)))
-                                            },
-                                            label = "SAFEguarding / YPT Expiration (YYYY-MM-DD)",
-                                            modifier = Modifier.fillMaxWidth()
-                                        )
-                                        ModernTextField(
-                                            value = rec.continuingEdDate,
-                                            onValueChange = { v ->
-                                                onUpdateState(state.copy(commissionerRecognition = rec.copy(continuingEdDate = v)))
-                                            },
-                                            label = "Annual Continuing Ed / CED Date (YYYY-MM-DD)",
-                                            modifier = Modifier.fillMaxWidth()
-                                        )
-                                    }
-                                }
-
-                                TonalListTile {
-                                    Text(
-                                        "Bi-Annual Unit Service Plan (USP) Reviews (Tap 0..2)",
-                                        style = MaterialTheme.typography.labelMedium
-                                    )
-                                    Row(
-                                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        state.units.forEach { u ->
-                                            val cnt = rec.unitServicePlanCheckins[u.id] ?: 0
+                                BentoCard {
+                                    PhotographicCardBanner(
+                                        photoResId = R.drawable.photo_frontier_ridge,
+                                        badge = "USP $uspDone/$uspMax · RT ${rec.roundtablesAttendedThisYear}/9+ · YPT ${yptDaysLeft}D",
+                                        title = "Bi-Annual USP & Credential Dates",
+                                        subtitle = "SAFEguarding through ${rec.yptExpirationDate} · CED ${rec.continuingEdDate}",
+                                        trailing = {
                                             SmallActionPill(
-                                                text = "${u.name}: $cnt/2",
-                                                containerColor = if (cnt >= 2) Color(0xFF14532D) else MaterialTheme.colorScheme.surfaceContainerHigh,
-                                                contentColor = if (cnt >= 2) Color(0xFF86EFAC) else MaterialTheme.colorScheme.onSurface,
-                                                onClick = {
-                                                    val nextMap = rec.unitServicePlanCheckins.toMutableMap()
-                                                    nextMap[u.id] = (cnt + 1) % 3
-                                                    onUpdateState(
-                                                        state.copy(
-                                                            commissionerRecognition = rec.copy(unitServicePlanCheckins = nextMap)
-                                                        )
-                                                    )
-                                                }
+                                                text = if (editingRecDates) "Done" else "Edit",
+                                                onClick = { editingRecDates = !editingRecDates }
+                                            )
+                                        }
+                                    )
+
+                                    if (editingRecDates) {
+                                        TonalListTile {
+                                            ModernTextField(
+                                                value = rec.yptExpirationDate,
+                                                onValueChange = { v ->
+                                                    onUpdateState(state.copy(commissionerRecognition = rec.copy(yptExpirationDate = v)))
+                                                },
+                                                label = "SAFEguarding / YPT Expiration (YYYY-MM-DD)",
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                            ModernTextField(
+                                                value = rec.continuingEdDate,
+                                                onValueChange = { v ->
+                                                    onUpdateState(state.copy(commissionerRecognition = rec.copy(continuingEdDate = v)))
+                                                },
+                                                label = "Annual Continuing Ed / CED Date (YYYY-MM-DD)",
+                                                modifier = Modifier.fillMaxWidth()
                                             )
                                         }
                                     }
-                                }
 
-                                ExpressivePrimaryButton(
-                                    text = "Copy Progress for Andy Rimby",
-                                    icon = Icons.Rounded.ContentCopy,
-                                    onClick = {
-                                        val txt = "COMMISSIONER EXCELLENCE & ARROWHEAD PROGRESS — ${state.profileOverride.name.uppercase()} (#${state.profileOverride.bsaId})\n" +
-                                            "• SAFEguarding/YPT Valid Through: ${rec.yptExpirationDate} (${yptDaysLeft}d left)\n" +
-                                            "• Roundtables: ${rec.roundtablesAttendedThisYear}/9+ | CED: ${rec.continuingEdDate}\n" +
-                                            "• Units at 5+ Annual Contacts: $fivePlusMet/${state.units.size}\n" +
-                                            "• Bi-Annual Unit Service Plan Reviews: $uspDone/$uspMax"
-                                        copyToClipboard(context, "Commissioner Excellence Progress", txt)
-                                        onToast("Copied recognition summary for Andy Rimby")
-                                    },
-                                    modifier = Modifier.fillMaxWidth()
-                                )
+                                    TonalListTile {
+                                        Text(
+                                            "Bi-Annual Unit Service Plan (USP) Reviews (Tap 0..2)",
+                                            style = MaterialTheme.typography.labelMedium
+                                        )
+                                        Row(
+                                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            state.units.forEach { u ->
+                                                val cnt = rec.unitServicePlanCheckins[u.id] ?: 0
+                                                SmallActionPill(
+                                                    text = "${u.name}: $cnt/2",
+                                                    containerColor = if (cnt >= 2) Color(0xFF14532D) else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                                    contentColor = if (cnt >= 2) Color(0xFF86EFAC) else MaterialTheme.colorScheme.onSurface,
+                                                    onClick = {
+                                                        val nextMap = rec.unitServicePlanCheckins.toMutableMap()
+                                                        nextMap[u.id] = (cnt + 1) % 3
+                                                        onUpdateState(
+                                                            state.copy(
+                                                                commissionerRecognition = rec.copy(unitServicePlanCheckins = nextMap)
+                                                            )
+                                                        )
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
+                    }
+                }
 
+                "vault" -> {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = 132.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
                         item {
-                            CommissionerCorpsCoverageAndRelayBentoCard(
+                            DriveHomeVoiceDebriefBentoCard(
                                 state = state,
-                                senderName = state.profileOverride.name,
-                                onUpdateV410 = { updated ->
-                                    onUpdateState(state.copy(districtOpsV410 = updated))
+                                defaultUnitId = selectedUnitId,
+                                onUpdateV390 = { updated ->
+                                    onUpdateState(state.copy(flagshipV390 = updated))
                                 },
-                                onToast = onToast
-                            )
-                        }
-
-                        item {
-                            VolunteerRecognitionSpotterBentoCard(
-                                state = state,
-                                onUpdateV410 = { updated ->
-                                    onUpdateState(state.copy(districtOpsV410 = updated))
+                                onSaveVoiceEntries = { entries ->
+                                    onUpdateState(state.copy(contacts = entries + state.contacts))
                                 },
-                                onToast = onToast
-                            )
-                        }
-
-                        item {
-                            PixelWatch4CompanionBentoCard(
-                                state = state,
+                                onOpenInContactLogger = { target, prefill ->
+                                    onOpenContactLogger(target, prefill)
+                                },
                                 onToast = onToast
                             )
                         }
@@ -2792,120 +2871,24 @@ private fun UnitsHubContent(
                         }
 
                         item {
-                            VisualBriefAndCommitteeBentoSuite(
-                                state = state,
-                                defaultTemplateId = "unit-key3-2027-sheet",
-                                defaultCommitteeRole = "dc-huddle",
-                                onToast = onToast
-                            )
-                        }
-                    }
-                }
-
-                "cutover" -> {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 132.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        item {
-                            Jan1CorCutoverTriageBentoCard(
-                                state = state,
-                                onUpdateV430 = { updated ->
-                                    onUpdateState(state.copy(fieldOpsV430 = updated))
-                                },
-                                onToast = onToast
-                            )
-                        }
-
-                        item {
-                            UnitServicePlanBuilderBentoCard(
-                                state = state,
-                                selectedUnitId = selectedUnitId,
-                                onSelectUnitId = { uid -> onSelectUnit(uid, false) },
-                                onUpdateState = onUpdateState,
-                                onToast = onToast
-                            )
-                        }
-
-                        item {
-                            Jan2027CutoverTriageBentoCard(
-                                units = state.units,
-                                commissionerName = state.profileOverride.name,
-                                v370 = state.fieldOpsV370,
-                                onUpdateV370 = { updated ->
-                                    onUpdateState(state.copy(fieldOpsV370 = updated))
-                                },
-                                onToast = onToast
-                            )
-                        }
-
-                        item {
-                            AnnualServicePlan2027BentoCard(
-                                units = state.units,
-                                contacts = state.contacts,
-                                v370 = state.fieldOpsV370,
-                                onUpdateV370 = { updated ->
-                                    onUpdateState(state.copy(fieldOpsV370 = updated))
-                                },
-                                onToast = onToast
-                            )
-                        }
-                    }
-                }
-
-                "matrix" -> {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .padding(bottom = 132.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        SixUnitExecutiveMatrixBentoCard(
-                            units = state.units,
-                            contacts = state.contacts,
-                            yearWindow = activeYearWindow,
-                            commissionerName = state.profileOverride.name,
-                            onSelectUnit = { uid ->
-                                onSelectOrgId("unit:$uid")
-                                onSelectUnit(uid, false)
-                            },
-                            onToast = onToast
-                        )
-
-                        UnitMomentumForecastBentoCard(
-                            state = state,
-                            onSelectUnit = { uid ->
-                                onSelectOrgId("unit:$uid")
-                                onSelectUnit(uid, false)
-                            },
-                            onLogUnit = { uid -> onOpenContactLogger(uid, null) }
-                        )
-
-                        CommissionerOpsDeckV360BentoCard(
-                            units = state.units,
-                            contacts = state.contacts,
-                            commissionerName = state.profileOverride.name,
-                            onReplaceUnits = { updated ->
-                                onUpdateState(state.copy(units = updated))
-                            },
-                            onToggleFollowUpCompleted = { cid ->
-                                val now = Instant.now().toString()
-                                onUpdateState(
-                                    state.copy(
-                                        contacts = state.contacts.map {
-                                            if (it.id == cid) it.copy(followUpCompleted = !it.followUpCompleted, updatedAt = now) else it
-                                        }
-                                    )
+                            CollapsibleToolsBentoCard(
+                                title = "Printable Handouts & Pixel Watch 4 Companion",
+                                subtitle = "Branded committee/Key-3 sheets and Pixel Watch 4 Wear OS wrist sync",
+                                toolCount = 2
+                            ) {
+                                VisualBriefAndCommitteeBentoSuite(
+                                    state = state,
+                                    defaultTemplateId = "unit-key3-2027-sheet",
+                                    defaultCommitteeRole = "dc-huddle",
+                                    onToast = onToast
                                 )
-                            },
-                            onSelectUnit = { uid ->
-                                onSelectOrgId("unit:$uid")
-                                onSelectUnit(uid, false)
-                            },
-                            onToast = onToast
-                        )
+
+                                PixelWatch4CompanionBentoCard(
+                                    state = state,
+                                    onToast = onToast
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -2928,7 +2911,12 @@ private fun RoundtableHubContent(
 ) {
     val context = LocalContext.current
     var internalSubView by remember { mutableStateOf("cadence") }
-    val subView = controlledSection ?: internalSubView
+    val rawSubView = controlledSection ?: internalSubView
+    val subView = when (rawSubView) {
+        "directory" -> "directory"
+        "activities", "judge" -> "activities"
+        else -> "cadence"
+    }
     fun setSubView(next: String) {
         internalSubView = next
         onSectionChange?.invoke(next)
@@ -2956,7 +2944,7 @@ private fun RoundtableHubContent(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 132.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
             PhotographicStageCard(
@@ -2964,7 +2952,7 @@ private fun RoundtableHubContent(
                 eyebrow = "2ND WEDNESDAY · ${rt.nextMeetingDate}",
                 title = when (subView) {
                     "directory" -> "Frontier 44-Unit Directory"
-                    "activities", "judge" -> "Frontier District Events & Mayor HQ"
+                    "activities" -> "Frontier District Events & Standings"
                     else -> "Frontier Oley Roundtable"
                 },
                 subtitle = rt.location,
@@ -2998,17 +2986,11 @@ private fun RoundtableHubContent(
         }
 
         item {
-            TrailWeatherAndSunsetStrip(defaultLocationId = "frontier")
-        }
-
-        item {
             SegmentedSubViewBar(
                 items = listOf(
-                    "cadence" to "2nd Wed & RT",
-                    "stream_poll" to "Poll & QR",
-                    "directory" to "44-Unit Dir",
-                    "activities" to "Events (${visibleActivities.size})",
-                    "judge" to "Mayor & Judge"
+                    "cadence" to "Oley Roundtable",
+                    "activities" to "Events & Judge (${visibleActivities.size})",
+                    "directory" to "44-Unit Directory"
                 ),
                 selectedId = subView,
                 onSelect = { setSubView(it) }
@@ -3016,148 +2998,7 @@ private fun RoundtableHubContent(
         }
 
         when (subView) {
-            "directory" -> {
-                item {
-                    RtRollCallToMyScoutingBridgeBentoCard(
-                        state = state,
-                        onUpdateV410 = { updated ->
-                            onUpdateState(state.copy(districtOpsV410 = updated))
-                        },
-                        onBatchSaveContacts = { newEntries ->
-                            onUpdateState(state.copy(contacts = newEntries + state.contacts))
-                        },
-                        onToast = onToast
-                    )
-                }
-
-                item {
-                    Frontier44UnitMasterDirectoryBentoCard(
-                        state = state,
-                        onUpdateV410 = { updated ->
-                            onUpdateState(state.copy(districtOpsV410 = updated))
-                        },
-                        onQueuePatrolForEvent = { patrolLabel ->
-                            val existing = state.stationJudge.expectedPatrols
-                            if (existing.none { it.unitAndPatrolName.equals(patrolLabel, ignoreCase = true) }) {
-                                val nextList = existing + StationPatrolDispatchItem(
-                                    id = "disp-${System.currentTimeMillis()}",
-                                    unitAndPatrolName = patrolLabel,
-                                    status = "En Route"
-                                )
-                                onUpdateState(
-                                    state.copy(
-                                        stationJudge = state.stationJudge.copy(expectedPatrols = nextList)
-                                    )
-                                )
-                            }
-                        },
-                        onToast = onToast
-                    )
-                }
-
-                item {
-                    VolunteerRecognitionSpotterBentoCard(
-                        state = state,
-                        onUpdateV410 = { updated ->
-                            onUpdateState(state.copy(districtOpsV410 = updated))
-                        },
-                        onToast = onToast
-                    )
-                }
-            }
-
-            "stream_poll" -> {
-                item {
-                    RtLiveTopicPollAndIcsBentoCard(
-                        state = state,
-                        onUpdateV430 = { updated ->
-                            onUpdateState(state.copy(fieldOpsV430 = updated))
-                        },
-                        onUpdateV410 = { updated ->
-                            onUpdateState(state.copy(districtOpsV410 = updated))
-                        },
-                        onToast = onToast
-                    )
-                }
-
-                item {
-                    HybridRoundtableProducerBentoCard(
-                        state = state,
-                        onUpdateV410 = { updated ->
-                            onUpdateState(state.copy(districtOpsV410 = updated))
-                        },
-                        onToast = onToast
-                    )
-                }
-
-                item {
-                    OfflineQrFieldhouseBeamBentoCard(
-                        state = state,
-                        onImportStationPacket = { stName, importedEntries ->
-                            val sj = state.stationJudge
-                            val nextMulti = sj.multiStationScores.toMutableMap().apply {
-                                put(stName, importedEntries)
-                            }
-                            onUpdateState(
-                                state.copy(
-                                    stationJudge = sj.copy(multiStationScores = nextMulti)
-                                )
-                            )
-                            onToast("Imported ${importedEntries.size} patrol score(s) from $stName")
-                        },
-                        onToast = onToast
-                    )
-                }
-
-                item {
-                    VerifiedFrontierVenuesBentoCard(
-                        existingMilestones = state.milestones,
-                        v370 = state.fieldOpsV370,
-                        onUpdateV370 = { updated ->
-                            onUpdateState(state.copy(fieldOpsV370 = updated))
-                        },
-                        onAddMilestone = { ms ->
-                            val merged = (state.milestones.filterNot { it.id == ms.id } + ms).sortedBy { it.date }
-                            onUpdateState(state.copy(milestones = merged))
-                        },
-                        onAddActivity = { act ->
-                            onUpdateState(state.copy(districtActivities = listOf(act) + state.districtActivities))
-                        },
-                        onToast = onToast
-                    )
-                }
-
-                item {
-                    VisualBriefAndCommitteeBentoSuite(
-                        state = state,
-                        defaultTemplateId = "klondike-station-card",
-                        defaultCommitteeRole = "dc-huddle",
-                        onToast = onToast
-                    )
-                }
-            }
-
             "cadence" -> {
-                item {
-                    RtRollCallToMyScoutingBridgeBentoCard(
-                        state = state,
-                        onUpdateV410 = { updated ->
-                            onUpdateState(state.copy(districtOpsV410 = updated))
-                        },
-                        onBatchSaveContacts = { newEntries ->
-                            onUpdateState(state.copy(contacts = newEntries + state.contacts))
-                        },
-                        onToast = onToast
-                    )
-                }
-
-                item {
-                    Wave4PostRtRecapAndMissingOutreachBentoCard(
-                        state = state,
-                        onToast = onToast
-                    )
-                }
-
                 item {
                     BentoCard {
                         Row(
@@ -3370,109 +3211,74 @@ private fun RoundtableHubContent(
                 }
 
                 item {
-                    RoundtableRollCallAndDeQueueBentoCard(
-                        units = state.units,
-                        contacts = state.contacts,
-                        meetingDate = rt.nextMeetingDate,
-                        workshopTopic = rt.workshopBreakoutTopic,
-                        v360 = state.fieldCommandV360,
-                        onUpdateV360 = { updated ->
-                            onUpdateState(state.copy(fieldCommandV360 = updated))
+                    RtRollCallToMyScoutingBridgeBentoCard(
+                        state = state,
+                        onUpdateV410 = { updated ->
+                            onUpdateState(state.copy(districtOpsV410 = updated))
                         },
-                        onBatchSaveContacts = { entries ->
-                            onUpdateState(state.copy(contacts = entries + state.contacts))
+                        onBatchSaveContacts = { newEntries ->
+                            onUpdateState(state.copy(contacts = newEntries + state.contacts))
                         },
                         onToast = onToast
                     )
+                }
+
+                item {
+                    CollapsibleToolsBentoCard(
+                        title = "Post-RT Recap, Hybrid Stream, Live Poll & Offline QR",
+                        subtitle = "Absent-unit handout recaps, Facebook Live 3-min spotlight, show-of-hands topic vote, and offline QR handouts",
+                        toolCount = 4
+                    ) {
+                        Wave4PostRtRecapAndMissingOutreachBentoCard(
+                            state = state,
+                            onToast = onToast
+                        )
+
+                        HybridRoundtableProducerBentoCard(
+                            state = state,
+                            onUpdateV410 = { updated ->
+                                onUpdateState(state.copy(districtOpsV410 = updated))
+                            },
+                            onToast = onToast
+                        )
+
+                        RtLiveTopicPollAndIcsBentoCard(
+                            state = state,
+                            onUpdateV430 = { updated ->
+                                onUpdateState(state.copy(fieldOpsV430 = updated))
+                            },
+                            onUpdateV410 = { updated ->
+                                onUpdateState(state.copy(districtOpsV410 = updated))
+                            },
+                            onToast = onToast
+                        )
+
+                        OfflineQrFieldhouseBeamBentoCard(
+                            state = state,
+                            onImportStationPacket = { stName, importedEntries ->
+                                val sj = state.stationJudge
+                                val nextMulti = sj.multiStationScores.toMutableMap().apply {
+                                    put(stName, importedEntries)
+                                }
+                                onUpdateState(
+                                    state.copy(
+                                        stationJudge = sj.copy(multiStationScores = nextMulti)
+                                    )
+                                )
+                                onToast("Imported ${importedEntries.size} patrol score(s) from $stName")
+                            },
+                            onToast = onToast
+                        )
+                    }
                 }
             }
 
             "activities" -> {
                 item {
-                    Wave4MilestoneRadarCrudBentoCard(
-                        milestones = state.milestones,
-                        frontierOnly = state.frontierOnlyFilter,
-                        onReplaceMilestones = { next ->
-                            onUpdateState(state.copy(milestones = next))
-                        },
-                        onToast = onToast
-                    )
-                }
-
-                item {
-                    Wave3FrontierEventPasteAndCrudBentoCard(
-                        activities = state.districtActivities,
-                        frontierOnly = state.frontierOnlyFilter,
-                        onAddActivity = { created ->
-                            onUpdateState(state.copy(districtActivities = listOf(created) + state.districtActivities))
-                        },
-                        onUpdateActivity = { updated ->
-                            onUpdateState(
-                                state.copy(
-                                    districtActivities = state.districtActivities.map {
-                                        if (it.id == updated.id) updated else it
-                                    }
-                                )
-                            )
-                        },
-                        onDeleteActivity = { actId ->
-                            onUpdateState(
-                                state.copy(
-                                    districtActivities = state.districtActivities.filterNot { it.id == actId }
-                                )
-                            )
-                        },
-                        onAddMilestone = { ms ->
-                            val merged = (state.milestones.filterNot { it.id == ms.id } + ms).sortedBy { it.date }
-                            onUpdateState(state.copy(milestones = merged))
-                        },
-                        onToast = onToast
-                    )
-                }
-
-                item {
-                    ScoutQuestAndSpringCommandBentoCard(
+                    Wave4KlondikeLeaderboardAndCertsBentoCard(
                         state = state,
-                        onUpdateV410 = { updated ->
-                            onUpdateState(state.copy(districtOpsV410 = updated))
-                        },
-                        onEnsureScoutQuestActivity = { card ->
-                            if (state.districtActivities.none { it.id == card.id }) {
-                                onUpdateState(
-                                    state.copy(districtActivities = listOf(card) + state.districtActivities)
-                                )
-                            }
-                        },
-                        onToast = onToast
-                    )
-                }
-
-                item {
-                    OfflineHmsrTacticalMapBentoCard(
-                        v390 = state.flagshipV390,
-                        onUpdateV390 = { updated ->
-                            onUpdateState(state.copy(flagshipV390 = updated))
-                        },
-                        onOpenQrSheet = onOpenQrSheet,
-                        onToast = onToast
-                    )
-                }
-
-                item {
-                    CrossAppEcosystemBridgeBentoCard(
-                        state = state,
-                        onUpdateState = onUpdateState,
-                        onOpenQrSheet = onOpenQrSheet,
-                        onToast = onToast
-                    )
-                }
-
-                item {
-                    EventRadioAndShortTermPreFlightBentoCard(
-                        eventTitle = visibleActivities.firstOrNull()?.title ?: "Frontier District Field Event",
-                        v360 = state.fieldCommandV360,
-                        onUpdateV360 = { updated ->
-                            onUpdateState(state.copy(fieldCommandV360 = updated))
+                        onUpdateWave4 = { nextW4 ->
+                            onUpdateState(state.copy(wave4Operations = nextW4))
                         },
                         onToast = onToast
                     )
@@ -3578,52 +3384,135 @@ private fun RoundtableHubContent(
                         }
                     }
                 }
+
+                item {
+                    CollapsibleToolsBentoCard(
+                        title = "1-Paste Event Importer, Station Judge, Mayor HQ & Scout Quest",
+                        subtitle = "Paste HMC calendar blurbs, score patrols at stations, run Mayor HQ race control, and plan Fleetwood Scout Quest",
+                        toolCount = 4
+                    ) {
+                        Wave3FrontierEventPasteAndCrudBentoCard(
+                            activities = state.districtActivities,
+                            frontierOnly = state.frontierOnlyFilter,
+                            onAddActivity = { created ->
+                                onUpdateState(state.copy(districtActivities = listOf(created) + state.districtActivities))
+                            },
+                            onUpdateActivity = { updated ->
+                                onUpdateState(
+                                    state.copy(
+                                        districtActivities = state.districtActivities.map {
+                                            if (it.id == updated.id) updated else it
+                                        }
+                                    )
+                                )
+                            },
+                            onDeleteActivity = { actId ->
+                                onUpdateState(
+                                    state.copy(
+                                        districtActivities = state.districtActivities.filterNot { it.id == actId }
+                                    )
+                                )
+                            },
+                            onAddMilestone = { ms ->
+                                val merged = (state.milestones.filterNot { it.id == ms.id } + ms).sortedBy { it.date }
+                                onUpdateState(state.copy(milestones = merged))
+                            },
+                            onToast = onToast
+                        )
+
+                        StationJudgeBentoCard(
+                            stationJudge = state.stationJudge,
+                            onUpdateStationJudge = { updatedJudge ->
+                                onUpdateState(state.copy(stationJudge = updatedJudge))
+                            },
+                            onOpenQrSheet = onOpenQrSheet,
+                            onOpenQrScanner = onOpenQrScanner,
+                            onToast = onToast
+                        )
+
+                        MayorHqRaceControlBentoCard(
+                            state = state,
+                            onUpdateV400 = { updated ->
+                                onUpdateState(state.copy(platformV400 = updated))
+                            },
+                            onOpenQrScanner = onOpenQrScanner,
+                            onToast = onToast
+                        )
+
+                        ScoutQuestAndSpringCommandBentoCard(
+                            state = state,
+                            onUpdateV410 = { updated ->
+                                onUpdateState(state.copy(districtOpsV410 = updated))
+                            },
+                            onEnsureScoutQuestActivity = { card ->
+                                if (state.districtActivities.none { it.id == card.id }) {
+                                    onUpdateState(
+                                        state.copy(districtActivities = listOf(card) + state.districtActivities)
+                                    )
+                                }
+                            },
+                            onToast = onToast
+                        )
+                    }
+                }
             }
 
-            "judge" -> {
+            "directory" -> {
                 item {
-                    Wave4KlondikeLeaderboardAndCertsBentoCard(
+                    Frontier44UnitMasterDirectoryBentoCard(
                         state = state,
-                        onUpdateWave4 = { nextW4 ->
-                            onUpdateState(state.copy(wave4Operations = nextW4))
+                        onUpdateV410 = { updated ->
+                            onUpdateState(state.copy(districtOpsV410 = updated))
+                        },
+                        onQueuePatrolForEvent = { patrolLabel ->
+                            val existing = state.stationJudge.expectedPatrols
+                            if (existing.none { it.unitAndPatrolName.equals(patrolLabel, ignoreCase = true) }) {
+                                val nextList = existing + StationPatrolDispatchItem(
+                                    id = "disp-${System.currentTimeMillis()}",
+                                    unitAndPatrolName = patrolLabel,
+                                    status = "En Route"
+                                )
+                                onUpdateState(
+                                    state.copy(
+                                        stationJudge = state.stationJudge.copy(expectedPatrols = nextList)
+                                    )
+                                )
+                            }
                         },
                         onToast = onToast
                     )
                 }
 
                 item {
-                    MayorHqRaceControlBentoCard(
-                        state = state,
-                        onUpdateV400 = { updated ->
-                            onUpdateState(state.copy(platformV400 = updated))
-                        },
-                        onOpenQrScanner = onOpenQrScanner,
-                        onToast = onToast
-                    )
-                }
+                    CollapsibleToolsBentoCard(
+                        title = "Volunteer Award Citations & Verified Frontier Venues",
+                        subtitle = "Frontiersman / District Award of Merit nomination log and Oley / HMSR / Fleetwood venue presets",
+                        toolCount = 2
+                    ) {
+                        VolunteerRecognitionSpotterBentoCard(
+                            state = state,
+                            onUpdateV410 = { updated ->
+                                onUpdateState(state.copy(districtOpsV410 = updated))
+                            },
+                            onToast = onToast
+                        )
 
-                item {
-                    KlondikeWinterOpsAndMayorBentoCard(
-                        stationJudge = state.stationJudge,
-                        v370 = state.fieldOpsV370,
-                        onUpdateV370 = { updated ->
-                            onUpdateState(state.copy(fieldOpsV370 = updated))
-                        },
-                        onOpenQrSheet = onOpenQrSheet,
-                        onToast = onToast
-                    )
-                }
-
-                item {
-                    StationJudgeBentoCard(
-                        stationJudge = state.stationJudge,
-                        onUpdateStationJudge = { updatedJudge ->
-                            onUpdateState(state.copy(stationJudge = updatedJudge))
-                        },
-                        onOpenQrSheet = onOpenQrSheet,
-                        onOpenQrScanner = onOpenQrScanner,
-                        onToast = onToast
-                    )
+                        VerifiedFrontierVenuesBentoCard(
+                            existingMilestones = state.milestones,
+                            v370 = state.fieldOpsV370,
+                            onUpdateV370 = { updated ->
+                                onUpdateState(state.copy(fieldOpsV370 = updated))
+                            },
+                            onAddMilestone = { ms ->
+                                val merged = (state.milestones.filterNot { it.id == ms.id } + ms).sortedBy { it.date }
+                                onUpdateState(state.copy(milestones = merged))
+                            },
+                            onAddActivity = { act ->
+                                onUpdateState(state.copy(districtActivities = listOf(act) + state.districtActivities))
+                            },
+                            onToast = onToast
+                        )
+                    }
                 }
             }
         }
@@ -3690,44 +3579,16 @@ private fun Troop377Content(
         item {
             SegmentedSubViewBar(
                 items = listOf(
-                    "safety" to "Outing & Safety",
-                    "trailops" to "Trail & Campfire",
-                    "fundraisers" to "Events & POS",
-                    "hmsr" to "HMSR 2027",
-                    "quartermaster" to "QM & Grub",
-                    "conferences" to "ASM Conferences"
+                    "safety" to "Outing Safety",
+                    "fundraisers" to "Fundraisers",
+                    "hmsr" to "HMSR Camp",
+                    "quartermaster" to "Trail & Gear"
                 ),
                 selectedId = subView,
                 onSelect = { subView = it }
             )
         }
 
-        if (subView == "conferences") {
-            item {
-                AsmConferenceAndBorDeckBentoCard(onToast = onToast)
-            }
-        }
-
-        // v3.5.0 Trail & Campfire Pro Suite (Offline GPS/UTM + Campfire MC + Seasonal Shakedown + LNT Walk-Out)
-        if (subView == "trailops") {
-            item {
-                TrailFieldOpsProColumn(
-                    ops = state.trailFieldOps,
-                    safety = state.fieldSafety,
-                    outingName = calc.outingName,
-                    onUpdateOps = { updatedOps ->
-                        onUpdateState(state.copy(trailFieldOps = updatedOps))
-                    },
-                    onUpdateSafety = { updatedSafety ->
-                        onUpdateState(state.copy(fieldSafety = updatedSafety))
-                    },
-                    onOpenQrSheet = onOpenQrSheet,
-                    onToast = onToast
-                )
-            }
-        }
-
-        // GTSS 30-Min Lightning Clock, SAFE Checklist, Emergency ER/Council & Camping/Service Log
         if (subView == "safety") {
             item {
                 Wave3Troop377GtssDepartureGateBentoCard(
@@ -3738,24 +3599,290 @@ private fun Troop377Content(
                     onToast = onToast
                 )
             }
+
+            // Outing Seatbelt, Ratio & Tenting/Truddy Rule Checker (Primary)
             item {
-                Troop377OutingAutopilotBentoCard(
-                    state = state,
-                    onUpdateQuartermaster = { updatedQm ->
-                        onUpdateState(state.copy(quartermasterDuty = updatedQm))
-                    },
-                    onToast = onToast
-                )
+                BentoCard {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                "OUTING RULE CHECKER · 2027 GTSS",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                "Seatbelts, Two-Deep & Tenting",
+                                style = MaterialTheme.typography.titleLarge
+                            )
+                        }
+                        StatusCapsule(
+                            text = if (report.allCompliant) "GTSS SAFE ✓" else "CHECK RULES",
+                            containerColor = if (report.allCompliant) Color(0xFF15803D) else Color(0xFFB91C1C),
+                            contentColor = Color.White
+                        )
+                    }
+
+                    TonalListTile {
+                        CounterRow(
+                            label = "Youth Attending",
+                            count = calc.youthCount,
+                            onDelta = { d -> onUpdateState(state.copy(outingCalculator = calc.copy(youthCount = maxOf(0, calc.youthCount + d)))) }
+                        )
+                        CounterRow(
+                            label = "Registered 21+ Leaders (Non-MBC-Only)",
+                            count = calc.registered21PlusLeaders,
+                            onDelta = { d -> onUpdateState(state.copy(outingCalculator = calc.copy(registered21PlusLeaders = maxOf(0, calc.registered21PlusLeaders + d)))) }
+                        )
+                        CounterRow(
+                            label = "Other Adult Drivers (18+)",
+                            count = calc.additionalAdultDrivers,
+                            onDelta = { d -> onUpdateState(state.copy(outingCalculator = calc.copy(additionalAdultDrivers = maxOf(0, calc.additionalAdultDrivers + d)))) }
+                        )
+                        CounterRow(
+                            label = "Registered Female 21+ Leaders",
+                            count = calc.registeredFemale21PlusLeaders,
+                            onDelta = { d -> onUpdateState(state.copy(outingCalculator = calc.copy(registeredFemale21PlusLeaders = maxOf(0, calc.registeredFemale21PlusLeaders + d)))) }
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(
+                                    checked = calc.isOvernight,
+                                    onCheckedChange = { onUpdateState(state.copy(outingCalculator = calc.copy(isOvernight = it))) }
+                                )
+                                Text("Overnight", style = MaterialTheme.typography.bodySmall)
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(
+                                    checked = calc.femaleYouthAttending,
+                                    onCheckedChange = { onUpdateState(state.copy(outingCalculator = calc.copy(femaleYouthAttending = it))) }
+                                )
+                                Text("Female Youth", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+
+                    TonalListTile {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    "Two-Leg Carpool (${report.totalPassengers} riders)",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Text(
+                                    "→ Fri Out: ${report.outboundSeatbelts}b · ← Sun Back: ${report.returnSeatbelts}b",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontFamily = FontFamily.Monospace,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            SmallActionPill(
+                                text = "+ Add Car",
+                                onClick = {
+                                    val nextVeh = calc.vehicles + OutingVehicle(
+                                        "veh-${System.currentTimeMillis()}",
+                                        "Vehicle ${calc.vehicles.size + 1}",
+                                        5,
+                                        false,
+                                        leg = "both"
+                                    )
+                                    onUpdateState(state.copy(outingCalculator = calc.copy(vehicles = nextVeh)))
+                                }
+                            )
+                        }
+
+                        calc.vehicles.forEach { v ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(v.label, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                                        SmallActionPill(
+                                            text = com.chadgeist.frontierfieldhouse.util.FieldhouseV340Logic.formatVehicleLegLabel(v.leg),
+                                            containerColor = if (v.leg != "both" && v.leg.isNotBlank()) Color(0xFF0C4A6E) else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                            contentColor = if (v.leg != "both" && v.leg.isNotBlank()) Color(0xFFBAE6FD) else MaterialTheme.colorScheme.onSurface,
+                                            onClick = {
+                                                val nextLeg = com.chadgeist.frontierfieldhouse.util.FieldhouseV340Logic.cycleVehicleLeg(v.leg)
+                                                onUpdateState(
+                                                    state.copy(
+                                                        outingCalculator = calc.copy(
+                                                            vehicles = calc.vehicles.map {
+                                                                if (it.id == v.id) it.copy(leg = nextLeg) else it
+                                                            }
+                                                        )
+                                                    )
+                                                )
+                                            }
+                                        )
+                                    }
+                                    Text(
+                                        if (v.parentOnlyOwnChild) "[x] Parent + own child ONLY" else "[ ] Shared carpool (tap to toggle)",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.clickable {
+                                            onUpdateState(
+                                                state.copy(
+                                                    outingCalculator = calc.copy(
+                                                        vehicles = calc.vehicles.map {
+                                                            if (it.id == v.id) it.copy(parentOnlyOwnChild = !v.parentOnlyOwnChild) else it
+                                                        }
+                                                    )
+                                                )
+                                            )
+                                        }
+                                    )
+                                }
+
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    IconButton(
+                                        onClick = {
+                                            onUpdateState(
+                                                state.copy(
+                                                    outingCalculator = calc.copy(
+                                                        vehicles = calc.vehicles.map {
+                                                            if (it.id == v.id) it.copy(seatbelts = maxOf(1, v.seatbelts - 1)) else it
+                                                        }
+                                                    )
+                                                )
+                                            )
+                                        }
+                                    ) {
+                                        Icon(Icons.Rounded.Remove, contentDescription = "Less belts")
+                                    }
+                                    Text("${v.seatbelts}", fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
+                                    IconButton(
+                                        onClick = {
+                                            onUpdateState(
+                                                state.copy(
+                                                    outingCalculator = calc.copy(
+                                                        vehicles = calc.vehicles.map {
+                                                            if (it.id == v.id) it.copy(seatbelts = v.seatbelts + 1) else it
+                                                        }
+                                                    )
+                                                )
+                                            )
+                                        }
+                                    ) {
+                                        Icon(Icons.Rounded.Add, contentDescription = "More belts")
+                                    }
+                                    if (calc.vehicles.size > 1) {
+                                        IconButton(
+                                            onClick = {
+                                                onUpdateState(
+                                                    state.copy(
+                                                        outingCalculator = calc.copy(
+                                                            vehicles = calc.vehicles.filter { it.id != v.id }
+                                                        )
+                                                    )
+                                                )
+                                            }
+                                        ) {
+                                            Icon(Icons.Rounded.Delete, contentDescription = "Remove vehicle")
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Compact 4-Tile Visual GTSS Status Bar (Two-Deep, Female 21+, Fri Outbound, Sun Return)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf(
+                            "2-Deep 21+" to report.hasTwoDeep21Plus,
+                            "Female 21+" to report.femaleLeaderSatisfied,
+                            "Fri Out" to report.outboundCompliant,
+                            "Sun Back" to report.returnCompliant
+                        ).forEach { (lbl, ok) ->
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (ok) Color(0xFF0F2E1E) else Color(0xFF450A0A),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(
+                                        text = if (ok) "✓" else "⚠",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = if (ok) Color(0xFF6EE7B7) else Color(0xFFFCA5A5)
+                                    )
+                                    Text(
+                                        text = lbl,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Scouts BSA Separate Tenting & Truddy Estimator
+                    if (calc.isOvernight) {
+                        TonalListTile {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    "Separate Tenting & Truddy",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.secondary
+                                )
+                                Text(
+                                    "${youthTents}Y + ${adultTents}A Tents",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            CounterRow("Male Youth (11–13)", maleUnder14) { maleUnder14 = maxOf(0, maleUnder14 + it) }
+                            CounterRow("Male Youth (14–17)", male14Plus) { male14Plus = maxOf(0, male14Plus + it) }
+                            CounterRow("Female Youth (11–13)", femaleUnder14) { femaleUnder14 = maxOf(0, femaleUnder14 + it) }
+                            CounterRow("Female Youth (14–17)", female14Plus) { female14Plus = maxOf(0, female14Plus + it) }
+                        }
+                    }
+
+                    ExpressivePrimaryButton(
+                        text = "Copy Outing Safety Plan",
+                        icon = Icons.Rounded.ContentCopy,
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            val plan = "TROOP 377 OUTING PRE-FLIGHT\nRiders: ${calc.youthCount} Youth + ${calc.registered21PlusLeaders + calc.additionalAdultDrivers} Adults\nSeatbelts: ${report.totalSeatbelts} belts (${if (report.allCompliant) "GTSS SAFE" else "CHECK RULES"})\nTenting: ~$youthTents Youth Tents + $adultTents Separate Adult Tents"
+                            copyToClipboard(context, "Outing Safety Plan", plan)
+                            onToast("Copied Outing Safety Pre-Flight Plan!")
+                        }
+                    )
+                }
             }
-            item {
-                OfflineDaylightAlmanacAndEapBentoCard(
-                    state = state,
-                    onUpdateV430 = { updated ->
-                        onUpdateState(state.copy(fieldOpsV430 = updated))
-                    },
-                    onToast = onToast
-                )
-            }
+
             item {
                 FieldSafetyAndLightningBentoCard(
                     safety = state.fieldSafety,
@@ -3772,45 +3899,37 @@ private fun Troop377Content(
                     onToast = onToast
                 )
             }
-            item {
-                WinterOkpikAndDriverManifestBentoCard(
-                    outingName = calc.outingName,
-                    v370 = state.fieldOpsV370,
-                    onUpdateV370 = { updated ->
-                        onUpdateState(state.copy(fieldOpsV370 = updated))
-                    },
-                    onToast = onToast
-                )
-            }
-        }
 
-        // Troop 377 Quartermaster Gear Check-Out, Patrol Duty Matrix & Grubmaster Commissary
-        if (subView == "quartermaster") {
             item {
-                QuartermasterAndDutyBentoCard(
-                    qm = state.quartermasterDuty,
-                    onUpdateQm = { updatedQm ->
-                        onUpdateState(state.copy(quartermasterDuty = updatedQm))
-                    },
-                    onOpenQrSheet = onOpenQrSheet,
-                    onOpenQrScanner = onOpenQrScanner,
-                    onOpenNfcScan = onOpenNfcScan,
-                    onWriteNfcTag = onWriteNfcTag,
-                    onToast = onToast
-                )
-            }
-            item {
-                PatrolCommissaryAndMenuBentoCard(
-                    patrolNames = state.quartermasterDuty.patrolNames.ifEmpty {
-                        listOf("Raven Patrol", "Timberwolf Patrol", "Hawk Patrol", "Cobra Patrol")
-                    },
-                    outingName = calc.outingName,
-                    v360 = state.fieldCommandV360,
-                    onUpdateV360 = { updated ->
-                        onUpdateState(state.copy(fieldCommandV360 = updated))
-                    },
-                    onToast = onToast
-                )
+                CollapsibleToolsBentoCard(
+                    title = "Daylight Almanac & EAP, Per-Scout Budget & Outing Autopilot",
+                    subtitle = "HMSR/Oley sunrise-sunset & EMS routing, carpool gas/grub split, and T-14/T-7 checklist",
+                    toolCount = 3
+                ) {
+                    OfflineDaylightAlmanacAndEapBentoCard(
+                        state = state,
+                        onUpdateV430 = { updated ->
+                            onUpdateState(state.copy(fieldOpsV430 = updated))
+                        },
+                        onToast = onToast
+                    )
+
+                    OutingCostAndGrubmasterBentoCard(
+                        calculator = calc,
+                        onUpdateCalculator = { updatedCalc ->
+                            onUpdateState(state.copy(outingCalculator = updatedCalc))
+                        },
+                        onToast = onToast
+                    )
+
+                    Troop377OutingAutopilotBentoCard(
+                        state = state,
+                        onUpdateQuartermaster = { updatedQm ->
+                            onUpdateState(state.copy(quartermasterDuty = updatedQm))
+                        },
+                        onToast = onToast
+                    )
+                }
             }
         }
 
@@ -3833,16 +3952,6 @@ private fun Troop377Content(
                                 troopCampaigns = state.troopCampaigns.filterNot { it.id == campId }
                             )
                         )
-                    },
-                    onToast = onToast
-                )
-            }
-
-            item {
-                DeliveryDayTailgateDispatchBentoCard(
-                    state = state,
-                    onUpdateV430 = { updated ->
-                        onUpdateState(state.copy(fieldOpsV430 = updated))
                     },
                     onToast = onToast
                 )
@@ -3926,653 +4035,415 @@ private fun Troop377Content(
             }
 
             items(visibleCampaigns, key = { it.id }) { camp ->
-            BentoCard {
-                PhotographicCardBanner(
-                    photoResId = R.drawable.photo_camp_coffee,
-                    badge = "${camp.status.uppercase()} · ${camp.keyDateLabel}",
-                    title = camp.title,
-                    subtitle = camp.currentProgressLabel,
-                    trailing = {
-                        SmallActionPill(
-                            text = "Share",
-                            icon = Icons.Rounded.Share,
-                            onClick = {
-                                val brief = "${camp.title}\n${camp.keyDateLabel}\nProgress: ${camp.currentProgressLabel}\nCutoff: ${camp.cutoffNote}\n${camp.sortingAndDeliveryPlan}"
-                                sharePlainText(context, camp.title, brief)
-                            }
-                        )
-                    }
-                )
-                TonalListTile {
-                    Text("Cutoff: ${camp.cutoffNote}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
-                    Text(
-                        camp.sortingAndDeliveryPlan,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2
-                    )
-                }
-                TonalListTile {
-                    camp.checklist.forEach { item ->
-                        ChecklistRow(
-                            item = item,
-                            onToggle = {
-                                onUpdateState(
-                                    state.copy(
-                                        troopCampaigns = state.troopCampaigns.map { c ->
-                                            if (c.id == camp.id) {
-                                                c.copy(
-                                                    checklist = c.checklist.map {
-                                                        if (it.id == item.id) it.copy(completed = !it.completed) else it
-                                                    }
-                                                )
-                                            } else c
-                                        }
-                                    )
-                                )
-                            }
-                        )
-                    }
-                }
-            }
-        }
-
-        // Feb 8, 2027 Krispy Kreme & Giving Bean Box, Dozen & Pickup Calculator Bento Card
-        item {
-            val totalDoz = boxCalc.originalGlazedDozens + boxCalc.specialtyAssortedDozens
-            val donutCases = (totalDoz + 11) / 12
-            val coffeeCases = (boxCalc.givingBeanBags + 15) / 16
-            val pickupPct = if (boxCalc.familyPickupSlotsTotal > 0) {
-                (boxCalc.familyPickupSlotsCompleted * 100) / boxCalc.familyPickupSlotsTotal
-            } else 0
-
-            BentoCard {
-                PhotographicCardBanner(
-                    photoResId = R.drawable.photo_camp_coffee,
-                    badge = "FEB 8, 2027 SORTING COMMAND",
-                    title = "Fundraiser Cases & Pickups",
-                    subtitle = "$donutCases Donut Cases ($totalDoz doz) · $coffeeCases Coffee Cases",
-                    trailing = {
-                        SmallActionPill(
-                            text = "Order QR",
-                            icon = Icons.Rounded.QrCode2,
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                            onClick = {
-                                val txt = "TROOP 377 FEB 8, 2027 DELIVERY & SORTING SHEET\n" +
-                                    "• Original Glazed: ${boxCalc.originalGlazedDozens} doz | Specialty: ${boxCalc.specialtyAssortedDozens} doz\n" +
-                                    "• Total Donuts: $totalDoz doz (~$donutCases cases @ 12 doz/case)\n" +
-                                    "• Giving Bean Bags: ${boxCalc.givingBeanBags} (~$coffeeCases cases @ 16 bags/case)\n" +
-                                    "• Family Pickups Checked Off: ${boxCalc.familyPickupSlotsCompleted}/${boxCalc.familyPickupSlotsTotal} ($pickupPct%)"
-                                onOpenQrSheet(
-                                    AndroidQrSheetPayload(
-                                        isReport = false,
-                                        title = "Feb 8 Fundraiser Sorting Sheet",
-                                        subtitle = "$totalDoz Dozens ($donutCases cases) • ${boxCalc.givingBeanBags} Coffee Bags",
-                                        qrText = txt,
-                                        fullText = txt
-                                    )
-                                )
-                            }
-                        )
-                    }
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    VisualRingGaugeStat(
-                        label = "Pickups",
-                        value = boxCalc.familyPickupSlotsCompleted,
-                        target = boxCalc.familyPickupSlotsTotal.coerceAtLeast(1),
-                        onDelta = { d ->
-                            onUpdateState(
-                                state.copy(
-                                    fundraiserCalculator = boxCalc.copy(
-                                        familyPickupSlotsCompleted = (boxCalc.familyPickupSlotsCompleted + d)
-                                            .coerceIn(0, boxCalc.familyPickupSlotsTotal)
-                                    )
-                                )
-                            )
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                    VisualRingGaugeStat(
-                        label = "Glazed Doz",
-                        value = boxCalc.originalGlazedDozens,
-                        target = 120,
-                        onDelta = { d ->
-                            onUpdateState(
-                                state.copy(
-                                    fundraiserCalculator = boxCalc.copy(
-                                        originalGlazedDozens = maxOf(0, boxCalc.originalGlazedDozens + d * 6)
-                                    )
-                                )
-                            )
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                    VisualRingGaugeStat(
-                        label = "Coffee Bags",
-                        value = boxCalc.givingBeanBags,
-                        target = 96,
-                        onDelta = { d ->
-                            onUpdateState(
-                                state.copy(
-                                    fundraiserCalculator = boxCalc.copy(
-                                        givingBeanBags = maxOf(0, boxCalc.givingBeanBags + d * 4)
-                                    )
-                                )
-                            )
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                TonalListTile {
-                    CounterRow(
-                        label = "Specialty Assorted Dozens",
-                        count = boxCalc.specialtyAssortedDozens,
-                        onDelta = { d ->
-                            onUpdateState(
-                                state.copy(
-                                    fundraiserCalculator = boxCalc.copy(
-                                        specialtyAssortedDozens = maxOf(0, boxCalc.specialtyAssortedDozens + d * 6)
-                                    )
-                                )
+                BentoCard {
+                    PhotographicCardBanner(
+                        photoResId = R.drawable.photo_camp_coffee,
+                        badge = "${camp.status.uppercase()} · ${camp.keyDateLabel}",
+                        title = camp.title,
+                        subtitle = camp.currentProgressLabel,
+                        trailing = {
+                            SmallActionPill(
+                                text = "Share",
+                                icon = Icons.Rounded.Share,
+                                onClick = {
+                                    val brief = "${camp.title}\n${camp.keyDateLabel}\nProgress: ${camp.currentProgressLabel}\nCutoff: ${camp.cutoffNote}\n${camp.sortingAndDeliveryPlan}"
+                                    sharePlainText(context, camp.title, brief)
+                                }
                             )
                         }
                     )
-                }
-            }
-        }
-
-        item {
-            Feb8FundraiserShiftBoardBentoCard(
-                v370 = state.fieldOpsV370,
-                onUpdateV370 = { updated ->
-                    onUpdateState(state.copy(fieldOpsV370 = updated))
-                },
-                onToast = onToast
-            )
-        }
-
-        item {
-            FundraiserCashBoxAndCeremonyBentoSuite(
-                campaignTitle = visibleCampaigns.firstOrNull()?.title ?: "Krispy Kreme & Giving Bean Winter Fundraiser",
-                v360 = state.fieldCommandV360,
-                onUpdateV360 = { updated ->
-                    onUpdateState(state.copy(fieldCommandV360 = updated))
-                },
-                onToast = onToast
-            )
-        }
-
-        item {
-            VisualBriefAndCommitteeBentoSuite(
-                state = state,
-                defaultTemplateId = "feb8-delivery-crew",
-                defaultCommitteeRole = "troop-377",
-                onToast = onToast
-            )
-        }
-        }
-
-        // 2027 HMSR Summer Camp Bento Card (Photographic Banner + Visual Readiness Rings)
-        if (subView == "hmsr") {
-        item {
-            Wave4HmsrSummerCampReadinessBentoCard(
-                state = state,
-                onUpdateHmsrCamp = { nextHmsr ->
-                    onUpdateState(state.copy(hmsrCamp = nextHmsr))
-                },
-                onUpdateWave4 = { nextW4 ->
-                    onUpdateState(state.copy(wave4Operations = nextW4))
-                },
-                onToast = onToast
-            )
-        }
-
-        item {
-            Troop377CrossoverAndEarlyBirdBentoCard(
-                state = state,
-                onUpdateV410 = { updated ->
-                    onUpdateState(state.copy(districtOpsV410 = updated))
-                },
-                onToast = onToast
-            )
-        }
-
-        item {
-            OfflineHmsrTacticalMapBentoCard(
-                v390 = state.flagshipV390,
-                onUpdateV390 = { updated ->
-                    onUpdateState(state.copy(flagshipV390 = updated))
-                },
-                onOpenQrSheet = onOpenQrSheet,
-                onToast = onToast
-            )
-        }
-
-        item {
-            BentoCard {
-                PhotographicCardBanner(
-                    photoResId = R.drawable.photo_hmsr_camp,
-                    badge = "HMSR 2027 · SUMMER CAMP",
-                    title = "Hawk Mountain Scout Reservation",
-                    subtitle = "${hmsr.youthAttendingCount} Scouts Committed · Schuylkill Haven, PA",
-                    height = 152.dp,
-                    trailing = {
-                        SmallActionPill(
-                            text = "Maps",
-                            icon = Icons.Rounded.NearMe,
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                            onClick = {
-                                FieldhouseCoachingAndReport.openGoogleMapsNavigation(
-                                    context,
-                                    "Hawk Mountain Scout Reservation 402 Blue Mountain Rd Schuylkill Haven PA 17972"
-                                )
-                            }
+                    TonalListTile {
+                        Text("Cutoff: ${camp.cutoffNote}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                        Text(
+                            camp.sortingAndDeliveryPlan,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2
                         )
                     }
-                )
-
-                TonalListTile {
-                    CounterRow(
-                        label = "Scouts Committed",
-                        count = hmsr.youthAttendingCount,
-                        onDelta = { d ->
-                            onUpdateState(state.copy(hmsrCamp = hmsr.copy(youthAttendingCount = maxOf(0, hmsr.youthAttendingCount + d))))
-                        }
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    VisualRingGaugeStat(
-                        label = "Youth A & B",
-                        value = hmsr.youthPartsABCount,
-                        target = hmsr.youthAttendingCount.coerceAtLeast(1),
-                        onDelta = { d ->
-                            onUpdateState(state.copy(hmsrCamp = hmsr.copy(youthPartsABCount = maxOf(0, hmsr.youthPartsABCount + d))))
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                    VisualRingGaugeStat(
-                        label = "Youth Part C",
-                        value = hmsr.youthPartCPhysicalCount,
-                        target = hmsr.youthAttendingCount.coerceAtLeast(1),
-                        onDelta = { d ->
-                            onUpdateState(state.copy(hmsrCamp = hmsr.copy(youthPartCPhysicalCount = maxOf(0, hmsr.youthPartCPhysicalCount + d))))
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                    VisualRingGaugeStat(
-                        label = "Adult A+B+C",
-                        value = hmsr.adultsPartsABCCount,
-                        target = hmsr.adultCoverageRoster.size.coerceAtLeast(2),
-                        onDelta = { d ->
-                            onUpdateState(state.copy(hmsrCamp = hmsr.copy(adultsPartsABCCount = maxOf(0, hmsr.adultsPartsABCCount + d))))
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                TonalListTile {
-                    Text(
-                        "Adult Two-Deep Coverage Roster",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    hmsr.adultCoverageRoster.forEach { slot ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                "${slot.leaderName} · ${slot.coverageWindow}",
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.weight(1f)
-                            )
-                            StatusCapsule(
-                                text = if (slot.yptCurrent) "YPT ✓" else "CHECK",
-                                containerColor = if (slot.yptCurrent) Color(0xFF14532D) else Color(0xFF7F1D1D),
-                                contentColor = Color.White
-                            )
-                        }
-                    }
-                }
-                TonalListTile {
-                    hmsr.depositMilestones.forEach { ms ->
-                        ChecklistRow(
-                            item = ms,
-                            onToggle = {
-                                onUpdateState(
-                                    state.copy(
-                                        hmsrCamp = hmsr.copy(
-                                            depositMilestones = hmsr.depositMilestones.map {
-                                                if (it.id == ms.id) it.copy(completed = !it.completed) else it
+                    TonalListTile {
+                        camp.checklist.forEach { item ->
+                            ChecklistRow(
+                                item = item,
+                                onToggle = {
+                                    onUpdateState(
+                                        state.copy(
+                                            troopCampaigns = state.troopCampaigns.map { c ->
+                                                if (c.id == camp.id) {
+                                                    c.copy(
+                                                        checklist = c.checklist.map {
+                                                            if (it.id == item.id) it.copy(completed = !it.completed) else it
+                                                        }
+                                                    )
+                                                } else c
                                             }
                                         )
                                     )
-                                )
-                            }
-                        )
+                                }
+                            )
+                        }
                     }
                 }
             }
-        }
 
-        item {
-            val activeWp = state.trailFieldOps.waypoints.find { it.id == state.trailFieldOps.activeWaypointId }
-                ?: state.trailFieldOps.waypoints.firstOrNull()
-            HmsrBellAndCampusCompassBentoCard(
-                activeLat = activeWp?.lat ?: 40.6350,
-                activeLon = activeWp?.lon ?: -76.0280,
-                activeLocationLabel = activeWp?.label ?: "HMSR Parade Field",
-                v360 = state.fieldCommandV360
-            )
-        }
-        }
+            // Master Case & Pickup Ring Calculator
+            item {
+                val totalDoz = boxCalc.originalGlazedDozens + boxCalc.specialtyAssortedDozens
+                val donutCases = (totalDoz + 11) / 12
+                val coffeeCases = (boxCalc.givingBeanBags + 15) / 16
+                val pickupPct = if (boxCalc.familyPickupSlotsTotal > 0) {
+                    (boxCalc.familyPickupSlotsCompleted * 100) / boxCalc.familyPickupSlotsTotal
+                } else 0
 
-        // Outing Seatbelt, Ratio & Tenting/Truddy Rule Checker
-        if (subView == "safety") {
-        item {
-            BentoCard {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            "OUTING RULE CHECKER · 2027 GTSS",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            "Seatbelts, Two-Deep & Tenting",
-                            style = MaterialTheme.typography.titleLarge
-                        )
-                    }
-                    StatusCapsule(
-                        text = if (report.allCompliant) "GTSS SAFE ✓" else "CHECK RULES",
-                        containerColor = if (report.allCompliant) Color(0xFF15803D) else Color(0xFFB91C1C),
-                        contentColor = Color.White
-                    )
-                }
-
-                TonalListTile {
-                    CounterRow(
-                        label = "Youth Attending",
-                        count = calc.youthCount,
-                        onDelta = { d -> onUpdateState(state.copy(outingCalculator = calc.copy(youthCount = maxOf(0, calc.youthCount + d)))) }
-                    )
-                    CounterRow(
-                        label = "Registered 21+ Leaders (Non-MBC-Only)",
-                        count = calc.registered21PlusLeaders,
-                        onDelta = { d -> onUpdateState(state.copy(outingCalculator = calc.copy(registered21PlusLeaders = maxOf(0, calc.registered21PlusLeaders + d)))) }
-                    )
-                    CounterRow(
-                        label = "Other Adult Drivers (18+)",
-                        count = calc.additionalAdultDrivers,
-                        onDelta = { d -> onUpdateState(state.copy(outingCalculator = calc.copy(additionalAdultDrivers = maxOf(0, calc.additionalAdultDrivers + d)))) }
-                    )
-                    CounterRow(
-                        label = "Registered Female 21+ Leaders",
-                        count = calc.registeredFemale21PlusLeaders,
-                        onDelta = { d -> onUpdateState(state.copy(outingCalculator = calc.copy(registeredFemale21PlusLeaders = maxOf(0, calc.registeredFemale21PlusLeaders + d)))) }
-                    )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(
-                                checked = calc.isOvernight,
-                                onCheckedChange = { onUpdateState(state.copy(outingCalculator = calc.copy(isOvernight = it))) }
-                            )
-                            Text("Overnight", style = MaterialTheme.typography.bodySmall)
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(
-                                checked = calc.femaleYouthAttending,
-                                onCheckedChange = { onUpdateState(state.copy(outingCalculator = calc.copy(femaleYouthAttending = it))) }
-                            )
-                            Text("Female Youth", style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                }
-
-                TonalListTile {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                "Two-Leg Carpool (${report.totalPassengers} riders)",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Text(
-                                "→ Fri Out: ${report.outboundSeatbelts}b · ← Sun Back: ${report.returnSeatbelts}b",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontFamily = FontFamily.Monospace,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        SmallActionPill(
-                            text = "+ Add Car",
-                            onClick = {
-                                val nextVeh = calc.vehicles + OutingVehicle(
-                                    "veh-${System.currentTimeMillis()}",
-                                    "Vehicle ${calc.vehicles.size + 1}",
-                                    5,
-                                    false,
-                                    leg = "both"
-                                )
-                                onUpdateState(state.copy(outingCalculator = calc.copy(vehicles = nextVeh)))
-                            }
-                        )
-                    }
-
-                    calc.vehicles.forEach { v ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(v.label, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
-                                    SmallActionPill(
-                                        text = com.chadgeist.frontierfieldhouse.util.FieldhouseV340Logic.formatVehicleLegLabel(v.leg),
-                                        containerColor = if (v.leg != "both" && v.leg.isNotBlank()) Color(0xFF0C4A6E) else MaterialTheme.colorScheme.surfaceContainerHigh,
-                                        contentColor = if (v.leg != "both" && v.leg.isNotBlank()) Color(0xFFBAE6FD) else MaterialTheme.colorScheme.onSurface,
-                                        onClick = {
-                                            val nextLeg = com.chadgeist.frontierfieldhouse.util.FieldhouseV340Logic.cycleVehicleLeg(v.leg)
-                                            onUpdateState(
-                                                state.copy(
-                                                    outingCalculator = calc.copy(
-                                                        vehicles = calc.vehicles.map {
-                                                            if (it.id == v.id) it.copy(leg = nextLeg) else it
-                                                        }
-                                                    )
-                                                )
-                                            )
-                                        }
+                BentoCard {
+                    PhotographicCardBanner(
+                        photoResId = R.drawable.photo_camp_coffee,
+                        badge = "FEB 8, 2027 MASTER ORDER",
+                        title = "Master Cases & Pickups",
+                        subtitle = "$donutCases Donut Cases ($totalDoz doz) · $coffeeCases Coffee Cases",
+                        trailing = {
+                            SmallActionPill(
+                                text = "Order QR",
+                                icon = Icons.Rounded.QrCode2,
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                                onClick = {
+                                    val txt = "TROOP 377 FEB 8, 2027 DELIVERY & SORTING SHEET\n" +
+                                        "• Original Glazed: ${boxCalc.originalGlazedDozens} doz | Specialty: ${boxCalc.specialtyAssortedDozens} doz\n" +
+                                        "• Total Donuts: $totalDoz doz (~$donutCases cases @ 12 doz/case)\n" +
+                                        "• Giving Bean Bags: ${boxCalc.givingBeanBags} (~$coffeeCases cases @ 16 bags/case)\n" +
+                                        "• Family Pickups Checked Off: ${boxCalc.familyPickupSlotsCompleted}/${boxCalc.familyPickupSlotsTotal} ($pickupPct%)"
+                                    onOpenQrSheet(
+                                        AndroidQrSheetPayload(
+                                            isReport = false,
+                                            title = "Feb 8 Fundraiser Sorting Sheet",
+                                            subtitle = "$totalDoz Dozens ($donutCases cases) • ${boxCalc.givingBeanBags} Coffee Bags",
+                                            qrText = txt,
+                                            fullText = txt
+                                        )
                                     )
                                 }
-                                Text(
-                                    if (v.parentOnlyOwnChild) "[x] Parent + own child ONLY" else "[ ] Shared carpool (tap to toggle)",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.clickable {
-                                        onUpdateState(
-                                            state.copy(
-                                                outingCalculator = calc.copy(
-                                                    vehicles = calc.vehicles.map {
-                                                        if (it.id == v.id) it.copy(parentOnlyOwnChild = !v.parentOnlyOwnChild) else it
-                                                    }
-                                                )
-                                            )
-                                        )
-                                    }
-                                )
-                            }
-
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                IconButton(
-                                    onClick = {
-                                        onUpdateState(
-                                            state.copy(
-                                                outingCalculator = calc.copy(
-                                                    vehicles = calc.vehicles.map {
-                                                        if (it.id == v.id) it.copy(seatbelts = maxOf(1, v.seatbelts - 1)) else it
-                                                    }
-                                                )
-                                            )
-                                        )
-                                    }
-                                ) {
-                                    Icon(Icons.Rounded.Remove, contentDescription = "Less belts")
-                                }
-                                Text("${v.seatbelts}", fontWeight = FontWeight.ExtraBold, fontFamily = FontFamily.Monospace)
-                                IconButton(
-                                    onClick = {
-                                        onUpdateState(
-                                            state.copy(
-                                                outingCalculator = calc.copy(
-                                                    vehicles = calc.vehicles.map {
-                                                        if (it.id == v.id) it.copy(seatbelts = v.seatbelts + 1) else it
-                                                    }
-                                                )
-                                            )
-                                        )
-                                    }
-                                ) {
-                                    Icon(Icons.Rounded.Add, contentDescription = "More belts")
-                                }
-                                if (calc.vehicles.size > 1) {
-                                    IconButton(
-                                        onClick = {
-                                            onUpdateState(
-                                                state.copy(
-                                                    outingCalculator = calc.copy(
-                                                        vehicles = calc.vehicles.filter { it.id != v.id }
-                                                    )
-                                                )
-                                            )
-                                        }
-                                    ) {
-                                        Icon(Icons.Rounded.Delete, contentDescription = "Remove vehicle")
-                                    }
-                                }
-                            }
+                            )
                         }
-                    }
-                }
+                    )
 
-                // Compact 4-Tile Visual GTSS Status Bar (Two-Deep, Female 21+, Fri Outbound, Sun Return)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    listOf(
-                        "2-Deep 21+" to report.hasTwoDeep21Plus,
-                        "Female 21+" to report.femaleLeaderSatisfied,
-                        "Fri Out" to report.outboundCompliant,
-                        "Sun Back" to report.returnCompliant
-                    ).forEach { (lbl, ok) ->
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = if (ok) Color(0xFF0F2E1E) else Color(0xFF450A0A),
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        VisualRingGaugeStat(
+                            label = "Pickups",
+                            value = boxCalc.familyPickupSlotsCompleted,
+                            target = boxCalc.familyPickupSlotsTotal.coerceAtLeast(1),
+                            onDelta = { d ->
+                                onUpdateState(
+                                    state.copy(
+                                        fundraiserCalculator = boxCalc.copy(
+                                            familyPickupSlotsCompleted = (boxCalc.familyPickupSlotsCompleted + d)
+                                                .coerceIn(0, boxCalc.familyPickupSlotsTotal)
+                                        )
+                                    )
+                                )
+                            },
                             modifier = Modifier.weight(1f)
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Text(
-                                    text = if (ok) "✓" else "⚠",
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = if (ok) Color(0xFF6EE7B7) else Color(0xFFFCA5A5)
+                        )
+                        VisualRingGaugeStat(
+                            label = "Glazed Doz",
+                            value = boxCalc.originalGlazedDozens,
+                            target = 120,
+                            onDelta = { d ->
+                                onUpdateState(
+                                    state.copy(
+                                        fundraiserCalculator = boxCalc.copy(
+                                            originalGlazedDozens = maxOf(0, boxCalc.originalGlazedDozens + d * 6)
+                                        )
+                                    )
                                 )
-                                Text(
-                                    text = lbl,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White,
-                                    maxLines = 1
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                        VisualRingGaugeStat(
+                            label = "Coffee Bags",
+                            value = boxCalc.givingBeanBags,
+                            target = 96,
+                            onDelta = { d ->
+                                onUpdateState(
+                                    state.copy(
+                                        fundraiserCalculator = boxCalc.copy(
+                                            givingBeanBags = maxOf(0, boxCalc.givingBeanBags + d * 4)
+                                        )
+                                    )
+                                )
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    TonalListTile {
+                        CounterRow(
+                            label = "Specialty Assorted Dozens",
+                            count = boxCalc.specialtyAssortedDozens,
+                            onDelta = { d ->
+                                onUpdateState(
+                                    state.copy(
+                                        fundraiserCalculator = boxCalc.copy(
+                                            specialtyAssortedDozens = maxOf(0, boxCalc.specialtyAssortedDozens + d * 6)
+                                        )
+                                    )
                                 )
                             }
-                        }
+                        )
                     }
                 }
+            }
 
-                // Scouts BSA Separate Tenting & Truddy Estimator
-                if (calc.isOvernight) {
-                    TonalListTile {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                "Separate Tenting & Truddy",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.secondary
-                            )
-                            Text(
-                                "${youthTents}Y + ${adultTents}A Tents",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        CounterRow("Male Youth (11–13)", maleUnder14) { maleUnder14 = maxOf(0, maleUnder14 + it) }
-                        CounterRow("Male Youth (14–17)", male14Plus) { male14Plus = maxOf(0, male14Plus + it) }
-                        CounterRow("Female Youth (11–13)", femaleUnder14) { femaleUnder14 = maxOf(0, femaleUnder14 + it) }
-                        CounterRow("Female Youth (14–17)", female14Plus) { female14Plus = maxOf(0, female14Plus + it) }
-                    }
+            item {
+                CollapsibleToolsBentoCard(
+                    title = "Pickup Bay Editor, Crew Shift Board & Cash-Box Tally",
+                    subtitle = "Edit individual patrol/staging bays, assign Feb 8 delivery shifts, and tally cash-box denominations",
+                    toolCount = 3
+                ) {
+                    DeliveryDayTailgateDispatchBentoCard(
+                        state = state,
+                        onUpdateV430 = { updated ->
+                            onUpdateState(state.copy(fieldOpsV430 = updated))
+                        },
+                        onToast = onToast
+                    )
+
+                    Feb8FundraiserShiftBoardBentoCard(
+                        v370 = state.fieldOpsV370,
+                        onUpdateV370 = { updated ->
+                            onUpdateState(state.copy(fieldOpsV370 = updated))
+                        },
+                        onToast = onToast
+                    )
+
+                    FundraiserCashBoxAndCeremonyBentoSuite(
+                        campaignTitle = visibleCampaigns.firstOrNull()?.title ?: "Krispy Kreme & Giving Bean Winter Fundraiser",
+                        v360 = state.fieldCommandV360,
+                        onUpdateV360 = { updated ->
+                            onUpdateState(state.copy(fieldCommandV360 = updated))
+                        },
+                        onToast = onToast
+                    )
                 }
-
-                ExpressivePrimaryButton(
-                    text = "Copy Outing Safety Plan",
-                    icon = Icons.Rounded.ContentCopy,
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = {
-                        val plan = "TROOP 377 OUTING PRE-FLIGHT\nRiders: ${calc.youthCount} Youth + ${calc.registered21PlusLeaders + calc.additionalAdultDrivers} Adults\nSeatbelts: ${report.totalSeatbelts} belts (${if (report.allCompliant) "GTSS SAFE" else "CHECK RULES"})\nTenting: ~$youthTents Youth Tents + $adultTents Separate Adult Tents"
-                        copyToClipboard(context, "Outing Safety Plan", plan)
-                        onToast("Copied Outing Safety Pre-Flight Plan!")
-                    }
-                )
             }
         }
-        item {
-            OutingCostAndGrubmasterBentoCard(
-                calculator = calc,
-                onUpdateCalculator = { updatedCalc ->
-                    onUpdateState(state.copy(outingCalculator = updatedCalc))
-                },
-                onToast = onToast
-            )
+
+        if (subView == "hmsr") {
+            item {
+                Wave4HmsrSummerCampReadinessBentoCard(
+                    state = state,
+                    onUpdateHmsrCamp = { nextHmsr ->
+                        onUpdateState(state.copy(hmsrCamp = nextHmsr))
+                    },
+                    onUpdateWave4 = { nextW4 ->
+                        onUpdateState(state.copy(wave4Operations = nextW4))
+                    },
+                    onToast = onToast
+                )
+            }
+
+            item {
+                BentoCard {
+                    PhotographicCardBanner(
+                        photoResId = R.drawable.photo_hmsr_camp,
+                        badge = "HMSR 2027 · SUMMER CAMP",
+                        title = "Hawk Mountain Scout Reservation",
+                        subtitle = "${hmsr.youthAttendingCount} Scouts Committed · Schuylkill Haven, PA",
+                        height = 152.dp,
+                        trailing = {
+                            SmallActionPill(
+                                text = "Maps",
+                                icon = Icons.Rounded.NearMe,
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                                onClick = {
+                                    FieldhouseCoachingAndReport.openGoogleMapsNavigation(
+                                        context,
+                                        "Hawk Mountain Scout Reservation 402 Blue Mountain Rd Schuylkill Haven PA 17972"
+                                    )
+                                }
+                            )
+                        }
+                    )
+
+                    TonalListTile {
+                        CounterRow(
+                            label = "Scouts Committed",
+                            count = hmsr.youthAttendingCount,
+                            onDelta = { d ->
+                                onUpdateState(state.copy(hmsrCamp = hmsr.copy(youthAttendingCount = maxOf(0, hmsr.youthAttendingCount + d))))
+                            }
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        VisualRingGaugeStat(
+                            label = "Youth A & B",
+                            value = hmsr.youthPartsABCount,
+                            target = hmsr.youthAttendingCount.coerceAtLeast(1),
+                            onDelta = { d ->
+                                onUpdateState(state.copy(hmsrCamp = hmsr.copy(youthPartsABCount = maxOf(0, hmsr.youthPartsABCount + d))))
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                        VisualRingGaugeStat(
+                            label = "Youth Part C",
+                            value = hmsr.youthPartCPhysicalCount,
+                            target = hmsr.youthAttendingCount.coerceAtLeast(1),
+                            onDelta = { d ->
+                                onUpdateState(state.copy(hmsrCamp = hmsr.copy(youthPartCPhysicalCount = maxOf(0, hmsr.youthPartCPhysicalCount + d))))
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                        VisualRingGaugeStat(
+                            label = "Adult A+B+C",
+                            value = hmsr.adultsPartsABCCount,
+                            target = hmsr.adultCoverageRoster.size.coerceAtLeast(2),
+                            onDelta = { d ->
+                                onUpdateState(state.copy(hmsrCamp = hmsr.copy(adultsPartsABCCount = maxOf(0, hmsr.adultsPartsABCCount + d))))
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    TonalListTile {
+                        Text(
+                            "Adult Two-Deep Coverage Roster",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        hmsr.adultCoverageRoster.forEach { slot ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    "${slot.leaderName} · ${slot.coverageWindow}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                StatusCapsule(
+                                    text = if (slot.yptCurrent) "YPT ✓" else "CHECK",
+                                    containerColor = if (slot.yptCurrent) Color(0xFF14532D) else Color(0xFF7F1D1D),
+                                    contentColor = Color.White
+                                )
+                            }
+                        }
+                    }
+                    TonalListTile {
+                        hmsr.depositMilestones.forEach { ms ->
+                            ChecklistRow(
+                                item = ms,
+                                onToggle = {
+                                    onUpdateState(
+                                        state.copy(
+                                            hmsrCamp = hmsr.copy(
+                                                depositMilestones = hmsr.depositMilestones.map {
+                                                    if (it.id == ms.id) it.copy(completed = !it.completed) else it
+                                                }
+                                            )
+                                        )
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
+                CollapsibleToolsBentoCard(
+                    title = "Spring AOL Crossover Kit, Offline HMSR Map & Bell Schedule",
+                    subtitle = "Troop 377F feeder-Pack onboarding, offline campsite tactical map, and HMSR dining/program bells",
+                    toolCount = 3
+                ) {
+                    Troop377CrossoverAndEarlyBirdBentoCard(
+                        state = state,
+                        onUpdateV410 = { updated ->
+                            onUpdateState(state.copy(districtOpsV410 = updated))
+                        },
+                        onToast = onToast
+                    )
+
+                    OfflineHmsrTacticalMapBentoCard(
+                        v390 = state.flagshipV390,
+                        onUpdateV390 = { updated ->
+                            onUpdateState(state.copy(flagshipV390 = updated))
+                        },
+                        onOpenQrSheet = onOpenQrSheet,
+                        onToast = onToast
+                    )
+
+                    val activeWp = state.trailFieldOps.waypoints.find { it.id == state.trailFieldOps.activeWaypointId }
+                        ?: state.trailFieldOps.waypoints.firstOrNull()
+                    HmsrBellAndCampusCompassBentoCard(
+                        activeLat = activeWp?.lat ?: 40.6350,
+                        activeLon = activeWp?.lon ?: -76.0280,
+                        activeLocationLabel = activeWp?.label ?: "HMSR Parade Field",
+                        v360 = state.fieldCommandV360
+                    )
+                }
+            }
         }
+
+        if (subView == "quartermaster") {
+            item {
+                QuartermasterAndDutyBentoCard(
+                    qm = state.quartermasterDuty,
+                    onUpdateQm = { updatedQm ->
+                        onUpdateState(state.copy(quartermasterDuty = updatedQm))
+                    },
+                    onOpenQrSheet = onOpenQrSheet,
+                    onOpenQrScanner = onOpenQrScanner,
+                    onOpenNfcScan = onOpenNfcScan,
+                    onWriteNfcTag = onWriteNfcTag,
+                    onToast = onToast
+                )
+            }
+
+            item {
+                CollapsibleToolsBentoCard(
+                    title = "Patrol Menu Planner, Trail GPS/Campfire & ASM Conferences",
+                    subtitle = "Grubmaster commissary list, offline waypoints & campfire MC, and Scoutmaster conference prompts",
+                    toolCount = 3
+                ) {
+                    PatrolCommissaryAndMenuBentoCard(
+                        patrolNames = state.quartermasterDuty.patrolNames.ifEmpty {
+                            listOf("Raven Patrol", "Timberwolf Patrol", "Hawk Patrol", "Cobra Patrol")
+                        },
+                        outingName = calc.outingName,
+                        v360 = state.fieldCommandV360,
+                        onUpdateV360 = { updated ->
+                            onUpdateState(state.copy(fieldCommandV360 = updated))
+                        },
+                        onToast = onToast
+                    )
+
+                    TrailFieldOpsProColumn(
+                        ops = state.trailFieldOps,
+                        safety = state.fieldSafety,
+                        outingName = calc.outingName,
+                        onUpdateOps = { updatedOps ->
+                            onUpdateState(state.copy(trailFieldOps = updatedOps))
+                        },
+                        onUpdateSafety = { updatedSafety ->
+                            onUpdateState(state.copy(fieldSafety = updatedSafety))
+                        },
+                        onOpenQrSheet = onOpenQrSheet,
+                        onToast = onToast
+                    )
+
+                    AsmConferenceAndBorDeckBentoCard(onToast = onToast)
+                }
+            }
         }
     }
 }
@@ -4635,11 +4506,8 @@ private fun Policy2027Content(
         item {
             SegmentedSubViewBar(
                 items = listOf(
-                    "cards" to "2027 Rules",
-                    "simulator" to "Can We Do This?",
-                    "referee" to "Field Referee",
-                    "wizard" to "Scenario Wizard",
-                    "conferences" to "ASM & BOR Deck"
+                    "cards" to "2027 Policy Cards",
+                    "referee" to "Policy Referee"
                 ),
                 selectedId = subView,
                 onSelect = { subView = it }
@@ -4674,27 +4542,22 @@ private fun Policy2027Content(
             }
         }
 
-        if (subView == "simulator") {
+        if (subView == "referee") {
             item {
                 Wave4Jan2027AdvancementRefereeBentoCard(onToast = onToast)
             }
             item {
                 Policy2027CanWeDoThisSimulatorBentoCard(onToast = onToast)
             }
-        } else if (subView == "referee") {
             item {
-                Wave4Jan2027AdvancementRefereeBentoCard(onToast = onToast)
-            }
-            item {
-                Policy2027FieldRefereeBentoSuite(onToast = onToast)
-            }
-        } else if (subView == "wizard") {
-            item {
-                Interactive2027ScenarioWizardCard(onToast = onToast)
-            }
-        } else if (subView == "conferences") {
-            item {
-                AsmConferenceAndBorDeckBentoCard(onToast = onToast)
+                CollapsibleToolsBentoCard(
+                    title = "2-Year Tenting Matrix & Guided Scenario Wizard",
+                    subtitle = "Exact youth age-gap / truddy tenting combinations and step-by-step scenario walkthrough",
+                    toolCount = 2
+                ) {
+                    Policy2027FieldRefereeBentoSuite(onToast = onToast)
+                    Interactive2027ScenarioWizardCard(onToast = onToast)
+                }
             }
         } else {
             // Rapid Roundtable "Can We...?" Quick Verdicts

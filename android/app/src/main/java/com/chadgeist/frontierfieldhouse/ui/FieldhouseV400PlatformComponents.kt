@@ -175,7 +175,7 @@ fun MissionModeCockpitBentoCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     StatusCapsule(
-                        text = "${activeMeta.badge} · V4.0",
+                        text = activeMeta.badge,
                         containerColor = Gold400,
                         contentColor = Pine950
                     )
@@ -1369,7 +1369,7 @@ fun Policy2027FieldRefereeBentoSuite(
     BentoCard {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                "V4.0 INTERACTIVE 2027 FIELD REFEREE",
+                "QUICK 2027 POLICY VERDICT CARDS",
                 style = MaterialTheme.typography.labelSmall,
                 color = Gold400,
                 fontWeight = FontWeight.ExtraBold

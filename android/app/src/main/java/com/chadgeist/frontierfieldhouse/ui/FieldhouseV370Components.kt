@@ -115,7 +115,7 @@ fun FieldDensityAndPinnedBarCompose(
             )
             if (pinned.isEmpty()) {
                 Text(
-                    "Tap ★ on any v3.7 card to pin shortcuts",
+                    "Tap ★ on any card to pin shortcuts",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

@@ -87,6 +87,9 @@ interface Troop377TabProps {
   onToast: (msg: string) => void;
   controlledSection?: TroopSectionId;
   onSectionChange?: (sec: TroopSectionId) => void;
+  hideSubNav?: boolean;
+  hideHero?: boolean;
+  hideStackedExtras?: boolean;
 }
 
 export type TroopSectionId =
@@ -125,6 +128,9 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
   onToast,
   controlledSection,
   onSectionChange,
+  hideSubNav = false,
+  hideHero = false,
+  hideStackedExtras = false,
 }) => {
   const [section, setSection] = useState<TroopSectionId>(controlledSection || 'safety');
 
@@ -186,55 +192,60 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
 
   return (
     <div className="space-y-7">
-      {/* Full-Bleed Twilight Pine Camp Photographic Stage */}
-      <PhotoStageHero
-        imageSrc="./images/hmsr-camp.jpg"
-        imageAlt="Canvas wall tents glowing beside mountain lake and campfire at twilight"
-        eyebrow="ASM & Special Events · Troop 377"
-        title="Troop 377 Expeditions"
-        subtitle={calculator.outingName}
-        primaryAction={{
-          label: 'Feb 8 Sorting QR',
-          icon: <QrCode className="h-3.5 w-3.5" />,
-          onClick: () => {
-            const txt = `TROOP 377 FEB 8 SORTING SHEET\nOriginal Glazed: ${boxCalc.originalGlazedDozens} doz | Assorted: ${boxCalc.specialtyAssortedDozens} doz\nTotal Donuts: ${totalDozens} doz (${donutCases} master cases)\nGiving Bean: ${boxCalc.givingBeanBags} bags (${coffeeCases} cases)\nPickups: ${boxCalc.familyPickupSlotsCompleted}/${boxCalc.familyPickupSlotsTotal}`;
-            onOpenQrSheet({
-              mode: 'qr',
-              title: 'Feb 8 Delivery Sorting Sheet',
-              subtitle: `${donutCases} Donut Cases · ${coffeeCases} Coffee Cases`,
-              qrText: txt,
-              fullText: txt,
-            });
-          },
-        }}
-        stats={[
-          {
-            label: 'Fleet',
-            value: `${minLegSeatbelts}b / ${totalPassengers}`,
-            accent: allOutingCompliant ? 'emerald' : 'rose',
-          },
-          { label: 'HMSR 2027', value: `${hmsrCamp.youthAttendingCount} Scouts` },
-          { label: 'Feb 8 Cases', value: `${donutCases + coffeeCases}`, accent: 'amber' },
-        ]}
-      />
+      {!hideHero && (
+        <>
+          <PhotoStageHero
+            imageSrc="./images/hmsr-camp.jpg"
+            imageAlt="Canvas wall tents glowing beside mountain lake and campfire at twilight"
+            eyebrow="ASM & Special Events · Troop 377"
+            title="Troop 377 Expeditions"
+            subtitle={calculator.outingName}
+            primaryAction={{
+              label: 'Feb 8 Sorting QR',
+              icon: <QrCode className="h-3.5 w-3.5" />,
+              onClick: () => {
+                const txt = `TROOP 377 FEB 8 SORTING SHEET\nOriginal Glazed: ${boxCalc.originalGlazedDozens} doz | Assorted: ${boxCalc.specialtyAssortedDozens} doz\nTotal Donuts: ${totalDozens} doz (${donutCases} master cases)\nGiving Bean: ${boxCalc.givingBeanBags} bags (${coffeeCases} cases)\nPickups: ${boxCalc.familyPickupSlotsCompleted}/${boxCalc.familyPickupSlotsTotal}`;
+                onOpenQrSheet({
+                  mode: 'qr',
+                  title: 'Feb 8 Delivery Sorting Sheet',
+                  subtitle: `${donutCases} Donut Cases · ${coffeeCases} Coffee Cases`,
+                  qrText: txt,
+                  fullText: txt,
+                });
+              },
+            }}
+            stats={[
+              {
+                label: 'Fleet',
+                value: `${minLegSeatbelts}b / ${totalPassengers}`,
+                accent: allOutingCompliant ? 'emerald' : 'rose',
+              },
+              { label: 'HMSR 2027', value: `${hmsrCamp.youthAttendingCount} Scouts` },
+              { label: 'Feb 8 Cases', value: `${donutCases + coffeeCases}`, accent: 'amber' },
+            ]}
+          />
 
-      <TrailWeatherStrip defaultLocation="hmsr" />
+          <TrailWeatherStrip defaultLocation="hmsr" />
+        </>
+      )}
 
-      <SegmentedSubNav<TroopSectionId>
-        active={section}
-        onSelect={(next) => {
-          setSection(next);
-          onSectionChange?.(next);
-        }}
-        items={[
-          { id: 'safety', label: 'Outing & Safety', badge: allOutingCompliant ? 'OK' : '!' },
-          { id: 'trailops', label: 'Trail & Campfire' },
-          { id: 'fundraisers', label: 'Events & POS', badge: `${totalDozens}d` },
-          { id: 'hmsr', label: 'HMSR 2027', badge: hmsrCamp.youthAttendingCount },
-          { id: 'quartermaster', label: 'QM & Grub' },
-          { id: 'conferences', label: 'ASM Conferences' },
-        ]}
-      />
+      {!hideSubNav && (
+        <SegmentedSubNav<TroopSectionId>
+          active={section}
+          onSelect={(next) => {
+            setSection(next);
+            onSectionChange?.(next);
+          }}
+          items={[
+            { id: 'safety', label: 'Outing & Safety', badge: allOutingCompliant ? 'OK' : '!' },
+            { id: 'trailops', label: 'Trail & Campfire' },
+            { id: 'fundraisers', label: 'Events & POS', badge: `${totalDozens}d` },
+            { id: 'hmsr', label: 'HMSR 2027', badge: hmsrCamp.youthAttendingCount },
+            { id: 'quartermaster', label: 'QM & Grub' },
+            { id: 'conferences', label: 'ASM Conferences' },
+          ]}
+        />
+      )}
 
       {/* SUB-VIEW 1: OUTING RATIOS, TWO-LEG CARPOOL, LIGHTNING CLOCK & TRIP BUDGET */}
       {section === 'safety' && (
@@ -602,23 +613,27 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
             </div>
           </section>
 
-          <div className="lg:col-span-12">
-            <OutingCostAndGrubmasterCard
-              calculator={calculator}
-              onUpdateCalculator={onUpdateCalculator}
-              onToast={onToast}
-            />
-          </div>
+          {!hideStackedExtras && (
+            <>
+              <div className="lg:col-span-12">
+                <OutingCostAndGrubmasterCard
+                  calculator={calculator}
+                  onUpdateCalculator={onUpdateCalculator}
+                  onToast={onToast}
+                />
+              </div>
 
-          {onUpdateFieldOpsV370 && (
-            <div className="lg:col-span-12">
-              <WinterOkpikAndDriverManifestCard
-                outingName={calculator.outingName}
-                v370={fieldOpsV370}
-                onUpdateV370={onUpdateFieldOpsV370}
-                onToast={onToast}
-              />
-            </div>
+              {onUpdateFieldOpsV370 && (
+                <div className="lg:col-span-12">
+                  <WinterOkpikAndDriverManifestCard
+                    outingName={calculator.outingName}
+                    v370={fieldOpsV370}
+                    onUpdateV370={onUpdateFieldOpsV370}
+                    onToast={onToast}
+                  />
+                </div>
+              )}
+            </>
           )}
         </div>
       )}
@@ -948,7 +963,7 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
             ))}
           </aside>
 
-          {onUpdateFieldOpsV370 && (
+          {!hideStackedExtras && onUpdateFieldOpsV370 && (
             <div className="lg:col-span-12">
               <Feb8FundraiserShiftBoardCard
                 v370={fieldOpsV370}
@@ -958,7 +973,7 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
             </div>
           )}
 
-          {onUpdateFieldCommandV360 && (
+          {!hideStackedExtras && onUpdateFieldCommandV360 && (
             <div className="lg:col-span-12">
               <FundraiserCashBoxAndCeremonySuite
                 campaignTitle={

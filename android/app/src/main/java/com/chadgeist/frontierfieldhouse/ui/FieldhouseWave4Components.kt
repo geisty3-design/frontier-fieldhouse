@@ -94,7 +94,7 @@ fun Wave4PairedCharterSynergyBentoCard(
 
     BentoCard {
         Text(
-            text = "V5.0 WAVE 4 • PAIRED PACK + TROOP & CHARTER-PARTNER SYNERGY",
+            text = "PAIRED PACK + TROOP & CHARTER-PARTNER SYNERGY",
             style = MaterialTheme.typography.labelSmall,
             color = Gold400,
             fontWeight = FontWeight.ExtraBold
@@ -287,7 +287,7 @@ fun Wave4KlondikeLeaderboardAndCertsBentoCard(
 
     BentoCard {
         Text(
-            text = "V5.0 WAVE 4 • MULTI-STATION KLONDIKE & FIRST AID PODIUM + CERTS",
+            text = "FRONTIER DISTRICT PATROL STANDINGS & AWARD CERTIFICATES",
             style = MaterialTheme.typography.labelSmall,
             color = Gold400,
             fontWeight = FontWeight.ExtraBold
@@ -422,7 +422,7 @@ fun Wave4PostRtRecapAndMissingOutreachBentoCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "V5.0 WAVE 4 • POST-RT RECAP & 3-MONTH ABSENCE TRIAGE",
+                    text = "POST-ROUNDTABLE ABSENT RECAP & 3-MONTH ABSENCE TRIAGE",
                     style = MaterialTheme.typography.labelSmall,
                     color = Gold400,
                     fontWeight = FontWeight.ExtraBold
@@ -503,7 +503,7 @@ fun Wave4MilestoneRadarCrudBentoCard(
 
     BentoCard {
         Text(
-            text = "V5.0 WAVE 4 • 14-DAY HEADER MILESTONE RADAR MANAGER (ZERO GOOGLE WRITES)",
+            text = "MY SCHEDULE & 14-DAY MILESTONE MANAGER (LOCAL / CLOUD ONLY)",
             style = MaterialTheme.typography.labelSmall,
             color = Gold400,
             fontWeight = FontWeight.ExtraBold
@@ -671,7 +671,7 @@ fun Wave4HmsrSummerCampReadinessBentoCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "V5.0 WAVE 4 • 2027 HMSR SUMMER CAMP SPLIT-SHIFT & PART C COMMAND",
+                    text = "2027 HMSR SUMMER CAMP SPLIT-SHIFT & PART C COVERAGE",
                     style = MaterialTheme.typography.labelSmall,
                     color = Gold400,
                     fontWeight = FontWeight.ExtraBold
@@ -804,7 +804,7 @@ fun Wave4Jan2027AdvancementRefereeBentoCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "V5.0 WAVE 4 • JAN 1, 2027 ADVANCEMENT & GTSS REFEREE",
+                    text = "JAN 1, 2027 ADVANCEMENT & GTSS POLICY REFEREE",
                     style = MaterialTheme.typography.labelSmall,
                     color = Gold400,
                     fontWeight = FontWeight.ExtraBold

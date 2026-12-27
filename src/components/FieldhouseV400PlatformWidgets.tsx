@@ -203,7 +203,7 @@ export const MissionModeCockpitCard: React.FC<MissionModeCockpitCardProps> = ({
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
               <Sparkles className="h-3 w-3" />
-              {activeMeta.badge} · v4.0
+              {activeMeta.badge}
             </span>
             {remainingRotationSec !== null && (
               <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/20 px-2.5 py-0.5 text-[10px] font-extrabold font-mono text-sky-200">
@@ -1733,7 +1733,7 @@ export const Policy2027FieldRefereeSuite: React.FC<Policy2027FieldRefereeSuitePr
     <section id="v400-policy-referee" className="fieldhouse-card p-5 sm:p-6 space-y-5">
       <div>
         <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
-          V4.0 INTERACTIVE 2027 FIELD REFEREE • INSTANT CITED VERDICT CARDS
+          QUICK 2027 POLICY VERDICT CARDS
         </span>
         <h3 className="text-base sm:text-lg font-extrabold">
           2-Year Tenting/Truddy Matrix &amp; GTA 7.0.4.3 Grandfathering Referee

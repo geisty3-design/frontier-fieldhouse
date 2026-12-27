@@ -153,7 +153,7 @@ export const Jan1CorCutoverTriageCard: React.FC<{
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
-            V4.3 • Jan 1, 2027 Grace-Period Cutover &amp; COR Triage
+            Jan 1, 2027 Active-Registration Cutover &amp; COR Triage
           </span>
           <h3 className="text-base font-extrabold mt-0.5">
             6-Unit Charter Partner (COR) &amp; Active-Registration Matrix
@@ -357,7 +357,7 @@ export const DeliveryDayTailgateDispatchCard: React.FC<{
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
-            V4.3 • Feb 8, 2027 Delivery-Day Tailgate Dispatch
+            Feb 8, 2027 Delivery-Day Pickup Bays
           </span>
           <h3 className="text-base font-extrabold mt-0.5 flex items-center gap-2">
             <Truck className="h-4 w-4 text-amber-400" />
@@ -630,7 +630,7 @@ export const OfflineQrFieldhouseBeamCard: React.FC<{
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-400">
-            V4.3 • 100% Offline QR &ldquo;Fieldhouse Beam&rdquo;
+            Offline QR Handout &amp; Score Beam
           </span>
           <h3 className="text-base font-extrabold mt-0.5 flex items-center gap-2">
             <QrCode className="h-4 w-4 text-amber-400" />
@@ -800,7 +800,7 @@ export const Interactive2027PolicySimulatorCard: React.FC<{
     <section className="fieldhouse-card p-5 space-y-4">
       <div>
         <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
-          V4.3 • Interactive 2027 &ldquo;Can We Do This?&rdquo; Simulator
+          Interactive 2027 &ldquo;Can We Do This?&rdquo; Scenario Checker
         </span>
         <h3 className="text-base font-extrabold mt-0.5 flex items-center gap-2">
           <Scale className="h-4 w-4 text-amber-400" />
@@ -1063,7 +1063,7 @@ export const OfflineDaylightAlmanacAndEapCard: React.FC<{
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
-            V4.3 • Offline Astronomical Daylight Almanac &amp; Pocket EAP
+            Daylight Almanac &amp; Pocket Emergency Action Plan
           </span>
           <h3 className="text-base font-extrabold mt-0.5 flex items-center gap-2">
             <Sun className="h-4 w-4 text-amber-400" />
@@ -1237,7 +1237,7 @@ export const RtLiveTopicPollAndIcsCard: React.FC<{
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-400">
-            V4.3 • Oley Roundtable Live Breakout Poll &amp; Manual .ICS Exporter
+            Roundtable Breakout Poll &amp; Manual .ICS Downloads
           </span>
           <h3 className="text-base font-extrabold mt-0.5 flex items-center gap-2">
             <Vote className="h-4 w-4 text-amber-400" />

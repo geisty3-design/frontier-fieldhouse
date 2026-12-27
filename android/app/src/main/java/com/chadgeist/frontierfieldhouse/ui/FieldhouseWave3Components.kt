@@ -65,7 +65,7 @@ fun RtRollCallToMyScoutingBridgeBentoCard(
 
     BentoCard {
         Text(
-            text = "WAVE 3 • ROUNDTABLE -> MY.SCOUTING 1-TAP CREDIT BRIDGE",
+            text = "OLEY ROUNDTABLE ATTENDANCE & MY.SCOUTING CREDIT",
             style = MaterialTheme.typography.labelSmall,
             color = Gold400,
             fontWeight = FontWeight.ExtraBold
@@ -203,7 +203,7 @@ fun Wave3AolBridgingAndPairedSynergyBentoCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "WAVE 3 • SPRING AOL CROSSOVER & PAIRED BRIDGING (ZERO PII)",
+                    text = "SPRING ARROW OF LIGHT CROSSOVER & BRIDGING PIPELINE",
                     style = MaterialTheme.typography.labelSmall,
                     color = Gold400,
                     fontWeight = FontWeight.ExtraBold
@@ -359,7 +359,7 @@ fun Wave3FrontierEventPasteAndCrudBentoCard(
 
     BentoCard {
         Text(
-            text = "WAVE 3 • 1-PASTE HMC / FRONTIER EVENT IMPORTER & MANAGER",
+            text = "1-PASTE DISTRICT EVENT IMPORTER & CARD MANAGER",
             style = MaterialTheme.typography.labelSmall,
             color = Gold400,
             fontWeight = FontWeight.ExtraBold
@@ -543,7 +543,7 @@ fun Wave3CommissionerAwardAuditBentoCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "WAVE 3 • NATIONAL RECOGNITION AUDIT (${audit.windowLabel})",
+                    text = "COMMISSIONER RECOGNITION PROGRESS (${audit.windowLabel})",
                     style = MaterialTheme.typography.labelSmall,
                     color = Gold400,
                     fontWeight = FontWeight.ExtraBold
@@ -713,7 +713,7 @@ fun Wave3Troop377ReconciliationAndCrudBentoCard(
 
     BentoCard {
         Text(
-            text = "WAVE 3 • FEB 8 TRUCK-TO-BAY RECONCILIATION & TEAM DISPATCH",
+            text = "DELIVERY-DAY TRUCK-TO-BAY RECONCILIATION & TEAM DISPATCH",
             style = MaterialTheme.typography.labelSmall,
             color = Gold400,
             fontWeight = FontWeight.ExtraBold
@@ -872,7 +872,7 @@ fun Wave3Troop377GtssDepartureGateBentoCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "WAVE 3 • EARLY-2027 GTSS PRE-DEPARTURE GATE",
+                    text = "EARLY-2027 GTSS PRE-DEPARTURE SAFETY GATE",
                     style = MaterialTheme.typography.labelSmall,
                     color = Gold400,
                     fontWeight = FontWeight.ExtraBold

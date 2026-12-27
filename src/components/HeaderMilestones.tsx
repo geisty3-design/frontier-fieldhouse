@@ -47,6 +47,7 @@ interface HeaderMilestonesProps {
   onOpenCommandPalette?: () => void;
   onOpenMonthlyReport?: () => void;
   onOpenRedLantern?: () => void;
+  onOpenGmailCalendarSync?: () => void;
   onOpenSettings: () => void;
   unsyncedMyScoutingCount?: number;
   onOpenMyScoutingQueue?: () => void;
@@ -105,17 +106,8 @@ export function buildIcsAndDownload(
   URL.revokeObjectURL(url);
 }
 
-const FOCUS_LENSES: { id: FocusLensId; label: string }[] = [
-  { id: 'all', label: 'All Roles' },
-  { id: 'commissioner', label: 'Commissioner' },
-  { id: 'roundtable', label: 'Roundtable' },
-  { id: 'campout', label: 'Campout' },
-];
-
 export const HeaderMilestones: React.FC<HeaderMilestonesProps> = ({
   profileOverride,
-  focusLens = 'all',
-  onSelectFocusLens,
   privacyBlurMode = false,
   onTogglePrivacyBlur,
   frontierOnly,
@@ -125,6 +117,7 @@ export const HeaderMilestones: React.FC<HeaderMilestonesProps> = ({
   onOpenQuickContact,
   onOpenCommandPalette,
   onOpenRedLantern,
+  onOpenGmailCalendarSync,
   onOpenSettings,
   unsyncedMyScoutingCount = 0,
   onOpenMyScoutingQueue,
@@ -201,7 +194,7 @@ export const HeaderMilestones: React.FC<HeaderMilestonesProps> = ({
             <button
               type="button"
               onClick={onOpenCommandPalette}
-              className="hidden lg:flex items-center justify-between gap-6 rounded-full px-4.5 py-2.5 text-xs w-84 transition"
+              className="hidden lg:flex items-center justify-between gap-6 rounded-full px-4.5 py-2.5 text-xs w-96 transition"
               style={{
                 backgroundColor: 'var(--fh-surface)',
                 color: 'var(--fh-ink-muted)',
@@ -210,7 +203,7 @@ export const HeaderMilestones: React.FC<HeaderMilestonesProps> = ({
             >
               <span className="inline-flex items-center gap-2.5">
                 <Search className="h-3.5 w-3.5" />
-                Jump to unit, 2027 rule, timer...
+                Search unit, 2027 rule, timer...
               </span>
               <kbd className="rounded-md px-2 py-0.5 font-mono text-[10px] bg-black/20">
                 ⌘K
@@ -218,29 +211,22 @@ export const HeaderMilestones: React.FC<HeaderMilestonesProps> = ({
             </button>
           )}
 
-          {/* Desktop Focus Lens Switcher */}
-          {onSelectFocusLens && (
-            <div
-              className="hidden md:flex items-center gap-1 rounded-full p-1"
-              style={{ backgroundColor: 'var(--fh-surface)' }}
-            >
-              {FOCUS_LENSES.map((lens) => (
-                <button
-                  key={lens.id}
-                  type="button"
-                  onClick={() => onSelectFocusLens(lens.id)}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-                    focusLens === lens.id ? 'fh-btn-primary' : 'opacity-70 hover:opacity-100'
-                  }`}
-                >
-                  {lens.label}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* Right Action Cluster — Spacious gap-2.5 on mobile & desktop */}
+          {/* Right Action Cluster — Calm, uncrowded */}
           <div className="flex items-center gap-2.5 shrink-0">
+            {onOpenGmailCalendarSync && (
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic(8);
+                  onOpenGmailCalendarSync();
+                }}
+                className="hidden sm:inline-flex h-10 items-center gap-1.5 rounded-full fh-btn-tonal px-3.5 text-xs font-bold"
+              >
+                <Calendar className="h-3.5 w-3.5 text-amber-300" />
+                <span>Sync Gmail/Cal</span>
+              </button>
+            )}
+
             {onOpenMyScoutingQueue && unsyncedMyScoutingCount > 0 && (
               <button
                 type="button"
@@ -282,7 +268,6 @@ export const HeaderMilestones: React.FC<HeaderMilestonesProps> = ({
               <span>Log Visit</span>
             </button>
 
-            {/* Desktop Secondary Icons (>=640px) */}
             {onTogglePrivacyBlur && (
               <button
                 id="header-privacy-blur-btn"
@@ -330,7 +315,7 @@ export const HeaderMilestones: React.FC<HeaderMilestonesProps> = ({
               {themeIcon}
             </button>
 
-            {/* Mobile Quick Field Controls Popover (<640px) — keeps header airy & uncrowded */}
+            {/* Mobile Quick Field Controls Popover (<640px) */}
             <div ref={toolsRef} className="relative sm:hidden">
               <button
                 type="button"
@@ -340,7 +325,7 @@ export const HeaderMilestones: React.FC<HeaderMilestonesProps> = ({
                 }}
                 aria-label="Field tools and lighting"
                 className={`inline-flex h-10 w-10 items-center justify-center rounded-full transition ${
-                  privacyBlurMode || focusLens !== 'all'
+                  privacyBlurMode
                     ? 'bg-amber-500/25 text-amber-300 ring-1 ring-amber-400'
                     : 'fh-btn-tonal'
                 }`}
@@ -350,99 +335,86 @@ export const HeaderMilestones: React.FC<HeaderMilestonesProps> = ({
 
               {quickToolsOpen && (
                 <div
-                  className="absolute right-0 top-12 z-50 w-64 rounded-3xl p-4 shadow-2xl space-y-3"
+                  className="absolute right-0 top-12 z-50 w-64 rounded-3xl p-4 shadow-2xl space-y-2"
                   style={{
                     backgroundColor: 'var(--fh-surface-high)',
                     border: '1px solid var(--fh-outline)',
                   }}
                 >
-                  {onSelectFocusLens && (
-                    <div className="space-y-1.5">
-                      <span className="block text-[10px] font-extrabold uppercase tracking-wider opacity-65">
-                        Role Focus Lens
-                      </span>
-                      <div className="grid grid-cols-2 gap-1.5">
-                        {FOCUS_LENSES.map((lens) => (
-                          <button
-                            key={lens.id}
-                            type="button"
-                            onClick={() => {
-                              onSelectFocusLens(lens.id);
-                              setQuickToolsOpen(false);
-                            }}
-                            className={`rounded-full px-3 py-1.5 text-xs font-bold ${
-                              focusLens === lens.id ? 'fh-btn-primary' : 'fh-btn-tonal opacity-80'
-                            }`}
-                          >
-                            {lens.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
+                  {onOpenGmailCalendarSync && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuickToolsOpen(false);
+                        onOpenGmailCalendarSync();
+                      }}
+                      className="flex w-full items-center gap-2 rounded-2xl px-3 py-2.5 text-xs font-bold text-amber-200 hover:bg-black/15"
+                    >
+                      <Calendar className="h-4 w-4 text-amber-300" />
+                      Sync Gmail &amp; Calendar
+                    </button>
                   )}
 
-                  <div className="space-y-1.5 pt-1 border-t border-white/10">
-                    {onTogglePrivacyBlur && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onTogglePrivacyBlur();
-                          setQuickToolsOpen(false);
-                        }}
-                        className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-xs font-bold hover:bg-black/15"
-                      >
-                        <span className="inline-flex items-center gap-2">
-                          {privacyBlurMode ? <EyeOff className="h-4 w-4 text-amber-300" /> : <Eye className="h-4 w-4" />}
-                          Privacy Shield
-                        </span>
-                        <span className="font-mono text-[10px] opacity-75">{privacyBlurMode ? 'ON' : 'OFF'}</span>
-                      </button>
-                    )}
-
-                    {onOpenRedLantern && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setQuickToolsOpen(false);
-                          onOpenRedLantern();
-                        }}
-                        className="flex w-full items-center gap-2 rounded-2xl px-3 py-2.5 text-xs font-bold text-rose-300 hover:bg-black/15"
-                      >
-                        <SunDim className="h-4 w-4" />
-                        Tent Red Map Lantern
-                      </button>
-                    )}
-
+                  {onTogglePrivacyBlur && (
                     <button
                       type="button"
                       onClick={() => {
-                        onCycleThemeMode();
+                        onTogglePrivacyBlur();
                         setQuickToolsOpen(false);
                       }}
                       className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-xs font-bold hover:bg-black/15"
                     >
                       <span className="inline-flex items-center gap-2">
-                        {themeIcon}
-                        Lighting Theme
+                        {privacyBlurMode ? <EyeOff className="h-4 w-4 text-amber-300" /> : <Eye className="h-4 w-4" />}
+                        Privacy Shield
                       </span>
-                      <span className="text-[11px] opacity-75">{themeLabel}</span>
+                      <span className="font-mono text-[10px] opacity-75">{privacyBlurMode ? 'ON' : 'OFF'}</span>
                     </button>
+                  )}
 
+                  {onOpenRedLantern && (
                     <button
                       type="button"
                       onClick={() => {
-                        onToggleFrontierOnly();
                         setQuickToolsOpen(false);
+                        onOpenRedLantern();
                       }}
-                      className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-xs font-bold hover:bg-black/15"
+                      className="flex w-full items-center gap-2 rounded-2xl px-3 py-2.5 text-xs font-bold text-rose-300 hover:bg-black/15"
                     >
-                      <span className="inline-flex items-center gap-2">
-                        <Filter className="h-4 w-4" />
-                        District Scope
-                      </span>
-                      <span className="text-[11px] opacity-75">{frontierOnly ? 'Frontier' : 'Council'}</span>
+                      <SunDim className="h-4 w-4" />
+                      Tent Red Map Lantern
                     </button>
-                  </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onCycleThemeMode();
+                      setQuickToolsOpen(false);
+                    }}
+                    className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-xs font-bold hover:bg-black/15"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      {themeIcon}
+                      Lighting Theme
+                    </span>
+                    <span className="text-[11px] opacity-75">{themeLabel}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onToggleFrontierOnly();
+                      setQuickToolsOpen(false);
+                    }}
+                    className="flex w-full items-center justify-between rounded-2xl px-3 py-2.5 text-xs font-bold hover:bg-black/15"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Filter className="h-4 w-4" />
+                      District Scope
+                    </span>
+                    <span className="text-[11px] opacity-75">{frontierOnly ? 'Frontier' : 'Council'}</span>
+                  </button>
                 </div>
               )}
             </div>
@@ -473,6 +445,8 @@ export const MilestoneAndTonightStrip: React.FC<{
   onOpenIcsImport?: () => void;
   onAddMilestone?: (ms: DistrictMilestone) => void;
   onDeleteMilestone?: (id: string) => void;
+  onToggleScheduleManager?: () => void;
+  scheduleManagerOpen?: boolean;
 }> = ({
   milestones,
   units = [],
@@ -482,6 +456,8 @@ export const MilestoneAndTonightStrip: React.FC<{
   onOpenIcsImport,
   onAddMilestone,
   onDeleteMilestone,
+  onToggleScheduleManager,
+  scheduleManagerOpen = false,
 }) => {
   const [expanded, setExpanded] = useState(false);
   const [addingOpen, setAddingOpen] = useState(false);
@@ -601,6 +577,20 @@ export const MilestoneAndTonightStrip: React.FC<{
               >
                 <Plus className="h-3 w-3" />
                 Event
+              </button>
+            )}
+            {onToggleScheduleManager && (
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic(6);
+                  onToggleScheduleManager();
+                }}
+                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                  scheduleManagerOpen ? 'fh-btn-primary' : 'fh-btn-tonal'
+                }`}
+              >
+                Manage
               </button>
             )}
             {onOpenIcsImport && (

@@ -111,7 +111,7 @@ export const MultiUnitBatchMetricsModal: React.FC<{
         <div className="flex items-start justify-between gap-3">
           <div>
             <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
-              Wave 2 • Portfolio Batch Importer
+              Multi-Unit my.scouting Table Importer
             </span>
             <h3 className="font-display text-xl font-extrabold mt-0.5">
               1-Paste All 6 Units from my.scouting Commissioner Tools
@@ -344,7 +344,7 @@ export const ParkingLotPrepModal: React.FC<{
         <div className="flex items-start justify-between gap-3">
           <div>
             <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
-              Wave 2 • 30-Second Pre-Visit Brief
+              30-Second Pre-Visit Brief
             </span>
             <h3 className="font-display text-xl font-extrabold mt-0.5">
               {prep.badgeLabel} Parking-Lot Prep Card
@@ -679,13 +679,13 @@ export const Wave2FollowUpAndYptRadarCard: React.FC<{
 
   return (
     <section
-      aria-label="Wave 2 Commissioner Cadence, YPT Radar and 6:15 Huddle Suite"
+      aria-label="Commissioner Follow-Ups, YPT Radar and 6:15 Huddle Suite"
       className="fieldhouse-card p-5 sm:p-6 space-y-4"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
-            Wave 2 • Commissioner Cadence &amp; Jan 1 Zero-Grace Radar
+            Commissioner Follow-Ups &amp; YPT / Charter Radar
           </span>
           <h3 className="font-display text-xl font-extrabold mt-0.5">
             Follow-Up Inbox, YPT/Charter Radar &amp; 6:15 PM Huddle Brief

@@ -104,7 +104,7 @@ export const RtRollCallToMyScoutingBridgeCard: React.FC<{
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
-            Wave 3 • Roundtable -&gt; my.scouting 1-Tap Credit Bridge
+            Oley Roundtable Attendance &amp; my.scouting Credit
           </span>
           <h3 className="text-base font-extrabold mt-0.5">
             My 6 Units at Oley Roundtable ({rtStatus.presentMySix.length}/6 Present)
@@ -204,7 +204,7 @@ export const Wave3AolBridgingAndPairedSynergyCard: React.FC<{
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
-            Wave 3 • Spring AOL Crossover &amp; Paired Family Bridging (Zero Youth PII)
+            Spring Arrow of Light Crossover &amp; Bridging Pipeline
           </span>
           <h3 className="text-base font-extrabold mt-0.5">
             4-Pack Arrow of Light Bridging Matrix ({totalAols} AOLs Tracked)
@@ -411,7 +411,7 @@ export const Wave3FrontierEventPasteAndCrudCard: React.FC<{
     <section className="fieldhouse-card p-5 space-y-4">
       <div>
         <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
-          Wave 3 • 1-Paste HMC / Frontier Event Importer &amp; Card Manager
+          1-Paste District Event Importer &amp; Card Manager
         </span>
         <h3 className="text-base font-extrabold mt-0.5">
           Paste Hawk Mountain Calendar Blurb, Email Flyer, or Klondike Station List
@@ -590,7 +590,7 @@ export const Wave3CommissionerAwardAuditCard: React.FC<{
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
-            Wave 3 • Live National Recognition Audit ({audit.windowLabel})
+            Commissioner Recognition Progress ({audit.windowLabel})
           </span>
           <h3 className="text-base font-extrabold mt-0.5 flex items-center gap-2">
             <Award className="h-4 w-4 text-amber-400" />
@@ -781,7 +781,7 @@ export const Wave3Troop377ReconciliationAndCrudCard: React.FC<{
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
-            Wave 3 • Troop 377F Feb 8 Truck-to-Bay Reconciliation &amp; Team Dispatch
+            Troop 377F Delivery-Day Truck-to-Bay Reconciliation &amp; Dispatch
           </span>
           <h3 className="text-base font-extrabold mt-0.5 flex items-center gap-2">
             <PackageCheck className="h-4 w-4 text-emerald-400" />
@@ -973,7 +973,7 @@ export const Wave3Troop377GtssDepartureGateCard: React.FC<{
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
-            Wave 3 • Early-2027 GTSS Pre-Departure Gate
+            Early-2027 GTSS Pre-Departure Safety Gate
           </span>
           <h3 className="text-base font-extrabold mt-0.5 flex items-center gap-2">
             {verdict.readyToDepart ? (

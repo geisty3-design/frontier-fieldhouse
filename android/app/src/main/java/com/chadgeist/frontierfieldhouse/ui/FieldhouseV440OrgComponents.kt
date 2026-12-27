@@ -303,7 +303,9 @@ fun SingleUnitDedicatedAndroidView(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     SmallActionPill(
-                        text = "← All 6 Rollup",
+                        text = "← All 6 Units",
+                        containerColor = Gold400,
+                        contentColor = Pine950,
                         onClick = onBackToPortfolio
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

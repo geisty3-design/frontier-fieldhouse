@@ -84,7 +84,7 @@ export const Wave4PairedCharterSynergyCard: React.FC<{
     <section className="fieldhouse-card p-5 space-y-4">
       <div>
         <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
-          v5.0 Wave 4 • Paired Pack + Troop &amp; Charter-Partner (COR / IH) Synergy
+          Paired Pack + Troop &amp; Charter-Partner (COR / IH) Synergy
         </span>
         <h3 className="text-base font-extrabold mt-0.5 flex items-center gap-2">
           <Building2 className="h-4 w-4 text-amber-400" />
@@ -254,7 +254,7 @@ export const Wave4KlondikeLeaderboardAndCertsCard: React.FC<{
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
-            v5.0 Wave 4 • Multi-Station Klondike &amp; First Aid Podium + Certificates
+            Frontier District Patrol Standings &amp; Award Certificates
           </span>
           <h3 className="text-base font-extrabold mt-0.5 flex items-center gap-2">
             <Trophy className="h-4 w-4 text-amber-400" />
@@ -379,7 +379,7 @@ export const Wave4PostRtRecapAndMissingOutreachCard: React.FC<{
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
-            v5.0 Wave 4 • Morning-After Roundtable Recap &amp; 3-Month Absence Triage
+            Post-Roundtable Absent-Unit Recap &amp; 3-Month Absence Triage
           </span>
           <h3 className="text-base font-extrabold mt-0.5">
             Absent-Unit Handout Follow-Up ({outreach.missingMySix.length}/6 Assigned Units Absent)
@@ -477,8 +477,7 @@ export const Wave4MilestoneRadarCrudCard: React.FC<{
     <section className="fieldhouse-card p-5 space-y-4">
       <div>
         <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
-          v5.0 Wave 4 • 14-Day Header Milestone Radar Manager (Local / Cloud Only — Zero Google
-          Calendar Writes)
+          My Schedule &amp; 14-Day Milestone Manager (Local / Cloud Only)
         </span>
         <h3 className="text-base font-extrabold mt-0.5 flex items-center gap-2">
           <CalendarPlus className="h-4 w-4 text-amber-400" />
@@ -689,7 +688,7 @@ export const Wave4HmsrSummerCampReadinessCard: React.FC<{
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
-            v5.0 Wave 4 • 2027 HMSR Summer Camp Readiness &amp; Sun–Sat Adult Split-Shift Grid
+            2027 HMSR Summer Camp Readiness &amp; Sun–Sat Split-Shift Coverage
           </span>
           <h3 className="text-base font-extrabold mt-0.5 flex items-center gap-2">
             <Tent className="h-4 w-4 text-emerald-400" />
@@ -900,7 +899,7 @@ export const Wave4Jan2027AdvancementRefereeCard: React.FC<{
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
-            v5.0 Wave 4 • Jan 1, 2027 Advancement Grandfathering &amp; GTSS Field Referee
+            Jan 1, 2027 Advancement Grandfathering &amp; GTSS Policy Referee
           </span>
           <h3 className="text-base font-extrabold mt-0.5 flex items-center gap-2">
             <Scale className="h-4 w-4 text-amber-400" />

@@ -72,6 +72,8 @@ interface FrontierRoundtableTabProps {
   controlledSection?: RtSectionId;
   onSectionChange?: (sec: RtSectionId) => void;
   hideSubNav?: boolean;
+  hideHero?: boolean;
+  hideStackedExtras?: boolean;
 }
 
 export type RtSectionId = 'cadence' | 'activities' | 'judge';
@@ -132,6 +134,8 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
   controlledSection,
   onSectionChange,
   hideSubNav = false,
+  hideHero = false,
+  hideStackedExtras = false,
 }) => {
   const [section, setSection] = useState<RtSectionId>(controlledSection || 'cadence');
   const [stageFilter, setStageFilter] = useState<'All' | ActivityStage>('All');
@@ -214,36 +218,40 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
 
   return (
     <div className="space-y-7">
-      {/* Winter Klondike Sled & Lantern Photographic Stage */}
-      <PhotoStageHero
-        imageSrc="./images/klondike-sled.jpg"
-        imageAlt="Wooden Klondike expedition sled and glowing brass lantern on snowy pine trail"
-        eyebrow={`2nd Wednesday · ${roundtable.nextMeetingDate}`}
-        title="Roundtable & District Events"
-        subtitle={roundtable.location}
-        primaryAction={{
-          label: 'Copy Promo',
-          icon: <ClipboardCopy className="h-3.5 w-3.5" />,
-          onClick: () => void handleCopyPromoBlurb(),
-        }}
-        secondarySlot={
-          <button
-            type="button"
-            onClick={onToggleFrontierOnly}
-            className="fh-glass-pill inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold"
-          >
-            <Filter className="h-3 w-3 text-emerald-300" />
-            {frontierOnly ? 'Frontier Only' : 'All Council'}
-          </button>
-        }
-        stats={[
-          { label: 'Cadence', value: '6:15 / 7:00' },
-          { label: 'Events', value: `${visibleActivities.length}` },
-          { label: 'Patrols', value: `${totalPatrols}`, accent: 'amber' },
-        ]}
-      />
+      {!hideHero && (
+        <>
+          {/* Winter Klondike Sled & Lantern Photographic Stage */}
+          <PhotoStageHero
+            imageSrc="./images/klondike-sled.jpg"
+            imageAlt="Wooden Klondike expedition sled and glowing brass lantern on snowy pine trail"
+            eyebrow={`2nd Wednesday · ${roundtable.nextMeetingDate}`}
+            title="Roundtable & District Events"
+            subtitle={roundtable.location}
+            primaryAction={{
+              label: 'Copy Promo',
+              icon: <ClipboardCopy className="h-3.5 w-3.5" />,
+              onClick: () => void handleCopyPromoBlurb(),
+            }}
+            secondarySlot={
+              <button
+                type="button"
+                onClick={onToggleFrontierOnly}
+                className="fh-glass-pill inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold"
+              >
+                <Filter className="h-3 w-3 text-emerald-300" />
+                {frontierOnly ? 'Frontier Only' : 'All Council'}
+              </button>
+            }
+            stats={[
+              { label: 'Cadence', value: '6:15 / 7:00' },
+              { label: 'Events', value: `${visibleActivities.length}` },
+              { label: 'Patrols', value: `${totalPatrols}`, accent: 'amber' },
+            ]}
+          />
 
-      <TrailWeatherStrip defaultLocation="frontier" />
+          <TrailWeatherStrip defaultLocation="frontier" />
+        </>
+      )}
 
       {!hideSubNav && (
         <SegmentedSubNav<RtSectionId>
@@ -583,7 +591,7 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
             </div>
           </section>
 
-          {onUpdateFieldCommandV360 && (
+          {!hideStackedExtras && onUpdateFieldCommandV360 && (
             <div className="lg:col-span-12">
               <RoundtableRollCallAndDeQueueCard
                 units={units}
@@ -598,7 +606,7 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
             </div>
           )}
 
-          {onUpdateFieldOpsV370 && (
+          {!hideStackedExtras && onUpdateFieldOpsV370 && (
             <div className="lg:col-span-12">
               <VerifiedFrontierVenuesDirectoryCard
                 existingMilestones={milestones}
@@ -616,7 +624,7 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
       {/* SUB-VIEW 2: MAGAZINE-STYLE PHOTOGRAPHIC ACTIVITIES BOARD */}
       {section === 'activities' && (
         <div className="space-y-5">
-          {onUpdateFieldCommandV360 && (
+          {!hideStackedExtras && onUpdateFieldCommandV360 && (
             <EventRadioAndShortTermPreFlightCard
               eventTitle={visibleActivities[0]?.title || 'Frontier District Field Event'}
               v360={fieldCommandV360}

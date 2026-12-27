@@ -247,7 +247,7 @@ export const GuidedUnitSetupModal: React.FC<{
           <div>
             <span className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
               <Sparkles className="h-3.5 w-3.5" />
-              Wave 1 • 60-Second Real Unit Setup Sheet
+              60-Second Guided Unit Setup
             </span>
             <h3 className="font-display text-xl font-extrabold mt-0.5">
               {UNIT_BADGES[activeUnit.id] || activeUnit.name} — All-in-One Setup
@@ -612,7 +612,7 @@ export const UnsyncedMyScoutingQueueModal: React.FC<{
         <div className="flex items-start justify-between gap-3">
           <div>
             <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
-              Wave 1 • Computer Night Tray
+              my.scouting Commissioner Tools Paste Queue
             </span>
             <h3 className="font-display text-xl font-extrabold mt-0.5">
               Unsynced my.scouting Contact Queue ({unsynced.length})
@@ -820,7 +820,7 @@ export const SelectiveSectionClearModal: React.FC<{
           <div>
             <span className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider text-rose-300">
               <AlertTriangle className="h-3.5 w-3.5" />
-              Wave 1 • Selective Section Reset
+              Selective Unit or Section Clear
             </span>
             <h3 className="font-display text-xl font-extrabold mt-0.5">
               Clear One Unit or Organization Only
