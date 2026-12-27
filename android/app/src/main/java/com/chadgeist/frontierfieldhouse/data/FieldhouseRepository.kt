@@ -3006,7 +3006,7 @@ object FieldhouseSeedAndCodec {
                     for (s in local.wave5Operations.districtEventStaffRoster) staffMap[s.id] = s
                     for (rs in remote.wave5Operations.districtEventStaffRoster) {
                         val existing = staffMap[rs.id]
-                        if (existing == null || rs.updatedAt > existing.updatedAt || (rs.updatedAt == existing.updatedAt && remoteIsNewer)) {
+                        if (existing == null || rs.updatedAt > existing.updatedAt || (rs.updatedAt == existing.updatedAt && remoteNewer)) {
                             staffMap[rs.id] = rs
                         }
                     }

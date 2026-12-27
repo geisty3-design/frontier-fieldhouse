@@ -23,6 +23,7 @@ import com.chadgeist.frontierfieldhouse.ui.components.BentoCard
 import com.chadgeist.frontierfieldhouse.ui.components.SmallActionPill
 import com.chadgeist.frontierfieldhouse.ui.components.TonalListTile
 import com.chadgeist.frontierfieldhouse.ui.theme.Gold400
+import com.chadgeist.frontierfieldhouse.ui.theme.Pine950
 import com.chadgeist.frontierfieldhouse.util.FieldhouseWave5Logic
 import java.io.File
 import java.time.Instant
@@ -199,7 +200,8 @@ fun Key3SuccessionAndTrainingBentoCard(
         SmallActionPill(
             text = "Copy Key-3 & Training Coaching Brief",
             icon = Icons.Rounded.ContentCopy,
-            accent = Gold400,
+            containerColor = Gold400,
+            contentColor = Pine950,
             onClick = {
                 val brief = FieldhouseWave5Logic.buildKey3SuccessionCoachingBrief(state, scopedUnitId)
                 copyFieldhouseText(context, "Key-3 Training Brief", brief)
@@ -331,7 +333,8 @@ fun UnitBudgetAndFeb2028RenewalBentoCard(
         SmallActionPill(
             text = "Copy Committee Coaching Sheet",
             icon = Icons.Rounded.ContentCopy,
-            accent = Gold400,
+            containerColor = Gold400,
+            contentColor = Pine950,
             onClick = {
                 val sheet = FieldhouseWave5Logic.buildFeb2028BudgetCoachingSheetText(state)
                 copyFieldhouseText(context, "Feb 2028 Budget Sheet", sheet)
@@ -406,7 +409,8 @@ fun RoundtableTakeHomePacketBentoCard(
             SmallActionPill(
                 text = "Share Printable Handout (.HTML)",
                 icon = Icons.Rounded.Share,
-                accent = Gold400,
+                containerColor = Gold400,
+            contentColor = Pine950,
                 onClick = {
                     val plain = FieldhouseWave5Logic.buildRoundtableTakeHomePacketText(state)
                     val html = FieldhouseWave5Logic.buildRoundtableTakeHomePacketHtml(state)
@@ -502,7 +506,8 @@ fun DistrictEventStaffSafetyBentoCard(
             SmallActionPill(
                 text = "Assign Adult Staff",
                 icon = Icons.Rounded.PersonAdd,
-                accent = Gold400,
+                containerColor = Gold400,
+            contentColor = Pine950,
                 onClick = {
                     val clean = adultName.trim()
                     if (clean.isNotEmpty()) {
@@ -790,7 +795,8 @@ fun Troop377FundraiserSettlementBentoCard(
         SmallActionPill(
             text = "Copy Treasurer Settlement Summary",
             icon = Icons.Rounded.ContentCopy,
-            accent = Gold400,
+            containerColor = Gold400,
+            contentColor = Pine950,
             onClick = {
                 val summary = FieldhouseWave5Logic.buildTroop377TreasurerSettlementText(state)
                 copyFieldhouseText(context, "Troop 377F Settlement", summary)
@@ -922,7 +928,8 @@ fun Troop377PostOutingGearTriageBentoCard(
         SmallActionPill(
             text = "Copy Quartermaster Triage Report",
             icon = Icons.Rounded.ContentCopy,
-            accent = Gold400,
+            containerColor = Gold400,
+            contentColor = Pine950,
             onClick = {
                 val report = FieldhouseWave5Logic.buildTroop377PostOutingQmReportText(state)
                 copyFieldhouseText(context, "Troop 377F QM Triage", report)
@@ -995,7 +1002,8 @@ fun Camping2027OvernightMatrixBentoCard(
         SmallActionPill(
             text = "Copy 2027 Leader Guidance",
             icon = Icons.Rounded.ContentCopy,
-            accent = Gold400,
+            containerColor = Gold400,
+            contentColor = Pine950,
             onClick = {
                 copyFieldhouseText(context, ruling.shortTitle, ruling.leaderShareText)
                 onToast("Copied 2027 GTSS ruling: ${ruling.shortTitle}")
