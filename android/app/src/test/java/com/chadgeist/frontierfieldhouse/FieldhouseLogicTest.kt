@@ -2158,7 +2158,7 @@ class FieldhouseLogicTest {
         val corBrief = com.chadgeist.frontierfieldhouse.util.FieldhouseWave4Logic
             .buildCharterPartnerImpactBrief(state, "358")
         assertTrue(corBrief.contains("Oley Valley Community Church"))
-        assertTrue(corBrief.contains("Active Den Chiefs Serving Pack: 2"))
+        assertTrue(corBrief.contains("Active Den Chiefs Supporting Pack 358B: 2"))
         assertFalse(corBrief.contains("PRIVATE_COACHING_DO_NOT_LEAK"))
 
         // 2. Wave 4 Item 2: Multi-Station Klondike Leaderboard deduplication, tie-breaker, and HTML certificates
