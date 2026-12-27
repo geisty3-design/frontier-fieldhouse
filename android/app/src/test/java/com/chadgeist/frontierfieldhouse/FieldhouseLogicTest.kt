@@ -2137,8 +2137,8 @@ class FieldhouseLogicTest {
             },
             wave3Operations = state.wave3Operations.copy(
                 aolBridgeByPack = mapOf(
-                    "pack-358" to com.chadgeist.frontierfieldhouse.model.AolPackBridgePlanKt(
-                        packId = "pack-358",
+                    "pack-358" to com.chadgeist.frontierfieldhouse.model.Wave3AolPackBridgePlanKt(
+                        unitId = "pack-358",
                         expectedAolCount = 5
                     )
                 )
