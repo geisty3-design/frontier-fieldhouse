@@ -476,6 +476,10 @@ object FieldhouseWave1Logic {
             val nextV430 = state.fieldOpsV430.copy(
                 corTriageByUnit = state.fieldOpsV430.corTriageByUnit + (unitId to UnitJan1CorTriageItemKt(unitId = unitId))
             )
+            val nextWave5 = state.wave5Operations.copy(
+                unitPlansByUnit = state.wave5Operations.unitPlansByUnit +
+                    (unitId to Wave5UnitSuccessionAndBudgetPlanKt(unitId = unitId))
+            )
 
             val nextState = state.copy(
                 units = nextUnits,
@@ -484,6 +488,7 @@ object FieldhouseWave1Logic {
                 fieldOpsV370 = nextV370,
                 platformV400 = nextV400,
                 fieldOpsV430 = nextV430,
+                wave5Operations = nextWave5,
                 wave1Onboarding = w1.copy(
                     deletedContactIds = (w1.deletedContactIds + purgedIds).distinct().takeLast(500)
                 ),
@@ -521,6 +526,11 @@ object FieldhouseWave1Logic {
                 ),
                 fieldOpsV430 = state.fieldOpsV430.copy(
                     rtTopicPollOptions = emptyList()
+                ),
+                wave5Operations = state.wave5Operations.copy(
+                    rtHandoutResourceLinksNote = "",
+                    rtDistrictAnnouncementsNote = "",
+                    districtEventStaffRoster = emptyList()
                 ),
                 updatedAt = nowIso
             )
@@ -562,6 +572,10 @@ object FieldhouseWave1Logic {
                     masterTruckVerified = false,
                     glazeStagingStartedEpochMs = null,
                     deliveryVarianceSummary = ""
+                ),
+                wave5Operations = state.wave5Operations.copy(
+                    fundraiserSettlement = FundraiserFinancialSettlementKt(),
+                    postOutingGearTriage = PostOutingGearTriageKt()
                 ),
                 updatedAt = nowIso
             )

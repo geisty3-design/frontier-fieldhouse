@@ -168,6 +168,15 @@ import {
   Wave4PairedCharterSynergyCard,
   Wave4PostRtRecapAndMissingOutreachCard,
 } from './components/Wave4MajorCards';
+import {
+  Camping2027OvernightMatrixCard,
+  DistrictEventStaffSafetyCard,
+  Key3SuccessionAndTrainingCard,
+  RoundtableTakeHomePacketCard,
+  Troop377FundraiserSettlementCard,
+  Troop377PostOutingGearTriageCard,
+  UnitBudgetAndFeb2028RenewalCard,
+} from './components/Wave5FieldCards';
 
 const STORAGE_KEY = 'frontier_fieldhouse_state_v1';
 
@@ -1273,6 +1282,9 @@ export const App: React.FC = () => {
                 onUpdateV390={(updatedV390) =>
                   commitState((prev) => ({ ...prev, flagshipV390: updatedV390 }), false)
                 }
+                onUpdateWave5={(updatedW5) =>
+                  commitState((prev) => ({ ...prev, wave5Operations: updatedW5 }))
+                }
                 onOpenQuickSetup={(uid) => setGuidedSetupUnitId(uid)}
                 onOpenSelectiveClear={(uid) => {
                   setSelectiveClearUnitId(uid);
@@ -1413,10 +1425,18 @@ export const App: React.FC = () => {
                     />
 
                     <CollapsibleToolsSection
-                      title="Follow-Up Inbox, YPT Radar, 6-Unit Matrix & Momentum"
-                      subtitle="Open action items, Jan 1 zero-grace checks, and executive comparison table"
-                      toolCount={3}
+                      title="Key-3 Succession, Follow-Up Inbox, YPT Radar & 6-Unit Matrix"
+                      subtitle="Key-3 continuity, BALOO/IOLS trainees, open action items, and comparison table"
+                      toolCount={4}
                     >
+                      <Key3SuccessionAndTrainingCard
+                        state={state}
+                        onUpdateWave5={(updatedW5) =>
+                          commitState((prev) => ({ ...prev, wave5Operations: updatedW5 }))
+                        }
+                        onToast={showToast}
+                      />
+
                       <Wave2FollowUpAndYptRadarCard
                         state={state}
                         onToggleFollowUpCompleted={(contactId) =>
@@ -1548,10 +1568,18 @@ export const App: React.FC = () => {
                     />
 
                     <CollapsibleToolsSection
-                      title="Dropped-Youth Outreach, Jan 1 COR Triage & Unit Service Plans"
-                      subtitle="Aggregate family outreach counters, COR charter sign-off, and collaborative goals"
-                      toolCount={3}
+                      title="Annual Budget & Feb 2028 Cycle, Dropped-Youth Outreach & COR Triage"
+                      subtitle="Program budgets, Feb 2028 common cycle, outreach counters, and COR sign-off"
+                      toolCount={4}
                     >
+                      <UnitBudgetAndFeb2028RenewalCard
+                        state={state}
+                        onUpdateWave5={(updatedW5) =>
+                          commitState((prev) => ({ ...prev, wave5Operations: updatedW5 }))
+                        }
+                        onToast={showToast}
+                      />
+
                       <UnitsHubTab
                         controlledSection="outreach"
                         hideSubNav
@@ -1937,10 +1965,18 @@ export const App: React.FC = () => {
                   />
 
                   <CollapsibleToolsSection
-                    title="Post-RT Absent Recap, Hybrid Stream, Live Poll & Offline QR Handouts"
-                    subtitle="Morning-after unit recaps, 3-month absence triage, stream link, and QR beam"
-                    toolCount={4}
+                    title="Take-Home Packet, Post-RT Absent Recap, Hybrid Stream & Live Poll"
+                    subtitle="Printable leader handout, morning-after unit recaps, stream link, and QR beam"
+                    toolCount={5}
                   >
+                    <RoundtableTakeHomePacketCard
+                      state={state}
+                      onUpdateWave5={(updatedW5) =>
+                        commitState((prev) => ({ ...prev, wave5Operations: updatedW5 }))
+                      }
+                      onToast={showToast}
+                    />
+
                     <Wave4PostRtRecapAndMissingOutreachCard state={state} onToast={showToast} />
 
                     <HybridRoundtableProducerCard
@@ -2039,10 +2075,18 @@ export const App: React.FC = () => {
                   />
 
                   <CollapsibleToolsSection
-                    title="Station Judge Scorer, 1-Paste Event Importer, Mayor HQ & HMSR Map"
-                    subtitle="Score live 100-pt patrol stations, import HMC listings, and manage trail checkpoints"
-                    toolCount={5}
+                    title="Adult Safety Staff, Station Judge, Event Importer, Mayor HQ & Map"
+                    subtitle="Adult duty/medic roster, 100-pt patrol scorer, HMC importer, and trail map"
+                    toolCount={6}
                   >
+                    <DistrictEventStaffSafetyCard
+                      state={state}
+                      onUpdateWave5={(updatedW5) =>
+                        commitState((prev) => ({ ...prev, wave5Operations: updatedW5 }))
+                      }
+                      onToast={showToast}
+                    />
+
                     <FrontierRoundtableTab
                       controlledSection="judge"
                       hideSubNav
@@ -2435,10 +2479,18 @@ export const App: React.FC = () => {
                   />
 
                   <CollapsibleToolsSection
-                    title="Delivery-Day Tailgate Bays, Volunteer Shifts & Cash Box"
-                    subtitle="Patrol pickup bay staging, Feb 8 shift assignments, and cash box tally"
-                    toolCount={3}
+                    title="Treasurer Financial Settlement, Tailgate Bays, Shifts & Cash Box"
+                    subtitle="Wholesale invoice vs. net proceeds, pickup bays, Feb 8 shifts, and cash box"
+                    toolCount={4}
                   >
+                    <Troop377FundraiserSettlementCard
+                      state={state}
+                      onUpdateWave5={(updatedW5) =>
+                        commitState((prev) => ({ ...prev, wave5Operations: updatedW5 }))
+                      }
+                      onToast={showToast}
+                    />
+
                     <DeliveryDayTailgateDispatchCard
                       state={state}
                       onUpdateV430={(updatedV430) =>
@@ -2573,10 +2625,18 @@ export const App: React.FC = () => {
                   />
 
                   <CollapsibleToolsSection
-                    title="Trail Waypoints, Campfire Program, ASM Conferences & Briefs"
-                    subtitle="Offline GPS/UTM waypoints, campfire MC planner, and Scoutmaster conference prompts"
-                    toolCount={3}
+                    title="Post-Outing Tent Drying & Return, Waypoints, Campfire & Briefs"
+                    subtitle="Sunday tent drying/repair triage, offline GPS/UTM waypoints, and ASM conferences"
+                    toolCount={4}
                   >
+                    <Troop377PostOutingGearTriageCard
+                      state={state}
+                      onUpdateWave5={(updatedW5) =>
+                        commitState((prev) => ({ ...prev, wave5Operations: updatedW5 }))
+                      }
+                      onToast={showToast}
+                    />
+
                     <Troop377Tab
                       controlledSection="trailops"
                       hideSubNav
@@ -2669,10 +2729,11 @@ export const App: React.FC = () => {
                   <Wave4Jan2027AdvancementRefereeCard onToast={showToast} />
                   <Interactive2027PolicySimulatorCard onToast={showToast} />
                   <CollapsibleToolsSection
-                    title="Additional Quick Scenario Verdicts"
-                    subtitle="Searchable quick-reference Q&A cards for unit committee questions"
-                    toolCount={1}
+                    title="2027 Overnight Camping Matrix & Quick Scenario Verdicts"
+                    subtitle="Cub BALOO vs. AOL bridging vs. Scouts BSA camping matrix and committee Q&A"
+                    toolCount={2}
                   >
+                    <Camping2027OvernightMatrixCard onToast={showToast} />
                     <Policy2027FieldRefereeSuite onToast={showToast} />
                   </CollapsibleToolsSection>
                 </div>

@@ -865,6 +865,59 @@ data class Wave4OperationsStateKt(
     val klondikeEventTitleOverride: String = ""
 )
 
+data class Wave5UnitSuccessionAndBudgetPlanKt(
+    val unitId: String,
+    val successionStatus: String = "Unset", // "Unset" | "Recruiting" | "Apprentice" | "Solid"
+    val apprenticeRoleNote: String = "", // Adult role/name only — strictly zero youth PII
+    val iolsOrBalooTargetCount: Int = 0,
+    val renewalBillingMode: String = "Unset", // "Unset" | "Family-Pay" | "Unit-Pay" | "Hybrid"
+    val annualBudgetAdopted: Boolean = false,
+    val feb2028CommonCycleReady: Boolean = false,
+    val annualDuesNote: String = ""
+)
+
+data class DistrictEventStaffAssignmentKt(
+    val id: String,
+    val adultName: String, // Adult volunteer only — strictly zero youth PII
+    val dutyRole: String = "Station Mayor", // "Event Chair" | "Health Officer / Medic" | "Short-Term Camp Admin" | "Station Mayor" | "HQ Radio & Check-In"
+    val eventTitle: String = "Frontier District Event",
+    val yptVerified: Boolean = true,
+    val cert5YrVerified: Boolean = false,
+    val updatedAt: String = ""
+)
+
+data class FundraiserFinancialSettlementKt(
+    val glazedSellPrice: Double = 0.0,
+    val glazedWholesaleCost: Double = 0.0,
+    val assortedSellPrice: Double = 0.0,
+    val assortedWholesaleCost: Double = 0.0,
+    val coffeeSellPrice: Double = 0.0,
+    val coffeeWholesaleCost: Double = 0.0,
+    val supplyAndDeliveryExpense: Double = 0.0,
+    val vendorInvoicePaid: Boolean = false,
+    val treasurerDepositVerified: Boolean = false,
+    val settlementNote: String = ""
+)
+
+data class PostOutingGearTriageKt(
+    val wetTentsDryingCount: Int = 0,
+    val stoveOrLanternRepairCount: Int = 0,
+    val consumablesRestockNote: String = "",
+    val assignedQmPatrolNote: String = "", // Patrol name only — strictly zero youth PII
+    val allBinsReturnedVerified: Boolean = false
+)
+
+data class Wave5OperationsStateKt(
+    val unitPlansByUnit: Map<String, Wave5UnitSuccessionAndBudgetPlanKt> = listOf(
+        "pack-307", "pack-333", "pack-358", "troop-358", "pack-585", "troop-585"
+    ).associateWith { uid -> Wave5UnitSuccessionAndBudgetPlanKt(unitId = uid) },
+    val rtHandoutResourceLinksNote: String = "",
+    val rtDistrictAnnouncementsNote: String = "",
+    val districtEventStaffRoster: List<DistrictEventStaffAssignmentKt> = emptyList(),
+    val fundraiserSettlement: FundraiserFinancialSettlementKt = FundraiserFinancialSettlementKt(),
+    val postOutingGearTriage: PostOutingGearTriageKt = PostOutingGearTriageKt()
+)
+
 data class FieldhouseState(
     val schemaVersion: Int,
     val frontierOnlyFilter: Boolean,
@@ -899,7 +952,8 @@ data class FieldhouseState(
     val fieldOpsV430: FieldOpsV430StateKt = FieldOpsV430StateKt(),
     val wave1Onboarding: Wave1OnboardingStateKt = Wave1OnboardingStateKt(),
     val wave3Operations: Wave3OperationsStateKt = Wave3OperationsStateKt(),
-    val wave4Operations: Wave4OperationsStateKt = Wave4OperationsStateKt()
+    val wave4Operations: Wave4OperationsStateKt = Wave4OperationsStateKt(),
+    val wave5Operations: Wave5OperationsStateKt = Wave5OperationsStateKt()
 )
 
 object FieldhouseDomainLogic {

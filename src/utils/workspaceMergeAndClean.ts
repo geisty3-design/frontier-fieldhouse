@@ -470,6 +470,72 @@ export function mergeFieldhouseStates(
       importedSyncKeys: mergedImportedSyncKeys.slice(-500),
       deletedContactIds: mergedDeletedContactIds.slice(-500),
     },
+    wave3Operations:
+      primary.wave3Operations || local.wave3Operations || remote.wave3Operations
+        ? {
+            ...(local.wave3Operations || remote.wave3Operations || primary.wave3Operations!),
+            ...(primary.wave3Operations || {}),
+            aolBridgeByPack: {
+              ...(local.wave3Operations?.aolBridgeByPack || {}),
+              ...(remote.wave3Operations?.aolBridgeByPack || {}),
+              ...(primary.wave3Operations?.aolBridgeByPack || {}),
+            },
+          }
+        : undefined,
+    wave4Operations:
+      primary.wave4Operations || local.wave4Operations || remote.wave4Operations
+        ? {
+            ...(local.wave4Operations || remote.wave4Operations || primary.wave4Operations!),
+            ...(primary.wave4Operations || {}),
+            hmsrDailyAdultCoverage: {
+              ...(local.wave4Operations?.hmsrDailyAdultCoverage || {}),
+              ...(remote.wave4Operations?.hmsrDailyAdultCoverage || {}),
+              ...(primary.wave4Operations?.hmsrDailyAdultCoverage || {}),
+            },
+          }
+        : undefined,
+    wave5Operations:
+      primary.wave5Operations || local.wave5Operations || remote.wave5Operations
+        ? {
+            ...(local.wave5Operations || remote.wave5Operations || primary.wave5Operations!),
+            ...(primary.wave5Operations || {}),
+            unitPlansByUnit: {
+              ...(local.wave5Operations?.unitPlansByUnit || {}),
+              ...(remote.wave5Operations?.unitPlansByUnit || {}),
+              ...(primary.wave5Operations?.unitPlansByUnit || {}),
+            },
+            districtEventStaffRoster: mergeByIdWithTimestamp(
+              local.wave5Operations?.districtEventStaffRoster || [],
+              remote.wave5Operations?.districtEventStaffRoster || [],
+              remoteIsNewer
+            ),
+            fundraiserSettlement:
+              primary.wave5Operations?.fundraiserSettlement ||
+              local.wave5Operations?.fundraiserSettlement ||
+              remote.wave5Operations?.fundraiserSettlement || {
+                glazedSellPrice: 0,
+                glazedWholesaleCost: 0,
+                assortedSellPrice: 0,
+                assortedWholesaleCost: 0,
+                coffeeSellPrice: 0,
+                coffeeWholesaleCost: 0,
+                supplyAndDeliveryExpense: 0,
+                vendorInvoicePaid: false,
+                treasurerDepositVerified: false,
+                settlementNote: '',
+              },
+            postOutingGearTriage:
+              primary.wave5Operations?.postOutingGearTriage ||
+              local.wave5Operations?.postOutingGearTriage ||
+              remote.wave5Operations?.postOutingGearTriage || {
+                wetTentsDryingCount: 0,
+                stoveOrLanternRepairCount: 0,
+                consumablesRestockNote: '',
+                assignedQmPatrolNote: '',
+                allBinsReturnedVerified: false,
+              },
+          }
+        : undefined,
     stationJudge: mergedStationJudge,
     updatedAt:
       (remote.updatedAt || '') > (local.updatedAt || '') ? remote.updatedAt : local.updatedAt,

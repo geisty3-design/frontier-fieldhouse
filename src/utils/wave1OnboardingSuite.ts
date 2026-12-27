@@ -322,6 +322,25 @@ export function applySelectiveSectionClear(
         }
       : state.fieldOpsV430;
 
+    const nextWave5Unit = state.wave5Operations
+      ? {
+          ...state.wave5Operations,
+          unitPlansByUnit: {
+            ...state.wave5Operations.unitPlansByUnit,
+            [target.unitId]: {
+              unitId: target.unitId,
+              successionStatus: 'Unset' as const,
+              apprenticeRoleNote: '',
+              iolsOrBalooTargetCount: 0,
+              renewalBillingMode: 'Unset' as const,
+              annualBudgetAdopted: false,
+              feb2028CommonCycleReady: false,
+              annualDuesNote: '',
+            },
+          },
+        }
+      : state.wave5Operations;
+
     return {
       nextState: {
         ...state,
@@ -331,6 +350,7 @@ export function applySelectiveSectionClear(
         fieldOpsV370: nextV370,
         platformV400: nextV400,
         fieldOpsV430: nextV430,
+        wave5Operations: nextWave5Unit,
         wave1Onboarding: {
           ...w1,
           deletedContactIds: Array.from(new Set([...w1.deletedContactIds, ...purgedContactIds])),
@@ -377,6 +397,14 @@ export function applySelectiveSectionClear(
               rtTopicPollOptions: [],
             }
           : state.fieldOpsV430,
+        wave5Operations: state.wave5Operations
+          ? {
+              ...state.wave5Operations,
+              rtHandoutResourceLinksNote: '',
+              rtDistrictAnnouncementsNote: '',
+              districtEventStaffRoster: [],
+            }
+          : state.wave5Operations,
         updatedAt: nowIso,
       },
       purgedContactIds: [],
@@ -421,6 +449,30 @@ export function applySelectiveSectionClear(
               deliveryVarianceSummary: '',
             }
           : state.fieldOpsV430,
+        wave5Operations: state.wave5Operations
+          ? {
+              ...state.wave5Operations,
+              fundraiserSettlement: {
+                glazedSellPrice: 0,
+                glazedWholesaleCost: 0,
+                assortedSellPrice: 0,
+                assortedWholesaleCost: 0,
+                coffeeSellPrice: 0,
+                coffeeWholesaleCost: 0,
+                supplyAndDeliveryExpense: 0,
+                vendorInvoicePaid: false,
+                treasurerDepositVerified: false,
+                settlementNote: '',
+              },
+              postOutingGearTriage: {
+                wetTentsDryingCount: 0,
+                stoveOrLanternRepairCount: 0,
+                consumablesRestockNote: '',
+                assignedQmPatrolNote: '',
+                allBinsReturnedVerified: false,
+              },
+            }
+          : state.wave5Operations,
         updatedAt: nowIso,
       },
       purgedContactIds: [],

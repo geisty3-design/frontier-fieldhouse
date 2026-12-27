@@ -2294,5 +2294,256 @@ class FieldhouseLogicTest {
         assertEquals(2, roundTripped.wave4Operations.pairedDenChiefCount358)
         assertEquals(2, roundTripped.wave4Operations.hmsrDailyAdultCoverage["Sun"]?.registered21PlusCount)
     }
+
+    @Test
+    fun v520Wave5Key3SuccessionBudgetFeb2028RtPacketEventSafetyFundraiserSettlementGearAuditAndCampingMatrixWork() {
+        var state = FieldhouseSeedAndCodec.createSeedState()
+
+        // 0. Clean-slate baseline check
+        val baseKey3 = com.chadgeist.frontierfieldhouse.util.FieldhouseWave5Logic.evaluatePortfolioKey3Succession(state)
+        assertEquals(0, baseKey3.unitsWithFullKey3)
+        assertEquals(0, baseKey3.unitsWithSuccessionBench)
+        assertEquals(0, baseKey3.totalSpringOutdoorCourseCandidates)
+
+        // 1. Key-3 Succession + BALOO/IOLS + Confidential Note Isolation
+        val secretUnitNote = "CONFIDENTIAL_INTERNAL_UNIT_STRUGGLE_NEVER_LEAK_520"
+        state = state.copy(
+            units = state.units.map { u ->
+                when (u.id) {
+                    "pack-358" -> u.copy(
+                        corName = "Robert Wright",
+                        confidentialCoachingNote = secretUnitNote,
+                        unitMetrics = u.unitMetrics.copy(training = "80%", retention = "78%"),
+                        leaders = listOf(
+                            com.chadgeist.frontierfieldhouse.model.UnitLeader("l1", "Cubmaster", "Terence Wade", "", positionTrained = true),
+                            com.chadgeist.frontierfieldhouse.model.UnitLeader("l2", "Committee Chair", "William Lander", "", positionTrained = true),
+                            com.chadgeist.frontierfieldhouse.model.UnitLeader("l3", "Den Leader", "Michael Lenhart", "", positionTrained = false)
+                        )
+                    )
+                    else -> u
+                }
+            },
+            wave5Operations = state.wave5Operations.copy(
+                unitPlansByUnit = state.wave5Operations.unitPlansByUnit + mapOf(
+                    "pack-358" to com.chadgeist.frontierfieldhouse.model.Wave5UnitSuccessionAndBudgetPlanKt(
+                        unitId = "pack-358",
+                        successionStatus = "Apprentice",
+                        apprenticeRoleNote = "Assistant Cubmaster shadowing spring crossover",
+                        iolsOrBalooTargetCount = 2,
+                        renewalBillingMode = "Unit-Pay",
+                        annualBudgetAdopted = true,
+                        feb2028CommonCycleReady = true,
+                        annualDuesNote = "Product sale covers 60% of dues"
+                    ),
+                    "troop-358" to com.chadgeist.frontierfieldhouse.model.Wave5UnitSuccessionAndBudgetPlanKt(
+                        unitId = "troop-358",
+                        successionStatus = "Solid",
+                        iolsOrBalooTargetCount = 1,
+                        renewalBillingMode = "Hybrid",
+                        annualBudgetAdopted = true,
+                        feb2028CommonCycleReady = false
+                    )
+                )
+            )
+        )
+
+        val key3After = com.chadgeist.frontierfieldhouse.util.FieldhouseWave5Logic.evaluatePortfolioKey3Succession(state)
+        assertEquals(1, key3After.unitsWithFullKey3)
+        assertEquals(2, key3After.unitsWithSuccessionBench)
+        assertEquals(3, key3After.totalSpringOutdoorCourseCandidates)
+
+        val key3Brief = com.chadgeist.frontierfieldhouse.util.FieldhouseWave5Logic.buildKey3SuccessionCoachingBrief(state)
+        assertTrue(key3Brief.contains("Pack 358B: Key-3 3/3 (Full Key-3 ✓)"))
+        assertTrue(key3Brief.contains("2 adult(s) queued for BALOO"))
+        assertFalse(key3Brief.contains(secretUnitNote))
+
+        // 2. Annual Unit Budget & Feb 2028 Common Renewal Readiness
+        val budgetSummary = com.chadgeist.frontierfieldhouse.util.FieldhouseWave5Logic.evaluatePortfolioBudgetAndRenewalReadiness(state)
+        assertEquals(2, budgetSummary.budgetsAdoptedCount)
+        assertEquals(1, budgetSummary.feb2028ReadyCount)
+        assertEquals(2, budgetSummary.unitPayOrHybridCount)
+        val budgetSheet = com.chadgeist.frontierfieldhouse.util.FieldhouseWave5Logic.buildFeb2028BudgetCoachingSheetText(state)
+        assertTrue(budgetSheet.contains("February 2028 common renewal window"))
+        assertTrue(budgetSheet.contains("Product sale covers 60% of dues"))
+
+        // 3. Oley Roundtable Take-Home Packet (frontierOnlyFilter + commissionerPrivateNotes isolation)
+        val secretCommissionerNotes = "PRIVATE_COMMISSIONER_STAFF_HUDDLE_ONLY_520"
+        state = state.copy(
+            frontierOnlyFilter = true,
+            roundtable = state.roundtable.copy(
+                nextMeetingDate = "2027-01-13",
+                commissionerPrivateNotes = secretCommissionerNotes,
+                workshopBreakoutTopic = "Feb 2028 Common Renewal Cycle Prep",
+                workshopTakeaways = "Align committee treasurer calendars early."
+            ),
+            districtActivities = listOf(
+                com.chadgeist.frontierfieldhouse.model.DistrictActivityCard(
+                    id = "a-fr",
+                    title = "Frontier Klondike Derby",
+                    dateLabel = "Jan 23, 2027",
+                    stage = "Ready / Active",
+                    isFrontier = true,
+                    volunteerLeads = "Chad Geist",
+                    gearBins = "Sled stations",
+                    facilityNotes = "HMSR",
+                    patrolCount = 14,
+                    retrospectiveNotes = "",
+                    checklist = emptyList()
+                ),
+                com.chadgeist.frontierfieldhouse.model.DistrictActivityCard(
+                    id = "a-council",
+                    title = "Non-Frontier Council Gala",
+                    dateLabel = "Feb 20, 2027",
+                    stage = "Planning",
+                    isFrontier = false,
+                    volunteerLeads = "",
+                    gearBins = "",
+                    facilityNotes = "Reading",
+                    patrolCount = 0,
+                    retrospectiveNotes = "",
+                    checklist = emptyList()
+                )
+            ),
+            wave5Operations = state.wave5Operations.copy(
+                rtDistrictAnnouncementsNote = "Spring BALOO registration opens Monday.",
+                rtHandoutResourceLinksNote = "scouting.org/health-and-safety/gss/"
+            )
+        )
+        val rtText = com.chadgeist.frontierfieldhouse.util.FieldhouseWave5Logic.buildRoundtableTakeHomePacketText(state)
+        val rtHtml = com.chadgeist.frontierfieldhouse.util.FieldhouseWave5Logic.buildRoundtableTakeHomePacketHtml(state)
+        assertTrue(rtText.contains("Frontier Klondike Derby"))
+        assertFalse(rtText.contains("Non-Frontier Council Gala"))
+        assertFalse(rtText.contains(secretCommissionerNotes))
+        assertTrue(rtHtml.contains("<!DOCTYPE html>"))
+        assertFalse(rtHtml.contains(secretCommissionerNotes))
+
+        // 4. District Event Adult Staff & Safety Coverage Roster
+        state = state.copy(
+            wave5Operations = state.wave5Operations.copy(
+                districtEventStaffRoster = listOf(
+                    com.chadgeist.frontierfieldhouse.model.DistrictEventStaffAssignmentKt(
+                        id = "st-1",
+                        adultName = "Chad Geist",
+                        dutyRole = "Event Chair",
+                        eventTitle = "Frontier Klondike Derby",
+                        yptVerified = true,
+                        cert5YrVerified = false,
+                        updatedAt = "2026-12-27T12:00:00Z"
+                    ),
+                    com.chadgeist.frontierfieldhouse.model.DistrictEventStaffAssignmentKt(
+                        id = "st-2",
+                        adultName = "Andy Rimby",
+                        dutyRole = "Health Officer / Medic",
+                        eventTitle = "Frontier Klondike Derby",
+                        yptVerified = true,
+                        cert5YrVerified = true,
+                        updatedAt = "2026-12-27T12:00:00Z"
+                    ),
+                    com.chadgeist.frontierfieldhouse.model.DistrictEventStaffAssignmentKt(
+                        id = "st-3",
+                        adultName = "Abby Wertman",
+                        dutyRole = "Short-Term Camp Admin",
+                        eventTitle = "Frontier Klondike Derby",
+                        yptVerified = true,
+                        cert5YrVerified = true,
+                        updatedAt = "2026-12-27T12:00:00Z"
+                    )
+                )
+            )
+        )
+        val eventSafety = com.chadgeist.frontierfieldhouse.util.FieldhouseWave5Logic.evaluateDistrictEventStaffSafety(state)
+        assertTrue(eventSafety.allSafetyGatesMet)
+        assertTrue(eventSafety.hasShortTermCampAdmin5Yr)
+        assertEquals("3 Staff • Safety Ready ✓", eventSafety.compactSafetyBadge)
+
+        // 5. Troop 377F Fundraiser Financial Settlement & Treasurer Net Proceeds
+        state = state.copy(
+            fundraiserCalculator = state.fundraiserCalculator.copy(
+                originalGlazedDozens = 100,
+                specialtyAssortedDozens = 40,
+                givingBeanBags = 50
+            ),
+            wave5Operations = state.wave5Operations.copy(
+                fundraiserSettlement = com.chadgeist.frontierfieldhouse.model.FundraiserFinancialSettlementKt(
+                    glazedSellPrice = 13.0,
+                    glazedWholesaleCost = 7.0,
+                    assortedSellPrice = 15.0,
+                    assortedWholesaleCost = 9.0,
+                    coffeeSellPrice = 16.0,
+                    coffeeWholesaleCost = 9.6,
+                    supplyAndDeliveryExpense = 60.0,
+                    vendorInvoicePaid = true,
+                    treasurerDepositVerified = true,
+                    settlementNote = "Check #1042 deposited"
+                )
+            )
+        )
+        val settlement = com.chadgeist.frontierfieldhouse.util.FieldhouseWave5Logic.evaluateTroop377FundraiserSettlement(state)
+        // Gross = 100*13 + 40*15 + 50*16 = 1300 + 600 + 800 = 2700
+        // Wholesale = 100*7 + 40*9 + 50*9.6 = 700 + 360 + 480 = 1540
+        // Net = 2700 - 1540 - 60 = 1100
+        assertEquals(2700.0, settlement.grossRevenue, 0.01)
+        assertEquals(1540.0, settlement.wholesaleInvoiceTotal, 0.01)
+        assertEquals(1100.0, settlement.netTroopProceeds, 0.01)
+        assertTrue(settlement.isSettledComplete)
+        assertTrue(com.chadgeist.frontierfieldhouse.util.FieldhouseWave5Logic.buildTroop377TreasurerSettlementText(state).contains("1100.00"))
+
+        // 6. Troop 377F Post-Outing Gear Return, Tent Drying & Repair Triage
+        state = state.copy(
+            quartermasterDuty = state.quartermasterDuty.copy(
+                gearItems = listOf(
+                    com.chadgeist.frontierfieldhouse.model.QuartermasterGearItem("g1", "Timberwolf Patrol Box", "Cookware", "Checked Out", "Timberwolf"),
+                    com.chadgeist.frontierfieldhouse.model.QuartermasterGearItem("g2", "2-Burner Stove #2", "Stoves", "Needs Repair / Wet", "Raven")
+                )
+            ),
+            wave5Operations = state.wave5Operations.copy(
+                postOutingGearTriage = com.chadgeist.frontierfieldhouse.model.PostOutingGearTriageKt(
+                    wetTentsDryingCount = 3,
+                    stoveOrLanternRepairCount = 1,
+                    consumablesRestockNote = "2 green propane cylinders",
+                    assignedQmPatrolNote = "Raven Patrol",
+                    allBinsReturnedVerified = false
+                )
+            )
+        )
+        val gearAudit = com.chadgeist.frontierfieldhouse.util.FieldhouseWave5Logic.evaluateTroop377PostOutingGearAudit(state)
+        assertEquals(1, gearAudit.checkedOutItemsCount)
+        assertEquals(1, gearAudit.needsRepairBinsCount)
+        assertFalse(gearAudit.allCampReady)
+        assertEquals("6 Item(s) Need Return/Drying", gearAudit.compactGearBadge)
+
+        // 7. 2027 Overnight Camping Matrix + Watch Snapshot + Codec Round-Trip + Selective Clear
+        val stcaRuling = com.chadgeist.frontierfieldhouse.util.FieldhouseWave5Logic.getCamping2027MatrixRuling("short-term-camp-5yr-admin")
+        assertTrue(stcaRuling.verdictBadge.contains("5-YEAR"))
+
+        val watchJson = org.json.JSONObject(
+            com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge.buildWatchSnapshotJson(
+                state,
+                LocalDate.of(2027, 2, 8)
+            )
+        )
+        assertEquals(1, watchJson.getInt("key3FullUnitsCount"))
+        assertEquals(2, watchJson.getInt("successionBenchUnitsCount"))
+        assertEquals("3 Staff • Safety Ready ✓", watchJson.getString("eventSafetyReadyLabel"))
+        assertTrue(watchJson.getString("troopNetProceedsLabel").startsWith("Net $1100.00"))
+        assertEquals("6 Item(s) Need Return/Drying", watchJson.getString("gearReadyLabel"))
+
+        val decoded = FieldhouseSeedAndCodec.decodeFromJson(FieldhouseSeedAndCodec.encodeToJson(state))
+        assertEquals("Apprentice", decoded.wave5Operations.unitPlansByUnit["pack-358"]?.successionStatus)
+        assertEquals(3, decoded.wave5Operations.districtEventStaffRoster.size)
+        assertEquals(13.0, decoded.wave5Operations.fundraiserSettlement.glazedSellPrice, 0.01)
+        assertEquals(3, decoded.wave5Operations.postOutingGearTriage.wetTentsDryingCount)
+
+        // Selective clear isolation: clearing troop-377 resets settlement & gear triage while keeping pack-358 plan & RT roster intact
+        val (afterT377Clear, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic.applySelectiveSectionClear(
+            decoded,
+            "troop-377"
+        )
+        assertEquals(0.0, afterT377Clear.wave5Operations.fundraiserSettlement.glazedSellPrice, 0.01)
+        assertEquals(0, afterT377Clear.wave5Operations.postOutingGearTriage.wetTentsDryingCount)
+        assertEquals("Apprentice", afterT377Clear.wave5Operations.unitPlansByUnit["pack-358"]?.successionStatus)
+        assertEquals(3, afterT377Clear.wave5Operations.districtEventStaffRoster.size)
+    }
 }
+
 

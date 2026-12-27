@@ -628,6 +628,50 @@ private fun WearHomeHubScreen(
         }
 
         item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(PineSurface)
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = "FIELD READINESS",
+                    color = AmberGold,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                Text(
+                    text = "Key-3 ${snapshot.key3FullUnitsCount}/6 · Bench ${snapshot.successionBenchUnitsCount}/6",
+                    color = TextCream,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "Events: ${snapshot.eventSafetyReadyLabel}",
+                    color = TextMuted,
+                    fontSize = 10.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = if (snapshot.troopNetProceedsLabel.startsWith("Net $")) {
+                        "${snapshot.troopNetProceedsLabel} · ${snapshot.gearReadyLabel}"
+                    } else {
+                        "T377: ${snapshot.gearReadyLabel}"
+                    },
+                    color = SageMint,
+                    fontSize = 10.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        item {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                 modifier = Modifier.fillMaxWidth()

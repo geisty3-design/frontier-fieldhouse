@@ -97,7 +97,12 @@ data class WearFieldhouseSnapshot(
     val troop377BayReconBadge: String = "",
     val rtMySixLoggedCount: Int = 0,
     val leaderboardTop5: List<WearLeaderboardPodiumRow> = emptyList(),
-    val hmsrCoverageBadge: String = ""
+    val hmsrCoverageBadge: String = "",
+    val key3FullUnitsCount: Int = 0,
+    val successionBenchUnitsCount: Int = 0,
+    val eventSafetyReadyLabel: String = "0 Staff Assigned",
+    val troopNetProceedsLabel: String = "Set Prices to Calculate",
+    val gearReadyLabel: String = "0 Item(s) Need Return/Drying"
 )
 
 object WearFieldhouseStore {
@@ -318,6 +323,11 @@ object WearFieldhouseStore {
                 }
             })
             put("hmsrCoverageBadge", snap.hmsrCoverageBadge)
+            put("key3FullUnitsCount", snap.key3FullUnitsCount)
+            put("successionBenchUnitsCount", snap.successionBenchUnitsCount)
+            put("eventSafetyReadyLabel", snap.eventSafetyReadyLabel)
+            put("troopNetProceedsLabel", snap.troopNetProceedsLabel)
+            put("gearReadyLabel", snap.gearReadyLabel)
             put("lastPhoneSyncEpochMs", snap.lastPhoneSyncEpochMs)
             put("connectedPhoneName", snap.connectedPhoneName)
         }.toString()
@@ -464,7 +474,12 @@ object WearFieldhouseStore {
                 troop377BayReconBadge = o.optString("troop377BayReconBadge", ""),
                 rtMySixLoggedCount = o.optInt("rtMySixLoggedCount", 0),
                 leaderboardTop5 = leaderboard,
-                hmsrCoverageBadge = o.optString("hmsrCoverageBadge", "")
+                hmsrCoverageBadge = o.optString("hmsrCoverageBadge", ""),
+                key3FullUnitsCount = o.optInt("key3FullUnitsCount", 0).coerceIn(0, 6),
+                successionBenchUnitsCount = o.optInt("successionBenchUnitsCount", 0).coerceIn(0, 6),
+                eventSafetyReadyLabel = o.optString("eventSafetyReadyLabel", base.eventSafetyReadyLabel),
+                troopNetProceedsLabel = o.optString("troopNetProceedsLabel", base.troopNetProceedsLabel),
+                gearReadyLabel = o.optString("gearReadyLabel", base.gearReadyLabel)
             )
         } catch (_: Exception) {
             base

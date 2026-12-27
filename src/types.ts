@@ -799,6 +799,67 @@ export interface Wave4OperationsState {
   klondikeEventTitleOverride: string;
 }
 
+export type Key3SuccessionStatus = 'Unset' | 'Recruiting' | 'Apprentice' | 'Solid';
+export type UnitRenewalBillingMode = 'Unset' | 'Family-Pay' | 'Unit-Pay' | 'Hybrid';
+
+export type DistrictEventDutyRole =
+  | 'Event Chair'
+  | 'Health Officer / Medic'
+  | 'Short-Term Camp Admin'
+  | 'Station Mayor'
+  | 'HQ Radio & Check-In';
+
+export interface Wave5UnitSuccessionAndBudgetPlan {
+  unitId: string; // 'pack-307' | 'pack-333' | 'pack-358' | 'troop-358' | 'pack-585' | 'troop-585'
+  successionStatus: Key3SuccessionStatus;
+  apprenticeRoleNote: string; // Adult role/name only — strictly zero youth PII
+  iolsOrBalooTargetCount: number; // Adult leaders needing Spring IOLS or BALOO
+  renewalBillingMode: UnitRenewalBillingMode;
+  annualBudgetAdopted: boolean;
+  feb2028CommonCycleReady: boolean;
+  annualDuesNote: string;
+}
+
+export interface DistrictEventStaffAssignment {
+  id: string;
+  adultName: string; // Adult volunteer only — strictly zero youth PII
+  dutyRole: DistrictEventDutyRole;
+  eventTitle: string;
+  yptVerified: boolean;
+  cert5YrVerified: boolean;
+  updatedAt: string;
+}
+
+export interface FundraiserFinancialSettlement {
+  glazedSellPrice: number;
+  glazedWholesaleCost: number;
+  assortedSellPrice: number;
+  assortedWholesaleCost: number;
+  coffeeSellPrice: number;
+  coffeeWholesaleCost: number;
+  supplyAndDeliveryExpense: number;
+  vendorInvoicePaid: boolean;
+  treasurerDepositVerified: boolean;
+  settlementNote: string;
+}
+
+export interface PostOutingGearTriage {
+  wetTentsDryingCount: number;
+  stoveOrLanternRepairCount: number;
+  consumablesRestockNote: string;
+  assignedQmPatrolNote: string; // Patrol name only — strictly zero youth PII
+  allBinsReturnedVerified: boolean;
+}
+
+export interface Wave5OperationsState {
+  unitPlansByUnit: Record<string, Wave5UnitSuccessionAndBudgetPlan>;
+  rtHandoutResourceLinksNote: string;
+  rtDistrictAnnouncementsNote: string;
+  districtEventStaffRoster: DistrictEventStaffAssignment[];
+  fundraiserSettlement: FundraiserFinancialSettlement;
+  postOutingGearTriage: PostOutingGearTriage;
+}
+
 export interface FieldhouseState {
   schemaVersion: number;
   themeMode?: FieldhouseThemeMode;
@@ -831,6 +892,7 @@ export interface FieldhouseState {
   wave1Onboarding?: Wave1OnboardingState;
   wave3Operations?: Wave3OperationsState;
   wave4Operations?: Wave4OperationsState;
+  wave5Operations?: Wave5OperationsState;
   hmsrCamp: HmsrSummerCampState;
   outingCalculator: OutingCalculatorState;
   policies: PolicyReferenceCard[];

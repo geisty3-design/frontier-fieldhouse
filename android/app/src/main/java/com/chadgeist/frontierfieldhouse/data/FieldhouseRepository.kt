@@ -1144,6 +1144,60 @@ object FieldhouseSeedAndCodec {
             put("klondikeEventTitleOverride", w4.klondikeEventTitleOverride)
         })
 
+        val w5 = state.wave5Operations
+        root.put("wave5Operations", JSONObject().apply {
+            put("unitPlansByUnit", JSONObject().apply {
+                w5.unitPlansByUnit.forEach { (uid, plan) ->
+                    put(uid, JSONObject().apply {
+                        put("unitId", uid)
+                        put("successionStatus", plan.successionStatus)
+                        put("apprenticeRoleNote", plan.apprenticeRoleNote)
+                        put("iolsOrBalooTargetCount", plan.iolsOrBalooTargetCount)
+                        put("renewalBillingMode", plan.renewalBillingMode)
+                        put("annualBudgetAdopted", plan.annualBudgetAdopted)
+                        put("feb2028CommonCycleReady", plan.feb2028CommonCycleReady)
+                        put("annualDuesNote", plan.annualDuesNote)
+                    })
+                }
+            })
+            put("rtHandoutResourceLinksNote", w5.rtHandoutResourceLinksNote)
+            put("rtDistrictAnnouncementsNote", w5.rtDistrictAnnouncementsNote)
+            put("districtEventStaffRoster", JSONArray().apply {
+                w5.districtEventStaffRoster.forEach { staff ->
+                    put(JSONObject().apply {
+                        put("id", staff.id)
+                        put("adultName", staff.adultName)
+                        put("dutyRole", staff.dutyRole)
+                        put("eventTitle", staff.eventTitle)
+                        put("yptVerified", staff.yptVerified)
+                        put("cert5YrVerified", staff.cert5YrVerified)
+                        put("updatedAt", staff.updatedAt)
+                    })
+                }
+            })
+            put("fundraiserSettlement", JSONObject().apply {
+                val fs = w5.fundraiserSettlement
+                put("glazedSellPrice", fs.glazedSellPrice)
+                put("glazedWholesaleCost", fs.glazedWholesaleCost)
+                put("assortedSellPrice", fs.assortedSellPrice)
+                put("assortedWholesaleCost", fs.assortedWholesaleCost)
+                put("coffeeSellPrice", fs.coffeeSellPrice)
+                put("coffeeWholesaleCost", fs.coffeeWholesaleCost)
+                put("supplyAndDeliveryExpense", fs.supplyAndDeliveryExpense)
+                put("vendorInvoicePaid", fs.vendorInvoicePaid)
+                put("treasurerDepositVerified", fs.treasurerDepositVerified)
+                put("settlementNote", fs.settlementNote)
+            })
+            put("postOutingGearTriage", JSONObject().apply {
+                val gt = w5.postOutingGearTriage
+                put("wetTentsDryingCount", gt.wetTentsDryingCount)
+                put("stoveOrLanternRepairCount", gt.stoveOrLanternRepairCount)
+                put("consumablesRestockNote", gt.consumablesRestockNote)
+                put("assignedQmPatrolNote", gt.assignedQmPatrolNote)
+                put("allBinsReturnedVerified", gt.allBinsReturnedVerified)
+            })
+        })
+
         return root.toString(2)
     }
 
@@ -2457,6 +2511,90 @@ object FieldhouseSeedAndCodec {
             )
         } else defaultW4
 
+        val defaultW5 = com.chadgeist.frontierfieldhouse.model.Wave5OperationsStateKt()
+        val w5Obj = root.optJSONObject("wave5Operations")
+        val decodedWave5 = if (w5Obj != null) {
+            val planMap = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.Wave5UnitSuccessionAndBudgetPlanKt>()
+            defaultW5.unitPlansByUnit.forEach { (k, v) -> planMap[k] = v }
+            val plansObj = w5Obj.optJSONObject("unitPlansByUnit")
+            if (plansObj != null) {
+                listOf("pack-307", "pack-333", "pack-358", "troop-358", "pack-585", "troop-585").forEach { uid ->
+                    val pObj = plansObj.optJSONObject(uid)
+                    if (pObj != null) {
+                        planMap[uid] = com.chadgeist.frontierfieldhouse.model.Wave5UnitSuccessionAndBudgetPlanKt(
+                            unitId = uid,
+                            successionStatus = pObj.optString("successionStatus", "Unset").ifBlank { "Unset" },
+                            apprenticeRoleNote = pObj.optString("apprenticeRoleNote", "").trim(),
+                            iolsOrBalooTargetCount = maxOf(0, pObj.optInt("iolsOrBalooTargetCount", 0)),
+                            renewalBillingMode = pObj.optString("renewalBillingMode", "Unset").ifBlank { "Unset" },
+                            annualBudgetAdopted = pObj.optBoolean("annualBudgetAdopted", false),
+                            feb2028CommonCycleReady = pObj.optBoolean("feb2028CommonCycleReady", false),
+                            annualDuesNote = pObj.optString("annualDuesNote", "").trim()
+                        )
+                    }
+                }
+            }
+
+            val staffList = mutableListOf<com.chadgeist.frontierfieldhouse.model.DistrictEventStaffAssignmentKt>()
+            val staffArr = w5Obj.optJSONArray("districtEventStaffRoster")
+            if (staffArr != null) {
+                for (idx in 0 until staffArr.length()) {
+                    val sObj = staffArr.optJSONObject(idx) ?: continue
+                    val sid = sObj.optString("id", "").trim()
+                    val sName = sObj.optString("adultName", "").trim()
+                    if (sid.isNotEmpty() && sName.isNotEmpty()) {
+                        staffList.add(
+                            com.chadgeist.frontierfieldhouse.model.DistrictEventStaffAssignmentKt(
+                                id = sid,
+                                adultName = sName,
+                                dutyRole = sObj.optString("dutyRole", "Station Mayor").ifBlank { "Station Mayor" },
+                                eventTitle = sObj.optString("eventTitle", "Frontier District Event").ifBlank { "Frontier District Event" },
+                                yptVerified = sObj.optBoolean("yptVerified", true),
+                                cert5YrVerified = sObj.optBoolean("cert5YrVerified", false),
+                                updatedAt = sObj.optString("updatedAt", "")
+                            )
+                        )
+                    }
+                }
+            }
+
+            val fsObj = w5Obj.optJSONObject("fundraiserSettlement")
+            val decodedFs = if (fsObj != null) {
+                com.chadgeist.frontierfieldhouse.model.FundraiserFinancialSettlementKt(
+                    glazedSellPrice = maxOf(0.0, fsObj.optDouble("glazedSellPrice", 0.0)),
+                    glazedWholesaleCost = maxOf(0.0, fsObj.optDouble("glazedWholesaleCost", 0.0)),
+                    assortedSellPrice = maxOf(0.0, fsObj.optDouble("assortedSellPrice", 0.0)),
+                    assortedWholesaleCost = maxOf(0.0, fsObj.optDouble("assortedWholesaleCost", 0.0)),
+                    coffeeSellPrice = maxOf(0.0, fsObj.optDouble("coffeeSellPrice", 0.0)),
+                    coffeeWholesaleCost = maxOf(0.0, fsObj.optDouble("coffeeWholesaleCost", 0.0)),
+                    supplyAndDeliveryExpense = maxOf(0.0, fsObj.optDouble("supplyAndDeliveryExpense", 0.0)),
+                    vendorInvoicePaid = fsObj.optBoolean("vendorInvoicePaid", false),
+                    treasurerDepositVerified = fsObj.optBoolean("treasurerDepositVerified", false),
+                    settlementNote = fsObj.optString("settlementNote", "").trim()
+                )
+            } else com.chadgeist.frontierfieldhouse.model.FundraiserFinancialSettlementKt()
+
+            val gtObj = w5Obj.optJSONObject("postOutingGearTriage")
+            val decodedGt = if (gtObj != null) {
+                com.chadgeist.frontierfieldhouse.model.PostOutingGearTriageKt(
+                    wetTentsDryingCount = maxOf(0, gtObj.optInt("wetTentsDryingCount", 0)),
+                    stoveOrLanternRepairCount = maxOf(0, gtObj.optInt("stoveOrLanternRepairCount", 0)),
+                    consumablesRestockNote = gtObj.optString("consumablesRestockNote", "").trim(),
+                    assignedQmPatrolNote = gtObj.optString("assignedQmPatrolNote", "").trim(),
+                    allBinsReturnedVerified = gtObj.optBoolean("allBinsReturnedVerified", false)
+                )
+            } else com.chadgeist.frontierfieldhouse.model.PostOutingGearTriageKt()
+
+            com.chadgeist.frontierfieldhouse.model.Wave5OperationsStateKt(
+                unitPlansByUnit = planMap,
+                rtHandoutResourceLinksNote = w5Obj.optString("rtHandoutResourceLinksNote", "").trim(),
+                rtDistrictAnnouncementsNote = w5Obj.optString("rtDistrictAnnouncementsNote", "").trim(),
+                districtEventStaffRoster = staffList,
+                fundraiserSettlement = decodedFs,
+                postOutingGearTriage = decodedGt
+            )
+        } else defaultW5
+
         return normalizeLegacyBoilerplate(
             FieldhouseState(
                 schemaVersion = root.optInt("schemaVersion", 1),
@@ -2492,7 +2630,8 @@ object FieldhouseSeedAndCodec {
                 fieldOpsV430 = decodedFieldOpsV430,
                 wave1Onboarding = decodedWave1,
                 wave3Operations = decodedWave3,
-                wave4Operations = decodedWave4
+                wave4Operations = decodedWave4,
+                wave5Operations = decodedWave5
             )
         )
     }
@@ -2862,6 +3001,22 @@ object FieldhouseSeedAndCodec {
                         remote.wave4Operations.hmsrDailyAdultCoverage +
                         primary.wave4Operations.hmsrDailyAdultCoverage
                 ),
+                wave5Operations = run {
+                    val staffMap = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.DistrictEventStaffAssignmentKt>()
+                    for (s in local.wave5Operations.districtEventStaffRoster) staffMap[s.id] = s
+                    for (rs in remote.wave5Operations.districtEventStaffRoster) {
+                        val existing = staffMap[rs.id]
+                        if (existing == null || rs.updatedAt > existing.updatedAt || (rs.updatedAt == existing.updatedAt && remoteIsNewer)) {
+                            staffMap[rs.id] = rs
+                        }
+                    }
+                    primary.wave5Operations.copy(
+                        unitPlansByUnit = local.wave5Operations.unitPlansByUnit +
+                            remote.wave5Operations.unitPlansByUnit +
+                            primary.wave5Operations.unitPlansByUnit,
+                        districtEventStaffRoster = staffMap.values.toList()
+                    )
+                },
                 updatedAt = maxOf(local.updatedAt, remote.updatedAt)
             )
         )
