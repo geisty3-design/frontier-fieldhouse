@@ -4,6 +4,7 @@ import {
   CalendarPlus,
   Check,
   ClipboardCopy,
+  Compass,
   Edit3,
   FileText,
   Layers,
