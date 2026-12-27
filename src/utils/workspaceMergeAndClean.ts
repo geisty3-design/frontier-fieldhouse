@@ -484,15 +484,20 @@ export function mergeFieldhouseStates(
         : undefined,
     wave4Operations:
       primary.wave4Operations || local.wave4Operations || remote.wave4Operations
-        ? {
-            ...(local.wave4Operations || remote.wave4Operations || primary.wave4Operations!),
-            ...(primary.wave4Operations || {}),
-            hmsrDailyAdultCoverage: {
-              ...(local.wave4Operations?.hmsrDailyAdultCoverage || {}),
-              ...(remote.wave4Operations?.hmsrDailyAdultCoverage || {}),
-              ...(primary.wave4Operations?.hmsrDailyAdultCoverage || {}),
-            },
-          }
+        ? (() => {
+            const fallbackW4 =
+              (local.wave4Operations || remote.wave4Operations || primary.wave4Operations)!;
+            return {
+              ...fallbackW4,
+              ...(primary.wave4Operations || {}),
+              hmsrDailyAdultCoverage: {
+                ...fallbackW4.hmsrDailyAdultCoverage,
+                ...(local.wave4Operations?.hmsrDailyAdultCoverage || {}),
+                ...(remote.wave4Operations?.hmsrDailyAdultCoverage || {}),
+                ...(primary.wave4Operations?.hmsrDailyAdultCoverage || {}),
+              },
+            };
+          })()
         : undefined,
     wave5Operations:
       primary.wave5Operations || local.wave5Operations || remote.wave5Operations

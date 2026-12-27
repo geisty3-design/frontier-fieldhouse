@@ -12,7 +12,6 @@ import {
 } from '../types';
 import { formatMetricCell, resolveUnitMetrics } from './officialUnitMetrics';
 import {
-  DEFAULT_FUNDRAISER_CALCULATOR,
   DEFAULT_QUARTERMASTER_DUTY,
   resolveActiveProfile,
 } from './v220DefaultsAndHelpers';
@@ -698,7 +697,11 @@ export interface FundraiserSettlementEvaluation {
 export function evaluateTroop377FundraiserSettlement(
   state: FieldhouseState
 ): FundraiserSettlementEvaluation {
-  const calc = state.fundraiserCalculator || DEFAULT_FUNDRAISER_CALCULATOR;
+  const calc = state.fundraiserCalculator || {
+    originalGlazedDozens: 0,
+    specialtyAssortedDozens: 0,
+    givingBeanBags: 0,
+  };
   const fs = resolveWave5Operations(state).fundraiserSettlement;
 
   const glazedDozens = Math.max(0, calc.originalGlazedDozens);
