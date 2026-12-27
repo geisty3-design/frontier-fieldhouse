@@ -62,6 +62,14 @@ data class WearDeliveryBay(
     val pickedUpComplete: Boolean = false
 )
 
+data class WearLeaderboardPodiumRow(
+    val rank: Int,
+    val patrolName: String,
+    val totalPoints: Int,
+    val stationsCount: Int,
+    val ribbonTier: String
+)
+
 data class WearFieldhouseSnapshot(
     val units: List<WearUnitPulse>,
     val rtPresentUnitCodes: List<String>,
@@ -87,7 +95,9 @@ data class WearFieldhouseSnapshot(
     val eapRallyPointNote: String = "Main Parade Field Flagpole",
     val troop377DepartureHeadline: String = "",
     val troop377BayReconBadge: String = "",
-    val rtMySixLoggedCount: Int = 0
+    val rtMySixLoggedCount: Int = 0,
+    val leaderboardTop5: List<WearLeaderboardPodiumRow> = emptyList(),
+    val hmsrCoverageBadge: String = ""
 )
 
 object WearFieldhouseStore {
@@ -296,6 +306,18 @@ object WearFieldhouseStore {
             put("troop377DepartureHeadline", snap.troop377DepartureHeadline)
             put("troop377BayReconBadge", snap.troop377BayReconBadge)
             put("rtMySixLoggedCount", snap.rtMySixLoggedCount)
+            put("leaderboardTop5", JSONArray().apply {
+                snap.leaderboardTop5.forEach { r ->
+                    put(JSONObject().apply {
+                        put("rank", r.rank)
+                        put("patrolName", r.patrolName)
+                        put("totalPoints", r.totalPoints)
+                        put("stationsCount", r.stationsCount)
+                        put("ribbonTier", r.ribbonTier)
+                    })
+                }
+            })
+            put("hmsrCoverageBadge", snap.hmsrCoverageBadge)
             put("lastPhoneSyncEpochMs", snap.lastPhoneSyncEpochMs)
             put("connectedPhoneName", snap.connectedPhoneName)
         }.toString()
@@ -393,6 +415,22 @@ object WearFieldhouseStore {
                 }
             } else base.deliveryBays
 
+            val lbArr = o.optJSONArray("leaderboardTop5")
+            val leaderboard = if (lbArr != null && lbArr.length() > 0) {
+                (0 until lbArr.length()).mapNotNull { idx ->
+                    val item = lbArr.optJSONObject(idx) ?: return@mapNotNull null
+                    val pName = item.optString("patrolName", "").trim()
+                    if (pName.isEmpty()) null
+                    else WearLeaderboardPodiumRow(
+                        rank = item.optInt("rank", idx + 1),
+                        patrolName = pName,
+                        totalPoints = item.optInt("totalPoints", 0),
+                        stationsCount = item.optInt("stationsCount", 1),
+                        ribbonTier = item.optString("ribbonTier", "Frontier Trailblazer")
+                    )
+                }
+            } else emptyList()
+
             fun optNullableLong(key: String): Long? {
                 if (!o.has(key) || o.isNull(key)) return null
                 val v = o.optLong(key, 0L)
@@ -424,7 +462,9 @@ object WearFieldhouseStore {
                 eapRallyPointNote = o.optString("eapRallyPointNote", base.eapRallyPointNote),
                 troop377DepartureHeadline = o.optString("troop377DepartureHeadline", ""),
                 troop377BayReconBadge = o.optString("troop377BayReconBadge", ""),
-                rtMySixLoggedCount = o.optInt("rtMySixLoggedCount", 0)
+                rtMySixLoggedCount = o.optInt("rtMySixLoggedCount", 0),
+                leaderboardTop5 = leaderboard,
+                hmsrCoverageBadge = o.optString("hmsrCoverageBadge", "")
             )
         } catch (_: Exception) {
             base

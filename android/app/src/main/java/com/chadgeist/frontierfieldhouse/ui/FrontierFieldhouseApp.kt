@@ -2516,6 +2516,19 @@ private fun UnitsHubContent(
                         }
 
                         item {
+                            Wave4PairedCharterSynergyBentoCard(
+                                state = state,
+                                onUpdateWave4 = { nextW4 ->
+                                    onUpdateState(state.copy(wave4Operations = nextW4))
+                                },
+                                onOpenPairedVisitLog = { pairedTarget ->
+                                    onOpenContactLogger(pairedTarget, null)
+                                },
+                                onToast = onToast
+                            )
+                        }
+
+                        item {
                             Wave3AolBridgingAndPairedSynergyBentoCard(
                                 state = state,
                                 onUpdateWave3 = { nextW3 ->
@@ -3139,6 +3152,13 @@ private fun RoundtableHubContent(
                 }
 
                 item {
+                    Wave4PostRtRecapAndMissingOutreachBentoCard(
+                        state = state,
+                        onToast = onToast
+                    )
+                }
+
+                item {
                     BentoCard {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -3369,6 +3389,17 @@ private fun RoundtableHubContent(
 
             "activities" -> {
                 item {
+                    Wave4MilestoneRadarCrudBentoCard(
+                        milestones = state.milestones,
+                        frontierOnly = state.frontierOnlyFilter,
+                        onReplaceMilestones = { next ->
+                            onUpdateState(state.copy(milestones = next))
+                        },
+                        onToast = onToast
+                    )
+                }
+
+                item {
                     Wave3FrontierEventPasteAndCrudBentoCard(
                         activities = state.districtActivities,
                         frontierOnly = state.frontierOnlyFilter,
@@ -3550,6 +3581,16 @@ private fun RoundtableHubContent(
             }
 
             "judge" -> {
+                item {
+                    Wave4KlondikeLeaderboardAndCertsBentoCard(
+                        state = state,
+                        onUpdateWave4 = { nextW4 ->
+                            onUpdateState(state.copy(wave4Operations = nextW4))
+                        },
+                        onToast = onToast
+                    )
+                }
+
                 item {
                     MayorHqRaceControlBentoCard(
                         state = state,
@@ -4080,6 +4121,19 @@ private fun Troop377Content(
 
         // 2027 HMSR Summer Camp Bento Card (Photographic Banner + Visual Readiness Rings)
         if (subView == "hmsr") {
+        item {
+            Wave4HmsrSummerCampReadinessBentoCard(
+                state = state,
+                onUpdateHmsrCamp = { nextHmsr ->
+                    onUpdateState(state.copy(hmsrCamp = nextHmsr))
+                },
+                onUpdateWave4 = { nextW4 ->
+                    onUpdateState(state.copy(wave4Operations = nextW4))
+                },
+                onToast = onToast
+            )
+        }
+
         item {
             Troop377CrossoverAndEarlyBirdBentoCard(
                 state = state,
@@ -4622,9 +4676,15 @@ private fun Policy2027Content(
 
         if (subView == "simulator") {
             item {
+                Wave4Jan2027AdvancementRefereeBentoCard(onToast = onToast)
+            }
+            item {
                 Policy2027CanWeDoThisSimulatorBentoCard(onToast = onToast)
             }
         } else if (subView == "referee") {
+            item {
+                Wave4Jan2027AdvancementRefereeBentoCard(onToast = onToast)
+            }
             item {
                 Policy2027FieldRefereeBentoSuite(onToast = onToast)
             }

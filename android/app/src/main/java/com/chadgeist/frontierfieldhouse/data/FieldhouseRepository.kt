@@ -1122,6 +1122,28 @@ object FieldhouseSeedAndCodec {
             put("awardCommissionerKeyProjectNote", w3.awardCommissionerKeyProjectNote)
         })
 
+        val w4 = state.wave4Operations
+        root.put("wave4Operations", JSONObject().apply {
+            put("hmsrFemaleYouthAttending", w4.hmsrFemaleYouthAttending)
+            put("hmsrPaidEarlyBirdCount", w4.hmsrPaidEarlyBirdCount)
+            put("hmsrPaidRegularCount", w4.hmsrPaidRegularCount)
+            put("hmsrCampershipRequestedCount", w4.hmsrCampershipRequestedCount)
+            put("hmsrDailyAdultCoverage", JSONObject().apply {
+                w4.hmsrDailyAdultCoverage.forEach { (day, cov) ->
+                    put(day, JSONObject().apply {
+                        put("day", day)
+                        put("registered21PlusCount", cov.registered21PlusCount)
+                        put("female21PlusCount", cov.female21PlusCount)
+                    })
+                }
+            })
+            put("pairedDenChiefCount358", w4.pairedDenChiefCount358)
+            put("pairedDenChiefCount585", w4.pairedDenChiefCount585)
+            put("pairedJointEventDate358", w4.pairedJointEventDate358)
+            put("pairedJointEventDate585", w4.pairedJointEventDate585)
+            put("klondikeEventTitleOverride", w4.klondikeEventTitleOverride)
+        })
+
         return root.toString(2)
     }
 
@@ -2403,6 +2425,38 @@ object FieldhouseSeedAndCodec {
             )
         } else defaultW3
 
+        val defaultW4 = com.chadgeist.frontierfieldhouse.model.Wave4OperationsStateKt()
+        val w4Obj = root.optJSONObject("wave4Operations")
+        val decodedWave4 = if (w4Obj != null) {
+            val covMap = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.HmsrDailyAdultCoverageKt>()
+            defaultW4.hmsrDailyAdultCoverage.forEach { (k, v) -> covMap[k] = v }
+            val dObj = w4Obj.optJSONObject("hmsrDailyAdultCoverage")
+            if (dObj != null) {
+                listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat").forEach { day ->
+                    val row = dObj.optJSONObject(day)
+                    if (row != null) {
+                        covMap[day] = com.chadgeist.frontierfieldhouse.model.HmsrDailyAdultCoverageKt(
+                            day = day,
+                            registered21PlusCount = maxOf(0, row.optInt("registered21PlusCount", 0)),
+                            female21PlusCount = maxOf(0, row.optInt("female21PlusCount", 0))
+                        )
+                    }
+                }
+            }
+            com.chadgeist.frontierfieldhouse.model.Wave4OperationsStateKt(
+                hmsrFemaleYouthAttending = w4Obj.optBoolean("hmsrFemaleYouthAttending", false),
+                hmsrPaidEarlyBirdCount = maxOf(0, w4Obj.optInt("hmsrPaidEarlyBirdCount", 0)),
+                hmsrPaidRegularCount = maxOf(0, w4Obj.optInt("hmsrPaidRegularCount", 0)),
+                hmsrCampershipRequestedCount = maxOf(0, w4Obj.optInt("hmsrCampershipRequestedCount", 0)),
+                hmsrDailyAdultCoverage = covMap,
+                pairedDenChiefCount358 = maxOf(0, w4Obj.optInt("pairedDenChiefCount358", 0)),
+                pairedDenChiefCount585 = maxOf(0, w4Obj.optInt("pairedDenChiefCount585", 0)),
+                pairedJointEventDate358 = w4Obj.optString("pairedJointEventDate358", "").trim(),
+                pairedJointEventDate585 = w4Obj.optString("pairedJointEventDate585", "").trim(),
+                klondikeEventTitleOverride = w4Obj.optString("klondikeEventTitleOverride", "").trim()
+            )
+        } else defaultW4
+
         return normalizeLegacyBoilerplate(
             FieldhouseState(
                 schemaVersion = root.optInt("schemaVersion", 1),
@@ -2437,7 +2491,8 @@ object FieldhouseSeedAndCodec {
                 districtOpsV410 = decodedDistrictV410,
                 fieldOpsV430 = decodedFieldOpsV430,
                 wave1Onboarding = decodedWave1,
-                wave3Operations = decodedWave3
+                wave3Operations = decodedWave3,
+                wave4Operations = decodedWave4
             )
         )
     }
@@ -2801,6 +2856,11 @@ object FieldhouseSeedAndCodec {
                     aolBridgeByPack = local.wave3Operations.aolBridgeByPack +
                         remote.wave3Operations.aolBridgeByPack +
                         primary.wave3Operations.aolBridgeByPack
+                ),
+                wave4Operations = primary.wave4Operations.copy(
+                    hmsrDailyAdultCoverage = local.wave4Operations.hmsrDailyAdultCoverage +
+                        remote.wave4Operations.hmsrDailyAdultCoverage +
+                        primary.wave4Operations.hmsrDailyAdultCoverage
                 ),
                 updatedAt = maxOf(local.updatedAt, remote.updatedAt)
             )

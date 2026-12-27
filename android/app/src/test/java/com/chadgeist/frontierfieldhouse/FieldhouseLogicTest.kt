@@ -2119,5 +2119,180 @@ class FieldhouseLogicTest {
         assertTrue(roundTripped.wave3Operations.gtssTentingSeparateAnd2YrVerified)
         assertTrue(roundTripped.wave3Operations.awardArrowheadTenureMet)
     }
+
+    @Test
+    fun v500Wave4PairedSynergyKlondikeLeaderboardPostRtMilestoneCrudHmsrGridRefereeAndWearWork() {
+        var state = FieldhouseSeedAndCodec.createSeedState()
+
+        // 1. Wave 4 Item 1: Paired-Unit (358B & 585F) & Charter-Partner Impact Brief (zero confidential leakage)
+        state = state.copy(
+            units = state.units.map { u ->
+                if (u.id == "pack-358") {
+                    u.copy(
+                        charteredOrg = "Oley Valley Community Church",
+                        corName = "Terence Wade",
+                        confidentialCoachingNote = "PRIVATE_COACHING_DO_NOT_LEAK"
+                    )
+                } else u
+            },
+            wave3Operations = state.wave3Operations.copy(
+                aolBridgeByPack = mapOf(
+                    "pack-358" to com.chadgeist.frontierfieldhouse.model.AolPackBridgePlanKt(
+                        packId = "pack-358",
+                        expectedAolCount = 5
+                    )
+                )
+            ),
+            wave4Operations = state.wave4Operations.copy(
+                pairedDenChiefCount358 = 2,
+                pairedJointEventDate358 = "2027-02-20"
+            )
+        )
+        val families = com.chadgeist.frontierfieldhouse.util.FieldhouseWave4Logic
+            .evaluatePairedCharterFamilies(state)
+        assertEquals(2, families.size)
+        val fam358 = families.first { it.familyKey == "358" }
+        assertEquals("Oley Valley Community Church", fam358.sharedCharterPartner)
+        assertEquals(5, fam358.expectedBridgingAols)
+        assertEquals(2, fam358.denChiefCount)
+        val corBrief = com.chadgeist.frontierfieldhouse.util.FieldhouseWave4Logic
+            .buildCharterPartnerImpactBrief(state, "358")
+        assertTrue(corBrief.contains("Oley Valley Community Church"))
+        assertTrue(corBrief.contains("Active Den Chiefs Serving Pack: 2"))
+        assertFalse(corBrief.contains("PRIVATE_COACHING_DO_NOT_LEAK"))
+
+        // 2. Wave 4 Item 2: Multi-Station Klondike Leaderboard deduplication, tie-breaker, and HTML certificates
+        val st1Alpha = com.chadgeist.frontierfieldhouse.model.StationJudgeEntry(
+            id = "e1",
+            unitAndPatrolName = "Troop 377F • Raven Patrol",
+            patrolMethodScore = 25,
+            technicalSkillScore = 20,
+            scoutSpiritScore = 25,
+            safetyGearScore = 22
+        ) // 92 pts, PM+Spirit = 50
+        val st1Bravo = com.chadgeist.frontierfieldhouse.model.StationJudgeEntry(
+            id = "e2",
+            unitAndPatrolName = "Troop 358B • Wolf Patrol",
+            patrolMethodScore = 22,
+            technicalSkillScore = 25,
+            scoutSpiritScore = 22,
+            safetyGearScore = 23
+        ) // 92 pts, PM+Spirit = 44 (loses tie-break to Raven Patrol!)
+        val st2Alpha = com.chadgeist.frontierfieldhouse.model.StationJudgeEntry(
+            id = "e3",
+            unitAndPatrolName = "Troop 377F • Raven Patrol",
+            patrolMethodScore = 24,
+            technicalSkillScore = 23,
+            scoutSpiritScore = 24,
+            safetyGearScore = 23
+        ) // 94 pts -> total 186
+        val st2Bravo = com.chadgeist.frontierfieldhouse.model.StationJudgeEntry(
+            id = "e4",
+            unitAndPatrolName = "Troop 358B • Wolf Patrol",
+            patrolMethodScore = 23,
+            technicalSkillScore = 24,
+            scoutSpiritScore = 23,
+            safetyGearScore = 24
+        ) // 94 pts -> total 186
+        state = state.copy(
+            stationJudge = state.stationJudge.copy(
+                activeStationName = "Station 1 — Fire & Shelter",
+                entries = listOf(st1Alpha, st1Bravo),
+                multiStationScores = mapOf(
+                    "Station 1 — Fire & Shelter" to listOf(st1Alpha), // overlapped with active station: must NOT double-count!
+                    "Station 2 — First Aid Triage" to listOf(st2Alpha, st2Bravo)
+                )
+            )
+        )
+        val leaderboard = com.chadgeist.frontierfieldhouse.util.FieldhouseWave4Logic
+            .evaluateKlondikeMultiStationLeaderboard(state)
+        assertEquals(2, leaderboard.size)
+        assertEquals("Troop 377F • Raven Patrol", leaderboard[0].unitAndPatrolName)
+        assertEquals(186, leaderboard[0].totalPoints)
+        assertEquals(2, leaderboard[0].stationsCompleted)
+        assertEquals("Gold Rush", leaderboard[0].ribbonTier)
+        assertEquals("Troop 358B • Wolf Patrol", leaderboard[1].unitAndPatrolName)
+        assertEquals(186, leaderboard[1].totalPoints)
+
+        val certsHtml = com.chadgeist.frontierfieldhouse.util.FieldhouseWave4Logic
+            .buildKlondikeAwardCertificatesHtml(state, "2027-01-23")
+        assertTrue(certsHtml.contains("GOLD RUSH RIBBON • PLACE #1"))
+        assertTrue(certsHtml.contains("Troop 377F • Raven Patrol"))
+
+        // 3. Wave 4 Item 3 & Item 4: Post-RT Absent-Unit Recap + 14-Day Milestone Radar CRUD
+        state = state.copy(
+            districtOpsV410 = state.districtOpsV410.copy(
+                rtPresentUnitCodes = listOf("P-307F", "P-358B", "T-358B")
+            )
+        )
+        val postRt = com.chadgeist.frontierfieldhouse.util.FieldhouseWave4Logic.evaluatePostRtOutreach(state)
+        assertEquals(3, postRt.presentMySixBadges.size)
+        assertEquals(3, postRt.missingMySix.size)
+        assertTrue(postRt.missingMySix.any { it.badgeLabel == "Pack 333F" })
+        val recap333 = com.chadgeist.frontierfieldhouse.util.FieldhouseWave4Logic
+            .buildPostRtAbsentUnitRecapText(state, "Pack 333F")
+        assertTrue(recap333.contains("Hi Pack 333F Key 3 Team,"))
+
+        val ms1 = com.chadgeist.frontierfieldhouse.model.DistrictMilestone("m1", "Klondike Check-In", "2027-01-23", "Roundtable", true)
+        val ms2 = com.chadgeist.frontierfieldhouse.model.DistrictMilestone("m2", "Oley Roundtable", "2027-01-13", "Roundtable", true)
+        val upserted = com.chadgeist.frontierfieldhouse.util.FieldhouseWave4Logic
+            .upsertDistrictMilestoneInList(listOf(ms1), ms2)
+        assertEquals("m2", upserted.first().id)
+        val afterDelete = com.chadgeist.frontierfieldhouse.util.FieldhouseWave4Logic
+            .deleteDistrictMilestoneFromList(upserted, "m2")
+        assertEquals(1, afterDelete.size)
+
+        // 4. Wave 4 Item 5 & Item 6: HMSR Sun-Sat Split-Shift Coverage Matrix + Jan 1, 2027 Advancement Referee
+        val fullDays = com.chadgeist.frontierfieldhouse.util.FieldhouseWave4Logic.HMSR_CAMP_DAYS.associateWith { day ->
+            com.chadgeist.frontierfieldhouse.model.HmsrDailyAdultCoverageKt(
+                day = day,
+                registered21PlusCount = 2,
+                female21PlusCount = if (day == "Wed") 0 else 1 // Wed missing female 21+ overnight leader!
+            )
+        }
+        state = state.copy(
+            hmsrCamp = state.hmsrCamp.copy(
+                youthAttendingCount = 12,
+                adultsAttendingCount = 4,
+                youthPartsABCount = 12,
+                youthPartCPhysicalCount = 9
+            ),
+            wave4Operations = state.wave4Operations.copy(
+                hmsrPaidEarlyBirdCount = 10,
+                hmsrPaidRegularCount = 1,
+                hmsrCampershipRequestedCount = 1,
+                hmsrFemaleYouthAttending = true,
+                hmsrDailyAdultCoverage = fullDays
+            )
+        )
+        val hmsrModel = com.chadgeist.frontierfieldhouse.util.FieldhouseWave4Logic
+            .evaluateHmsrSummerCampReadiness(state)
+        assertEquals(12, hmsrModel.paidDepositsTotal)
+        assertEquals(0, hmsrModel.unpaidYouthGap)
+        assertEquals(3, hmsrModel.youthPartCGap)
+        assertEquals(6, hmsrModel.compliantDaysCount)
+        assertEquals(listOf("Wed"), hmsrModel.gapDays)
+
+        val ruling = com.chadgeist.frontierfieldhouse.util.FieldhouseWave4Logic
+            .getPolicy2027RefereeRuling("rank-underway-before-jan1")
+        assertTrue(ruling.citation.contains("4.0.0.1"))
+
+        // 5. Wave 4 Item 7: Pixel Watch 4 v5.0.0 Snapshot + Codec Round-Trip
+        val watchObj = org.json.JSONObject(
+            com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge
+                .buildWatchSnapshotJson(state, LocalDate.of(2027, 1, 23))
+        )
+        assertEquals(2, watchObj.getJSONArray("leaderboardTop5").length())
+        assertEquals(
+            "Troop 377F • Raven Patrol",
+            watchObj.getJSONArray("leaderboardTop5").getJSONObject(0).getString("patrolName")
+        )
+        assertEquals("HMSR: 6/7 Days · 3 Part C Due", watchObj.getString("hmsrCoverageBadge"))
+
+        val roundTripped = FieldhouseSeedAndCodec.decodeFromJson(FieldhouseSeedAndCodec.encodeToJson(state))
+        assertEquals(10, roundTripped.wave4Operations.hmsrPaidEarlyBirdCount)
+        assertEquals(2, roundTripped.wave4Operations.pairedDenChiefCount358)
+        assertEquals(2, roundTripped.wave4Operations.hmsrDailyAdultCoverage["Sun"]?.registered21PlusCount)
+    }
 }
 

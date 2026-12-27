@@ -844,6 +844,27 @@ data class Wave3OperationsStateKt(
     val awardCommissionerKeyProjectNote: String = ""
 )
 
+data class HmsrDailyAdultCoverageKt(
+    val day: String, // "Sun" | "Mon" | "Tue" | "Wed" | "Thu" | "Fri" | "Sat"
+    val registered21PlusCount: Int = 0,
+    val female21PlusCount: Int = 0
+)
+
+data class Wave4OperationsStateKt(
+    val hmsrFemaleYouthAttending: Boolean = false,
+    val hmsrPaidEarlyBirdCount: Int = 0,
+    val hmsrPaidRegularCount: Int = 0,
+    val hmsrCampershipRequestedCount: Int = 0,
+    val hmsrDailyAdultCoverage: Map<String, HmsrDailyAdultCoverageKt> = listOf(
+        "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"
+    ).associateWith { d -> HmsrDailyAdultCoverageKt(day = d) },
+    val pairedDenChiefCount358: Int = 0,
+    val pairedDenChiefCount585: Int = 0,
+    val pairedJointEventDate358: String = "",
+    val pairedJointEventDate585: String = "",
+    val klondikeEventTitleOverride: String = ""
+)
+
 data class FieldhouseState(
     val schemaVersion: Int,
     val frontierOnlyFilter: Boolean,
@@ -877,7 +898,8 @@ data class FieldhouseState(
     val districtOpsV410: DistrictOpsV410StateKt = DistrictOpsV410StateKt(),
     val fieldOpsV430: FieldOpsV430StateKt = FieldOpsV430StateKt(),
     val wave1Onboarding: Wave1OnboardingStateKt = Wave1OnboardingStateKt(),
-    val wave3Operations: Wave3OperationsStateKt = Wave3OperationsStateKt()
+    val wave3Operations: Wave3OperationsStateKt = Wave3OperationsStateKt(),
+    val wave4Operations: Wave4OperationsStateKt = Wave4OperationsStateKt()
 )
 
 object FieldhouseDomainLogic {

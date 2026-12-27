@@ -174,11 +174,25 @@ object PhoneWearSyncBridge {
             val gtssVerdict = FieldhouseWave3Logic.evaluateTroop377GtssDepartureVerdict(state)
             val bayRecon = FieldhouseWave3Logic.evaluateFundraiserBayReconciliation(state)
             val rtMySix = FieldhouseWave3Logic.evaluateRtMySixRollCallStatus(state, today.toString())
+            val podiumTop5 = FieldhouseWave4Logic.evaluateKlondikeMultiStationLeaderboard(state).take(5)
+            val hmsrReadiness = FieldhouseWave4Logic.evaluateHmsrSummerCampReadiness(state)
             put("eapVenueId", state.fieldOpsV430.selectedAlmanacVenueId)
             put("eapRallyPointNote", state.fieldOpsV430.eapRallyPointNote)
             put("troop377DepartureHeadline", gtssVerdict.statusHeadline)
             put("troop377BayReconBadge", bayRecon.compactStatusBadge)
             put("rtMySixLoggedCount", rtMySix.alreadyLoggedUnitIds.size)
+            put("leaderboardTop5", JSONArray().apply {
+                podiumTop5.forEach { row ->
+                    put(JSONObject().apply {
+                        put("rank", row.rank)
+                        put("patrolName", row.unitAndPatrolName)
+                        put("totalPoints", row.totalPoints)
+                        put("stationsCount", row.stationsCompleted)
+                        put("ribbonTier", row.ribbonTier)
+                    })
+                }
+            })
+            put("hmsrCoverageBadge", hmsrReadiness.compactCoverageBadge)
             put("lastPhoneSyncEpochMs", System.currentTimeMillis())
             put("connectedPhoneName", phoneLabel)
         }.toString()

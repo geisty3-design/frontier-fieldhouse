@@ -1305,6 +1305,49 @@ private fun WearStationScorerAndTrailScreen(
                 modifier = Modifier.fillMaxWidth()
             )
         }
+
+        if (snapshot.leaderboardTop5.isNotEmpty()) {
+            item {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(PineSurfaceHigh)
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "LIVE KLONDIKE PODIUM",
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = AmberGold
+                    )
+                    snapshot.leaderboardTop5.forEach { row ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "#${row.rank} ${row.patrolName}",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (row.rank == 1) AmberGold else Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                text = "${row.totalPoints}p",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = SageMint
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -1566,6 +1609,29 @@ private fun WearHmsrBellsAndT377Screen(
                 colors = ChipDefaults.chipColors(backgroundColor = PineSurfaceHigh),
                 modifier = Modifier.fillMaxWidth()
             )
+        }
+
+        if (snapshot.hmsrCoverageBadge.isNotBlank()) {
+            val hmsrAllSet = snapshot.hmsrCoverageBadge.contains("7/7")
+            item {
+                Chip(
+                    onClick = {},
+                    label = {
+                        Text(
+                            snapshot.hmsrCoverageBadge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = if (hmsrAllSet) SageMint else AmberGold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    secondaryLabel = {
+                        Text("2027 HMSR Split-Shift & Part C", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    },
+                    colors = ChipDefaults.chipColors(backgroundColor = PineSurface),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
 
         items(snapshot.hmsrBells, key = { it.time24 }) { bell ->

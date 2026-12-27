@@ -778,6 +778,27 @@ export interface Wave3OperationsState {
   awardCommissionerKeyProjectNote: string;
 }
 
+export type HmsrCampDayId = 'Sun' | 'Mon' | 'Tue' | 'Wed' | 'Thu' | 'Fri' | 'Sat';
+
+export interface HmsrDailyAdultCoverage {
+  day: HmsrCampDayId;
+  registered21PlusCount: number; // Aggregate adult count — zero youth PII
+  female21PlusCount: number;
+}
+
+export interface Wave4OperationsState {
+  hmsrFemaleYouthAttending: boolean;
+  hmsrPaidEarlyBirdCount: number; // Aggregate count only — strictly zero youth PII
+  hmsrPaidRegularCount: number;
+  hmsrCampershipRequestedCount: number;
+  hmsrDailyAdultCoverage: Record<HmsrCampDayId, HmsrDailyAdultCoverage>;
+  pairedDenChiefCount358: number;
+  pairedDenChiefCount585: number;
+  pairedJointEventDate358: string; // YYYY-MM-DD or ''
+  pairedJointEventDate585: string; // YYYY-MM-DD or ''
+  klondikeEventTitleOverride: string;
+}
+
 export interface FieldhouseState {
   schemaVersion: number;
   themeMode?: FieldhouseThemeMode;
@@ -809,6 +830,7 @@ export interface FieldhouseState {
   fieldOpsV430?: FieldOpsV430State;
   wave1Onboarding?: Wave1OnboardingState;
   wave3Operations?: Wave3OperationsState;
+  wave4Operations?: Wave4OperationsState;
   hmsrCamp: HmsrSummerCampState;
   outingCalculator: OutingCalculatorState;
   policies: PolicyReferenceCard[];

@@ -157,6 +157,14 @@ import {
   Wave3Troop377GtssDepartureGateCard,
   Wave3Troop377ReconciliationAndCrudCard,
 } from './components/Wave3OperationsCards';
+import {
+  Wave4HmsrSummerCampReadinessCard,
+  Wave4Jan2027AdvancementRefereeCard,
+  Wave4KlondikeLeaderboardAndCertsCard,
+  Wave4MilestoneRadarCrudCard,
+  Wave4PairedCharterSynergyCard,
+  Wave4PostRtRecapAndMissingOutreachCard,
+} from './components/Wave4MajorCards';
 
 const STORAGE_KEY = 'frontier_fieldhouse_state_v1';
 
@@ -1586,6 +1594,20 @@ export const App: React.FC = () => {
 
               {ucRollupSection === 'renewals' && (
                 <div className="space-y-6">
+                  <Wave4PairedCharterSynergyCard
+                    state={state}
+                    onUpdateWave4={(updatedW4) =>
+                      commitState((prev) => ({ ...prev, wave4Operations: updatedW4 }))
+                    }
+                    onOpenPairedVisitLog={(pairedTarget) => {
+                      setEditingContact(null);
+                      setContactTargetUnit(pairedTarget);
+                      setContactPrefill(null);
+                      setContactModalOpen(true);
+                    }}
+                    onToast={showToast}
+                  />
+
                   <Wave3AolBridgingAndPairedSynergyCard
                     state={state}
                     onUpdateWave3={(updatedW3) =>
@@ -1735,6 +1757,8 @@ export const App: React.FC = () => {
                     onToast={showToast}
                   />
 
+                  <Wave4PostRtRecapAndMissingOutreachCard state={state} onToast={showToast} />
+
                   <FrontierRoundtableTab
                     controlledSection="cadence"
                     hideSubNav
@@ -1865,6 +1889,15 @@ export const App: React.FC = () => {
 
               {eventsOrgSubSection === 'events' && (
                 <div className="space-y-6">
+                  <Wave4MilestoneRadarCrudCard
+                    milestones={state.milestones}
+                    frontierOnly={state.frontierOnlyFilter}
+                    onReplaceMilestones={(nextMilestones) =>
+                      commitState((prev) => ({ ...prev, milestones: nextMilestones }))
+                    }
+                    onToast={showToast}
+                  />
+
                   <Wave3FrontierEventPasteAndCrudCard
                     activities={state.districtActivities}
                     frontierOnly={state.frontierOnlyFilter}
@@ -1977,6 +2010,14 @@ export const App: React.FC = () => {
 
               {eventsOrgSubSection === 'mayor-judge' && (
                 <div className="space-y-6">
+                  <Wave4KlondikeLeaderboardAndCertsCard
+                    state={state}
+                    onUpdateWave4={(updatedW4) =>
+                      commitState((prev) => ({ ...prev, wave4Operations: updatedW4 }))
+                    }
+                    onToast={showToast}
+                  />
+
                   <MayorHqRaceControlCard
                     state={state}
                     onUpdateV400={(updatedV400) =>
@@ -2278,6 +2319,17 @@ export const App: React.FC = () => {
 
               {troopOrgSubSection === 'hmsr' && (
                 <div className="space-y-6">
+                  <Wave4HmsrSummerCampReadinessCard
+                    state={state}
+                    onUpdateHmsrCamp={(updatedHmsr) =>
+                      commitState((prev) => ({ ...prev, hmsrCamp: updatedHmsr }))
+                    }
+                    onUpdateWave4={(updatedW4) =>
+                      commitState((prev) => ({ ...prev, wave4Operations: updatedW4 }))
+                    }
+                    onToast={showToast}
+                  />
+
                   <Troop377CrossoverAndEarlyBirdCard
                     state={state}
                     onUpdateV410={(updatedV410) =>
@@ -2350,6 +2402,7 @@ export const App: React.FC = () => {
                 />
               ) : (
                 <div className="space-y-6">
+                  <Wave4Jan2027AdvancementRefereeCard onToast={showToast} />
                   <Interactive2027PolicySimulatorCard onToast={showToast} />
                   <Policy2027FieldRefereeSuite onToast={showToast} />
                 </div>
