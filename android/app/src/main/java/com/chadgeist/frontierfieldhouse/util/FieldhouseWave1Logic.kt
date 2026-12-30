@@ -470,6 +470,10 @@ object FieldhouseWave1Logic {
                 unitPlansByUnit = state.wave5Operations.unitPlansByUnit +
                     (unitId to Wave5UnitSuccessionAndBudgetPlanKt(unitId = unitId))
             )
+            val nextWave6 = state.wave6Operations.copy(
+                unitRecruitmentAndOutdoorByUnit = state.wave6Operations.unitRecruitmentAndOutdoorByUnit +
+                    (unitId to Wave6UnitRecruitmentAndOutdoorPlanKt(unitId = unitId))
+            )
 
             val nextState = state.copy(
                 units = nextUnits,
@@ -479,6 +483,7 @@ object FieldhouseWave1Logic {
                 platformV400 = nextV400,
                 fieldOpsV430 = nextV430,
                 wave5Operations = nextWave5,
+                wave6Operations = nextWave6,
                 wave1Onboarding = w1.copy(
                     deletedContactIds = (w1.deletedContactIds + purgedIds).distinct().takeLast(500)
                 ),
@@ -521,6 +526,10 @@ object FieldhouseWave1Logic {
                     rtHandoutResourceLinksNote = "",
                     rtDistrictAnnouncementsNote = "",
                     districtEventStaffRoster = emptyList()
+                ),
+                wave6Operations = state.wave6Operations.copy(
+                    rtBreakoutRunOfShow = RtBreakoutRunOfShowPlanKt(),
+                    districtEventContingency = DistrictEventContingencyPlanKt()
                 ),
                 updatedAt = nowIso
             )
@@ -566,6 +575,10 @@ object FieldhouseWave1Logic {
                 wave5Operations = state.wave5Operations.copy(
                     fundraiserSettlement = FundraiserFinancialSettlementKt(),
                     postOutingGearTriage = PostOutingGearTriageKt()
+                ),
+                wave6Operations = state.wave6Operations.copy(
+                    troop377Hospitality = Troop377SpecialEventHospitalityKt(),
+                    troop377NewScoutOnboarding = Troop377NewScoutOnboardingKt()
                 ),
                 updatedAt = nowIso
             )

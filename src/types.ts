@@ -860,6 +860,75 @@ export interface Wave5OperationsState {
   postOutingGearTriage: PostOutingGearTriage;
 }
 
+export type UnitOutdoorRhythmStatus =
+  | 'Unset'
+  | 'Building'
+  | 'Monthly Active'
+  | 'Year-Round';
+
+export type EventWeatherPosture =
+  | 'Green — Full Outdoor'
+  | 'Amber — Modified / Warming Holds'
+  | 'Red — Indoor Backup / Postpone';
+
+export interface Wave6UnitRecruitmentAndOutdoorPlan {
+  unitId: string; // 'pack-307' | 'pack-333' | 'pack-358' | 'troop-358' | 'pack-585' | 'troop-585'
+  joinNightDate: string; // YYYY-MM-DD or ''
+  beAScoutPinVerified: boolean;
+  onlineAppsReviewedCurrent: boolean;
+  newFamilyWelcomeChairNote: string; // Adult role/name only — strictly zero youth PII
+  targetNewYouthGoal: number; // Aggregate goal only — strictly zero youth PII
+  outdoorRhythmStatus: UnitOutdoorRhythmStatus;
+  summerOrDayCampBooked: boolean;
+  annualCalendarShared: boolean;
+  superActivityDestinationNote: string;
+}
+
+export interface RtBreakoutRunOfShowPlan {
+  openingHook3Min: string;
+  coreDemo12Min: string;
+  unitTakeaway5Min: string;
+  cubFacilitatorAdult: string;
+  troopFacilitatorAdult: string;
+  avAndHandoutsReady: boolean;
+}
+
+export interface DistrictEventContingencyPlan {
+  hostPermitConfirmed: boolean;
+  firstAidAndWarmingStocked: boolean;
+  weatherPosture: EventWeatherPosture;
+  parkingAndTrailerNote: string;
+  nearestUrgentCareNote: string;
+  campmasterOrFacilityContact: string; // Adult contact only
+}
+
+export interface Troop377SpecialEventHospitality {
+  eventTitle: string;
+  eventDate: string;
+  venueSetupNote: string;
+  hospitalityLead: string; // Adult lead (Jenna Savitsky, Caryn, Lauren Brensinger, Ryan Parsons, Chad Geist)
+  expectedGuestsCount: number; // Aggregate headcount only — strictly zero youth PII
+  ceremonyScriptReady: boolean;
+  hallSetupVerified: boolean;
+}
+
+export interface Troop377NewScoutOnboarding {
+  incomingFirstYearCount: number; // Aggregate count only — strictly zero youth PII
+  parentOrientationHeld: boolean;
+  patrolAndHandbookAssignedCount: number;
+  shakeoutCampoutCompletedCount: number;
+  hmsrFirstYearProgramNote: string;
+  troopGuideAsmMentor: string; // Adult ASM mentor only — strictly zero youth PII
+}
+
+export interface Wave6OperationsState {
+  unitRecruitmentAndOutdoorByUnit: Record<string, Wave6UnitRecruitmentAndOutdoorPlan>;
+  rtBreakoutRunOfShow: RtBreakoutRunOfShowPlan;
+  districtEventContingency: DistrictEventContingencyPlan;
+  troop377Hospitality: Troop377SpecialEventHospitality;
+  troop377NewScoutOnboarding: Troop377NewScoutOnboarding;
+}
+
 export interface FieldhouseState {
   schemaVersion: number;
   themeMode?: FieldhouseThemeMode;
@@ -893,6 +962,7 @@ export interface FieldhouseState {
   wave3Operations?: Wave3OperationsState;
   wave4Operations?: Wave4OperationsState;
   wave5Operations?: Wave5OperationsState;
+  wave6Operations?: Wave6OperationsState;
   hmsrCamp: HmsrSummerCampState;
   outingCalculator: OutingCalculatorState;
   policies: PolicyReferenceCard[];

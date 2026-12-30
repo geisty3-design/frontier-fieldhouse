@@ -12,8 +12,8 @@ android {
         applicationId = "com.chadgeist.frontierfieldhouse"
         minSdk = 26
         targetSdk = 35
-        versionCode = 31
-        versionName = "5.2.0"
+        versionCode = 32
+        versionName = "5.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

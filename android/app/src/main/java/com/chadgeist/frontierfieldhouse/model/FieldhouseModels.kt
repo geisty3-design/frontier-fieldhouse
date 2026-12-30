@@ -918,6 +918,66 @@ data class Wave5OperationsStateKt(
     val postOutingGearTriage: PostOutingGearTriageKt = PostOutingGearTriageKt()
 )
 
+data class Wave6UnitRecruitmentAndOutdoorPlanKt(
+    val unitId: String,
+    val joinNightDate: String = "",
+    val beAScoutPinVerified: Boolean = false,
+    val onlineAppsReviewedCurrent: Boolean = false,
+    val newFamilyWelcomeChairNote: String = "", // Adult volunteer only — strictly zero youth PII
+    val targetNewYouthGoal: Int = 0, // Aggregate goal only — strictly zero youth PII
+    val outdoorRhythmStatus: String = "Unset", // "Unset" | "Building" | "Monthly Active" | "Year-Round"
+    val summerOrDayCampBooked: Boolean = false,
+    val annualCalendarShared: Boolean = false,
+    val superActivityDestinationNote: String = ""
+)
+
+data class RtBreakoutRunOfShowPlanKt(
+    val openingHook3Min: String = "",
+    val coreDemo12Min: String = "",
+    val unitTakeaway5Min: String = "",
+    val cubFacilitatorAdult: String = "",
+    val troopFacilitatorAdult: String = "",
+    val avAndHandoutsReady: Boolean = false
+)
+
+data class DistrictEventContingencyPlanKt(
+    val hostPermitConfirmed: Boolean = false,
+    val firstAidAndWarmingStocked: Boolean = false,
+    val weatherPosture: String = "Green — Full Outdoor",
+    val parkingAndTrailerNote: String = "",
+    val nearestUrgentCareNote: String = "",
+    val campmasterOrFacilityContact: String = ""
+)
+
+data class Troop377SpecialEventHospitalityKt(
+    val eventTitle: String = "",
+    val eventDate: String = "",
+    val venueSetupNote: String = "",
+    val hospitalityLead: String = "Chad Geist",
+    val expectedGuestsCount: Int = 0, // Aggregate headcount only — strictly zero youth PII
+    val ceremonyScriptReady: Boolean = false,
+    val hallSetupVerified: Boolean = false
+)
+
+data class Troop377NewScoutOnboardingKt(
+    val incomingFirstYearCount: Int = 0, // Aggregate count only — strictly zero youth PII
+    val parentOrientationHeld: Boolean = false,
+    val patrolAndHandbookAssignedCount: Int = 0,
+    val shakeoutCampoutCompletedCount: Int = 0,
+    val hmsrFirstYearProgramNote: String = "",
+    val troopGuideAsmMentor: String = "" // Adult ASM mentor only — strictly zero youth PII
+)
+
+data class Wave6OperationsStateKt(
+    val unitRecruitmentAndOutdoorByUnit: Map<String, Wave6UnitRecruitmentAndOutdoorPlanKt> = listOf(
+        "pack-307", "pack-333", "pack-358", "troop-358", "pack-585", "troop-585"
+    ).associateWith { uid -> Wave6UnitRecruitmentAndOutdoorPlanKt(unitId = uid) },
+    val rtBreakoutRunOfShow: RtBreakoutRunOfShowPlanKt = RtBreakoutRunOfShowPlanKt(),
+    val districtEventContingency: DistrictEventContingencyPlanKt = DistrictEventContingencyPlanKt(),
+    val troop377Hospitality: Troop377SpecialEventHospitalityKt = Troop377SpecialEventHospitalityKt(),
+    val troop377NewScoutOnboarding: Troop377NewScoutOnboardingKt = Troop377NewScoutOnboardingKt()
+)
+
 data class FieldhouseState(
     val schemaVersion: Int,
     val frontierOnlyFilter: Boolean,
@@ -953,7 +1013,8 @@ data class FieldhouseState(
     val wave1Onboarding: Wave1OnboardingStateKt = Wave1OnboardingStateKt(),
     val wave3Operations: Wave3OperationsStateKt = Wave3OperationsStateKt(),
     val wave4Operations: Wave4OperationsStateKt = Wave4OperationsStateKt(),
-    val wave5Operations: Wave5OperationsStateKt = Wave5OperationsStateKt()
+    val wave5Operations: Wave5OperationsStateKt = Wave5OperationsStateKt(),
+    val wave6Operations: Wave6OperationsStateKt = Wave6OperationsStateKt()
 )
 
 object FieldhouseDomainLogic {

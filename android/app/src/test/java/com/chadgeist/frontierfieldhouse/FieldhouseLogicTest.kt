@@ -2544,6 +2544,209 @@ class FieldhouseLogicTest {
         assertEquals("Apprentice", afterT377Clear.wave5Operations.unitPlansByUnit["pack-358"]?.successionStatus)
         assertEquals(3, afterT377Clear.wave5Operations.districtEventStaffRoster.size)
     }
+
+    @Test
+    fun v530Wave6RecruitmentOutdoorCalendarRtRunOfShowEventContingencyHospitalityOnboardingAndFiscalRefereeWork() {
+        var state = FieldhouseSeedAndCodec.createSeedState()
+
+        // 1. Clean-slate baseline: 0/6 BeAScout pins, 0/6 summer camps booked, 0 first-year Scouts
+        val baseRecruit = com.chadgeist.frontierfieldhouse.util.FieldhouseWave6Logic.evaluatePortfolioRecruitmentReadiness(state)
+        assertEquals(0, baseRecruit.beAScoutVerifiedCount)
+        assertEquals(0, baseRecruit.joinNightsScheduledCount)
+        val baseOutdoor = com.chadgeist.frontierfieldhouse.util.FieldhouseWave6Logic.evaluatePortfolioOutdoorCalendarReadiness(state)
+        assertEquals(0, baseOutdoor.summerCampBookedCount)
+        val baseOnboard = com.chadgeist.frontierfieldhouse.util.FieldhouseWave6Logic.evaluateTroop377NewScoutOnboarding(state)
+        assertEquals(0, baseOnboard.incomingCount)
+
+        // 2. Join-Scouting Night & BeAScout Pin Readiness + confidentiality guardrail (zero confidentialCoachingNote leakage)
+        val secretUnitNote = "CONFIDENTIAL_UC_PRIVATE_STRUGGLE_NEVER_EXPORT_W6"
+        state = state.copy(
+            units = state.units.map { u ->
+                if (u.id == "pack-358") {
+                    u.copy(
+                        confidentialCoachingNote = secretUnitNote,
+                        unitMetrics = u.unitMetrics.copy(size = "42", growth = "+14%")
+                    )
+                } else u
+            },
+            wave6Operations = state.wave6Operations.copy(
+                unitRecruitmentAndOutdoorByUnit = state.wave6Operations.unitRecruitmentAndOutdoorByUnit + mapOf(
+                    "pack-358" to com.chadgeist.frontierfieldhouse.model.Wave6UnitRecruitmentAndOutdoorPlanKt(
+                        unitId = "pack-358",
+                        joinNightDate = "2027-09-14",
+                        beAScoutPinVerified = true,
+                        onlineAppsReviewedCurrent = true,
+                        newFamilyWelcomeChairNote = "Terence Wade",
+                        targetNewYouthGoal = 8,
+                        outdoorRhythmStatus = "Year-Round",
+                        summerOrDayCampBooked = true,
+                        annualCalendarShared = true,
+                        superActivityDestinationNote = "HMSR Cub Adventure Camp"
+                    ),
+                    "troop-585" to com.chadgeist.frontierfieldhouse.model.Wave6UnitRecruitmentAndOutdoorPlanKt(
+                        unitId = "troop-585",
+                        joinNightDate = "",
+                        beAScoutPinVerified = true,
+                        onlineAppsReviewedCurrent = false,
+                        newFamilyWelcomeChairNote = "Devin",
+                        targetNewYouthGoal = 4,
+                        outdoorRhythmStatus = "Monthly Active",
+                        summerOrDayCampBooked = true,
+                        annualCalendarShared = false,
+                        superActivityDestinationNote = "HMSR Week 3"
+                    )
+                )
+            )
+        )
+        val recruitEval = com.chadgeist.frontierfieldhouse.util.FieldhouseWave6Logic.evaluatePortfolioRecruitmentReadiness(state)
+        assertEquals(2, recruitEval.beAScoutVerifiedCount)
+        assertEquals(1, recruitEval.joinNightsScheduledCount)
+        assertEquals(1, recruitEval.digitalFrontDoorReadyCount)
+        assertEquals(12, recruitEval.totalTargetNewYouthGoal)
+
+        val unitBrief = com.chadgeist.frontierfieldhouse.util.FieldhouseWave6Logic.buildUnitRecruitmentCoachingBrief(state, "pack-358")
+        assertTrue(unitBrief.contains("PACK 358B"))
+        assertTrue(unitBrief.contains("Terence Wade"))
+        assertFalse(unitBrief.contains(secretUnitNote))
+        val portfolioRecruitBrief = com.chadgeist.frontierfieldhouse.util.FieldhouseWave6Logic.buildUnitRecruitmentCoachingBrief(state, null)
+        assertFalse(portfolioRecruitBrief.contains(secretUnitNote))
+
+        // 3. 12-Month Outdoor & Super-Activity Calendar Readiness
+        val outdoorEval = com.chadgeist.frontierfieldhouse.util.FieldhouseWave6Logic.evaluatePortfolioOutdoorCalendarReadiness(state)
+        assertEquals(2, outdoorEval.summerCampBookedCount)
+        assertEquals(1, outdoorEval.calendarsSharedCount)
+        assertEquals(2, outdoorEval.monthlyOrYearRoundCount)
+        val outdoorBrief = com.chadgeist.frontierfieldhouse.util.FieldhouseWave6Logic.buildPortfolioOutdoorProgramBriefText(state)
+        assertTrue(outdoorBrief.contains("HMSR Cub Adventure Camp"))
+        assertFalse(outdoorBrief.contains(secretUnitNote))
+
+        // 4. Roundtable 20-Minute Breakout Run-of-Show + strict exclusion of commissionerPrivateNotes
+        val secretRtNote = "PRIVATE_DC_HUDDLE_SENSITIVE_STAFF_NOTE_DO_NOT_LEAK"
+        state = state.copy(
+            roundtable = state.roundtable.copy(
+                nextMeetingDate = "2027-01-13",
+                workshopBreakoutTopic = "Spring AOL Crossover & New-Family Welcome",
+                commissionerPrivateNotes = secretRtNote
+            ),
+            wave6Operations = state.wave6Operations.copy(
+                rtBreakoutRunOfShow = com.chadgeist.frontierfieldhouse.model.RtBreakoutRunOfShowPlanKt(
+                    openingHook3Min = "Ask each table for their favorite crossover ceremony tradition.",
+                    coreDemo12Min = "Walk through joint Pack-Troop shakeout campout & BeAScout welcome checklist.",
+                    unitTakeaway5Min = "Pick 1 spring visit date with your paired unit before leaving tonight.",
+                    cubFacilitatorAdult = "Andy Rimby",
+                    troopFacilitatorAdult = "Chad Geist",
+                    avAndHandoutsReady = true
+                )
+            )
+        )
+        val rosEval = com.chadgeist.frontierfieldhouse.util.FieldhouseWave6Logic.evaluateRtBreakoutReadiness(state)
+        assertEquals(3, rosEval.blocksDraftedCount)
+        assertTrue(rosEval.isFacilitatorReady)
+        val runSheet = com.chadgeist.frontierfieldhouse.util.FieldhouseWave6Logic.buildRtBreakoutFacilitatorRunSheetText(state)
+        assertTrue(runSheet.contains("20-MINUTE BREAKOUT FACILITATOR RUN-SHEET"))
+        assertTrue(runSheet.contains("Andy Rimby"))
+        assertFalse(runSheet.contains(secretRtNote))
+
+        // 5. District Event Site, EMS & Weather Contingency Plan
+        state = state.copy(
+            wave6Operations = state.wave6Operations.copy(
+                districtEventContingency = com.chadgeist.frontierfieldhouse.model.DistrictEventContingencyPlanKt(
+                    hostPermitConfirmed = true,
+                    firstAidAndWarmingStocked = true,
+                    weatherPosture = "Amber — Modified / Warming Holds",
+                    parkingAndTrailerNote = "Stage unit trailers in lower gravel lot",
+                    nearestUrgentCareNote = "LVHN Urgent Care — Route 61 Pottsville (14 min)",
+                    campmasterOrFacilityContact = "HMSR Campmaster Cabin"
+                )
+            )
+        )
+        val contingencyEval = com.chadgeist.frontierfieldhouse.util.FieldhouseWave6Logic.evaluateDistrictEventContingency(state)
+        assertTrue(contingencyEval.isSiteCleared)
+        assertEquals("Amber • Site Cleared ✓", contingencyEval.compactBadge)
+        val contingencyBrief = com.chadgeist.frontierfieldhouse.util.FieldhouseWave6Logic.buildDistrictEventContingencyBriefText(state)
+        assertTrue(contingencyBrief.contains("LVHN Urgent Care"))
+        assertTrue(contingencyBrief.contains("e-scooters"))
+
+        // 6. Troop 377F Special Event & Court of Honor Hospitality Planner
+        state = state.copy(
+            wave6Operations = state.wave6Operations.copy(
+                troop377Hospitality = com.chadgeist.frontierfieldhouse.model.Troop377SpecialEventHospitalityKt(
+                    eventTitle = "Winter Court of Honor & Family Potluck",
+                    eventDate = "2027-02-22",
+                    venueSetupNote = "8 round tables, troop flags & advancement table",
+                    hospitalityLead = "Jenna Savitsky",
+                    expectedGuestsCount = 54,
+                    ceremonyScriptReady = true,
+                    hallSetupVerified = true
+                ),
+                troop377NewScoutOnboarding = com.chadgeist.frontierfieldhouse.model.Troop377NewScoutOnboardingKt(
+                    incomingFirstYearCount = 6,
+                    parentOrientationHeld = true,
+                    patrolAndHandbookAssignedCount = 6,
+                    shakeoutCampoutCompletedCount = 4,
+                    hmsrFirstYearProgramNote = "First-Year Camper / Mountain Laurel block",
+                    troopGuideAsmMentor = "Ryan Parsons"
+                )
+            )
+        )
+        val hospEval = com.chadgeist.frontierfieldhouse.util.FieldhouseWave6Logic.evaluateTroop377SpecialEventHospitality(state)
+        assertTrue(hospEval.isEventReady)
+        assertEquals("54 Guests • Ready ✓", hospEval.compactBadge)
+        val hospPlan = com.chadgeist.frontierfieldhouse.util.FieldhouseWave6Logic.buildTroop377SpecialEventPlanText(state)
+        assertTrue(hospPlan.contains("Jenna Savitsky"))
+        assertTrue(hospPlan.contains("54 Guests"))
+
+        // 7. Troop 377F New-Scout Onboarding, 2027 Fiscal/SAFEguarding Referee, Watch Snapshot, Codec & Selective Clear
+        val onboardEval = com.chadgeist.frontierfieldhouse.util.FieldhouseWave6Logic.evaluateTroop377NewScoutOnboarding(state)
+        assertEquals(6, onboardEval.incomingCount)
+        assertEquals(0, onboardEval.handbookGap)
+        assertEquals(2, onboardEval.shakeoutGap)
+        assertFalse(onboardEval.isFullyOnboarded)
+        assertTrue(com.chadgeist.frontierfieldhouse.util.FieldhouseWave6Logic.buildTroop377NewFamilyOnboardingText(state).contains("Ryan Parsons"))
+
+        val digitalRuling = com.chadgeist.frontierfieldhouse.util.FieldhouseWave6Logic.getFiscalSafeguarding2027Ruling("digital-two-deep-messaging")
+        assertTrue(digitalRuling.verdictBadge.contains("NO 1-ON-1"))
+        val turning18Ruling = com.chadgeist.frontierfieldhouse.util.FieldhouseWave6Logic.getFiscalSafeguarding2027Ruling("youth-turning-18-transition")
+        assertTrue(turning18Ruling.verdictBadge.contains("SEPARATE TENTING"))
+
+        val watchJson = org.json.JSONObject(
+            com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge.buildWatchSnapshotJson(
+                state,
+                LocalDate.of(2027, 2, 10)
+            )
+        )
+        assertEquals(2, watchJson.getInt("beAScoutVerifiedCount"))
+        assertEquals(2, watchJson.getInt("summerCampBookedCount"))
+        assertEquals("54 Guests • Ready ✓", watchJson.getString("specialEventBadge"))
+
+        // Full JSON round-trip of wave6Operations
+        val decoded = FieldhouseSeedAndCodec.decodeFromJson(FieldhouseSeedAndCodec.encodeToJson(state))
+        assertTrue(decoded.wave6Operations.unitRecruitmentAndOutdoorByUnit["pack-358"]?.beAScoutPinVerified == true)
+        assertEquals("Year-Round", decoded.wave6Operations.unitRecruitmentAndOutdoorByUnit["pack-358"]?.outdoorRhythmStatus)
+        assertTrue(decoded.wave6Operations.rtBreakoutRunOfShow.avAndHandoutsReady)
+        assertEquals("Amber — Modified / Warming Holds", decoded.wave6Operations.districtEventContingency.weatherPosture)
+        assertEquals("Winter Court of Honor & Family Potluck", decoded.wave6Operations.troop377Hospitality.eventTitle)
+        assertEquals(6, decoded.wave6Operations.troop377NewScoutOnboarding.incomingFirstYearCount)
+
+        // Selective clear isolation across unit:pack-358, frontier-rt, and troop-377
+        val (afterPack358Clear, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic.applySelectiveSectionClear(decoded, "unit:pack-358")
+        assertFalse(afterPack358Clear.wave6Operations.unitRecruitmentAndOutdoorByUnit["pack-358"]?.beAScoutPinVerified == true)
+        assertTrue(afterPack358Clear.wave6Operations.unitRecruitmentAndOutdoorByUnit["troop-585"]?.beAScoutPinVerified == true)
+        assertTrue(afterPack358Clear.wave6Operations.rtBreakoutRunOfShow.avAndHandoutsReady)
+        assertEquals(54, afterPack358Clear.wave6Operations.troop377Hospitality.expectedGuestsCount)
+
+        val (afterRtClear, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic.applySelectiveSectionClear(afterPack358Clear, "frontier-rt")
+        assertFalse(afterRtClear.wave6Operations.rtBreakoutRunOfShow.avAndHandoutsReady)
+        assertEquals("Green — Full Outdoor", afterRtClear.wave6Operations.districtEventContingency.weatherPosture)
+        assertTrue(afterRtClear.wave6Operations.unitRecruitmentAndOutdoorByUnit["troop-585"]?.beAScoutPinVerified == true)
+        assertEquals(54, afterRtClear.wave6Operations.troop377Hospitality.expectedGuestsCount)
+
+        val (afterT377Clear, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic.applySelectiveSectionClear(afterRtClear, "troop-377")
+        assertEquals("", afterT377Clear.wave6Operations.troop377Hospitality.eventTitle)
+        assertEquals(0, afterT377Clear.wave6Operations.troop377NewScoutOnboarding.incomingFirstYearCount)
+        assertTrue(afterT377Clear.wave6Operations.unitRecruitmentAndOutdoorByUnit["troop-585"]?.beAScoutPinVerified == true)
+    }
 }
+
 
 

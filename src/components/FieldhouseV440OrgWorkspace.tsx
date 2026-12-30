@@ -24,6 +24,7 @@ import {
   UnitContactEntry,
   UnitLeader,
   Wave5OperationsState,
+  Wave6OperationsState,
 } from '../types';
 import {
   ContactLoggerPrefill,
@@ -45,6 +46,7 @@ import {
 } from '../utils/officialUnitMetrics';
 import { OfficialUnitMetricsPanel } from './OfficialUnitMetricsPanel';
 import { Key3SuccessionAndTrainingCard } from './Wave5FieldCards';
+import { UnitRecruitmentAndBeAScoutCard } from './Wave6FieldCards';
 
 export type ActiveOrgSectionId =
   | 'unit:pack-307'
@@ -298,6 +300,7 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
   onUpdateV430: (updated: FieldOpsV430State) => void;
   onUpdateV390: (updated: NonNullable<FieldhouseState['flagshipV390']>) => void;
   onUpdateWave5?: (updated: Wave5OperationsState) => void;
+  onUpdateWave6?: (updated: Wave6OperationsState) => void;
   onOpenQuickSetup?: (unitId: string) => void;
   onOpenSelectiveClear?: (unitId: string) => void;
   onToast: (msg: string) => void;
@@ -319,6 +322,7 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
   onUpdateV430,
   onUpdateV390,
   onUpdateWave5,
+  onUpdateWave6,
   onOpenQuickSetup,
   onOpenSelectiveClear,
   onToast,
@@ -853,6 +857,15 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
               state={state}
               scopedUnitId={unit.id}
               onUpdateWave5={onUpdateWave5}
+              onToast={onToast}
+            />
+          )}
+
+          {onUpdateWave6 && (
+            <UnitRecruitmentAndBeAScoutCard
+              state={state}
+              scopedUnitId={unit.id}
+              onUpdateWave6={onUpdateWave6}
               onToast={onToast}
             />
           )}

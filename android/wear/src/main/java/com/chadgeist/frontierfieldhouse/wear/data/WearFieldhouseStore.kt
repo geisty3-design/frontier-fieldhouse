@@ -102,7 +102,10 @@ data class WearFieldhouseSnapshot(
     val successionBenchUnitsCount: Int = 0,
     val eventSafetyReadyLabel: String = "0 Staff Assigned",
     val troopNetProceedsLabel: String = "Set Prices to Calculate",
-    val gearReadyLabel: String = "0 Item(s) Need Return/Drying"
+    val gearReadyLabel: String = "0 Item(s) Need Return/Drying",
+    val beAScoutVerifiedCount: Int = 0,
+    val summerCampBookedCount: Int = 0,
+    val specialEventBadge: String = "No Special Event Set"
 )
 
 object WearFieldhouseStore {
@@ -328,6 +331,9 @@ object WearFieldhouseStore {
             put("eventSafetyReadyLabel", snap.eventSafetyReadyLabel)
             put("troopNetProceedsLabel", snap.troopNetProceedsLabel)
             put("gearReadyLabel", snap.gearReadyLabel)
+            put("beAScoutVerifiedCount", snap.beAScoutVerifiedCount)
+            put("summerCampBookedCount", snap.summerCampBookedCount)
+            put("specialEventBadge", snap.specialEventBadge)
             put("lastPhoneSyncEpochMs", snap.lastPhoneSyncEpochMs)
             put("connectedPhoneName", snap.connectedPhoneName)
         }.toString()
@@ -479,7 +485,10 @@ object WearFieldhouseStore {
                 successionBenchUnitsCount = o.optInt("successionBenchUnitsCount", 0).coerceIn(0, 6),
                 eventSafetyReadyLabel = o.optString("eventSafetyReadyLabel", base.eventSafetyReadyLabel),
                 troopNetProceedsLabel = o.optString("troopNetProceedsLabel", base.troopNetProceedsLabel),
-                gearReadyLabel = o.optString("gearReadyLabel", base.gearReadyLabel)
+                gearReadyLabel = o.optString("gearReadyLabel", base.gearReadyLabel),
+                beAScoutVerifiedCount = o.optInt("beAScoutVerifiedCount", 0).coerceIn(0, 6),
+                summerCampBookedCount = o.optInt("summerCampBookedCount", 0).coerceIn(0, 6),
+                specialEventBadge = o.optString("specialEventBadge", base.specialEventBadge)
             )
         } catch (_: Exception) {
             base

@@ -1198,6 +1198,63 @@ object FieldhouseSeedAndCodec {
             })
         })
 
+        val w6 = state.wave6Operations
+        root.put("wave6Operations", JSONObject().apply {
+            put("unitRecruitmentAndOutdoorByUnit", JSONObject().apply {
+                w6.unitRecruitmentAndOutdoorByUnit.forEach { (uid, plan) ->
+                    put(uid, JSONObject().apply {
+                        put("unitId", uid)
+                        put("joinNightDate", plan.joinNightDate)
+                        put("beAScoutPinVerified", plan.beAScoutPinVerified)
+                        put("onlineAppsReviewedCurrent", plan.onlineAppsReviewedCurrent)
+                        put("newFamilyWelcomeChairNote", plan.newFamilyWelcomeChairNote)
+                        put("targetNewYouthGoal", plan.targetNewYouthGoal)
+                        put("outdoorRhythmStatus", plan.outdoorRhythmStatus)
+                        put("summerOrDayCampBooked", plan.summerOrDayCampBooked)
+                        put("annualCalendarShared", plan.annualCalendarShared)
+                        put("superActivityDestinationNote", plan.superActivityDestinationNote)
+                    })
+                }
+            })
+            put("rtBreakoutRunOfShow", JSONObject().apply {
+                val ros = w6.rtBreakoutRunOfShow
+                put("openingHook3Min", ros.openingHook3Min)
+                put("coreDemo12Min", ros.coreDemo12Min)
+                put("unitTakeaway5Min", ros.unitTakeaway5Min)
+                put("cubFacilitatorAdult", ros.cubFacilitatorAdult)
+                put("troopFacilitatorAdult", ros.troopFacilitatorAdult)
+                put("avAndHandoutsReady", ros.avAndHandoutsReady)
+            })
+            put("districtEventContingency", JSONObject().apply {
+                val ec = w6.districtEventContingency
+                put("hostPermitConfirmed", ec.hostPermitConfirmed)
+                put("firstAidAndWarmingStocked", ec.firstAidAndWarmingStocked)
+                put("weatherPosture", ec.weatherPosture)
+                put("parkingAndTrailerNote", ec.parkingAndTrailerNote)
+                put("nearestUrgentCareNote", ec.nearestUrgentCareNote)
+                put("campmasterOrFacilityContact", ec.campmasterOrFacilityContact)
+            })
+            put("troop377Hospitality", JSONObject().apply {
+                val th = w6.troop377Hospitality
+                put("eventTitle", th.eventTitle)
+                put("eventDate", th.eventDate)
+                put("venueSetupNote", th.venueSetupNote)
+                put("hospitalityLead", th.hospitalityLead)
+                put("expectedGuestsCount", th.expectedGuestsCount)
+                put("ceremonyScriptReady", th.ceremonyScriptReady)
+                put("hallSetupVerified", th.hallSetupVerified)
+            })
+            put("troop377NewScoutOnboarding", JSONObject().apply {
+                val nso = w6.troop377NewScoutOnboarding
+                put("incomingFirstYearCount", nso.incomingFirstYearCount)
+                put("parentOrientationHeld", nso.parentOrientationHeld)
+                put("patrolAndHandbookAssignedCount", nso.patrolAndHandbookAssignedCount)
+                put("shakeoutCampoutCompletedCount", nso.shakeoutCampoutCompletedCount)
+                put("hmsrFirstYearProgramNote", nso.hmsrFirstYearProgramNote)
+                put("troopGuideAsmMentor", nso.troopGuideAsmMentor)
+            })
+        })
+
         return root.toString(2)
     }
 
@@ -2595,6 +2652,90 @@ object FieldhouseSeedAndCodec {
             )
         } else defaultW5
 
+        val defaultW6 = com.chadgeist.frontierfieldhouse.model.Wave6OperationsStateKt()
+        val w6Obj = root.optJSONObject("wave6Operations")
+        val decodedWave6 = if (w6Obj != null) {
+            val w6PlanMap = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.Wave6UnitRecruitmentAndOutdoorPlanKt>()
+            defaultW6.unitRecruitmentAndOutdoorByUnit.forEach { (k, v) -> w6PlanMap[k] = v }
+            val w6PlansObj = w6Obj.optJSONObject("unitRecruitmentAndOutdoorByUnit")
+            if (w6PlansObj != null) {
+                listOf("pack-307", "pack-333", "pack-358", "troop-358", "pack-585", "troop-585").forEach { uid ->
+                    val pObj = w6PlansObj.optJSONObject(uid)
+                    if (pObj != null) {
+                        w6PlanMap[uid] = com.chadgeist.frontierfieldhouse.model.Wave6UnitRecruitmentAndOutdoorPlanKt(
+                            unitId = uid,
+                            joinNightDate = pObj.optString("joinNightDate", "").trim(),
+                            beAScoutPinVerified = pObj.optBoolean("beAScoutPinVerified", false),
+                            onlineAppsReviewedCurrent = pObj.optBoolean("onlineAppsReviewedCurrent", false),
+                            newFamilyWelcomeChairNote = pObj.optString("newFamilyWelcomeChairNote", "").trim(),
+                            targetNewYouthGoal = maxOf(0, pObj.optInt("targetNewYouthGoal", 0)),
+                            outdoorRhythmStatus = pObj.optString("outdoorRhythmStatus", "Unset").ifBlank { "Unset" },
+                            summerOrDayCampBooked = pObj.optBoolean("summerOrDayCampBooked", false),
+                            annualCalendarShared = pObj.optBoolean("annualCalendarShared", false),
+                            superActivityDestinationNote = pObj.optString("superActivityDestinationNote", "").trim()
+                        )
+                    }
+                }
+            }
+
+            val rosObj = w6Obj.optJSONObject("rtBreakoutRunOfShow")
+            val decodedRos = if (rosObj != null) {
+                com.chadgeist.frontierfieldhouse.model.RtBreakoutRunOfShowPlanKt(
+                    openingHook3Min = rosObj.optString("openingHook3Min", "").trim(),
+                    coreDemo12Min = rosObj.optString("coreDemo12Min", "").trim(),
+                    unitTakeaway5Min = rosObj.optString("unitTakeaway5Min", "").trim(),
+                    cubFacilitatorAdult = rosObj.optString("cubFacilitatorAdult", "").trim(),
+                    troopFacilitatorAdult = rosObj.optString("troopFacilitatorAdult", "").trim(),
+                    avAndHandoutsReady = rosObj.optBoolean("avAndHandoutsReady", false)
+                )
+            } else com.chadgeist.frontierfieldhouse.model.RtBreakoutRunOfShowPlanKt()
+
+            val ecObj = w6Obj.optJSONObject("districtEventContingency")
+            val decodedEc = if (ecObj != null) {
+                com.chadgeist.frontierfieldhouse.model.DistrictEventContingencyPlanKt(
+                    hostPermitConfirmed = ecObj.optBoolean("hostPermitConfirmed", false),
+                    firstAidAndWarmingStocked = ecObj.optBoolean("firstAidAndWarmingStocked", false),
+                    weatherPosture = ecObj.optString("weatherPosture", "Green — Full Outdoor").ifBlank { "Green — Full Outdoor" },
+                    parkingAndTrailerNote = ecObj.optString("parkingAndTrailerNote", "").trim(),
+                    nearestUrgentCareNote = ecObj.optString("nearestUrgentCareNote", "").trim(),
+                    campmasterOrFacilityContact = ecObj.optString("campmasterOrFacilityContact", "").trim()
+                )
+            } else com.chadgeist.frontierfieldhouse.model.DistrictEventContingencyPlanKt()
+
+            val thObj = w6Obj.optJSONObject("troop377Hospitality")
+            val decodedTh = if (thObj != null) {
+                com.chadgeist.frontierfieldhouse.model.Troop377SpecialEventHospitalityKt(
+                    eventTitle = thObj.optString("eventTitle", "").trim(),
+                    eventDate = thObj.optString("eventDate", "").trim(),
+                    venueSetupNote = thObj.optString("venueSetupNote", "").trim(),
+                    hospitalityLead = thObj.optString("hospitalityLead", "Chad Geist").ifBlank { "Chad Geist" },
+                    expectedGuestsCount = maxOf(0, thObj.optInt("expectedGuestsCount", 0)),
+                    ceremonyScriptReady = thObj.optBoolean("ceremonyScriptReady", false),
+                    hallSetupVerified = thObj.optBoolean("hallSetupVerified", false)
+                )
+            } else com.chadgeist.frontierfieldhouse.model.Troop377SpecialEventHospitalityKt()
+
+            val nsoObj = w6Obj.optJSONObject("troop377NewScoutOnboarding")
+            val decodedNso = if (nsoObj != null) {
+                com.chadgeist.frontierfieldhouse.model.Troop377NewScoutOnboardingKt(
+                    incomingFirstYearCount = maxOf(0, nsoObj.optInt("incomingFirstYearCount", 0)),
+                    parentOrientationHeld = nsoObj.optBoolean("parentOrientationHeld", false),
+                    patrolAndHandbookAssignedCount = maxOf(0, nsoObj.optInt("patrolAndHandbookAssignedCount", 0)),
+                    shakeoutCampoutCompletedCount = maxOf(0, nsoObj.optInt("shakeoutCampoutCompletedCount", 0)),
+                    hmsrFirstYearProgramNote = nsoObj.optString("hmsrFirstYearProgramNote", "").trim(),
+                    troopGuideAsmMentor = nsoObj.optString("troopGuideAsmMentor", "").trim()
+                )
+            } else com.chadgeist.frontierfieldhouse.model.Troop377NewScoutOnboardingKt()
+
+            com.chadgeist.frontierfieldhouse.model.Wave6OperationsStateKt(
+                unitRecruitmentAndOutdoorByUnit = w6PlanMap,
+                rtBreakoutRunOfShow = decodedRos,
+                districtEventContingency = decodedEc,
+                troop377Hospitality = decodedTh,
+                troop377NewScoutOnboarding = decodedNso
+            )
+        } else defaultW6
+
         return normalizeLegacyBoilerplate(
             FieldhouseState(
                 schemaVersion = root.optInt("schemaVersion", 1),
@@ -2631,7 +2772,8 @@ object FieldhouseSeedAndCodec {
                 wave1Onboarding = decodedWave1,
                 wave3Operations = decodedWave3,
                 wave4Operations = decodedWave4,
-                wave5Operations = decodedWave5
+                wave5Operations = decodedWave5,
+                wave6Operations = decodedWave6
             )
         )
     }
@@ -3017,6 +3159,11 @@ object FieldhouseSeedAndCodec {
                         districtEventStaffRoster = staffMap.values.toList()
                     )
                 },
+                wave6Operations = primary.wave6Operations.copy(
+                    unitRecruitmentAndOutdoorByUnit = local.wave6Operations.unitRecruitmentAndOutdoorByUnit +
+                        remote.wave6Operations.unitRecruitmentAndOutdoorByUnit +
+                        primary.wave6Operations.unitRecruitmentAndOutdoorByUnit
+                ),
                 updatedAt = maxOf(local.updatedAt, remote.updatedAt)
             )
         )

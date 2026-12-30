@@ -541,6 +541,42 @@ export function mergeFieldhouseStates(
               },
           }
         : undefined,
+    wave6Operations:
+      primary.wave6Operations || local.wave6Operations || remote.wave6Operations
+        ? (() => {
+            const fallbackW6 =
+              (local.wave6Operations || remote.wave6Operations || primary.wave6Operations)!;
+            return {
+              ...fallbackW6,
+              ...(primary.wave6Operations || {}),
+              unitRecruitmentAndOutdoorByUnit: {
+                ...(local.wave6Operations?.unitRecruitmentAndOutdoorByUnit || {}),
+                ...(remote.wave6Operations?.unitRecruitmentAndOutdoorByUnit || {}),
+                ...(primary.wave6Operations?.unitRecruitmentAndOutdoorByUnit || {}),
+              },
+              rtBreakoutRunOfShow:
+                primary.wave6Operations?.rtBreakoutRunOfShow ||
+                local.wave6Operations?.rtBreakoutRunOfShow ||
+                remote.wave6Operations?.rtBreakoutRunOfShow ||
+                fallbackW6.rtBreakoutRunOfShow,
+              districtEventContingency:
+                primary.wave6Operations?.districtEventContingency ||
+                local.wave6Operations?.districtEventContingency ||
+                remote.wave6Operations?.districtEventContingency ||
+                fallbackW6.districtEventContingency,
+              troop377Hospitality:
+                primary.wave6Operations?.troop377Hospitality ||
+                local.wave6Operations?.troop377Hospitality ||
+                remote.wave6Operations?.troop377Hospitality ||
+                fallbackW6.troop377Hospitality,
+              troop377NewScoutOnboarding:
+                primary.wave6Operations?.troop377NewScoutOnboarding ||
+                local.wave6Operations?.troop377NewScoutOnboarding ||
+                remote.wave6Operations?.troop377NewScoutOnboarding ||
+                fallbackW6.troop377NewScoutOnboarding,
+            };
+          })()
+        : undefined,
     stationJudge: mergedStationJudge,
     updatedAt:
       (remote.updatedAt || '') > (local.updatedAt || '') ? remote.updatedAt : local.updatedAt,

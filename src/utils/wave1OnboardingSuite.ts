@@ -341,6 +341,27 @@ export function applySelectiveSectionClear(
         }
       : state.wave5Operations;
 
+    const nextWave6Unit = state.wave6Operations
+      ? {
+          ...state.wave6Operations,
+          unitRecruitmentAndOutdoorByUnit: {
+            ...state.wave6Operations.unitRecruitmentAndOutdoorByUnit,
+            [target.unitId]: {
+              unitId: target.unitId,
+              joinNightDate: '',
+              beAScoutPinVerified: false,
+              onlineAppsReviewedCurrent: false,
+              newFamilyWelcomeChairNote: '',
+              targetNewYouthGoal: 0,
+              outdoorRhythmStatus: 'Unset' as const,
+              summerOrDayCampBooked: false,
+              annualCalendarShared: false,
+              superActivityDestinationNote: '',
+            },
+          },
+        }
+      : state.wave6Operations;
+
     return {
       nextState: {
         ...state,
@@ -351,6 +372,7 @@ export function applySelectiveSectionClear(
         platformV400: nextV400,
         fieldOpsV430: nextV430,
         wave5Operations: nextWave5Unit,
+        wave6Operations: nextWave6Unit,
         wave1Onboarding: {
           ...w1,
           deletedContactIds: Array.from(new Set([...w1.deletedContactIds, ...purgedContactIds])),
@@ -405,6 +427,27 @@ export function applySelectiveSectionClear(
               districtEventStaffRoster: [],
             }
           : state.wave5Operations,
+        wave6Operations: state.wave6Operations
+          ? {
+              ...state.wave6Operations,
+              rtBreakoutRunOfShow: {
+                openingHook3Min: '',
+                coreDemo12Min: '',
+                unitTakeaway5Min: '',
+                cubFacilitatorAdult: '',
+                troopFacilitatorAdult: '',
+                avAndHandoutsReady: false,
+              },
+              districtEventContingency: {
+                hostPermitConfirmed: false,
+                firstAidAndWarmingStocked: false,
+                weatherPosture: 'Green — Full Outdoor',
+                parkingAndTrailerNote: '',
+                nearestUrgentCareNote: '',
+                campmasterOrFacilityContact: '',
+              },
+            }
+          : state.wave6Operations,
         updatedAt: nowIso,
       },
       purgedContactIds: [],
@@ -473,6 +516,28 @@ export function applySelectiveSectionClear(
               },
             }
           : state.wave5Operations,
+        wave6Operations: state.wave6Operations
+          ? {
+              ...state.wave6Operations,
+              troop377Hospitality: {
+                eventTitle: '',
+                eventDate: '',
+                venueSetupNote: '',
+                hospitalityLead: 'Chad Geist',
+                expectedGuestsCount: 0,
+                ceremonyScriptReady: false,
+                hallSetupVerified: false,
+              },
+              troop377NewScoutOnboarding: {
+                incomingFirstYearCount: 0,
+                parentOrientationHeld: false,
+                patrolAndHandbookAssignedCount: 0,
+                shakeoutCampoutCompletedCount: 0,
+                hmsrFirstYearProgramNote: '',
+                troopGuideAsmMentor: '',
+              },
+            }
+          : state.wave6Operations,
         updatedAt: nowIso,
       },
       purgedContactIds: [],

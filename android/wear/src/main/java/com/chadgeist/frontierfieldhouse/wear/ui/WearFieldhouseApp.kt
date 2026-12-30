@@ -651,6 +651,13 @@ private fun WearHomeHubScreen(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
+                    text = "BeAScout ${snapshot.beAScoutVerifiedCount}/6 · Camp ${snapshot.summerCampBookedCount}/6",
+                    color = TextCream,
+                    fontSize = 10.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
                     text = "Events: ${snapshot.eventSafetyReadyLabel}",
                     color = TextMuted,
                     fontSize = 10.sp,
@@ -660,6 +667,8 @@ private fun WearHomeHubScreen(
                 Text(
                     text = if (snapshot.troopNetProceedsLabel.startsWith("Net $")) {
                         "${snapshot.troopNetProceedsLabel} · ${snapshot.gearReadyLabel}"
+                    } else if (snapshot.specialEventBadge != "No Special Event Set") {
+                        "T377: ${snapshot.specialEventBadge}"
                     } else {
                         "T377: ${snapshot.gearReadyLabel}"
                     },
