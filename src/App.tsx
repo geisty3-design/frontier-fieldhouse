@@ -222,6 +222,14 @@ import {
   Troop377HealthBinderAuditCard,
   UnitAnnualProgramCapstoneCard,
 } from './components/Wave10FieldCards';
+import {
+  AgeAppropriate2027ActivityMatrixCard,
+  Key3AndDistrictOutreachDraftsCard,
+  LiveUnitVisitScratchpadCard,
+  MeetingNightObservationCard,
+  RtSignInPosterAndStreakTrackerCard,
+  Troop377ParentInfoSheetCard,
+} from './components/Season2Wave1Cards';
 
 const STORAGE_KEY = 'frontier_fieldhouse_state_v1';
 
@@ -1345,6 +1353,9 @@ export const App: React.FC = () => {
                 onUpdateWave10={(updatedW10) =>
                   commitState((prev) => ({ ...prev, wave10Operations: updatedW10 }))
                 }
+                onUpdateSeason2Wave1={(updatedS2W1) =>
+                  commitState((prev) => ({ ...prev, season2Wave1Operations: updatedS2W1 }))
+                }
                 onOpenQuickSetup={(uid) => setGuidedSetupUnitId(uid)}
                 onOpenSelectiveClear={(uid) => {
                   setSelectiveClearUnitId(uid);
@@ -1485,10 +1496,21 @@ export const App: React.FC = () => {
                     />
 
                     <CollapsibleToolsSection
-                      title="Annual Program Review, Key-3, Adult Training, BeAScout, Scoutbook+ & Matrix"
-                      subtitle="Annual conference/12-mo calendar, Key-3, 100% trained/YPT, BeAScout, Scoutbook+, retention & 6-unit table"
-                      toolCount={9}
+                      title="Meeting-Night Checklist, Annual Review, Key-3, Training, BeAScout & Matrix"
+                      subtitle="Pack vs. Troop meeting pacing, annual conference, Key-3, 100% trained/YPT, BeAScout, Scoutbook+ & table"
+                      toolCount={10}
                     >
+                      <MeetingNightObservationCard
+                        state={state}
+                        onUpdateSeason2Wave1={(updatedS2W1) =>
+                          commitState((prev) => ({
+                            ...prev,
+                            season2Wave1Operations: updatedS2W1,
+                          }))
+                        }
+                        onToast={showToast}
+                      />
+
                       <UnitAnnualProgramCapstoneCard
                         state={state}
                         onUpdateWave10={(updatedW10) =>
@@ -1826,10 +1848,15 @@ export const App: React.FC = () => {
                     />
 
                     <CollapsibleToolsSection
-                      title="Year-End Service Portfolio, Quarterly Cadence, UC Map & Recognition"
-                      subtitle="Annual continuing-ed & 5+ summary, Q1–Q4 checkpoints, 44-unit UC map, and Frontiersman / DAM spotter"
-                      toolCount={4}
+                      title="Key-3 & DC/DE Outreach Drafts, Year-End Portfolio, Cadence & UC Map"
+                      subtitle="1-tap SMS/email drafts, annual continuing-ed & 5+ summary, Q1–Q4 checkpoints, and 44-unit UC map"
+                      toolCount={5}
                     >
+                      <Key3AndDistrictOutreachDraftsCard
+                        state={state}
+                        onToast={showToast}
+                      />
+
                       <CommissionerAnnualCapstoneCard
                         state={state}
                         onUpdateWave10={(updatedW10) =>
@@ -1900,10 +1927,22 @@ export const App: React.FC = () => {
                     />
 
                     <CollapsibleToolsSection
-                      title="Printable Briefs, Idea Sparks & Today Cockpit"
-                      subtitle="Executive handouts, captured Dreambeans ideas, and quick-action launcher"
-                      toolCount={3}
+                      title="Live Visit Scratchpad, Printable Briefs, Idea Sparks & Today Cockpit"
+                      subtitle="In-meeting scratchpad -> contact log, executive handouts, Dreambeans ideas, and quick launcher"
+                      toolCount={4}
                     >
+                      <LiveUnitVisitScratchpadCard
+                        state={state}
+                        onUpdateSeason2Wave1={(updatedS2W1) =>
+                          commitState((prev) => ({
+                            ...prev,
+                            season2Wave1Operations: updatedS2W1,
+                          }))
+                        }
+                        onSaveLoggedContact={(entry) => handleSaveContacts([entry])}
+                        onToast={showToast}
+                      />
+
                       <VisualBriefAndCommitteeSuite
                         state={state}
                         defaultCommitteeRole="district"
@@ -2105,10 +2144,22 @@ export const App: React.FC = () => {
                   />
 
                   <CollapsibleToolsSection
-                    title="Annual Theme Arc, 6:15 DC Huddle, Guest Speakers, Packet, Run-Sheet & Stream"
-                    subtitle="Monthly theme arc, DC/DE huddle actions, guest speakers & hall setup, handout, run-sheet, and QR beam"
-                    toolCount={9}
+                    title="Sign-In QR & Attendance Streaks, Theme Arc, DC Huddle, Speakers & Packet"
+                    subtitle="Table-tent QR & 44-unit streaks, monthly themes, DC huddle, speakers, handout, run-sheet, and QR beam"
+                    toolCount={10}
                   >
+                    <RtSignInPosterAndStreakTrackerCard
+                      state={state}
+                      onUpdateSeason2Wave1={(updatedS2W1) =>
+                        commitState((prev) => ({
+                          ...prev,
+                          season2Wave1Operations: updatedS2W1,
+                        }))
+                      }
+                      onOpenQrSheet={(payload) => setQrModalPayload(payload)}
+                      onToast={showToast}
+                    />
+
                     <RtAnnualThemeCalendarCard
                       state={state}
                       onUpdateWave10={(updatedW10) =>
@@ -2598,10 +2649,21 @@ export const App: React.FC = () => {
                   />
 
                   <CollapsibleToolsSection
-                    title="AHMR Health Binder Audit, Service Log, Daylight Almanac, EAP & Budget"
-                    subtitle="AHMR expiration/privacy binder check, Good Turn hours, sunrise/sunset, emergency plan, and trip budget"
-                    toolCount={5}
+                    title="Parent Info & Permission Sheet, AHMR Binder Audit, Service Log, Almanac & Budget"
+                    subtitle="Shareable parent outing sheet, AHMR expiration check, Good Turn hours, sunrise/sunset, EAP, and budget"
+                    toolCount={6}
                   >
+                    <Troop377ParentInfoSheetCard
+                      state={state}
+                      onUpdateSeason2Wave1={(updatedS2W1) =>
+                        commitState((prev) => ({
+                          ...prev,
+                          season2Wave1Operations: updatedS2W1,
+                        }))
+                      }
+                      onToast={showToast}
+                    />
+
                     <Troop377HealthBinderAuditCard
                       state={state}
                       onUpdateWave10={(updatedW10) =>
@@ -3029,10 +3091,11 @@ export const App: React.FC = () => {
                   <Wave4Jan2027AdvancementRefereeCard onToast={showToast} />
                   <Interactive2027PolicySimulatorCard onToast={showToast} />
                   <CollapsibleToolsSection
-                    title="2027 Digital/GTA 10/Charter, Travel & WFA, Camping, Aquatics/Range, Governance & Fiscal"
-                    subtitle="Digital barriers/GTA 10/Feb 2028 charter, vehicles/WFA/winter, BALOO/camping, aquatics/range, and fiscal"
-                    toolCount={7}
+                    title="2027 Age/Rank Matrix, Digital/GTA 10/Charter, Travel & WFA, Camping, Range & Fiscal"
+                    subtitle="Cub vs. Scouts BSA age matrix, digital/GTA 10/Feb 2028 charter, vehicles/WFA/winter, BALOO & fiscal"
+                    toolCount={8}
                   >
+                    <AgeAppropriate2027ActivityMatrixCard onToast={showToast} />
                     <InclusionAndRenewal2027RefereeCard onToast={showToast} />
                     <TravelAndTrek2027RefereeCard onToast={showToast} />
                     <Camping2027OvernightMatrixCard onToast={showToast} />

@@ -1251,6 +1251,54 @@ data class Wave10OperationsStateKt(
     val troop377HealthBinder: Troop377HealthFormBinderAuditKt = Troop377HealthFormBinderAuditKt()
 )
 
+data class LiveUnitVisitScratchpadKt(
+    val activeUnitId: String = "pack-307",
+    val visitDate: String = "",
+    val contactFormat: String = "In-Person Visit",
+    val leadersPresentNote: String = "",
+    val quickStrengthsJot: String = "",
+    val quickGoalsJot: String = "",
+    val nextFollowUpJot: String = "",
+    val nextFollowUpDueDate: String = ""
+)
+
+data class UnitMeetingNightObservationKt(
+    val unitId: String,
+    val lastObservedDate: String = "",
+    val youthLedOpeningAndFlags: Boolean = false,
+    val denOrPatrolBreakoutActive: Boolean = false,
+    val handsOnGameOrSkillChallenge: Boolean = false,
+    val pacingAndClosingMinuteOnTime: Boolean = false,
+    val positiveHighlightNote: String = ""
+)
+
+data class RtMonthlyAttendanceSnapshotKt(
+    val id: String,
+    val monthIso: String = "", // YYYY-MM
+    val presentUnitCodes: List<String> = emptyList(),
+    val updatedAt: String = ""
+)
+
+data class Troop377ParentInfoSheetPlanKt(
+    val departureMeetTimeAndSpot: String = "",
+    val returnEstimateTimeAndSpot: String = "",
+    val venueAddressAnd911Note: String = "",
+    val perScoutFeeDollars: Double = 0.0,
+    val feeDueDate: String = "",
+    val emergencyAdultContactNote: String = "",
+    val gearHighlightNote: String = "",
+    val ahmrAndPermissionReminderIncluded: Boolean = true
+)
+
+data class Season2Wave1OperationsStateKt(
+    val visitScratchpad: LiveUnitVisitScratchpadKt = LiveUnitVisitScratchpadKt(),
+    val meetingObservationsByUnit: Map<String, UnitMeetingNightObservationKt> = listOf(
+        "pack-307", "pack-333", "pack-358", "troop-358", "pack-585", "troop-585"
+    ).associateWith { uid -> UnitMeetingNightObservationKt(unitId = uid) },
+    val rtMonthlyAttendanceHistory: List<RtMonthlyAttendanceSnapshotKt> = emptyList(),
+    val troop377ParentInfoSheet: Troop377ParentInfoSheetPlanKt = Troop377ParentInfoSheetPlanKt()
+)
+
 data class FieldhouseState(
     val schemaVersion: Int,
     val frontierOnlyFilter: Boolean,
@@ -1291,7 +1339,8 @@ data class FieldhouseState(
     val wave7Operations: Wave7OperationsStateKt = Wave7OperationsStateKt(),
     val wave8Operations: Wave8OperationsStateKt = Wave8OperationsStateKt(),
     val wave9Operations: Wave9OperationsStateKt = Wave9OperationsStateKt(),
-    val wave10Operations: Wave10OperationsStateKt = Wave10OperationsStateKt()
+    val wave10Operations: Wave10OperationsStateKt = Wave10OperationsStateKt(),
+    val season2Wave1Operations: Season2Wave1OperationsStateKt = Season2Wave1OperationsStateKt()
 )
 
 object FieldhouseDomainLogic {

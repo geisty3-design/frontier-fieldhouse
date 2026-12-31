@@ -29,6 +29,7 @@ import {
   Wave8OperationsState,
   Wave9OperationsState,
   Wave10OperationsState,
+  Season2Wave1OperationsState,
 } from '../types';
 import {
   ContactLoggerPrefill,
@@ -55,6 +56,10 @@ import { UnitAdvancementAndScoutbookCard } from './Wave7FieldCards';
 import { UnitRetentionAndPulseCard } from './Wave8FieldCards';
 import { UnitAdultTrainingAndSafeguardingCard } from './Wave9FieldCards';
 import { UnitAnnualProgramCapstoneCard } from './Wave10FieldCards';
+import {
+  LiveUnitVisitScratchpadCard,
+  MeetingNightObservationCard,
+} from './Season2Wave1Cards';
 
 export type ActiveOrgSectionId =
   | 'unit:pack-307'
@@ -313,6 +318,7 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
   onUpdateWave8?: (updated: Wave8OperationsState) => void;
   onUpdateWave9?: (updated: Wave9OperationsState) => void;
   onUpdateWave10?: (updated: Wave10OperationsState) => void;
+  onUpdateSeason2Wave1?: (updated: Season2Wave1OperationsState) => void;
   onOpenQuickSetup?: (unitId: string) => void;
   onOpenSelectiveClear?: (unitId: string) => void;
   onToast: (msg: string) => void;
@@ -339,6 +345,7 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
   onUpdateWave8,
   onUpdateWave9,
   onUpdateWave10,
+  onUpdateSeason2Wave1,
   onOpenQuickSetup,
   onOpenSelectiveClear,
   onToast,
@@ -920,6 +927,24 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
               onUpdateWave10={onUpdateWave10}
               onToast={onToast}
             />
+          )}
+
+          {onUpdateSeason2Wave1 && (
+            <>
+              <LiveUnitVisitScratchpadCard
+                state={state}
+                scopedUnitId={unit.id}
+                onUpdateSeason2Wave1={onUpdateSeason2Wave1}
+                onSaveLoggedContact={(entry) => onSaveVoiceContacts([entry])}
+                onToast={onToast}
+              />
+              <MeetingNightObservationCard
+                state={state}
+                scopedUnitId={unit.id}
+                onUpdateSeason2Wave1={onUpdateSeason2Wave1}
+                onToast={onToast}
+              />
+            </>
           )}
 
           <UnitServicePlanBuilderCard

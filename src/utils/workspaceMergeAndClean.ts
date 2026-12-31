@@ -743,6 +743,44 @@ export function mergeFieldhouseStates(
             };
           })()
         : undefined,
+    season2Wave1Operations:
+      primary.season2Wave1Operations ||
+      local.season2Wave1Operations ||
+      remote.season2Wave1Operations
+        ? (() => {
+            const fallbackS2W1 =
+              (local.season2Wave1Operations ||
+                remote.season2Wave1Operations ||
+                primary.season2Wave1Operations)!;
+            return {
+              ...fallbackS2W1,
+              ...(primary.season2Wave1Operations || {}),
+              visitScratchpad:
+                primary.season2Wave1Operations?.visitScratchpad ||
+                local.season2Wave1Operations?.visitScratchpad ||
+                remote.season2Wave1Operations?.visitScratchpad ||
+                fallbackS2W1.visitScratchpad,
+              meetingObservationsByUnit: {
+                ...(local.season2Wave1Operations?.meetingObservationsByUnit ||
+                  {}),
+                ...(remote.season2Wave1Operations?.meetingObservationsByUnit ||
+                  {}),
+                ...(primary.season2Wave1Operations?.meetingObservationsByUnit ||
+                  {}),
+              },
+              rtMonthlyAttendanceHistory: mergeByIdWithTimestamp(
+                local.season2Wave1Operations?.rtMonthlyAttendanceHistory || [],
+                remote.season2Wave1Operations?.rtMonthlyAttendanceHistory || [],
+                remoteIsNewer
+              ),
+              troop377ParentInfoSheet:
+                primary.season2Wave1Operations?.troop377ParentInfoSheet ||
+                local.season2Wave1Operations?.troop377ParentInfoSheet ||
+                remote.season2Wave1Operations?.troop377ParentInfoSheet ||
+                fallbackS2W1.troop377ParentInfoSheet,
+            };
+          })()
+        : undefined,
     stationJudge: mergedStationJudge,
     updatedAt:
       (remote.updatedAt || '') > (local.updatedAt || '') ? remote.updatedAt : local.updatedAt,

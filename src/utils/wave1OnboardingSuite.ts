@@ -438,6 +438,38 @@ export function applySelectiveSectionClear(
         }
       : state.wave10Operations;
 
+    const nextS2W1Unit = state.season2Wave1Operations
+      ? {
+          ...state.season2Wave1Operations,
+          visitScratchpad:
+            state.season2Wave1Operations.visitScratchpad.activeUnitId ===
+            target.unitId
+              ? {
+                  activeUnitId: target.unitId,
+                  visitDate: '',
+                  contactFormat: 'In-Person Visit' as const,
+                  leadersPresentNote: '',
+                  quickStrengthsJot: '',
+                  quickGoalsJot: '',
+                  nextFollowUpJot: '',
+                  nextFollowUpDueDate: '',
+                }
+              : state.season2Wave1Operations.visitScratchpad,
+          meetingObservationsByUnit: {
+            ...state.season2Wave1Operations.meetingObservationsByUnit,
+            [target.unitId]: {
+              unitId: target.unitId,
+              lastObservedDate: '',
+              youthLedOpeningAndFlags: false,
+              denOrPatrolBreakoutActive: false,
+              handsOnGameOrSkillChallenge: false,
+              pacingAndClosingMinuteOnTime: false,
+              positiveHighlightNote: '',
+            },
+          },
+        }
+      : state.season2Wave1Operations;
+
     return {
       nextState: {
         ...state,
@@ -453,6 +485,7 @@ export function applySelectiveSectionClear(
         wave8Operations: nextWave8Unit,
         wave9Operations: nextWave9Unit,
         wave10Operations: nextWave10Unit,
+        season2Wave1Operations: nextS2W1Unit,
         wave1Onboarding: {
           ...w1,
           deletedContactIds: Array.from(new Set([...w1.deletedContactIds, ...purgedContactIds])),
@@ -599,6 +632,12 @@ export function applySelectiveSectionClear(
               },
             }
           : state.wave10Operations,
+        season2Wave1Operations: state.season2Wave1Operations
+          ? {
+              ...state.season2Wave1Operations,
+              rtMonthlyAttendanceHistory: [],
+            }
+          : state.season2Wave1Operations,
         updatedAt: nowIso,
       },
       purgedContactIds: [],
@@ -769,6 +808,21 @@ export function applySelectiveSectionClear(
               },
             }
           : state.wave10Operations,
+        season2Wave1Operations: state.season2Wave1Operations
+          ? {
+              ...state.season2Wave1Operations,
+              troop377ParentInfoSheet: {
+                departureMeetTimeAndSpot: '',
+                returnEstimateTimeAndSpot: '',
+                venueAddressAnd911Note: '',
+                perScoutFeeDollars: 0,
+                feeDueDate: '',
+                emergencyAdultContactNote: '',
+                gearHighlightNote: '',
+                ahmrAndPermissionReminderIncluded: true,
+              },
+            }
+          : state.season2Wave1Operations,
         updatedAt: nowIso,
       },
       purgedContactIds: [],

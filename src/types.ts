@@ -1201,6 +1201,52 @@ export interface Wave10OperationsState {
   troop377HealthBinder: Troop377HealthFormBinderAudit;
 }
 
+export interface LiveUnitVisitScratchpad {
+  activeUnitId: string; // 'pack-307' | 'pack-333' | 'pack-358' | 'troop-358' | 'pack-585' | 'troop-585'
+  visitDate: string; // YYYY-MM-DD or ''
+  contactFormat: ContactFormat;
+  leadersPresentNote: string; // Adult leaders only
+  quickStrengthsJot: string;
+  quickGoalsJot: string;
+  nextFollowUpJot: string;
+  nextFollowUpDueDate: string;
+}
+
+export interface UnitMeetingNightObservation {
+  unitId: string;
+  lastObservedDate: string; // YYYY-MM-DD or ''
+  youthLedOpeningAndFlags: boolean;
+  denOrPatrolBreakoutActive: boolean;
+  handsOnGameOrSkillChallenge: boolean;
+  pacingAndClosingMinuteOnTime: boolean;
+  positiveHighlightNote: string;
+}
+
+export interface RtMonthlyAttendanceSnapshot {
+  id: string;
+  monthIso: string; // YYYY-MM (e.g., '2027-01')
+  presentUnitCodes: string[]; // Codes from the 44 Frontier District (05) units
+  updatedAt: string;
+}
+
+export interface Troop377ParentInfoSheetPlan {
+  departureMeetTimeAndSpot: string;
+  returnEstimateTimeAndSpot: string;
+  venueAddressAnd911Note: string;
+  perScoutFeeDollars: number;
+  feeDueDate: string;
+  emergencyAdultContactNote: string; // Adult leader phone/name only — zero youth PII
+  gearHighlightNote: string;
+  ahmrAndPermissionReminderIncluded: boolean;
+}
+
+export interface Season2Wave1OperationsState {
+  visitScratchpad: LiveUnitVisitScratchpad;
+  meetingObservationsByUnit: Record<string, UnitMeetingNightObservation>;
+  rtMonthlyAttendanceHistory: RtMonthlyAttendanceSnapshot[];
+  troop377ParentInfoSheet: Troop377ParentInfoSheetPlan;
+}
+
 export interface FieldhouseState {
   schemaVersion: number;
   themeMode?: FieldhouseThemeMode;
@@ -1239,6 +1285,7 @@ export interface FieldhouseState {
   wave8Operations?: Wave8OperationsState;
   wave9Operations?: Wave9OperationsState;
   wave10Operations?: Wave10OperationsState;
+  season2Wave1Operations?: Season2Wave1OperationsState;
   hmsrCamp: HmsrSummerCampState;
   outingCalculator: OutingCalculatorState;
   policies: PolicyReferenceCard[];

@@ -3519,6 +3519,193 @@ class FieldhouseLogicTest {
         assertEquals(0, afterT377Clear.wave10Operations.troop377HealthBinder.activeYouthFormsCurrentCount)
         assertTrue(afterT377Clear.wave10Operations.unitAnnualCapstoneByUnit["pack-585"]?.twelveMonthCalendarPublished == true)
     }
+
+    @Test
+    fun v580Season2Wave1VisitScratchpadMeetingObservationOutreachDraftsRtStreaksParentInfoSheetAndAgeMatrixWork() {
+        val base = FieldhouseSeedAndCodec.createSeedState()
+
+        // 1. Clean-slate assertions
+        assertEquals("pack-358", base.season2Wave1Operations.visitScratchpad.activeUnitId)
+        assertTrue(base.season2Wave1Operations.visitScratchpad.quickStrengthsJot.isBlank())
+        assertEquals(0, com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave1Logic.evaluatePortfolioMeetingObservations(base).observedUnitsCount)
+        assertEquals(0, com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave1Logic.evaluateRtAttendanceStreaks(base).loggedMonthsCount)
+        assertFalse(com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave1Logic.evaluateTroop377ParentInfoSheet(base).isParentSheetComplete)
+
+        // 2. Confidentiality guardrails + populated Season 2 Wave 1 state
+        val secretUnitNote = "CONFIDENTIAL_S2W1_UNIT_COACHING_STRUGGLE"
+        val secretRtNote = "PRIVATE_S2W1_RT_COMMISSIONER_NOTE"
+
+        var rtHist = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave1Logic.stampTonightRtAttendanceSnapshot(
+            emptyList(),
+            listOf("P-358B", "T-358B", "T-377F"),
+            "2027-01"
+        )
+        rtHist = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave1Logic.stampTonightRtAttendanceSnapshot(
+            rtHist,
+            listOf("P-358B", "T-358B"),
+            "2027-02"
+        )
+        rtHist = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave1Logic.stampTonightRtAttendanceSnapshot(
+            rtHist,
+            listOf("P-358B"),
+            "2027-03"
+        )
+
+        val state = base.copy(
+            units = base.units.map { u ->
+                if (u.id == "pack-358") {
+                    u.copy(
+                        meetingNight = "Tuesdays 6:30 PM",
+                        confidentialCoachingNote = secretUnitNote,
+                        leaders = listOf(
+                            com.chadgeist.frontierfieldhouse.model.KeyLeader("Cubmaster", "Terence Wade", "610-555-0199", "terence@example.org")
+                        )
+                    )
+                } else u
+            },
+            roundtable = base.roundtable.copy(
+                nextMeetingDate = "2027-04-14",
+                workshopMonthTheme = "Spring Outdoor Recruiting",
+                commissionerPrivateNotes = secretRtNote
+            ),
+            outingCalculator = base.outingCalculator.copy(
+                outingName = "Pinnacle Ridge Shakedown",
+                isOvernight = true
+            ),
+            season2Wave1Operations = base.season2Wave1Operations.copy(
+                visitScratchpad = base.season2Wave1Operations.visitScratchpad.copy(
+                    activeUnitId = "pack-358",
+                    visitDate = "2027-03-18",
+                    contactFormat = "In-Person Visit",
+                    leadersPresentNote = "Terence Wade, William Lander",
+                    quickStrengthsJot = "Lively den breakout stations and crisp flag ceremony",
+                    quickGoalsJot = "Confirm crossover bridge ceremony date with Troop 358B",
+                    nextFollowUpJot = "Send HMSR Cub family camp flyer",
+                    nextFollowUpDueDate = "2027-03-25"
+                ),
+                meetingObservationsByUnit = mapOf(
+                    "pack-358" to com.chadgeist.frontierfieldhouse.model.UnitMeetingNightObservationKt(
+                        unitId = "pack-358",
+                        lastObservedDate = "2027-03-18",
+                        youthLedOpeningAndFlags = true,
+                        denOrPatrolBreakoutActive = true,
+                        handsOnGameOrSkillChallenge = true,
+                        pacingAndClosingMinuteOnTime = true,
+                        positiveHighlightNote = "Bears led the Scout Law opening!"
+                    ),
+                    "troop-585" to com.chadgeist.frontierfieldhouse.model.UnitMeetingNightObservationKt(
+                        unitId = "troop-585",
+                        lastObservedDate = "2027-03-19",
+                        youthLedOpeningAndFlags = true,
+                        denOrPatrolBreakoutActive = true
+                    )
+                ),
+                rtMonthlyAttendanceHistory = rtHist,
+                troop377ParentInfoSheet = com.chadgeist.frontierfieldhouse.model.Troop377ParentInfoSheetPlanKt(
+                    departureMeetTimeAndSpot = "Fri 5:30 PM @ St. Paul's Lot",
+                    returnEstimateTimeAndSpot = "Sun 11:30 AM @ St. Paul's Lot",
+                    venueAddressAnd911Note = "Pinnacle Trailhead, Hamburg PA",
+                    perScoutFeeDollars = 22.5,
+                    feeDueDate = "2027-04-02",
+                    emergencyAdultContactNote = "Chad Geist (610-555-0137)",
+                    gearHighlightNote = "Rain shell, broken-in boots, 2L water",
+                    ahmrAndPermissionReminderIncluded = true
+                )
+            )
+        )
+
+        // Scratchpad -> ContactEntry & my.scouting format
+        val padCtx = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave1Logic.evaluateLiveVisitScratchpad(state)
+        assertTrue(padCtx.hasDraftContent)
+        assertTrue(padCtx.knownLeadersSummary.contains("Terence Wade"))
+        val converted = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave1Logic.convertScratchpadToContactEntry(state, "2027-03-18")
+        assertEquals("pack-358", converted.unitId)
+        assertEquals("2027-03-18", converted.contactDate)
+        assertTrue(converted.strengthsObserved.contains("den breakout"))
+        val myScoutingTxt = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave1Logic.formatScratchpadForCommissionerTools(state, "2027-03-18")
+        assertFalse(myScoutingTxt.contains(secretUnitNote))
+
+        // Pack vs Troop Meeting Observation rubric
+        val packLabels = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave1Logic.getMeetingObservationLabels("Pack")
+        val troopLabels = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave1Logic.getMeetingObservationLabels("Troop")
+        assertTrue(packLabels.check2.contains("Den"))
+        assertTrue(troopLabels.check2.contains("Patrol"))
+        val obsSummary = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave1Logic.evaluatePortfolioMeetingObservations(state)
+        assertEquals(2, obsSummary.observedUnitsCount)
+        val obsBrief = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave1Logic.buildMeetingObservationBriefText(state, "pack-358")
+        assertTrue(obsBrief.contains("Bears led the Scout Law opening!"))
+        assertFalse(obsBrief.contains(secretUnitNote))
+
+        // 1-Tap Outreach Drafts never leak confidential notes
+        com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave1Logic.OUTREACH_DRAFT_TEMPLATES.forEach { tpl ->
+            val draft = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave1Logic.buildOutreachDraft(state, tpl.id, "pack-358")
+            assertFalse(draft.body.contains(secretUnitNote))
+            assertFalse(draft.body.contains(secretRtNote))
+        }
+        val key3Draft = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave1Logic.buildOutreachDraft(state, "pre-visit-checkin", "pack-358")
+        assertTrue(key3Draft.body.contains("Hi Terence"))
+        assertEquals(listOf("terence@example.org"), key3Draft.recipientEmails)
+
+        // Oley RT Sign-In QR & 44-Unit Attendance Streaks
+        val streakEval = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave1Logic.evaluateRtAttendanceStreaks(state)
+        assertEquals(3, streakEval.loggedMonthsCount)
+        val p358Streak = streakEval.mySixStreaks.first { it.unitCode == "P-358B" }
+        val p307Streak = streakEval.mySixStreaks.first { it.unitCode == "P-307F" }
+        assertEquals(3, p358Streak.consecutiveMonthsPresent)
+        assertFalse(p358Streak.missedThreePlusConsecutive)
+        assertEquals(0, p307Streak.consecutiveMonthsPresent)
+        assertTrue(p307Streak.missedThreePlusConsecutive)
+        assertTrue(streakEval.districtUnitsMissedThreePlusCodes.contains("P-307F"))
+        val (qrText, rtPosterTxt) = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave1Logic.buildRtSignInPosterAndStreakText(state)
+        assertTrue(qrText.startsWith("FFH1|RT_SIGNIN|"))
+        assertFalse(rtPosterTxt.contains(secretRtNote))
+
+        // Troop 377F Parent Info Sheet
+        val sheetEval = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave1Logic.evaluateTroop377ParentInfoSheet(state)
+        assertTrue(sheetEval.isParentSheetComplete)
+        val sheetTxt = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave1Logic.buildTroop377ParentInfoSheetText(state)
+        assertTrue(sheetTxt.contains("PINNACLE RIDGE SHAKEDOWN"))
+        assertTrue(sheetTxt.contains("$22.50"))
+        assertTrue(sheetTxt.contains("Parts A & B"))
+
+        // 2027 Age-Appropriate Activity Matrix
+        val rangeRow = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave1Logic.getAgeAppropriate2027ActivityRow("archery-bb-and-shooting-sports")
+        assertTrue(rangeRow.lionsTigersRule.contains("Lions prohibited from BB guns"))
+        assertTrue(com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave1Logic.formatAgeAppropriate2027ShareText(rangeRow).contains("RANGE & TARGET ACTIVITIES"))
+
+        // Watch snapshot serialization check
+        val watchJson = org.json.JSONObject(
+            com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge.buildWatchSnapshotJson(
+                state,
+                LocalDate.of(2027, 3, 20)
+            )
+        )
+        assertEquals(2, watchJson.getInt("meetingObservedUnitsCount"))
+        assertEquals(3, watchJson.getInt("rtArchivedMonthsCount"))
+        assertTrue(watchJson.getBoolean("parentSheetReady"))
+
+        // Full JSON codec round-trip
+        val decoded = FieldhouseSeedAndCodec.decodeFromJson(FieldhouseSeedAndCodec.encodeToJson(state))
+        assertEquals("Terence Wade, William Lander", decoded.season2Wave1Operations.visitScratchpad.leadersPresentNote)
+        assertTrue(decoded.season2Wave1Operations.meetingObservationsByUnit["pack-358"]?.pacingAndClosingMinuteOnTime == true)
+        assertEquals(3, decoded.season2Wave1Operations.rtMonthlyAttendanceHistory.size)
+        assertEquals(22.5, decoded.season2Wave1Operations.troop377ParentInfoSheet.perScoutFeeDollars, 0.001)
+
+        // Selective clear isolation across unit:pack-358, frontier-rt, and troop-377
+        val (afterPack358Clear, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic.applySelectiveSectionClear(decoded, "unit:pack-358")
+        assertTrue(afterPack358Clear.season2Wave1Operations.visitScratchpad.leadersPresentNote.isBlank())
+        assertFalse(afterPack358Clear.season2Wave1Operations.meetingObservationsByUnit["pack-358"]?.youthLedOpeningAndFlags == true)
+        assertTrue(afterPack358Clear.season2Wave1Operations.meetingObservationsByUnit["troop-585"]?.youthLedOpeningAndFlags == true)
+        assertEquals(3, afterPack358Clear.season2Wave1Operations.rtMonthlyAttendanceHistory.size)
+
+        val (afterRtClear, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic.applySelectiveSectionClear(afterPack358Clear, "frontier-rt")
+        assertTrue(afterRtClear.season2Wave1Operations.rtMonthlyAttendanceHistory.isEmpty())
+        assertEquals(22.5, afterRtClear.season2Wave1Operations.troop377ParentInfoSheet.perScoutFeeDollars, 0.001)
+
+        val (afterT377Clear, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic.applySelectiveSectionClear(afterRtClear, "troop-377")
+        assertEquals(0.0, afterT377Clear.season2Wave1Operations.troop377ParentInfoSheet.perScoutFeeDollars, 0.001)
+        assertTrue(afterT377Clear.season2Wave1Operations.meetingObservationsByUnit["troop-585"]?.youthLedOpeningAndFlags == true)
+    }
 }
 
 

@@ -490,6 +490,15 @@ object FieldhouseWave1Logic {
                 unitAnnualCapstoneByUnit = state.wave10Operations.unitAnnualCapstoneByUnit +
                     (unitId to Wave10UnitAnnualCapstonePlanKt(unitId = unitId))
             )
+            val nextS2W1 = state.season2Wave1Operations.copy(
+                visitScratchpad = if (state.season2Wave1Operations.visitScratchpad.activeUnitId == unitId) {
+                    LiveUnitVisitScratchpadKt(activeUnitId = unitId)
+                } else {
+                    state.season2Wave1Operations.visitScratchpad
+                },
+                meetingObservationsByUnit = state.season2Wave1Operations.meetingObservationsByUnit +
+                    (unitId to UnitMeetingNightObservationKt(unitId = unitId))
+            )
 
             val nextState = state.copy(
                 units = nextUnits,
@@ -504,6 +513,7 @@ object FieldhouseWave1Logic {
                 wave8Operations = nextWave8,
                 wave9Operations = nextWave9,
                 wave10Operations = nextWave10,
+                season2Wave1Operations = nextS2W1,
                 wave1Onboarding = w1.copy(
                     deletedContactIds = (w1.deletedContactIds + purgedIds).distinct().takeLast(500)
                 ),
@@ -572,6 +582,9 @@ object FieldhouseWave1Logic {
                     rtAnnualCalendarPublishedToUnits = false,
                     districtEventGearLocker = DistrictEventGearAndTrophyLockerKt()
                 ),
+                season2Wave1Operations = state.season2Wave1Operations.copy(
+                    rtMonthlyAttendanceHistory = emptyList()
+                ),
                 updatedAt = nowIso
             )
             return Triple(
@@ -636,6 +649,9 @@ object FieldhouseWave1Logic {
                 wave10Operations = state.wave10Operations.copy(
                     troop377CourtOfHonor = Troop377CourtOfHonorPlanKt(),
                     troop377HealthBinder = Troop377HealthFormBinderAuditKt()
+                ),
+                season2Wave1Operations = state.season2Wave1Operations.copy(
+                    troop377ParentInfoSheet = Troop377ParentInfoSheetPlanKt()
                 ),
                 updatedAt = nowIso
             )

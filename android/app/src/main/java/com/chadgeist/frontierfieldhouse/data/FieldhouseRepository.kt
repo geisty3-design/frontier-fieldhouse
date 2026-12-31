@@ -1526,6 +1526,57 @@ object FieldhouseSeedAndCodec {
             })
         })
 
+        val s2w1 = state.season2Wave1Operations
+        root.put("season2Wave1Operations", JSONObject().apply {
+            put("visitScratchpad", JSONObject().apply {
+                val vp = s2w1.visitScratchpad
+                put("activeUnitId", vp.activeUnitId)
+                put("visitDate", vp.visitDate)
+                put("contactFormat", vp.contactFormat)
+                put("leadersPresentNote", vp.leadersPresentNote)
+                put("quickStrengthsJot", vp.quickStrengthsJot)
+                put("quickGoalsJot", vp.quickGoalsJot)
+                put("nextFollowUpJot", vp.nextFollowUpJot)
+                put("nextFollowUpDueDate", vp.nextFollowUpDueDate)
+            })
+            put("meetingObservationsByUnit", JSONObject().apply {
+                s2w1.meetingObservationsByUnit.forEach { (uid, obs) ->
+                    put(uid, JSONObject().apply {
+                        put("unitId", uid)
+                        put("lastObservedDate", obs.lastObservedDate)
+                        put("youthLedOpeningAndFlags", obs.youthLedOpeningAndFlags)
+                        put("denOrPatrolBreakoutActive", obs.denOrPatrolBreakoutActive)
+                        put("handsOnGameOrSkillChallenge", obs.handsOnGameOrSkillChallenge)
+                        put("pacingAndClosingMinuteOnTime", obs.pacingAndClosingMinuteOnTime)
+                        put("positiveHighlightNote", obs.positiveHighlightNote)
+                    })
+                }
+            })
+            put("rtMonthlyAttendanceHistory", JSONArray().apply {
+                s2w1.rtMonthlyAttendanceHistory.forEach { snap ->
+                    put(JSONObject().apply {
+                        put("id", snap.id)
+                        put("monthIso", snap.monthIso)
+                        put("presentUnitCodes", JSONArray().apply {
+                            snap.presentUnitCodes.forEach { put(it) }
+                        })
+                        put("updatedAt", snap.updatedAt)
+                    })
+                }
+            })
+            put("troop377ParentInfoSheet", JSONObject().apply {
+                val ps = s2w1.troop377ParentInfoSheet
+                put("departureMeetTimeAndSpot", ps.departureMeetTimeAndSpot)
+                put("returnEstimateTimeAndSpot", ps.returnEstimateTimeAndSpot)
+                put("venueAddressAnd911Note", ps.venueAddressAnd911Note)
+                put("perScoutFeeDollars", ps.perScoutFeeDollars)
+                put("feeDueDate", ps.feeDueDate)
+                put("emergencyAdultContactNote", ps.emergencyAdultContactNote)
+                put("gearHighlightNote", ps.gearHighlightNote)
+                put("ahmrAndPermissionReminderIncluded", ps.ahmrAndPermissionReminderIncluded)
+            })
+        })
+
         return root.toString(2)
     }
 
@@ -3406,6 +3457,88 @@ object FieldhouseSeedAndCodec {
             )
         } else defaultW10
 
+        val defaultS2W1 = com.chadgeist.frontierfieldhouse.model.Season2Wave1OperationsStateKt()
+        val s2w1Obj = root.optJSONObject("season2Wave1Operations")
+        val decodedSeason2Wave1 = if (s2w1Obj != null) {
+            val vpObj = s2w1Obj.optJSONObject("visitScratchpad")
+            val validIds = setOf("pack-307", "pack-333", "pack-358", "troop-358", "pack-585", "troop-585")
+            val decodedVp = if (vpObj != null) {
+                val rawUid = vpObj.optString("activeUnitId", "pack-307").trim()
+                com.chadgeist.frontierfieldhouse.model.LiveUnitVisitScratchpadKt(
+                    activeUnitId = if (validIds.contains(rawUid)) rawUid else "pack-307",
+                    visitDate = vpObj.optString("visitDate", "").trim(),
+                    contactFormat = vpObj.optString("contactFormat", "In-Person Visit").ifBlank { "In-Person Visit" },
+                    leadersPresentNote = vpObj.optString("leadersPresentNote", "").trim(),
+                    quickStrengthsJot = vpObj.optString("quickStrengthsJot", "").trim(),
+                    quickGoalsJot = vpObj.optString("quickGoalsJot", "").trim(),
+                    nextFollowUpJot = vpObj.optString("nextFollowUpJot", "").trim(),
+                    nextFollowUpDueDate = vpObj.optString("nextFollowUpDueDate", "").trim()
+                )
+            } else com.chadgeist.frontierfieldhouse.model.LiveUnitVisitScratchpadKt()
+
+            val obsMap = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.UnitMeetingNightObservationKt>()
+            defaultS2W1.meetingObservationsByUnit.forEach { (k, v) -> obsMap[k] = v }
+            val obsObj = s2w1Obj.optJSONObject("meetingObservationsByUnit")
+            if (obsObj != null) {
+                validIds.forEach { uid ->
+                    val oObj = obsObj.optJSONObject(uid)
+                    if (oObj != null) {
+                        obsMap[uid] = com.chadgeist.frontierfieldhouse.model.UnitMeetingNightObservationKt(
+                            unitId = uid,
+                            lastObservedDate = oObj.optString("lastObservedDate", "").trim(),
+                            youthLedOpeningAndFlags = oObj.optBoolean("youthLedOpeningAndFlags", false),
+                            denOrPatrolBreakoutActive = oObj.optBoolean("denOrPatrolBreakoutActive", false),
+                            handsOnGameOrSkillChallenge = oObj.optBoolean("handsOnGameOrSkillChallenge", false),
+                            pacingAndClosingMinuteOnTime = oObj.optBoolean("pacingAndClosingMinuteOnTime", false),
+                            positiveHighlightNote = oObj.optString("positiveHighlightNote", "").trim()
+                        )
+                    }
+                }
+            }
+
+            val histArr = s2w1Obj.optJSONArray("rtMonthlyAttendanceHistory")
+            val decodedHist = if (histArr != null) {
+                (0 until histArr.length()).mapNotNull { idx ->
+                    val hObj = histArr.optJSONObject(idx) ?: return@mapNotNull null
+                    val month = hObj.optString("monthIso", "").trim()
+                    if (month.isBlank()) return@mapNotNull null
+                    val codesArr = hObj.optJSONArray("presentUnitCodes")
+                    val codes = if (codesArr != null) {
+                        (0 until codesArr.length()).mapNotNull { i ->
+                            codesArr.optString(i, "").trim().takeIf { it.isNotBlank() }
+                        }.distinct()
+                    } else emptyList()
+                    com.chadgeist.frontierfieldhouse.model.RtMonthlyAttendanceSnapshotKt(
+                        id = hObj.optString("id", "rtm-$month"),
+                        monthIso = month,
+                        presentUnitCodes = codes,
+                        updatedAt = hObj.optString("updatedAt", "")
+                    )
+                }.sortedByDescending { it.monthIso }
+            } else emptyList()
+
+            val psObj = s2w1Obj.optJSONObject("troop377ParentInfoSheet")
+            val decodedPs = if (psObj != null) {
+                com.chadgeist.frontierfieldhouse.model.Troop377ParentInfoSheetPlanKt(
+                    departureMeetTimeAndSpot = psObj.optString("departureMeetTimeAndSpot", "").trim(),
+                    returnEstimateTimeAndSpot = psObj.optString("returnEstimateTimeAndSpot", "").trim(),
+                    venueAddressAnd911Note = psObj.optString("venueAddressAnd911Note", "").trim(),
+                    perScoutFeeDollars = maxOf(0.0, psObj.optDouble("perScoutFeeDollars", 0.0)),
+                    feeDueDate = psObj.optString("feeDueDate", "").trim(),
+                    emergencyAdultContactNote = psObj.optString("emergencyAdultContactNote", "").trim(),
+                    gearHighlightNote = psObj.optString("gearHighlightNote", "").trim(),
+                    ahmrAndPermissionReminderIncluded = psObj.optBoolean("ahmrAndPermissionReminderIncluded", true)
+                )
+            } else com.chadgeist.frontierfieldhouse.model.Troop377ParentInfoSheetPlanKt()
+
+            com.chadgeist.frontierfieldhouse.model.Season2Wave1OperationsStateKt(
+                visitScratchpad = decodedVp,
+                meetingObservationsByUnit = obsMap,
+                rtMonthlyAttendanceHistory = decodedHist,
+                troop377ParentInfoSheet = decodedPs
+            )
+        } else defaultS2W1
+
         return normalizeLegacyBoilerplate(
             FieldhouseState(
                 schemaVersion = root.optInt("schemaVersion", 1),
@@ -3447,7 +3580,8 @@ object FieldhouseSeedAndCodec {
                 wave7Operations = decodedWave7,
                 wave8Operations = decodedWave8,
                 wave9Operations = decodedWave9,
-                wave10Operations = decodedWave10
+                wave10Operations = decodedWave10,
+                season2Wave1Operations = decodedSeason2Wave1
             )
         )
     }
@@ -3910,6 +4044,22 @@ object FieldhouseSeedAndCodec {
                             remote.wave10Operations.unitAnnualCapstoneByUnit +
                             primary.wave10Operations.unitAnnualCapstoneByUnit,
                         rtAnnualThemes = themeMap.values.toList()
+                    )
+                },
+                season2Wave1Operations = run {
+                    val snapMap = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.RtMonthlyAttendanceSnapshotKt>()
+                    for (s in local.season2Wave1Operations.rtMonthlyAttendanceHistory) snapMap[s.id] = s
+                    for (rs in remote.season2Wave1Operations.rtMonthlyAttendanceHistory) {
+                        val existing = snapMap[rs.id]
+                        if (existing == null || rs.updatedAt > existing.updatedAt || (rs.updatedAt == existing.updatedAt && remoteNewer)) {
+                            snapMap[rs.id] = rs
+                        }
+                    }
+                    primary.season2Wave1Operations.copy(
+                        meetingObservationsByUnit = local.season2Wave1Operations.meetingObservationsByUnit +
+                            remote.season2Wave1Operations.meetingObservationsByUnit +
+                            primary.season2Wave1Operations.meetingObservationsByUnit,
+                        rtMonthlyAttendanceHistory = snapMap.values.sortedByDescending { it.monthIso }
                     )
                 },
                 updatedAt = maxOf(local.updatedAt, remote.updatedAt)

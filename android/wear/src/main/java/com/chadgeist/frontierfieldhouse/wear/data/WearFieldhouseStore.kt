@@ -117,7 +117,10 @@ data class WearFieldhouseSnapshot(
     val trailerReadyLabel: String = "Trailer 0/4 Checks",
     val annualPlannedUnitsCount: Int = 0,
     val cohReadyBadge: String = "CoH 0/3 Prep",
-    val ahmrBinderBadge: String = "AHMR 0 Current"
+    val ahmrBinderBadge: String = "AHMR 0 Current",
+    val meetingObservedUnitsCount: Int = 0,
+    val rtArchivedMonthsCount: Int = 0,
+    val parentSheetReady: Boolean = false
 )
 
 object WearFieldhouseStore {
@@ -358,6 +361,9 @@ object WearFieldhouseStore {
             put("annualPlannedUnitsCount", snap.annualPlannedUnitsCount)
             put("cohReadyBadge", snap.cohReadyBadge)
             put("ahmrBinderBadge", snap.ahmrBinderBadge)
+            put("meetingObservedUnitsCount", snap.meetingObservedUnitsCount)
+            put("rtArchivedMonthsCount", snap.rtArchivedMonthsCount)
+            put("parentSheetReady", snap.parentSheetReady)
             put("lastPhoneSyncEpochMs", snap.lastPhoneSyncEpochMs)
             put("connectedPhoneName", snap.connectedPhoneName)
         }.toString()
@@ -524,7 +530,10 @@ object WearFieldhouseStore {
                 trailerReadyLabel = o.optString("trailerReadyLabel", base.trailerReadyLabel),
                 annualPlannedUnitsCount = o.optInt("annualPlannedUnitsCount", 0).coerceIn(0, 6),
                 cohReadyBadge = o.optString("cohReadyBadge", base.cohReadyBadge),
-                ahmrBinderBadge = o.optString("ahmrBinderBadge", base.ahmrBinderBadge)
+                ahmrBinderBadge = o.optString("ahmrBinderBadge", base.ahmrBinderBadge),
+                meetingObservedUnitsCount = o.optInt("meetingObservedUnitsCount", 0).coerceIn(0, 6),
+                rtArchivedMonthsCount = maxOf(0, o.optInt("rtArchivedMonthsCount", 0)),
+                parentSheetReady = o.optBoolean("parentSheetReady", false)
             )
         } catch (_: Exception) {
             base
