@@ -243,8 +243,10 @@ export function evaluatePortfolioAnnualCapstone(
     return {
       unitId: spec.unitId,
       badgeLabel: spec.badgeLabel,
-      enteredMetricsCount: countEnteredUnitMetrics(unit),
-      metricsSummaryLabel: formatCompactUnitMetricsSummary(unit),
+      enteredMetricsCount: unit ? countEnteredUnitMetrics(unit) : 0,
+      metricsSummaryLabel: unit
+        ? formatCompactUnitMetricsSummary(unit)
+        : '— (0/6)',
       plan,
       checksCompletedCount: checks,
       isAnnualCapstoneComplete: checks === 3,
