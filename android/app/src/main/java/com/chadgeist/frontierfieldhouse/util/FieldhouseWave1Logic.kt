@@ -474,6 +474,10 @@ object FieldhouseWave1Logic {
                 unitRecruitmentAndOutdoorByUnit = state.wave6Operations.unitRecruitmentAndOutdoorByUnit +
                     (unitId to Wave6UnitRecruitmentAndOutdoorPlanKt(unitId = unitId))
             )
+            val nextWave7 = state.wave7Operations.copy(
+                unitAdvancementAndCharterByUnit = state.wave7Operations.unitAdvancementAndCharterByUnit +
+                    (unitId to Wave7UnitAdvancementAndCharterPlanKt(unitId = unitId))
+            )
 
             val nextState = state.copy(
                 units = nextUnits,
@@ -484,6 +488,7 @@ object FieldhouseWave1Logic {
                 fieldOpsV430 = nextV430,
                 wave5Operations = nextWave5,
                 wave6Operations = nextWave6,
+                wave7Operations = nextWave7,
                 wave1Onboarding = w1.copy(
                     deletedContactIds = (w1.deletedContactIds + purgedIds).distinct().takeLast(500)
                 ),
@@ -530,6 +535,12 @@ object FieldhouseWave1Logic {
                 wave6Operations = state.wave6Operations.copy(
                     rtBreakoutRunOfShow = RtBreakoutRunOfShowPlanKt(),
                     districtEventContingency = DistrictEventContingencyPlanKt()
+                ),
+                wave7Operations = state.wave7Operations.copy(
+                    dcHuddleActions = emptyList(),
+                    dcCouncilSyncWinsNote = "",
+                    dcCalendarHeadsUpNote = "",
+                    districtEventAfterAction = DistrictEventAfterActionPlaybookKt()
                 ),
                 updatedAt = nowIso
             )
@@ -579,6 +590,10 @@ object FieldhouseWave1Logic {
                 wave6Operations = state.wave6Operations.copy(
                     troop377Hospitality = Troop377SpecialEventHospitalityKt(),
                     troop377NewScoutOnboarding = Troop377NewScoutOnboardingKt()
+                ),
+                wave7Operations = state.wave7Operations.copy(
+                    troop377ServiceProjects = emptyList(),
+                    troop377CommissarySafety = Troop377CampoutCommissarySafetyKt()
                 ),
                 updatedAt = nowIso
             )

@@ -2746,7 +2746,235 @@ class FieldhouseLogicTest {
         assertEquals(0, afterT377Clear.wave6Operations.troop377NewScoutOnboarding.incomingFirstYearCount)
         assertTrue(afterT377Clear.wave6Operations.unitRecruitmentAndOutdoorByUnit["troop-585"]?.beAScoutPinVerified == true)
     }
+
+    @Test
+    fun v540Wave7AdvancementCharterDcHuddleAfterActionServiceHoursCommissaryAndHazardsRefereeWork() {
+        var state = FieldhouseSeedAndCodec.createSeedState()
+
+        // 1. Clean-slate baseline: 0/6 Scoutbook+, 0/6 Charter Partner ready, 0 DC actions, 0.0 service hours
+        val baseAdv = com.chadgeist.frontierfieldhouse.util.FieldhouseWave7Logic.evaluatePortfolioAdvancementRhythm(state)
+        assertEquals(0, baseAdv.scoutbookSyncedCount)
+        assertEquals(0, baseAdv.youthLeadershipActiveCount)
+        val baseCharter = com.chadgeist.frontierfieldhouse.util.FieldhouseWave7Logic.evaluatePortfolioCharterStewardship(state)
+        assertEquals(0, baseCharter.charterPartnerReadyCount)
+        val baseHuddle = com.chadgeist.frontierfieldhouse.util.FieldhouseWave7Logic.evaluateDcHuddleActions(state)
+        assertEquals(0, baseHuddle.totalActions)
+        val baseService = com.chadgeist.frontierfieldhouse.util.FieldhouseWave7Logic.evaluateTroop377ServiceHours(state)
+        assertEquals(0.0, baseService.totalServiceHours, 0.01)
+
+        // 2. Advancement, Scoutbook+ & Charter Partner Stewardship + strict confidentiality guardrail
+        val secretUnitNote = "CONFIDENTIAL_PRIVATE_COACHING_STRUGGLE_NEVER_LEAK_W7"
+        state = state.copy(
+            units = state.units.map { u ->
+                if (u.id == "pack-358") {
+                    u.copy(
+                        charteredOrg = "St. Paul's Lutheran",
+                        corName = "William Lander",
+                        confidentialCoachingNote = secretUnitNote,
+                        unitMetrics = u.unitMetrics.copy(advancementsLeadership = "78%")
+                    )
+                } else u
+            },
+            wave7Operations = state.wave7Operations.copy(
+                unitAdvancementAndCharterByUnit = state.wave7Operations.unitAdvancementAndCharterByUnit + mapOf(
+                    "pack-358" to com.chadgeist.frontierfieldhouse.model.Wave7UnitAdvancementAndCharterPlanKt(
+                        unitId = "pack-358",
+                        scoutbookPlusSynced = true,
+                        recognitionCadenceStatus = "Immediate + Ceremonial",
+                        nextCelebrationDate = "2027-02-20",
+                        advancementChairAdult = "Michael Lenhart",
+                        youthLeadershipOrDenChiefActive = true,
+                        annualReportPresentedToCharter = true,
+                        facilityWalkthroughVerified = true,
+                        serviceOrScoutSundayDate = "2027-02-07",
+                        charterPartnerGratitudeNote = "Scout Sunday greeting & fellowship hall cleanup"
+                    ),
+                    "troop-358" to com.chadgeist.frontierfieldhouse.model.Wave7UnitAdvancementAndCharterPlanKt(
+                        unitId = "troop-358",
+                        scoutbookPlusSynced = true,
+                        recognitionCadenceStatus = "Monthly Pack / Quarterly CoH",
+                        nextCelebrationDate = "2027-03-10",
+                        advancementChairAdult = "Robert Wright",
+                        youthLeadershipOrDenChiefActive = true,
+                        annualReportPresentedToCharter = true,
+                        facilityWalkthroughVerified = false
+                    )
+                )
+            )
+        )
+        val advEval = com.chadgeist.frontierfieldhouse.util.FieldhouseWave7Logic.evaluatePortfolioAdvancementRhythm(state)
+        assertEquals(2, advEval.scoutbookSyncedCount)
+        assertEquals(2, advEval.youthLeadershipActiveCount)
+        assertEquals(2, advEval.healthyRhythmCount)
+        val advBrief = com.chadgeist.frontierfieldhouse.util.FieldhouseWave7Logic.buildUnitAdvancementCoachingBrief(state, "pack-358")
+        assertTrue(advBrief.contains("Michael Lenhart"))
+        assertTrue(advBrief.contains("7.0.4.3"))
+        assertFalse(advBrief.contains(secretUnitNote))
+
+        val charterEval = com.chadgeist.frontierfieldhouse.util.FieldhouseWave7Logic.evaluatePortfolioCharterStewardship(state)
+        assertEquals(2, charterEval.annualReportsSharedCount)
+        assertEquals(1, charterEval.facilitiesVerifiedCount)
+        assertEquals(1, charterEval.charterPartnerReadyCount)
+        val charterBrief = com.chadgeist.frontierfieldhouse.util.FieldhouseWave7Logic.buildCharterPartnerStewardshipSummaryText(state)
+        assertTrue(charterBrief.contains("William Lander"))
+        assertFalse(charterBrief.contains(secretUnitNote))
+
+        // 3. 6:15 PM DC Huddle Action Tracker (Andy Rimby & Abby Wertman) + zero confidentialCoachingNote / commissionerPrivateNotes leakage
+        val secretRtNote = "PRIVATE_STAFF_SENSITIVE_NOTE_DO_NOT_LEAK_W7"
+        state = state.copy(
+            roundtable = state.roundtable.copy(
+                nextMeetingDate = "2027-01-13",
+                commissionerPrivateNotes = secretRtNote
+            ),
+            wave7Operations = state.wave7Operations.copy(
+                dcCouncilSyncWinsNote = "1 paid renewal synced cleanly on my.scouting roster",
+                dcCalendarHeadsUpNote = "Klondike sled inspection opens 7:45 AM",
+                dcHuddleActions = listOf(
+                    com.chadgeist.frontierfieldhouse.model.DcHuddleActionItemKt(
+                        id = "dch-1",
+                        owner = "Abby Wertman",
+                        targetUnitCode = "P-307F",
+                        topicSummary = "Verify online renewal sync with registrar",
+                        dueDate = "2027-01-18",
+                        resolved = false,
+                        updatedAt = "2026-12-30T12:00:00Z"
+                    ),
+                    com.chadgeist.frontierfieldhouse.model.DcHuddleActionItemKt(
+                        id = "dch-2",
+                        owner = "Andy Rimby",
+                        targetUnitCode = "All Frontier",
+                        topicSummary = "Share Feb 2028 renewal cycle FAQ at Roundtable",
+                        dueDate = "2027-01-13",
+                        resolved = true,
+                        updatedAt = "2026-12-30T12:00:00Z"
+                    )
+                ),
+                districtEventAfterAction = com.chadgeist.frontierfieldhouse.model.DistrictEventAfterActionPlaybookKt(
+                    eventTitle = "Frontier District First Aid Meet",
+                    participatingPatrolsOrDensCount = 16,
+                    registeredAdultVolunteersCount = 24,
+                    whatWorkedBestNote = "Scenario triage rotation every 14 minutes kept zero bottlenecks",
+                    fixForNextYearNote = "Bring 2 extra splinting & gauze practice bins",
+                    gearAndConsumablesRestockNote = "Triangular bandages & moulage wipes",
+                    thankYouNotesSent = true
+                )
+            )
+        )
+        val huddleEval = com.chadgeist.frontierfieldhouse.util.FieldhouseWave7Logic.evaluateDcHuddleActions(state)
+        assertEquals(2, huddleEval.totalActions)
+        assertEquals(1, huddleEval.openActionsCount)
+        assertEquals(1, huddleEval.resolvedActionsCount)
+        val huddleText = com.chadgeist.frontierfieldhouse.util.FieldhouseWave7Logic.buildDcHuddleActionSummaryText(state)
+        assertTrue(huddleText.contains("Abby Wertman"))
+        assertTrue(huddleText.contains("Andy Rimby"))
+        assertFalse(huddleText.contains(secretUnitNote))
+        assertFalse(huddleText.contains(secretRtNote))
+
+        // 4. District Event Post-Action Retrospective & Playbook
+        val aarEval = com.chadgeist.frontierfieldhouse.util.FieldhouseWave7Logic.evaluateDistrictEventAfterAction(state)
+        assertTrue(aarEval.isPlaybookComplete)
+        assertEquals("16 Patrols/Dens • AAR Complete ✓", aarEval.compactBadge)
+        assertTrue(com.chadgeist.frontierfieldhouse.util.FieldhouseWave7Logic.buildDistrictEventAfterActionText(state).contains("Triangular bandages"))
+
+        // 5. Troop 377F Service Project & Conservation Hours Log + 6. Campout Commissary & Fuel Safety
+        state = state.copy(
+            wave7Operations = state.wave7Operations.copy(
+                troop377ServiceProjects = listOf(
+                    com.chadgeist.frontierfieldhouse.model.Troop377ServiceProjectEntryKt(
+                        id = "svc-1",
+                        projectTitle = "HMSR Trail Drainage & Erosion Workday",
+                        serviceDate = "2027-04-10",
+                        beneficiaryOrg = "Hawk Mountain Scout Reservation",
+                        youthCount = 10,
+                        adultCount = 4,
+                        hoursPerPerson = 3.0,
+                        isConservation = true,
+                        adultLead = "Chad Geist",
+                        loggedInScoutbookPlus = true,
+                        updatedAt = "2026-12-30T12:00:00Z"
+                    ),
+                    com.chadgeist.frontierfieldhouse.model.Troop377ServiceProjectEntryKt(
+                        id = "svc-2",
+                        projectTitle = "Community Food Pantry Sorting",
+                        serviceDate = "2027-03-06",
+                        beneficiaryOrg = "Local Food Bank",
+                        youthCount = 8,
+                        adultCount = 2,
+                        hoursPerPerson = 2.0,
+                        isConservation = false,
+                        adultLead = "Jenna Savitsky",
+                        loggedInScoutbookPlus = false,
+                        updatedAt = "2026-12-30T12:00:00Z"
+                    )
+                ),
+                troop377CommissarySafety = com.chadgeist.frontierfieldhouse.model.Troop377CampoutCommissarySafetyKt(
+                    activePatrolMenusCount = 3,
+                    menusAndDutyRostersVerifiedCount = 3,
+                    allergyAndDietaryControlsConfirmed = true,
+                    adultLiquidFuelSupervisionVerified = true,
+                    bearBagOrCritterLockConfirmed = true,
+                    waterAndFuelReservesNote = "6 propane cylinders + 4 five-gallon water jugs",
+                    grubmasterAdultAdvisor = "Ryan Parsons"
+                )
+            )
+        )
+        val svcEval = com.chadgeist.frontierfieldhouse.util.FieldhouseWave7Logic.evaluateTroop377ServiceHours(state)
+        // (10+4)*3 = 42.0 conservation; (8+2)*2 = 20.0 community -> total 62.0
+        assertEquals(62.0, svcEval.totalServiceHours, 0.01)
+        assertEquals(42.0, svcEval.conservationHours, 0.01)
+        assertEquals(1, svcEval.unloggedScoutbookCount)
+        assertTrue(com.chadgeist.frontierfieldhouse.util.FieldhouseWave7Logic.buildTroop377ServiceSummaryText(state).contains("62.0 hrs"))
+
+        val commEval = com.chadgeist.frontierfieldhouse.util.FieldhouseWave7Logic.evaluateTroop377CommissarySafety(state)
+        assertTrue(commEval.allSafetyControlsMet)
+        assertEquals(0, commEval.unverifiedMenusGap)
+        assertTrue(com.chadgeist.frontierfieldhouse.util.FieldhouseWave7Logic.buildTroop377CommissaryBriefText(state).contains("Ryan Parsons"))
+
+        // 7. 2027 Outdoor Hazards Referee + Watch Snapshot + Codec Round-Trip + Selective Clear Isolation
+        val stoveRuling = com.chadgeist.frontierfieldhouse.util.FieldhouseWave7Logic.getOutdoorHazards2027Ruling("chemical-fuels-and-camp-stoves")
+        assertTrue(stoveRuling.verdictBadge.contains("NO TENT HEATERS"))
+        val scooterRuling = com.chadgeist.frontierfieldhouse.util.FieldhouseWave7Logic.getOutdoorHazards2027Ruling("unauthorized-and-restricted-activities")
+        assertTrue(scooterRuling.verdictBadge.contains("E-SCOOTERS"))
+
+        val watchJson = org.json.JSONObject(
+            com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge.buildWatchSnapshotJson(
+                state,
+                LocalDate.of(2027, 4, 12)
+            )
+        )
+        assertEquals(2, watchJson.getInt("scoutbookSyncedCount"))
+        assertEquals(1, watchJson.getInt("charterPartnerReadyCount"))
+        assertEquals("62.0 Service Hrs (42.0 Conserv.)", watchJson.getString("troopServiceBadge"))
+
+        // Full JSON round-trip of wave7Operations
+        val decoded = FieldhouseSeedAndCodec.decodeFromJson(FieldhouseSeedAndCodec.encodeToJson(state))
+        assertTrue(decoded.wave7Operations.unitAdvancementAndCharterByUnit["pack-358"]?.scoutbookPlusSynced == true)
+        assertEquals("Immediate + Ceremonial", decoded.wave7Operations.unitAdvancementAndCharterByUnit["pack-358"]?.recognitionCadenceStatus)
+        assertEquals(2, decoded.wave7Operations.dcHuddleActions.size)
+        assertEquals(16, decoded.wave7Operations.districtEventAfterAction.participatingPatrolsOrDensCount)
+        assertEquals(2, decoded.wave7Operations.troop377ServiceProjects.size)
+        assertEquals(3, decoded.wave7Operations.troop377CommissarySafety.activePatrolMenusCount)
+
+        // Selective clear isolation across unit:pack-358, frontier-rt, and troop-377
+        val (afterPack358Clear, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic.applySelectiveSectionClear(decoded, "unit:pack-358")
+        assertFalse(afterPack358Clear.wave7Operations.unitAdvancementAndCharterByUnit["pack-358"]?.scoutbookPlusSynced == true)
+        assertTrue(afterPack358Clear.wave7Operations.unitAdvancementAndCharterByUnit["troop-358"]?.scoutbookPlusSynced == true)
+        assertEquals(2, afterPack358Clear.wave7Operations.dcHuddleActions.size)
+        assertEquals(2, afterPack358Clear.wave7Operations.troop377ServiceProjects.size)
+
+        val (afterRtClear, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic.applySelectiveSectionClear(afterPack358Clear, "frontier-rt")
+        assertEquals(0, afterRtClear.wave7Operations.dcHuddleActions.size)
+        assertEquals("", afterRtClear.wave7Operations.districtEventAfterAction.eventTitle)
+        assertTrue(afterRtClear.wave7Operations.unitAdvancementAndCharterByUnit["troop-358"]?.scoutbookPlusSynced == true)
+        assertEquals(2, afterRtClear.wave7Operations.troop377ServiceProjects.size)
+
+        val (afterT377Clear, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic.applySelectiveSectionClear(afterRtClear, "troop-377")
+        assertEquals(0, afterT377Clear.wave7Operations.troop377ServiceProjects.size)
+        assertEquals(0, afterT377Clear.wave7Operations.troop377CommissarySafety.activePatrolMenusCount)
+        assertTrue(afterT377Clear.wave7Operations.unitAdvancementAndCharterByUnit["troop-358"]?.scoutbookPlusSynced == true)
+    }
 }
+
 
 
 

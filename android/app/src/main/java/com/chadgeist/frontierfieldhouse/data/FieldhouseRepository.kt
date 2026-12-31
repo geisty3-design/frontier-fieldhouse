@@ -1255,6 +1255,78 @@ object FieldhouseSeedAndCodec {
             })
         })
 
+        val w7 = state.wave7Operations
+        root.put("wave7Operations", JSONObject().apply {
+            put("unitAdvancementAndCharterByUnit", JSONObject().apply {
+                w7.unitAdvancementAndCharterByUnit.forEach { (uid, plan) ->
+                    put(uid, JSONObject().apply {
+                        put("unitId", uid)
+                        put("scoutbookPlusSynced", plan.scoutbookPlusSynced)
+                        put("recognitionCadenceStatus", plan.recognitionCadenceStatus)
+                        put("nextCelebrationDate", plan.nextCelebrationDate)
+                        put("advancementChairAdult", plan.advancementChairAdult)
+                        put("youthLeadershipOrDenChiefActive", plan.youthLeadershipOrDenChiefActive)
+                        put("annualReportPresentedToCharter", plan.annualReportPresentedToCharter)
+                        put("facilityWalkthroughVerified", plan.facilityWalkthroughVerified)
+                        put("serviceOrScoutSundayDate", plan.serviceOrScoutSundayDate)
+                        put("charterPartnerGratitudeNote", plan.charterPartnerGratitudeNote)
+                    })
+                }
+            })
+            put("dcHuddleActions", JSONArray().apply {
+                w7.dcHuddleActions.forEach { a ->
+                    put(JSONObject().apply {
+                        put("id", a.id)
+                        put("owner", a.owner)
+                        put("targetUnitCode", a.targetUnitCode)
+                        put("topicSummary", a.topicSummary)
+                        put("dueDate", a.dueDate)
+                        put("resolved", a.resolved)
+                        put("updatedAt", a.updatedAt)
+                    })
+                }
+            })
+            put("dcCouncilSyncWinsNote", w7.dcCouncilSyncWinsNote)
+            put("dcCalendarHeadsUpNote", w7.dcCalendarHeadsUpNote)
+            put("districtEventAfterAction", JSONObject().apply {
+                val aar = w7.districtEventAfterAction
+                put("eventTitle", aar.eventTitle)
+                put("participatingPatrolsOrDensCount", aar.participatingPatrolsOrDensCount)
+                put("registeredAdultVolunteersCount", aar.registeredAdultVolunteersCount)
+                put("whatWorkedBestNote", aar.whatWorkedBestNote)
+                put("fixForNextYearNote", aar.fixForNextYearNote)
+                put("gearAndConsumablesRestockNote", aar.gearAndConsumablesRestockNote)
+                put("thankYouNotesSent", aar.thankYouNotesSent)
+            })
+            put("troop377ServiceProjects", JSONArray().apply {
+                w7.troop377ServiceProjects.forEach { p ->
+                    put(JSONObject().apply {
+                        put("id", p.id)
+                        put("projectTitle", p.projectTitle)
+                        put("serviceDate", p.serviceDate)
+                        put("beneficiaryOrg", p.beneficiaryOrg)
+                        put("youthCount", p.youthCount)
+                        put("adultCount", p.adultCount)
+                        put("hoursPerPerson", p.hoursPerPerson)
+                        put("isConservation", p.isConservation)
+                        put("adultLead", p.adultLead)
+                        put("loggedInScoutbookPlus", p.loggedInScoutbookPlus)
+                        put("updatedAt", p.updatedAt)
+                    })
+                }
+            })
+            put("troop377CommissarySafety", JSONObject().apply {
+                val cs = w7.troop377CommissarySafety
+                put("activePatrolMenusCount", cs.activePatrolMenusCount)
+                put("menusAndDutyRostersVerifiedCount", cs.menusAndDutyRostersVerifiedCount)
+                put("allergyAndDietaryControlsConfirmed", cs.allergyAndDietaryControlsConfirmed)
+                put("adultLiquidFuelSupervisionVerified", cs.adultLiquidFuelSupervisionVerified)
+                put("bearBagOrCritterLockConfirmed", cs.bearBagOrCritterLockConfirmed)
+                put("waterAndFuelReservesNote", cs.waterAndFuelReservesNote)
+                put("grubmasterAdultAdvisor", cs.grubmasterAdultAdvisor)
+            })
+        })
+
         return root.toString(2)
     }
 
@@ -2736,6 +2808,109 @@ object FieldhouseSeedAndCodec {
             )
         } else defaultW6
 
+        val defaultW7 = com.chadgeist.frontierfieldhouse.model.Wave7OperationsStateKt()
+        val w7Obj = root.optJSONObject("wave7Operations")
+        val decodedWave7 = if (w7Obj != null) {
+            val w7PlanMap = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.Wave7UnitAdvancementAndCharterPlanKt>()
+            defaultW7.unitAdvancementAndCharterByUnit.forEach { (k, v) -> w7PlanMap[k] = v }
+            val w7PlansObj = w7Obj.optJSONObject("unitAdvancementAndCharterByUnit")
+            if (w7PlansObj != null) {
+                listOf("pack-307", "pack-333", "pack-358", "troop-358", "pack-585", "troop-585").forEach { uid ->
+                    val pObj = w7PlansObj.optJSONObject(uid)
+                    if (pObj != null) {
+                        w7PlanMap[uid] = com.chadgeist.frontierfieldhouse.model.Wave7UnitAdvancementAndCharterPlanKt(
+                            unitId = uid,
+                            scoutbookPlusSynced = pObj.optBoolean("scoutbookPlusSynced", false),
+                            recognitionCadenceStatus = pObj.optString("recognitionCadenceStatus", "Unset").ifBlank { "Unset" },
+                            nextCelebrationDate = pObj.optString("nextCelebrationDate", "").trim(),
+                            advancementChairAdult = pObj.optString("advancementChairAdult", "").trim(),
+                            youthLeadershipOrDenChiefActive = pObj.optBoolean("youthLeadershipOrDenChiefActive", false),
+                            annualReportPresentedToCharter = pObj.optBoolean("annualReportPresentedToCharter", false),
+                            facilityWalkthroughVerified = pObj.optBoolean("facilityWalkthroughVerified", false),
+                            serviceOrScoutSundayDate = pObj.optString("serviceOrScoutSundayDate", "").trim(),
+                            charterPartnerGratitudeNote = pObj.optString("charterPartnerGratitudeNote", "").trim()
+                        )
+                    }
+                }
+            }
+
+            val dcArr = w7Obj.optJSONArray("dcHuddleActions")
+            val decodedDcActions = if (dcArr != null) {
+                (0 until dcArr.length()).mapNotNull { idx ->
+                    val aObj = dcArr.optJSONObject(idx) ?: return@mapNotNull null
+                    val topic = aObj.optString("topicSummary", "").trim()
+                    if (topic.isEmpty()) null
+                    else com.chadgeist.frontierfieldhouse.model.DcHuddleActionItemKt(
+                        id = aObj.optString("id", "dch-$idx"),
+                        owner = aObj.optString("owner", "Chad Geist").ifBlank { "Chad Geist" },
+                        targetUnitCode = aObj.optString("targetUnitCode", "All Frontier").ifBlank { "All Frontier" },
+                        topicSummary = topic,
+                        dueDate = aObj.optString("dueDate", "").trim(),
+                        resolved = aObj.optBoolean("resolved", false),
+                        updatedAt = aObj.optString("updatedAt", "")
+                    )
+                }
+            } else emptyList()
+
+            val aarObj = w7Obj.optJSONObject("districtEventAfterAction")
+            val decodedAar = if (aarObj != null) {
+                com.chadgeist.frontierfieldhouse.model.DistrictEventAfterActionPlaybookKt(
+                    eventTitle = aarObj.optString("eventTitle", "").trim(),
+                    participatingPatrolsOrDensCount = maxOf(0, aarObj.optInt("participatingPatrolsOrDensCount", 0)),
+                    registeredAdultVolunteersCount = maxOf(0, aarObj.optInt("registeredAdultVolunteersCount", 0)),
+                    whatWorkedBestNote = aarObj.optString("whatWorkedBestNote", "").trim(),
+                    fixForNextYearNote = aarObj.optString("fixForNextYearNote", "").trim(),
+                    gearAndConsumablesRestockNote = aarObj.optString("gearAndConsumablesRestockNote", "").trim(),
+                    thankYouNotesSent = aarObj.optBoolean("thankYouNotesSent", false)
+                )
+            } else com.chadgeist.frontierfieldhouse.model.DistrictEventAfterActionPlaybookKt()
+
+            val svcArr = w7Obj.optJSONArray("troop377ServiceProjects")
+            val decodedSvc = if (svcArr != null) {
+                (0 until svcArr.length()).mapNotNull { idx ->
+                    val sObj = svcArr.optJSONObject(idx) ?: return@mapNotNull null
+                    val title = sObj.optString("projectTitle", "").trim()
+                    if (title.isEmpty()) null
+                    else com.chadgeist.frontierfieldhouse.model.Troop377ServiceProjectEntryKt(
+                        id = sObj.optString("id", "svc-$idx"),
+                        projectTitle = title,
+                        serviceDate = sObj.optString("serviceDate", "").trim(),
+                        beneficiaryOrg = sObj.optString("beneficiaryOrg", "").trim(),
+                        youthCount = maxOf(0, sObj.optInt("youthCount", 0)),
+                        adultCount = maxOf(0, sObj.optInt("adultCount", 0)),
+                        hoursPerPerson = maxOf(0.5, sObj.optDouble("hoursPerPerson", 2.0)),
+                        isConservation = sObj.optBoolean("isConservation", false),
+                        adultLead = sObj.optString("adultLead", "Chad Geist").ifBlank { "Chad Geist" },
+                        loggedInScoutbookPlus = sObj.optBoolean("loggedInScoutbookPlus", false),
+                        updatedAt = sObj.optString("updatedAt", "")
+                    )
+                }
+            } else emptyList()
+
+            val csObj = w7Obj.optJSONObject("troop377CommissarySafety")
+            val decodedCs = if (csObj != null) {
+                com.chadgeist.frontierfieldhouse.model.Troop377CampoutCommissarySafetyKt(
+                    activePatrolMenusCount = maxOf(0, csObj.optInt("activePatrolMenusCount", 0)),
+                    menusAndDutyRostersVerifiedCount = maxOf(0, csObj.optInt("menusAndDutyRostersVerifiedCount", 0)),
+                    allergyAndDietaryControlsConfirmed = csObj.optBoolean("allergyAndDietaryControlsConfirmed", false),
+                    adultLiquidFuelSupervisionVerified = csObj.optBoolean("adultLiquidFuelSupervisionVerified", false),
+                    bearBagOrCritterLockConfirmed = csObj.optBoolean("bearBagOrCritterLockConfirmed", false),
+                    waterAndFuelReservesNote = csObj.optString("waterAndFuelReservesNote", "").trim(),
+                    grubmasterAdultAdvisor = csObj.optString("grubmasterAdultAdvisor", "").trim()
+                )
+            } else com.chadgeist.frontierfieldhouse.model.Troop377CampoutCommissarySafetyKt()
+
+            com.chadgeist.frontierfieldhouse.model.Wave7OperationsStateKt(
+                unitAdvancementAndCharterByUnit = w7PlanMap,
+                dcHuddleActions = decodedDcActions,
+                dcCouncilSyncWinsNote = w7Obj.optString("dcCouncilSyncWinsNote", "").trim(),
+                dcCalendarHeadsUpNote = w7Obj.optString("dcCalendarHeadsUpNote", "").trim(),
+                districtEventAfterAction = decodedAar,
+                troop377ServiceProjects = decodedSvc,
+                troop377CommissarySafety = decodedCs
+            )
+        } else defaultW7
+
         return normalizeLegacyBoilerplate(
             FieldhouseState(
                 schemaVersion = root.optInt("schemaVersion", 1),
@@ -2773,7 +2948,8 @@ object FieldhouseSeedAndCodec {
                 wave3Operations = decodedWave3,
                 wave4Operations = decodedWave4,
                 wave5Operations = decodedWave5,
-                wave6Operations = decodedWave6
+                wave6Operations = decodedWave6,
+                wave7Operations = decodedWave7
             )
         )
     }
@@ -3164,6 +3340,31 @@ object FieldhouseSeedAndCodec {
                         remote.wave6Operations.unitRecruitmentAndOutdoorByUnit +
                         primary.wave6Operations.unitRecruitmentAndOutdoorByUnit
                 ),
+                wave7Operations = run {
+                    val dcMap = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.DcHuddleActionItemKt>()
+                    for (a in local.wave7Operations.dcHuddleActions) dcMap[a.id] = a
+                    for (ra in remote.wave7Operations.dcHuddleActions) {
+                        val existing = dcMap[ra.id]
+                        if (existing == null || ra.updatedAt > existing.updatedAt || (ra.updatedAt == existing.updatedAt && remoteNewer)) {
+                            dcMap[ra.id] = ra
+                        }
+                    }
+                    val svcMap = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.Troop377ServiceProjectEntryKt>()
+                    for (s in local.wave7Operations.troop377ServiceProjects) svcMap[s.id] = s
+                    for (rs in remote.wave7Operations.troop377ServiceProjects) {
+                        val existing = svcMap[rs.id]
+                        if (existing == null || rs.updatedAt > existing.updatedAt || (rs.updatedAt == existing.updatedAt && remoteNewer)) {
+                            svcMap[rs.id] = rs
+                        }
+                    }
+                    primary.wave7Operations.copy(
+                        unitAdvancementAndCharterByUnit = local.wave7Operations.unitAdvancementAndCharterByUnit +
+                            remote.wave7Operations.unitAdvancementAndCharterByUnit +
+                            primary.wave7Operations.unitAdvancementAndCharterByUnit,
+                        dcHuddleActions = dcMap.values.toList(),
+                        troop377ServiceProjects = svcMap.values.toList()
+                    )
+                },
                 updatedAt = maxOf(local.updatedAt, remote.updatedAt)
             )
         )

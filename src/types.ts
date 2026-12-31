@@ -929,6 +929,79 @@ export interface Wave6OperationsState {
   troop377NewScoutOnboarding: Troop377NewScoutOnboarding;
 }
 
+export type UnitRecognitionCadenceStatus =
+  | 'Unset'
+  | 'Ad-Hoc'
+  | 'Monthly Pack / Quarterly CoH'
+  | 'Immediate + Ceremonial';
+
+export interface Wave7UnitAdvancementAndCharterPlan {
+  unitId: string; // 'pack-307' | 'pack-333' | 'pack-358' | 'troop-358' | 'pack-585' | 'troop-585'
+  scoutbookPlusSynced: boolean;
+  recognitionCadenceStatus: UnitRecognitionCadenceStatus;
+  nextCelebrationDate: string; // YYYY-MM-DD or ''
+  advancementChairAdult: string; // Adult volunteer only — strictly zero youth PII
+  youthLeadershipOrDenChiefActive: boolean;
+  annualReportPresentedToCharter: boolean;
+  facilityWalkthroughVerified: boolean;
+  serviceOrScoutSundayDate: string; // YYYY-MM-DD or ''
+  charterPartnerGratitudeNote: string;
+}
+
+export interface DcHuddleActionItem {
+  id: string;
+  owner: string; // Adult commissioner/DE only ('Chad Geist' | 'Andy Rimby' | 'Abby Wertman' | 'UC Staff')
+  targetUnitCode: string; // e.g. 'All Frontier' | 'P-307F' | 'P-333F' | 'P-358B' | 'T-358B' | 'P-585F' | 'T-585F'
+  topicSummary: string;
+  dueDate: string;
+  resolved: boolean;
+  updatedAt: string;
+}
+
+export interface DistrictEventAfterActionPlaybook {
+  eventTitle: string;
+  participatingPatrolsOrDensCount: number; // Aggregate count only — strictly zero youth PII
+  registeredAdultVolunteersCount: number; // Aggregate count only
+  whatWorkedBestNote: string;
+  fixForNextYearNote: string;
+  gearAndConsumablesRestockNote: string;
+  thankYouNotesSent: boolean;
+}
+
+export interface Troop377ServiceProjectEntry {
+  id: string;
+  projectTitle: string;
+  serviceDate: string;
+  beneficiaryOrg: string;
+  youthCount: number; // Aggregate headcount only — strictly zero youth PII
+  adultCount: number; // Aggregate headcount only
+  hoursPerPerson: number;
+  isConservation: boolean;
+  adultLead: string; // Adult leader only
+  loggedInScoutbookPlus: boolean;
+  updatedAt: string;
+}
+
+export interface Troop377CampoutCommissarySafety {
+  activePatrolMenusCount: number; // Aggregate patrol count only
+  menusAndDutyRostersVerifiedCount: number;
+  allergyAndDietaryControlsConfirmed: boolean; // Aggregate safety control only — zero youth medical PII
+  adultLiquidFuelSupervisionVerified: boolean;
+  bearBagOrCritterLockConfirmed: boolean;
+  waterAndFuelReservesNote: string;
+  grubmasterAdultAdvisor: string; // Adult ASM advisor only
+}
+
+export interface Wave7OperationsState {
+  unitAdvancementAndCharterByUnit: Record<string, Wave7UnitAdvancementAndCharterPlan>;
+  dcHuddleActions: DcHuddleActionItem[];
+  dcCouncilSyncWinsNote: string;
+  dcCalendarHeadsUpNote: string;
+  districtEventAfterAction: DistrictEventAfterActionPlaybook;
+  troop377ServiceProjects: Troop377ServiceProjectEntry[];
+  troop377CommissarySafety: Troop377CampoutCommissarySafety;
+}
+
 export interface FieldhouseState {
   schemaVersion: number;
   themeMode?: FieldhouseThemeMode;
@@ -963,8 +1036,10 @@ export interface FieldhouseState {
   wave4Operations?: Wave4OperationsState;
   wave5Operations?: Wave5OperationsState;
   wave6Operations?: Wave6OperationsState;
+  wave7Operations?: Wave7OperationsState;
   hmsrCamp: HmsrSummerCampState;
   outingCalculator: OutingCalculatorState;
   policies: PolicyReferenceCard[];
   updatedAt: string;
 }
+

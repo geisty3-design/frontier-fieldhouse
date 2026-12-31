@@ -978,6 +978,75 @@ data class Wave6OperationsStateKt(
     val troop377NewScoutOnboarding: Troop377NewScoutOnboardingKt = Troop377NewScoutOnboardingKt()
 )
 
+data class Wave7UnitAdvancementAndCharterPlanKt(
+    val unitId: String,
+    val scoutbookPlusSynced: Boolean = false,
+    val recognitionCadenceStatus: String = "Unset", // "Unset" | "Ad-Hoc" | "Monthly Pack / Quarterly CoH" | "Immediate + Ceremonial"
+    val nextCelebrationDate: String = "",
+    val advancementChairAdult: String = "", // Adult volunteer only — strictly zero youth PII
+    val youthLeadershipOrDenChiefActive: Boolean = false,
+    val annualReportPresentedToCharter: Boolean = false,
+    val facilityWalkthroughVerified: Boolean = false,
+    val serviceOrScoutSundayDate: String = "",
+    val charterPartnerGratitudeNote: String = ""
+)
+
+data class DcHuddleActionItemKt(
+    val id: String,
+    val owner: String = "Chad Geist",
+    val targetUnitCode: String = "All Frontier",
+    val topicSummary: String = "",
+    val dueDate: String = "",
+    val resolved: Boolean = false,
+    val updatedAt: String = ""
+)
+
+data class DistrictEventAfterActionPlaybookKt(
+    val eventTitle: String = "",
+    val participatingPatrolsOrDensCount: Int = 0, // Aggregate count only — strictly zero youth PII
+    val registeredAdultVolunteersCount: Int = 0,
+    val whatWorkedBestNote: String = "",
+    val fixForNextYearNote: String = "",
+    val gearAndConsumablesRestockNote: String = "",
+    val thankYouNotesSent: Boolean = false
+)
+
+data class Troop377ServiceProjectEntryKt(
+    val id: String,
+    val projectTitle: String = "",
+    val serviceDate: String = "",
+    val beneficiaryOrg: String = "",
+    val youthCount: Int = 0, // Aggregate headcount only — strictly zero youth PII
+    val adultCount: Int = 0,
+    val hoursPerPerson: Double = 2.0,
+    val isConservation: Boolean = false,
+    val adultLead: String = "Chad Geist",
+    val loggedInScoutbookPlus: Boolean = false,
+    val updatedAt: String = ""
+)
+
+data class Troop377CampoutCommissarySafetyKt(
+    val activePatrolMenusCount: Int = 0,
+    val menusAndDutyRostersVerifiedCount: Int = 0,
+    val allergyAndDietaryControlsConfirmed: Boolean = false,
+    val adultLiquidFuelSupervisionVerified: Boolean = false,
+    val bearBagOrCritterLockConfirmed: Boolean = false,
+    val waterAndFuelReservesNote: String = "",
+    val grubmasterAdultAdvisor: String = ""
+)
+
+data class Wave7OperationsStateKt(
+    val unitAdvancementAndCharterByUnit: Map<String, Wave7UnitAdvancementAndCharterPlanKt> = listOf(
+        "pack-307", "pack-333", "pack-358", "troop-358", "pack-585", "troop-585"
+    ).associateWith { uid -> Wave7UnitAdvancementAndCharterPlanKt(unitId = uid) },
+    val dcHuddleActions: List<DcHuddleActionItemKt> = emptyList(),
+    val dcCouncilSyncWinsNote: String = "",
+    val dcCalendarHeadsUpNote: String = "",
+    val districtEventAfterAction: DistrictEventAfterActionPlaybookKt = DistrictEventAfterActionPlaybookKt(),
+    val troop377ServiceProjects: List<Troop377ServiceProjectEntryKt> = emptyList(),
+    val troop377CommissarySafety: Troop377CampoutCommissarySafetyKt = Troop377CampoutCommissarySafetyKt()
+)
+
 data class FieldhouseState(
     val schemaVersion: Int,
     val frontierOnlyFilter: Boolean,
@@ -1014,7 +1083,8 @@ data class FieldhouseState(
     val wave3Operations: Wave3OperationsStateKt = Wave3OperationsStateKt(),
     val wave4Operations: Wave4OperationsStateKt = Wave4OperationsStateKt(),
     val wave5Operations: Wave5OperationsStateKt = Wave5OperationsStateKt(),
-    val wave6Operations: Wave6OperationsStateKt = Wave6OperationsStateKt()
+    val wave6Operations: Wave6OperationsStateKt = Wave6OperationsStateKt(),
+    val wave7Operations: Wave7OperationsStateKt = Wave7OperationsStateKt()
 )
 
 object FieldhouseDomainLogic {

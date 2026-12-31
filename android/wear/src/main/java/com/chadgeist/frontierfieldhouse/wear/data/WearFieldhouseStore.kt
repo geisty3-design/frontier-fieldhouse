@@ -105,7 +105,10 @@ data class WearFieldhouseSnapshot(
     val gearReadyLabel: String = "0 Item(s) Need Return/Drying",
     val beAScoutVerifiedCount: Int = 0,
     val summerCampBookedCount: Int = 0,
-    val specialEventBadge: String = "No Special Event Set"
+    val specialEventBadge: String = "No Special Event Set",
+    val scoutbookSyncedCount: Int = 0,
+    val charterPartnerReadyCount: Int = 0,
+    val troopServiceBadge: String = "0.0 Service Hrs"
 )
 
 object WearFieldhouseStore {
@@ -334,6 +337,9 @@ object WearFieldhouseStore {
             put("beAScoutVerifiedCount", snap.beAScoutVerifiedCount)
             put("summerCampBookedCount", snap.summerCampBookedCount)
             put("specialEventBadge", snap.specialEventBadge)
+            put("scoutbookSyncedCount", snap.scoutbookSyncedCount)
+            put("charterPartnerReadyCount", snap.charterPartnerReadyCount)
+            put("troopServiceBadge", snap.troopServiceBadge)
             put("lastPhoneSyncEpochMs", snap.lastPhoneSyncEpochMs)
             put("connectedPhoneName", snap.connectedPhoneName)
         }.toString()
@@ -488,7 +494,10 @@ object WearFieldhouseStore {
                 gearReadyLabel = o.optString("gearReadyLabel", base.gearReadyLabel),
                 beAScoutVerifiedCount = o.optInt("beAScoutVerifiedCount", 0).coerceIn(0, 6),
                 summerCampBookedCount = o.optInt("summerCampBookedCount", 0).coerceIn(0, 6),
-                specialEventBadge = o.optString("specialEventBadge", base.specialEventBadge)
+                specialEventBadge = o.optString("specialEventBadge", base.specialEventBadge),
+                scoutbookSyncedCount = o.optInt("scoutbookSyncedCount", 0).coerceIn(0, 6),
+                charterPartnerReadyCount = o.optInt("charterPartnerReadyCount", 0).coerceIn(0, 6),
+                troopServiceBadge = o.optString("troopServiceBadge", base.troopServiceBadge)
             )
         } catch (_: Exception) {
             base

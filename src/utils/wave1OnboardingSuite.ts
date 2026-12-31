@@ -362,6 +362,27 @@ export function applySelectiveSectionClear(
         }
       : state.wave6Operations;
 
+    const nextWave7Unit = state.wave7Operations
+      ? {
+          ...state.wave7Operations,
+          unitAdvancementAndCharterByUnit: {
+            ...state.wave7Operations.unitAdvancementAndCharterByUnit,
+            [target.unitId]: {
+              unitId: target.unitId,
+              scoutbookPlusSynced: false,
+              recognitionCadenceStatus: 'Unset' as const,
+              nextCelebrationDate: '',
+              advancementChairAdult: '',
+              youthLeadershipOrDenChiefActive: false,
+              annualReportPresentedToCharter: false,
+              facilityWalkthroughVerified: false,
+              serviceOrScoutSundayDate: '',
+              charterPartnerGratitudeNote: '',
+            },
+          },
+        }
+      : state.wave7Operations;
+
     return {
       nextState: {
         ...state,
@@ -373,6 +394,7 @@ export function applySelectiveSectionClear(
         fieldOpsV430: nextV430,
         wave5Operations: nextWave5Unit,
         wave6Operations: nextWave6Unit,
+        wave7Operations: nextWave7Unit,
         wave1Onboarding: {
           ...w1,
           deletedContactIds: Array.from(new Set([...w1.deletedContactIds, ...purgedContactIds])),
@@ -448,6 +470,23 @@ export function applySelectiveSectionClear(
               },
             }
           : state.wave6Operations,
+        wave7Operations: state.wave7Operations
+          ? {
+              ...state.wave7Operations,
+              dcHuddleActions: [],
+              dcCouncilSyncWinsNote: '',
+              dcCalendarHeadsUpNote: '',
+              districtEventAfterAction: {
+                eventTitle: '',
+                participatingPatrolsOrDensCount: 0,
+                registeredAdultVolunteersCount: 0,
+                whatWorkedBestNote: '',
+                fixForNextYearNote: '',
+                gearAndConsumablesRestockNote: '',
+                thankYouNotesSent: false,
+              },
+            }
+          : state.wave7Operations,
         updatedAt: nowIso,
       },
       purgedContactIds: [],
@@ -538,6 +577,21 @@ export function applySelectiveSectionClear(
               },
             }
           : state.wave6Operations,
+        wave7Operations: state.wave7Operations
+          ? {
+              ...state.wave7Operations,
+              troop377ServiceProjects: [],
+              troop377CommissarySafety: {
+                activePatrolMenusCount: 0,
+                menusAndDutyRostersVerifiedCount: 0,
+                allergyAndDietaryControlsConfirmed: false,
+                adultLiquidFuelSupervisionVerified: false,
+                bearBagOrCritterLockConfirmed: false,
+                waterAndFuelReservesNote: '',
+                grubmasterAdultAdvisor: '',
+              },
+            }
+          : state.wave7Operations,
         updatedAt: nowIso,
       },
       purgedContactIds: [],

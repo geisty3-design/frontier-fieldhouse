@@ -577,6 +577,42 @@ export function mergeFieldhouseStates(
             };
           })()
         : undefined,
+    wave7Operations:
+      primary.wave7Operations || local.wave7Operations || remote.wave7Operations
+        ? (() => {
+            const fallbackW7 =
+              (local.wave7Operations || remote.wave7Operations || primary.wave7Operations)!;
+            return {
+              ...fallbackW7,
+              ...(primary.wave7Operations || {}),
+              unitAdvancementAndCharterByUnit: {
+                ...(local.wave7Operations?.unitAdvancementAndCharterByUnit || {}),
+                ...(remote.wave7Operations?.unitAdvancementAndCharterByUnit || {}),
+                ...(primary.wave7Operations?.unitAdvancementAndCharterByUnit || {}),
+              },
+              dcHuddleActions: mergeByIdWithTimestamp(
+                local.wave7Operations?.dcHuddleActions || [],
+                remote.wave7Operations?.dcHuddleActions || [],
+                remoteIsNewer
+              ),
+              districtEventAfterAction:
+                primary.wave7Operations?.districtEventAfterAction ||
+                local.wave7Operations?.districtEventAfterAction ||
+                remote.wave7Operations?.districtEventAfterAction ||
+                fallbackW7.districtEventAfterAction,
+              troop377ServiceProjects: mergeByIdWithTimestamp(
+                local.wave7Operations?.troop377ServiceProjects || [],
+                remote.wave7Operations?.troop377ServiceProjects || [],
+                remoteIsNewer
+              ),
+              troop377CommissarySafety:
+                primary.wave7Operations?.troop377CommissarySafety ||
+                local.wave7Operations?.troop377CommissarySafety ||
+                remote.wave7Operations?.troop377CommissarySafety ||
+                fallbackW7.troop377CommissarySafety,
+            };
+          })()
+        : undefined,
     stationJudge: mergedStationJudge,
     updatedAt:
       (remote.updatedAt || '') > (local.updatedAt || '') ? remote.updatedAt : local.updatedAt,
