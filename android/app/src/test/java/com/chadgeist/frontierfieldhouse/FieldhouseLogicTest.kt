@@ -3525,7 +3525,7 @@ class FieldhouseLogicTest {
         val base = FieldhouseSeedAndCodec.createSeedState()
 
         // 1. Clean-slate assertions
-        assertEquals("pack-358", base.season2Wave1Operations.visitScratchpad.activeUnitId)
+        assertEquals("pack-307", base.season2Wave1Operations.visitScratchpad.activeUnitId)
         assertTrue(base.season2Wave1Operations.visitScratchpad.quickStrengthsJot.isBlank())
         assertEquals(0, com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave1Logic.evaluatePortfolioMeetingObservations(base).observedUnitsCount)
         assertEquals(0, com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave1Logic.evaluateRtAttendanceStreaks(base).loggedMonthsCount)
