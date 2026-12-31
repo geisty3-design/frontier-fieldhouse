@@ -1,6 +1,5 @@
 package com.chadgeist.frontierfieldhouse.util
 
-import com.chadgeist.frontierfieldhouse.data.FieldhouseSeedAndCodec
 import com.chadgeist.frontierfieldhouse.model.*
 
 data class UnitAdultTrainingRowKt(
@@ -123,7 +122,7 @@ object FieldhouseWave9Logic {
     }
 
     fun buildUnitAdultTrainingBrief(state: FieldhouseState, unitId: String? = null): String {
-        val profile = FieldhouseSeedAndCodec.resolveProfile(state.profileOverride)
+        val profile = state.profileOverride
         val summary = evaluatePortfolioAdultTraining(state)
         val targets = if (unitId != null) summary.rows.filter { it.unitId == unitId } else summary.rows
 
@@ -179,7 +178,7 @@ object FieldhouseWave9Logic {
     }
 
     fun buildQuarterlyCadenceSummaryText(state: FieldhouseState): String {
-        val profile = FieldhouseSeedAndCodec.resolveProfile(state.profileOverride)
+        val profile = state.profileOverride
         val w9 = state.wave9Operations
         val ev = evaluateQuarterlyCommissionerCadence(state)
         return buildString {
@@ -214,7 +213,7 @@ object FieldhouseWave9Logic {
     }
 
     fun buildFrontier44TriageText(state: FieldhouseState): String {
-        val profile = FieldhouseSeedAndCodec.resolveProfile(state.profileOverride)
+        val profile = state.profileOverride
         val t = state.wave9Operations.frontier44Triage
         val cleanCodes = t.priorityUnitCodes.filter { it.isNotBlank() }.distinct()
         return buildString {
