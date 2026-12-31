@@ -613,6 +613,47 @@ export function mergeFieldhouseStates(
             };
           })()
         : undefined,
+    wave8Operations:
+      primary.wave8Operations || local.wave8Operations || remote.wave8Operations
+        ? (() => {
+            const fallbackW8 =
+              (local.wave8Operations || remote.wave8Operations || primary.wave8Operations)!;
+            return {
+              ...fallbackW8,
+              ...(primary.wave8Operations || {}),
+              unitRetentionByUnit: {
+                ...(local.wave8Operations?.unitRetentionByUnit || {}),
+                ...(remote.wave8Operations?.unitRetentionByUnit || {}),
+                ...(primary.wave8Operations?.unitRetentionByUnit || {}),
+              },
+              siblingBridgesByKey: {
+                ...(local.wave8Operations?.siblingBridgesByKey || {}),
+                ...(remote.wave8Operations?.siblingBridgesByKey || {}),
+                ...(primary.wave8Operations?.siblingBridgesByKey || {}),
+              },
+              rtGuestSpeakers: mergeByIdWithTimestamp(
+                local.wave8Operations?.rtGuestSpeakers || [],
+                remote.wave8Operations?.rtGuestSpeakers || [],
+                remoteIsNewer
+              ),
+              districtEventBudgetAndPatches:
+                primary.wave8Operations?.districtEventBudgetAndPatches ||
+                local.wave8Operations?.districtEventBudgetAndPatches ||
+                remote.wave8Operations?.districtEventBudgetAndPatches ||
+                fallbackW8.districtEventBudgetAndPatches,
+              troop377BoothChecklist:
+                primary.wave8Operations?.troop377BoothChecklist ||
+                local.wave8Operations?.troop377BoothChecklist ||
+                remote.wave8Operations?.troop377BoothChecklist ||
+                fallbackW8.troop377BoothChecklist,
+              troop377HmsrSwimAndDietary:
+                primary.wave8Operations?.troop377HmsrSwimAndDietary ||
+                local.wave8Operations?.troop377HmsrSwimAndDietary ||
+                remote.wave8Operations?.troop377HmsrSwimAndDietary ||
+                fallbackW8.troop377HmsrSwimAndDietary,
+            };
+          })()
+        : undefined,
     stationJudge: mergedStationJudge,
     updatedAt:
       (remote.updatedAt || '') > (local.updatedAt || '') ? remote.updatedAt : local.updatedAt,

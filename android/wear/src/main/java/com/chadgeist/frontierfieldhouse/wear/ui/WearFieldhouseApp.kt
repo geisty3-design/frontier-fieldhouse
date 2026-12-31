@@ -665,6 +665,13 @@ private fun WearHomeHubScreen(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
+                    text = "Pulse ${snapshot.pulseChecksCompletedCount}/6 · Den Chiefs ${snapshot.denChiefsActiveTotal}",
+                    color = TextCream,
+                    fontSize = 10.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
                     text = "Events: ${snapshot.eventSafetyReadyLabel}",
                     color = TextMuted,
                     fontSize = 10.sp,

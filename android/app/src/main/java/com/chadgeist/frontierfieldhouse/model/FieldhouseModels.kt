@@ -1047,6 +1047,85 @@ data class Wave7OperationsStateKt(
     val troop377CommissarySafety: Troop377CampoutCommissarySafetyKt = Troop377CampoutCommissarySafetyKt()
 )
 
+data class Wave8UnitRetentionPlanKt(
+    val unitId: String,
+    val familyPulseCheckCompleted: Boolean = false,
+    val inactiveOutreachCadence: String = "Unset", // "Unset" | "Ad-Hoc" | "3-Absence Check-In" | "Proactive Den/Patrol Outreach"
+    val familiesNeedingFollowUpCount: Int = 0, // Aggregate count only — strictly zero youth PII
+    val retentionLeadAdult: String = "",
+    val programHighlightHookNote: String = ""
+)
+
+data class PairedSiblingBridgePlanKt(
+    val pairKey: String,
+    val label: String,
+    val denChiefsPlacedCount: Int = 0, // Aggregate count only — strictly zero youth PII
+    val jointEventOrCrossoverDate: String = "",
+    val gearAndTrailerSharingAgreed: Boolean = false,
+    val jointCommitteeCheckInHeld: Boolean = false,
+    val troopLiaisonAdult: String = ""
+)
+
+data class RtGuestSpeakerSlotKt(
+    val id: String,
+    val monthOrDateLabel: String = "",
+    val speakerAdultName: String = "",
+    val roleOrCommittee: String = "",
+    val segmentTopic: String = "",
+    val allocatedMinutes: Int = 10,
+    val materialsReceived: Boolean = false,
+    val updatedAt: String = ""
+)
+
+data class DistrictEventBudgetAndPatchesKt(
+    val eventTitle: String = "",
+    val patchesOrderedCount: Int = 0,
+    val patchesOnHandCount: Int = 0,
+    val ribbonsAndAwardsReady: Boolean = false,
+    val estimatedParticipantsCount: Int = 0,
+    val perParticipantFeeDollars: Double = 0.0,
+    val estimatedSiteAndSupplyCostDollars: Double = 0.0,
+    val councilAccountCodeOrNote: String = "",
+    val budgetSubmittedToDe: Boolean = false
+)
+
+data class Troop377StorefrontBoothChecklistKt(
+    val venueLocationLabel: String = "",
+    val twoDeepAdultCashCustodiansConfirmed: Boolean = false,
+    val councilMoneyEarningPermitOnHand: Boolean = false,
+    val changeBankStartingDollars: Double = 0.0,
+    val digitalQrPaymentTested: Boolean = false,
+    val youthCourtesyAndSafetyBriefed: Boolean = false,
+    val boothShiftLeadAdult: String = "Chad Geist"
+)
+
+data class Troop377HmsrSwimAndDietaryPrepKt(
+    val preCampSwimChecksCompletedCount: Int = 0, // Aggregate count only — strictly zero youth PII
+    val preCampSwimTestDate: String = "",
+    val diningHallDietaryFormsSubmittedCount: Int = 0, // Aggregate count only — zero youth medical PII
+    val campershipApplicationsSubmitted: Boolean = false,
+    val tradingPostAndFeeGuidanceShared: Boolean = false,
+    val swimCheckCoordinatorAdult: String = ""
+)
+
+data class Wave8OperationsStateKt(
+    val unitRetentionByUnit: Map<String, Wave8UnitRetentionPlanKt> = listOf(
+        "pack-307", "pack-333", "pack-358", "troop-358", "pack-585", "troop-585"
+    ).associateWith { uid -> Wave8UnitRetentionPlanKt(unitId = uid) },
+    val siblingBridgesByKey: Map<String, PairedSiblingBridgePlanKt> = listOf(
+        "paired-358" to "Pack 358B ↔ Troop 358B",
+        "paired-585" to "Pack 585F ↔ Troop 585F",
+        "partner-307" to "Pack 307F ↔ Partner Troop(s)",
+        "partner-333" to "Pack 333F ↔ Partner Troop(s)"
+    ).associate { (k, lbl) -> k to PairedSiblingBridgePlanKt(pairKey = k, label = lbl) },
+    val rtGuestSpeakers: List<RtGuestSpeakerSlotKt> = emptyList(),
+    val rtChurchKeySetupLeadAdult: String = "",
+    val rtCoffeeHospitalityReady: Boolean = false,
+    val districtEventBudgetAndPatches: DistrictEventBudgetAndPatchesKt = DistrictEventBudgetAndPatchesKt(),
+    val troop377BoothChecklist: Troop377StorefrontBoothChecklistKt = Troop377StorefrontBoothChecklistKt(),
+    val troop377HmsrSwimAndDietary: Troop377HmsrSwimAndDietaryPrepKt = Troop377HmsrSwimAndDietaryPrepKt()
+)
+
 data class FieldhouseState(
     val schemaVersion: Int,
     val frontierOnlyFilter: Boolean,
@@ -1084,7 +1163,8 @@ data class FieldhouseState(
     val wave4Operations: Wave4OperationsStateKt = Wave4OperationsStateKt(),
     val wave5Operations: Wave5OperationsStateKt = Wave5OperationsStateKt(),
     val wave6Operations: Wave6OperationsStateKt = Wave6OperationsStateKt(),
-    val wave7Operations: Wave7OperationsStateKt = Wave7OperationsStateKt()
+    val wave7Operations: Wave7OperationsStateKt = Wave7OperationsStateKt(),
+    val wave8Operations: Wave8OperationsStateKt = Wave8OperationsStateKt()
 )
 
 object FieldhouseDomainLogic {

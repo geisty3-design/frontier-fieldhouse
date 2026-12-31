@@ -1327,6 +1327,82 @@ object FieldhouseSeedAndCodec {
             })
         })
 
+        val w8 = state.wave8Operations
+        root.put("wave8Operations", JSONObject().apply {
+            put("unitRetentionByUnit", JSONObject().apply {
+                w8.unitRetentionByUnit.forEach { (uid, plan) ->
+                    put(uid, JSONObject().apply {
+                        put("unitId", uid)
+                        put("familyPulseCheckCompleted", plan.familyPulseCheckCompleted)
+                        put("inactiveOutreachCadence", plan.inactiveOutreachCadence)
+                        put("familiesNeedingFollowUpCount", plan.familiesNeedingFollowUpCount)
+                        put("retentionLeadAdult", plan.retentionLeadAdult)
+                        put("programHighlightHookNote", plan.programHighlightHookNote)
+                    })
+                }
+            })
+            put("siblingBridgesByKey", JSONObject().apply {
+                w8.siblingBridgesByKey.forEach { (pk, b) ->
+                    put(pk, JSONObject().apply {
+                        put("pairKey", pk)
+                        put("label", b.label)
+                        put("denChiefsPlacedCount", b.denChiefsPlacedCount)
+                        put("jointEventOrCrossoverDate", b.jointEventOrCrossoverDate)
+                        put("gearAndTrailerSharingAgreed", b.gearAndTrailerSharingAgreed)
+                        put("jointCommitteeCheckInHeld", b.jointCommitteeCheckInHeld)
+                        put("troopLiaisonAdult", b.troopLiaisonAdult)
+                    })
+                }
+            })
+            put("rtGuestSpeakers", JSONArray().apply {
+                w8.rtGuestSpeakers.forEach { s ->
+                    put(JSONObject().apply {
+                        put("id", s.id)
+                        put("monthOrDateLabel", s.monthOrDateLabel)
+                        put("speakerAdultName", s.speakerAdultName)
+                        put("roleOrCommittee", s.roleOrCommittee)
+                        put("segmentTopic", s.segmentTopic)
+                        put("allocatedMinutes", s.allocatedMinutes)
+                        put("materialsReceived", s.materialsReceived)
+                        put("updatedAt", s.updatedAt)
+                    })
+                }
+            })
+            put("rtChurchKeySetupLeadAdult", w8.rtChurchKeySetupLeadAdult)
+            put("rtCoffeeHospitalityReady", w8.rtCoffeeHospitalityReady)
+            put("districtEventBudgetAndPatches", JSONObject().apply {
+                val eb = w8.districtEventBudgetAndPatches
+                put("eventTitle", eb.eventTitle)
+                put("patchesOrderedCount", eb.patchesOrderedCount)
+                put("patchesOnHandCount", eb.patchesOnHandCount)
+                put("ribbonsAndAwardsReady", eb.ribbonsAndAwardsReady)
+                put("estimatedParticipantsCount", eb.estimatedParticipantsCount)
+                put("perParticipantFeeDollars", eb.perParticipantFeeDollars)
+                put("estimatedSiteAndSupplyCostDollars", eb.estimatedSiteAndSupplyCostDollars)
+                put("councilAccountCodeOrNote", eb.councilAccountCodeOrNote)
+                put("budgetSubmittedToDe", eb.budgetSubmittedToDe)
+            })
+            put("troop377BoothChecklist", JSONObject().apply {
+                val bc = w8.troop377BoothChecklist
+                put("venueLocationLabel", bc.venueLocationLabel)
+                put("twoDeepAdultCashCustodiansConfirmed", bc.twoDeepAdultCashCustodiansConfirmed)
+                put("councilMoneyEarningPermitOnHand", bc.councilMoneyEarningPermitOnHand)
+                put("changeBankStartingDollars", bc.changeBankStartingDollars)
+                put("digitalQrPaymentTested", bc.digitalQrPaymentTested)
+                put("youthCourtesyAndSafetyBriefed", bc.youthCourtesyAndSafetyBriefed)
+                put("boothShiftLeadAdult", bc.boothShiftLeadAdult)
+            })
+            put("troop377HmsrSwimAndDietary", JSONObject().apply {
+                val sw = w8.troop377HmsrSwimAndDietary
+                put("preCampSwimChecksCompletedCount", sw.preCampSwimChecksCompletedCount)
+                put("preCampSwimTestDate", sw.preCampSwimTestDate)
+                put("diningHallDietaryFormsSubmittedCount", sw.diningHallDietaryFormsSubmittedCount)
+                put("campershipApplicationsSubmitted", sw.campershipApplicationsSubmitted)
+                put("tradingPostAndFeeGuidanceShared", sw.tradingPostAndFeeGuidanceShared)
+                put("swimCheckCoordinatorAdult", sw.swimCheckCoordinatorAdult)
+            })
+        })
+
         return root.toString(2)
     }
 
@@ -2911,6 +2987,117 @@ object FieldhouseSeedAndCodec {
             )
         } else defaultW7
 
+        val defaultW8 = com.chadgeist.frontierfieldhouse.model.Wave8OperationsStateKt()
+        val w8Obj = root.optJSONObject("wave8Operations")
+        val decodedWave8 = if (w8Obj != null) {
+            val w8RetMap = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.Wave8UnitRetentionPlanKt>()
+            defaultW8.unitRetentionByUnit.forEach { (k, v) -> w8RetMap[k] = v }
+            val w8RetObj = w8Obj.optJSONObject("unitRetentionByUnit")
+            if (w8RetObj != null) {
+                listOf("pack-307", "pack-333", "pack-358", "troop-358", "pack-585", "troop-585").forEach { uid ->
+                    val rObj = w8RetObj.optJSONObject(uid)
+                    if (rObj != null) {
+                        w8RetMap[uid] = com.chadgeist.frontierfieldhouse.model.Wave8UnitRetentionPlanKt(
+                            unitId = uid,
+                            familyPulseCheckCompleted = rObj.optBoolean("familyPulseCheckCompleted", false),
+                            inactiveOutreachCadence = rObj.optString("inactiveOutreachCadence", "Unset").ifBlank { "Unset" },
+                            familiesNeedingFollowUpCount = maxOf(0, rObj.optInt("familiesNeedingFollowUpCount", 0)),
+                            retentionLeadAdult = rObj.optString("retentionLeadAdult", "").trim(),
+                            programHighlightHookNote = rObj.optString("programHighlightHookNote", "").trim()
+                        )
+                    }
+                }
+            }
+
+            val w8BridgeMap = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.PairedSiblingBridgePlanKt>()
+            defaultW8.siblingBridgesByKey.forEach { (k, v) -> w8BridgeMap[k] = v }
+            val w8BridgeObj = w8Obj.optJSONObject("siblingBridgesByKey")
+            if (w8BridgeObj != null) {
+                defaultW8.siblingBridgesByKey.forEach { (pk, defRow) ->
+                    val bObj = w8BridgeObj.optJSONObject(pk)
+                    if (bObj != null) {
+                        w8BridgeMap[pk] = com.chadgeist.frontierfieldhouse.model.PairedSiblingBridgePlanKt(
+                            pairKey = pk,
+                            label = defRow.label,
+                            denChiefsPlacedCount = maxOf(0, bObj.optInt("denChiefsPlacedCount", 0)),
+                            jointEventOrCrossoverDate = bObj.optString("jointEventOrCrossoverDate", "").trim(),
+                            gearAndTrailerSharingAgreed = bObj.optBoolean("gearAndTrailerSharingAgreed", false),
+                            jointCommitteeCheckInHeld = bObj.optBoolean("jointCommitteeCheckInHeld", false),
+                            troopLiaisonAdult = bObj.optString("troopLiaisonAdult", "").trim()
+                        )
+                    }
+                }
+            }
+
+            val spkArr = w8Obj.optJSONArray("rtGuestSpeakers")
+            val decodedSpeakers = if (spkArr != null) {
+                (0 until spkArr.length()).mapNotNull { idx ->
+                    val sObj = spkArr.optJSONObject(idx) ?: return@mapNotNull null
+                    com.chadgeist.frontierfieldhouse.model.RtGuestSpeakerSlotKt(
+                        id = sObj.optString("id", "spk-$idx"),
+                        monthOrDateLabel = sObj.optString("monthOrDateLabel", "").trim(),
+                        speakerAdultName = sObj.optString("speakerAdultName", "").trim(),
+                        roleOrCommittee = sObj.optString("roleOrCommittee", "").trim(),
+                        segmentTopic = sObj.optString("segmentTopic", "").trim(),
+                        allocatedMinutes = maxOf(1, sObj.optInt("allocatedMinutes", 10)),
+                        materialsReceived = sObj.optBoolean("materialsReceived", false),
+                        updatedAt = sObj.optString("updatedAt", "")
+                    )
+                }
+            } else emptyList()
+
+            val ebObj = w8Obj.optJSONObject("districtEventBudgetAndPatches")
+            val decodedEb = if (ebObj != null) {
+                com.chadgeist.frontierfieldhouse.model.DistrictEventBudgetAndPatchesKt(
+                    eventTitle = ebObj.optString("eventTitle", "").trim(),
+                    patchesOrderedCount = maxOf(0, ebObj.optInt("patchesOrderedCount", 0)),
+                    patchesOnHandCount = maxOf(0, ebObj.optInt("patchesOnHandCount", 0)),
+                    ribbonsAndAwardsReady = ebObj.optBoolean("ribbonsAndAwardsReady", false),
+                    estimatedParticipantsCount = maxOf(0, ebObj.optInt("estimatedParticipantsCount", 0)),
+                    perParticipantFeeDollars = maxOf(0.0, ebObj.optDouble("perParticipantFeeDollars", 0.0)),
+                    estimatedSiteAndSupplyCostDollars = maxOf(0.0, ebObj.optDouble("estimatedSiteAndSupplyCostDollars", 0.0)),
+                    councilAccountCodeOrNote = ebObj.optString("councilAccountCodeOrNote", "").trim(),
+                    budgetSubmittedToDe = ebObj.optBoolean("budgetSubmittedToDe", false)
+                )
+            } else com.chadgeist.frontierfieldhouse.model.DistrictEventBudgetAndPatchesKt()
+
+            val bcObj = w8Obj.optJSONObject("troop377BoothChecklist")
+            val decodedBc = if (bcObj != null) {
+                com.chadgeist.frontierfieldhouse.model.Troop377StorefrontBoothChecklistKt(
+                    venueLocationLabel = bcObj.optString("venueLocationLabel", "").trim(),
+                    twoDeepAdultCashCustodiansConfirmed = bcObj.optBoolean("twoDeepAdultCashCustodiansConfirmed", false),
+                    councilMoneyEarningPermitOnHand = bcObj.optBoolean("councilMoneyEarningPermitOnHand", false),
+                    changeBankStartingDollars = maxOf(0.0, bcObj.optDouble("changeBankStartingDollars", 0.0)),
+                    digitalQrPaymentTested = bcObj.optBoolean("digitalQrPaymentTested", false),
+                    youthCourtesyAndSafetyBriefed = bcObj.optBoolean("youthCourtesyAndSafetyBriefed", false),
+                    boothShiftLeadAdult = bcObj.optString("boothShiftLeadAdult", "Chad Geist").ifBlank { "Chad Geist" }
+                )
+            } else com.chadgeist.frontierfieldhouse.model.Troop377StorefrontBoothChecklistKt()
+
+            val swObj = w8Obj.optJSONObject("troop377HmsrSwimAndDietary")
+            val decodedSw = if (swObj != null) {
+                com.chadgeist.frontierfieldhouse.model.Troop377HmsrSwimAndDietaryPrepKt(
+                    preCampSwimChecksCompletedCount = maxOf(0, swObj.optInt("preCampSwimChecksCompletedCount", 0)),
+                    preCampSwimTestDate = swObj.optString("preCampSwimTestDate", "").trim(),
+                    diningHallDietaryFormsSubmittedCount = maxOf(0, swObj.optInt("diningHallDietaryFormsSubmittedCount", 0)),
+                    campershipApplicationsSubmitted = swObj.optBoolean("campershipApplicationsSubmitted", false),
+                    tradingPostAndFeeGuidanceShared = swObj.optBoolean("tradingPostAndFeeGuidanceShared", false),
+                    swimCheckCoordinatorAdult = swObj.optString("swimCheckCoordinatorAdult", "").trim()
+                )
+            } else com.chadgeist.frontierfieldhouse.model.Troop377HmsrSwimAndDietaryPrepKt()
+
+            com.chadgeist.frontierfieldhouse.model.Wave8OperationsStateKt(
+                unitRetentionByUnit = w8RetMap,
+                siblingBridgesByKey = w8BridgeMap,
+                rtGuestSpeakers = decodedSpeakers,
+                rtChurchKeySetupLeadAdult = w8Obj.optString("rtChurchKeySetupLeadAdult", "").trim(),
+                rtCoffeeHospitalityReady = w8Obj.optBoolean("rtCoffeeHospitalityReady", false),
+                districtEventBudgetAndPatches = decodedEb,
+                troop377BoothChecklist = decodedBc,
+                troop377HmsrSwimAndDietary = decodedSw
+            )
+        } else defaultW8
+
         return normalizeLegacyBoilerplate(
             FieldhouseState(
                 schemaVersion = root.optInt("schemaVersion", 1),
@@ -2949,7 +3136,8 @@ object FieldhouseSeedAndCodec {
                 wave4Operations = decodedWave4,
                 wave5Operations = decodedWave5,
                 wave6Operations = decodedWave6,
-                wave7Operations = decodedWave7
+                wave7Operations = decodedWave7,
+                wave8Operations = decodedWave8
             )
         )
     }
@@ -3363,6 +3551,25 @@ object FieldhouseSeedAndCodec {
                             primary.wave7Operations.unitAdvancementAndCharterByUnit,
                         dcHuddleActions = dcMap.values.toList(),
                         troop377ServiceProjects = svcMap.values.toList()
+                    )
+                },
+                wave8Operations = run {
+                    val spkMap = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.RtGuestSpeakerSlotKt>()
+                    for (s in local.wave8Operations.rtGuestSpeakers) spkMap[s.id] = s
+                    for (rs in remote.wave8Operations.rtGuestSpeakers) {
+                        val existing = spkMap[rs.id]
+                        if (existing == null || rs.updatedAt > existing.updatedAt || (rs.updatedAt == existing.updatedAt && remoteNewer)) {
+                            spkMap[rs.id] = rs
+                        }
+                    }
+                    primary.wave8Operations.copy(
+                        unitRetentionByUnit = local.wave8Operations.unitRetentionByUnit +
+                            remote.wave8Operations.unitRetentionByUnit +
+                            primary.wave8Operations.unitRetentionByUnit,
+                        siblingBridgesByKey = local.wave8Operations.siblingBridgesByKey +
+                            remote.wave8Operations.siblingBridgesByKey +
+                            primary.wave8Operations.siblingBridgesByKey,
+                        rtGuestSpeakers = spkMap.values.toList()
                     )
                 },
                 updatedAt = maxOf(local.updatedAt, remote.updatedAt)

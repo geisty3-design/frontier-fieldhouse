@@ -1002,6 +1002,84 @@ export interface Wave7OperationsState {
   troop377CommissarySafety: Troop377CampoutCommissarySafety;
 }
 
+export type UnitInactiveOutreachCadence =
+  | 'Unset'
+  | 'Ad-Hoc'
+  | '3-Absence Check-In'
+  | 'Proactive Den/Patrol Outreach';
+
+export interface Wave8UnitRetentionPlan {
+  unitId: string;
+  familyPulseCheckCompleted: boolean;
+  inactiveOutreachCadence: UnitInactiveOutreachCadence;
+  familiesNeedingFollowUpCount: number; // Aggregate count only — strictly zero youth PII
+  retentionLeadAdult: string; // Adult volunteer only
+  programHighlightHookNote: string;
+}
+
+export interface PairedSiblingBridgePlan {
+  pairKey: string; // 'paired-358' | 'paired-585' | 'partner-307' | 'partner-333'
+  label: string;
+  denChiefsPlacedCount: number; // Aggregate count only — strictly zero youth PII
+  jointEventOrCrossoverDate: string;
+  gearAndTrailerSharingAgreed: boolean;
+  jointCommitteeCheckInHeld: boolean;
+  troopLiaisonAdult: string; // Adult liaison only
+}
+
+export interface RtGuestSpeakerSlot {
+  id: string;
+  monthOrDateLabel: string;
+  speakerAdultName: string; // Adult presenter only
+  roleOrCommittee: string;
+  segmentTopic: string;
+  allocatedMinutes: number;
+  materialsReceived: boolean;
+  updatedAt: string;
+}
+
+export interface DistrictEventBudgetAndPatches {
+  eventTitle: string;
+  patchesOrderedCount: number;
+  patchesOnHandCount: number;
+  ribbonsAndAwardsReady: boolean;
+  estimatedParticipantsCount: number; // Aggregate count only — strictly zero youth PII
+  perParticipantFeeDollars: number;
+  estimatedSiteAndSupplyCostDollars: number;
+  councilAccountCodeOrNote: string;
+  budgetSubmittedToDe: boolean;
+}
+
+export interface Troop377StorefrontBoothChecklist {
+  venueLocationLabel: string;
+  twoDeepAdultCashCustodiansConfirmed: boolean;
+  councilMoneyEarningPermitOnHand: boolean;
+  changeBankStartingDollars: number;
+  digitalQrPaymentTested: boolean;
+  youthCourtesyAndSafetyBriefed: boolean;
+  boothShiftLeadAdult: string; // Adult collaborator only
+}
+
+export interface Troop377HmsrSwimAndDietaryPrep {
+  preCampSwimChecksCompletedCount: number; // Aggregate count only — strictly zero youth PII
+  preCampSwimTestDate: string;
+  diningHallDietaryFormsSubmittedCount: number; // Aggregate count only — zero youth medical PII
+  campershipApplicationsSubmitted: boolean;
+  tradingPostAndFeeGuidanceShared: boolean;
+  swimCheckCoordinatorAdult: string; // Adult leader only
+}
+
+export interface Wave8OperationsState {
+  unitRetentionByUnit: Record<string, Wave8UnitRetentionPlan>;
+  siblingBridgesByKey: Record<string, PairedSiblingBridgePlan>;
+  rtGuestSpeakers: RtGuestSpeakerSlot[];
+  rtChurchKeySetupLeadAdult: string;
+  rtCoffeeHospitalityReady: boolean;
+  districtEventBudgetAndPatches: DistrictEventBudgetAndPatches;
+  troop377BoothChecklist: Troop377StorefrontBoothChecklist;
+  troop377HmsrSwimAndDietary: Troop377HmsrSwimAndDietaryPrep;
+}
+
 export interface FieldhouseState {
   schemaVersion: number;
   themeMode?: FieldhouseThemeMode;
@@ -1037,9 +1115,11 @@ export interface FieldhouseState {
   wave5Operations?: Wave5OperationsState;
   wave6Operations?: Wave6OperationsState;
   wave7Operations?: Wave7OperationsState;
+  wave8Operations?: Wave8OperationsState;
   hmsrCamp: HmsrSummerCampState;
   outingCalculator: OutingCalculatorState;
   policies: PolicyReferenceCard[];
   updatedAt: string;
 }
+
 

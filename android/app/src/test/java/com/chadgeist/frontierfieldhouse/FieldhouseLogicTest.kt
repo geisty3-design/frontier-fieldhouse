@@ -2973,7 +2973,199 @@ class FieldhouseLogicTest {
         assertEquals(0, afterT377Clear.wave7Operations.troop377CommissarySafety.activePatrolMenusCount)
         assertTrue(afterT377Clear.wave7Operations.unitAdvancementAndCharterByUnit["troop-358"]?.scoutbookPlusSynced == true)
     }
+
+    @Test
+    fun v550Wave8RetentionDenChiefBridgeRtSpeakersEventBudgetBoothSafetyHmsrSwimAndGovernanceRefereeWork() {
+        var state = FieldhouseSeedAndCodec.createSeedState()
+
+        // 1. Clean-slate baseline: 0/6 family pulse checks, 0 Den Chiefs, 0 speakers, 0 swim checks
+        val baseRet = com.chadgeist.frontierfieldhouse.util.FieldhouseWave8Logic.evaluatePortfolioRetentionReadiness(state)
+        assertEquals(0, baseRet.pulseChecksCompletedCount)
+        assertEquals(0, baseRet.totalFamiliesNeedingFollowUp)
+        val baseBridges = com.chadgeist.frontierfieldhouse.util.FieldhouseWave8Logic.evaluateSiblingUnitBridges(state)
+        assertEquals(0, baseBridges.totalDenChiefsPlaced)
+        val baseSpk = com.chadgeist.frontierfieldhouse.util.FieldhouseWave8Logic.evaluateRtSpeakerAndHospitality(state)
+        assertEquals(0, baseSpk.speakersCount)
+
+        // 2. Unit Retention & Family Pulse + Sibling Den Chief Bridge + strict confidentiality guardrail
+        val secretUnitNote = "CONFIDENTIAL_UC_PRIVATE_STRUGGLE_NEVER_LEAK_W8"
+        state = state.copy(
+            units = state.units.map { u ->
+                if (u.id == "pack-358") {
+                    u.copy(
+                        confidentialCoachingNote = secretUnitNote,
+                        unitMetrics = u.unitMetrics.copy(retention = "86%")
+                    )
+                } else u
+            },
+            hmsrCamp = state.hmsrCamp.copy(youthAttendingCount = 14, adultsAttendingCount = 4),
+            wave8Operations = state.wave8Operations.copy(
+                unitRetentionByUnit = state.wave8Operations.unitRetentionByUnit + mapOf(
+                    "pack-358" to com.chadgeist.frontierfieldhouse.model.Wave8UnitRetentionPlanKt(
+                        unitId = "pack-358",
+                        familyPulseCheckCompleted = true,
+                        inactiveOutreachCadence = "3-Absence Check-In",
+                        familiesNeedingFollowUpCount = 2,
+                        retentionLeadAdult = "Terence Wade",
+                        programHighlightHookNote = "Pinewood Derby Workshop"
+                    ),
+                    "pack-585" to com.chadgeist.frontierfieldhouse.model.Wave8UnitRetentionPlanKt(
+                        unitId = "pack-585",
+                        familyPulseCheckCompleted = true,
+                        inactiveOutreachCadence = "Proactive Den/Patrol Outreach",
+                        familiesNeedingFollowUpCount = 1,
+                        retentionLeadAdult = "Devin",
+                        programHighlightHookNote = "Spring Cub Family Campout"
+                    )
+                ),
+                siblingBridgesByKey = state.wave8Operations.siblingBridgesByKey + mapOf(
+                    "paired-358" to com.chadgeist.frontierfieldhouse.model.PairedSiblingBridgePlanKt(
+                        pairKey = "paired-358",
+                        label = "Pack 358B ↔ Troop 358B",
+                        denChiefsPlacedCount = 2,
+                        jointEventOrCrossoverDate = "2027-03-20",
+                        gearAndTrailerSharingAgreed = true,
+                        jointCommitteeCheckInHeld = true,
+                        troopLiaisonAdult = "Robert Wright"
+                    ),
+                    "paired-585" to com.chadgeist.frontierfieldhouse.model.PairedSiblingBridgePlanKt(
+                        pairKey = "paired-585",
+                        label = "Pack 585F ↔ Troop 585F",
+                        denChiefsPlacedCount = 1,
+                        jointEventOrCrossoverDate = "2027-04-04",
+                        gearAndTrailerSharingAgreed = true,
+                        jointCommitteeCheckInHeld = false,
+                        troopLiaisonAdult = "Devin"
+                    )
+                )
+            )
+        )
+        val retEval = com.chadgeist.frontierfieldhouse.util.FieldhouseWave8Logic.evaluatePortfolioRetentionReadiness(state)
+        assertEquals(2, retEval.pulseChecksCompletedCount)
+        assertEquals(2, retEval.proactiveCadenceCount)
+        assertEquals(3, retEval.totalFamiliesNeedingFollowUp)
+        val retBrief = com.chadgeist.frontierfieldhouse.util.FieldhouseWave8Logic.buildUnitRetentionCoachingBrief(state, "pack-358")
+        assertTrue(retBrief.contains("Terence Wade"))
+        assertFalse(retBrief.contains(secretUnitNote))
+
+        val bridgeEval = com.chadgeist.frontierfieldhouse.util.FieldhouseWave8Logic.evaluateSiblingUnitBridges(state)
+        assertEquals(3, bridgeEval.totalDenChiefsPlaced)
+        assertEquals(2, bridgeEval.jointEventsScheduledCount)
+        assertTrue(com.chadgeist.frontierfieldhouse.util.FieldhouseWave8Logic.buildSiblingUnitBridgeBriefText(state).contains("Robert Wright"))
+
+        // 3. Roundtable Guest Speakers & Hospitality + 4. District Event Budget & Patches (zero commissionerPrivateNotes leakage)
+        val secretRtNote = "PRIVATE_STAFF_HUDDLE_NOTE_NEVER_LEAK_W8"
+        state = state.copy(
+            roundtable = state.roundtable.copy(commissionerPrivateNotes = secretRtNote),
+            wave8Operations = state.wave8Operations.copy(
+                rtChurchKeySetupLeadAdult = "Andy Rimby",
+                rtCoffeeHospitalityReady = true,
+                rtGuestSpeakers = listOf(
+                    com.chadgeist.frontierfieldhouse.model.RtGuestSpeakerSlotKt(
+                        id = "spk-1",
+                        monthOrDateLabel = "Feb RT",
+                        speakerAdultName = "Abby Wertman",
+                        roleOrCommittee = "Frontier DE",
+                        segmentTopic = "Spring Recruitment & Campership Dates",
+                        allocatedMinutes = 12,
+                        materialsReceived = true,
+                        updatedAt = "2026-12-30T14:00:00Z"
+                    )
+                ),
+                districtEventBudgetAndPatches = com.chadgeist.frontierfieldhouse.model.DistrictEventBudgetAndPatchesKt(
+                    eventTitle = "Frontier Klondike Derby",
+                    patchesOrderedCount = 140,
+                    patchesOnHandCount = 140,
+                    ribbonsAndAwardsReady = true,
+                    estimatedParticipantsCount = 120,
+                    perParticipantFeeDollars = 10.0,
+                    estimatedSiteAndSupplyCostDollars = 950.0,
+                    councilAccountCodeOrNote = "Submitted to Abby Wertman",
+                    budgetSubmittedToDe = true
+                ),
+                troop377BoothChecklist = com.chadgeist.frontierfieldhouse.model.Troop377StorefrontBoothChecklistKt(
+                    venueLocationLabel = "Raymour & Flanigan Community Table",
+                    twoDeepAdultCashCustodiansConfirmed = true,
+                    councilMoneyEarningPermitOnHand = true,
+                    changeBankStartingDollars = 150.0,
+                    digitalQrPaymentTested = true,
+                    youthCourtesyAndSafetyBriefed = true,
+                    boothShiftLeadAdult = "Lauren Brensinger"
+                ),
+                troop377HmsrSwimAndDietary = com.chadgeist.frontierfieldhouse.model.Troop377HmsrSwimAndDietaryPrepKt(
+                    preCampSwimChecksCompletedCount = 15,
+                    preCampSwimTestDate = "2027-06-12",
+                    diningHallDietaryFormsSubmittedCount = 2,
+                    campershipApplicationsSubmitted = true,
+                    tradingPostAndFeeGuidanceShared = true,
+                    swimCheckCoordinatorAdult = "Caryn"
+                )
+            )
+        )
+        val spkEval = com.chadgeist.frontierfieldhouse.util.FieldhouseWave8Logic.evaluateRtSpeakerAndHospitality(state)
+        assertEquals(1, spkEval.speakersCount)
+        assertEquals(12, spkEval.totalAllocatedMinutes)
+        assertTrue(spkEval.hospitalityAndSetupReady)
+        val spkText = com.chadgeist.frontierfieldhouse.util.FieldhouseWave8Logic.buildRtSpeakerDeskText(state)
+        assertTrue(spkText.contains("Abby Wertman"))
+        assertFalse(spkText.contains(secretRtNote))
+
+        val budEval = com.chadgeist.frontierfieldhouse.util.FieldhouseWave8Logic.evaluateDistrictEventBudgetAndPatches(state)
+        assertEquals(1200.0, budEval.projectedFeeRevenue, 0.01)
+        assertEquals(250.0, budEval.projectedNetBalance, 0.01)
+        assertEquals(20, budEval.patchDelta)
+        assertTrue(budEval.isBudgetAndPatchesReady)
+
+        // 5. Troop 377F Storefront Booth Safety + 6. HMSR Swim Check & Dietary + 7. Governance Referee & Watch Sync
+        val boothEval = com.chadgeist.frontierfieldhouse.util.FieldhouseWave8Logic.evaluateTroop377BoothChecklist(state)
+        assertTrue(boothEval.isBoothClearedToOpen)
+        assertEquals(4, boothEval.checksPassedCount)
+        assertTrue(com.chadgeist.frontierfieldhouse.util.FieldhouseWave8Logic.buildTroop377BoothChecklistText(state).contains("Lauren Brensinger"))
+
+        val swimEval = com.chadgeist.frontierfieldhouse.util.FieldhouseWave8Logic.evaluateTroop377HmsrSwimAndDietary(state)
+        assertEquals(18, swimEval.totalCampersExpected)
+        assertEquals(3, swimEval.swimChecksRemainingGap)
+        assertEquals("Swim 15/18", swimEval.compactBadge)
+
+        val borRuling = com.chadgeist.frontierfieldhouse.util.FieldhouseWave8Logic.getGovernance2027Ruling("boards-of-review-and-appeals-gta-8")
+        assertTrue(borRuling.verdictBadge.contains("NOT A RETEST"))
+
+        val watchJson = org.json.JSONObject(
+            com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge.buildWatchSnapshotJson(
+                state,
+                LocalDate.of(2027, 5, 10)
+            )
+        )
+        assertEquals(2, watchJson.getInt("pulseChecksCompletedCount"))
+        assertEquals(3, watchJson.getInt("denChiefsActiveTotal"))
+        assertEquals("Swim 15/18", watchJson.getString("hmsrSwimBadge"))
+
+        val decoded = FieldhouseSeedAndCodec.decodeFromJson(FieldhouseSeedAndCodec.encodeToJson(state))
+        assertTrue(decoded.wave8Operations.unitRetentionByUnit["pack-358"]?.familyPulseCheckCompleted == true)
+        assertEquals(2, decoded.wave8Operations.siblingBridgesByKey["paired-358"]?.denChiefsPlacedCount)
+        assertEquals(1, decoded.wave8Operations.rtGuestSpeakers.size)
+        assertEquals(140, decoded.wave8Operations.districtEventBudgetAndPatches.patchesOnHandCount)
+        assertEquals("Lauren Brensinger", decoded.wave8Operations.troop377BoothChecklist.boothShiftLeadAdult)
+        assertEquals(15, decoded.wave8Operations.troop377HmsrSwimAndDietary.preCampSwimChecksCompletedCount)
+
+        // Selective clear isolation across unit:pack-358, frontier-rt, and troop-377
+        val (afterPack358Clear, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic.applySelectiveSectionClear(decoded, "unit:pack-358")
+        assertFalse(afterPack358Clear.wave8Operations.unitRetentionByUnit["pack-358"]?.familyPulseCheckCompleted == true)
+        assertTrue(afterPack358Clear.wave8Operations.unitRetentionByUnit["pack-585"]?.familyPulseCheckCompleted == true)
+        assertEquals(1, afterPack358Clear.wave8Operations.rtGuestSpeakers.size)
+
+        val (afterRtClear, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic.applySelectiveSectionClear(afterPack358Clear, "frontier-rt")
+        assertEquals(0, afterRtClear.wave8Operations.rtGuestSpeakers.size)
+        assertEquals("", afterRtClear.wave8Operations.districtEventBudgetAndPatches.eventTitle)
+        assertEquals(15, afterRtClear.wave8Operations.troop377HmsrSwimAndDietary.preCampSwimChecksCompletedCount)
+
+        val (afterT377Clear, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic.applySelectiveSectionClear(afterRtClear, "troop-377")
+        assertEquals("", afterT377Clear.wave8Operations.troop377BoothChecklist.venueLocationLabel)
+        assertEquals(0, afterT377Clear.wave8Operations.troop377HmsrSwimAndDietary.preCampSwimChecksCompletedCount)
+        assertTrue(afterT377Clear.wave8Operations.unitRetentionByUnit["pack-585"]?.familyPulseCheckCompleted == true)
+    }
 }
+
 
 
 

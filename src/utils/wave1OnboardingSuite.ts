@@ -383,6 +383,23 @@ export function applySelectiveSectionClear(
         }
       : state.wave7Operations;
 
+    const nextWave8Unit = state.wave8Operations
+      ? {
+          ...state.wave8Operations,
+          unitRetentionByUnit: {
+            ...state.wave8Operations.unitRetentionByUnit,
+            [target.unitId]: {
+              unitId: target.unitId,
+              familyPulseCheckCompleted: false,
+              inactiveOutreachCadence: 'Unset' as const,
+              familiesNeedingFollowUpCount: 0,
+              retentionLeadAdult: '',
+              programHighlightHookNote: '',
+            },
+          },
+        }
+      : state.wave8Operations;
+
     return {
       nextState: {
         ...state,
@@ -395,6 +412,7 @@ export function applySelectiveSectionClear(
         wave5Operations: nextWave5Unit,
         wave6Operations: nextWave6Unit,
         wave7Operations: nextWave7Unit,
+        wave8Operations: nextWave8Unit,
         wave1Onboarding: {
           ...w1,
           deletedContactIds: Array.from(new Set([...w1.deletedContactIds, ...purgedContactIds])),
@@ -487,6 +505,25 @@ export function applySelectiveSectionClear(
               },
             }
           : state.wave7Operations,
+        wave8Operations: state.wave8Operations
+          ? {
+              ...state.wave8Operations,
+              rtGuestSpeakers: [],
+              rtChurchKeySetupLeadAdult: '',
+              rtCoffeeHospitalityReady: false,
+              districtEventBudgetAndPatches: {
+                eventTitle: '',
+                patchesOrderedCount: 0,
+                patchesOnHandCount: 0,
+                ribbonsAndAwardsReady: false,
+                estimatedParticipantsCount: 0,
+                perParticipantFeeDollars: 0,
+                estimatedSiteAndSupplyCostDollars: 0,
+                councilAccountCodeOrNote: '',
+                budgetSubmittedToDe: false,
+              },
+            }
+          : state.wave8Operations,
         updatedAt: nowIso,
       },
       purgedContactIds: [],
@@ -592,6 +629,28 @@ export function applySelectiveSectionClear(
               },
             }
           : state.wave7Operations,
+        wave8Operations: state.wave8Operations
+          ? {
+              ...state.wave8Operations,
+              troop377BoothChecklist: {
+                venueLocationLabel: '',
+                twoDeepAdultCashCustodiansConfirmed: false,
+                councilMoneyEarningPermitOnHand: false,
+                changeBankStartingDollars: 0,
+                digitalQrPaymentTested: false,
+                youthCourtesyAndSafetyBriefed: false,
+                boothShiftLeadAdult: 'Chad Geist',
+              },
+              troop377HmsrSwimAndDietary: {
+                preCampSwimChecksCompletedCount: 0,
+                preCampSwimTestDate: '',
+                diningHallDietaryFormsSubmittedCount: 0,
+                campershipApplicationsSubmitted: false,
+                tradingPostAndFeeGuidanceShared: false,
+                swimCheckCoordinatorAdult: '',
+              },
+            }
+          : state.wave8Operations,
         updatedAt: nowIso,
       },
       purgedContactIds: [],

@@ -478,6 +478,10 @@ object FieldhouseWave1Logic {
                 unitAdvancementAndCharterByUnit = state.wave7Operations.unitAdvancementAndCharterByUnit +
                     (unitId to Wave7UnitAdvancementAndCharterPlanKt(unitId = unitId))
             )
+            val nextWave8 = state.wave8Operations.copy(
+                unitRetentionByUnit = state.wave8Operations.unitRetentionByUnit +
+                    (unitId to Wave8UnitRetentionPlanKt(unitId = unitId))
+            )
 
             val nextState = state.copy(
                 units = nextUnits,
@@ -489,6 +493,7 @@ object FieldhouseWave1Logic {
                 wave5Operations = nextWave5,
                 wave6Operations = nextWave6,
                 wave7Operations = nextWave7,
+                wave8Operations = nextWave8,
                 wave1Onboarding = w1.copy(
                     deletedContactIds = (w1.deletedContactIds + purgedIds).distinct().takeLast(500)
                 ),
@@ -542,6 +547,12 @@ object FieldhouseWave1Logic {
                     dcCalendarHeadsUpNote = "",
                     districtEventAfterAction = DistrictEventAfterActionPlaybookKt()
                 ),
+                wave8Operations = state.wave8Operations.copy(
+                    rtGuestSpeakers = emptyList(),
+                    rtChurchKeySetupLeadAdult = "",
+                    rtCoffeeHospitalityReady = false,
+                    districtEventBudgetAndPatches = DistrictEventBudgetAndPatchesKt()
+                ),
                 updatedAt = nowIso
             )
             return Triple(
@@ -594,6 +605,10 @@ object FieldhouseWave1Logic {
                 wave7Operations = state.wave7Operations.copy(
                     troop377ServiceProjects = emptyList(),
                     troop377CommissarySafety = Troop377CampoutCommissarySafetyKt()
+                ),
+                wave8Operations = state.wave8Operations.copy(
+                    troop377BoothChecklist = Troop377StorefrontBoothChecklistKt(),
+                    troop377HmsrSwimAndDietary = Troop377HmsrSwimAndDietaryPrepKt()
                 ),
                 updatedAt = nowIso
             )
