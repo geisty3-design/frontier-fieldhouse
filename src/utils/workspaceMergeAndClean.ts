@@ -700,6 +700,49 @@ export function mergeFieldhouseStates(
             };
           })()
         : undefined,
+    wave10Operations:
+      primary.wave10Operations || local.wave10Operations || remote.wave10Operations
+        ? (() => {
+            const fallbackW10 =
+              (local.wave10Operations ||
+                remote.wave10Operations ||
+                primary.wave10Operations)!;
+            return {
+              ...fallbackW10,
+              ...(primary.wave10Operations || {}),
+              unitAnnualCapstoneByUnit: {
+                ...(local.wave10Operations?.unitAnnualCapstoneByUnit || {}),
+                ...(remote.wave10Operations?.unitAnnualCapstoneByUnit || {}),
+                ...(primary.wave10Operations?.unitAnnualCapstoneByUnit || {}),
+              },
+              commissionerAnnualCapstone:
+                primary.wave10Operations?.commissionerAnnualCapstone ||
+                local.wave10Operations?.commissionerAnnualCapstone ||
+                remote.wave10Operations?.commissionerAnnualCapstone ||
+                fallbackW10.commissionerAnnualCapstone,
+              rtAnnualThemes: mergeByIdWithTimestamp(
+                local.wave10Operations?.rtAnnualThemes || [],
+                remote.wave10Operations?.rtAnnualThemes || [],
+                remoteIsNewer
+              ),
+              districtEventGearLocker:
+                primary.wave10Operations?.districtEventGearLocker ||
+                local.wave10Operations?.districtEventGearLocker ||
+                remote.wave10Operations?.districtEventGearLocker ||
+                fallbackW10.districtEventGearLocker,
+              troop377CourtOfHonor:
+                primary.wave10Operations?.troop377CourtOfHonor ||
+                local.wave10Operations?.troop377CourtOfHonor ||
+                remote.wave10Operations?.troop377CourtOfHonor ||
+                fallbackW10.troop377CourtOfHonor,
+              troop377HealthBinder:
+                primary.wave10Operations?.troop377HealthBinder ||
+                local.wave10Operations?.troop377HealthBinder ||
+                remote.wave10Operations?.troop377HealthBinder ||
+                fallbackW10.troop377HealthBinder,
+            };
+          })()
+        : undefined,
     stationJudge: mergedStationJudge,
     updatedAt:
       (remote.updatedAt || '') > (local.updatedAt || '') ? remote.updatedAt : local.updatedAt,

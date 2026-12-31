@@ -213,6 +213,15 @@ import {
   Troop377TrailerSafetyCard,
   UnitAdultTrainingAndSafeguardingCard,
 } from './components/Wave9FieldCards';
+import {
+  CommissionerAnnualCapstoneCard,
+  DistrictEventGearLockerCard,
+  InclusionAndRenewal2027RefereeCard,
+  RtAnnualThemeCalendarCard,
+  Troop377CourtOfHonorPlannerCard,
+  Troop377HealthBinderAuditCard,
+  UnitAnnualProgramCapstoneCard,
+} from './components/Wave10FieldCards';
 
 const STORAGE_KEY = 'frontier_fieldhouse_state_v1';
 
@@ -1333,6 +1342,9 @@ export const App: React.FC = () => {
                 onUpdateWave9={(updatedW9) =>
                   commitState((prev) => ({ ...prev, wave9Operations: updatedW9 }))
                 }
+                onUpdateWave10={(updatedW10) =>
+                  commitState((prev) => ({ ...prev, wave10Operations: updatedW10 }))
+                }
                 onOpenQuickSetup={(uid) => setGuidedSetupUnitId(uid)}
                 onOpenSelectiveClear={(uid) => {
                   setSelectiveClearUnitId(uid);
@@ -1473,10 +1485,18 @@ export const App: React.FC = () => {
                     />
 
                     <CollapsibleToolsSection
-                      title="Key-3 Succession, Adult Training, BeAScout, Scoutbook+, Retention & Matrix"
-                      subtitle="Key-3 continuity, 100% position-trained/YPT, BeAScout pins, Scoutbook+ rhythm, retention, and 6-unit table"
-                      toolCount={8}
+                      title="Annual Program Review, Key-3, Adult Training, BeAScout, Scoutbook+ & Matrix"
+                      subtitle="Annual conference/12-mo calendar, Key-3, 100% trained/YPT, BeAScout, Scoutbook+, retention & 6-unit table"
+                      toolCount={9}
                     >
+                      <UnitAnnualProgramCapstoneCard
+                        state={state}
+                        onUpdateWave10={(updatedW10) =>
+                          commitState((prev) => ({ ...prev, wave10Operations: updatedW10 }))
+                        }
+                        onToast={showToast}
+                      />
+
                       <Key3SuccessionAndTrainingCard
                         state={state}
                         onUpdateWave5={(updatedW5) =>
@@ -1806,10 +1826,18 @@ export const App: React.FC = () => {
                     />
 
                     <CollapsibleToolsSection
-                      title="Quarterly Service Cadence, UC Coverage Map & Volunteer Recognition"
-                      subtitle="Q1–Q4 unit checkpoints, 44-unit commissioner coverage assignments, and Frontiersman / DAM spotter"
-                      toolCount={3}
+                      title="Year-End Service Portfolio, Quarterly Cadence, UC Map & Recognition"
+                      subtitle="Annual continuing-ed & 5+ summary, Q1–Q4 checkpoints, 44-unit UC map, and Frontiersman / DAM spotter"
+                      toolCount={4}
                     >
+                      <CommissionerAnnualCapstoneCard
+                        state={state}
+                        onUpdateWave10={(updatedW10) =>
+                          commitState((prev) => ({ ...prev, wave10Operations: updatedW10 }))
+                        }
+                        onToast={showToast}
+                      />
+
                       <QuarterlyCommissionerCadenceCard
                         state={state}
                         onUpdateWave9={(updatedW9) =>
@@ -2077,10 +2105,18 @@ export const App: React.FC = () => {
                   />
 
                   <CollapsibleToolsSection
-                    title="6:15 DC Huddle, Guest Speakers, Take-Home Packet, Run-Sheet & Stream"
-                    subtitle="DC/DE huddle actions, guest speakers & hall setup, printable handout, 20-min run-sheet, and QR beam"
-                    toolCount={8}
+                    title="Annual Theme Arc, 6:15 DC Huddle, Guest Speakers, Packet, Run-Sheet & Stream"
+                    subtitle="Monthly theme arc, DC/DE huddle actions, guest speakers & hall setup, handout, run-sheet, and QR beam"
+                    toolCount={9}
                   >
+                    <RtAnnualThemeCalendarCard
+                      state={state}
+                      onUpdateWave10={(updatedW10) =>
+                        commitState((prev) => ({ ...prev, wave10Operations: updatedW10 }))
+                      }
+                      onToast={showToast}
+                    />
+
                     <DcHuddleActionTrackerCard
                       state={state}
                       onUpdateWave7={(updatedW7) =>
@@ -2211,14 +2247,22 @@ export const App: React.FC = () => {
                   />
 
                   <CollapsibleToolsSection
-                    title="HQ Gate & Radio Comms, Safety Staff, Site/Weather, Budget, AAR & Judge"
-                    subtitle="Gate check-in & radio/lost-person protocol, adult duty roster, weather plan, budget, AAR, and 100-pt scorer"
-                    toolCount={10}
+                    title="HQ Gate & Comms, Gear & Trophies, Safety Staff, Weather, Budget, AAR & Judge"
+                    subtitle="Gate check-in & radio, gear/trophy locker, adult duty roster, weather plan, budget, AAR, and 100-pt scorer"
+                    toolCount={11}
                   >
                     <DistrictEventGateAndCommsCard
                       state={state}
                       onUpdateWave9={(updatedW9) =>
                         commitState((prev) => ({ ...prev, wave9Operations: updatedW9 }))
+                      }
+                      onToast={showToast}
+                    />
+
+                    <DistrictEventGearLockerCard
+                      state={state}
+                      onUpdateWave10={(updatedW10) =>
+                        commitState((prev) => ({ ...prev, wave10Operations: updatedW10 }))
                       }
                       onToast={showToast}
                     />
@@ -2554,10 +2598,18 @@ export const App: React.FC = () => {
                   />
 
                   <CollapsibleToolsSection
-                    title="Service & Conservation Log, Daylight Almanac, Emergency Plan & Budget"
-                    subtitle="Good Turn & conservation hours, sunrise/sunset, venue emergency plan, and trip budget"
-                    toolCount={4}
+                    title="AHMR Health Binder Audit, Service Log, Daylight Almanac, EAP & Budget"
+                    subtitle="AHMR expiration/privacy binder check, Good Turn hours, sunrise/sunset, emergency plan, and trip budget"
+                    toolCount={5}
                   >
+                    <Troop377HealthBinderAuditCard
+                      state={state}
+                      onUpdateWave10={(updatedW10) =>
+                        commitState((prev) => ({ ...prev, wave10Operations: updatedW10 }))
+                      }
+                      onToast={showToast}
+                    />
+
                     <Troop377ServiceAndConservationCard
                       state={state}
                       onUpdateWave7={(updatedW7) =>
@@ -2663,10 +2715,18 @@ export const App: React.FC = () => {
                   />
 
                   <CollapsibleToolsSection
-                    title="Booth Safety & Cash Custody, Hospitality, Treasurer Settlement & Shifts"
-                    subtitle="Storefront 2-deep & cash bank, Courts of Honor, net settlement, pickup bays, and Feb 8 shifts"
-                    toolCount={6}
+                    title="Court of Honor Planner, Booth Safety, Hospitality, Settlement & Shifts"
+                    subtitle="Court of Honor packets & rehearsal, storefront 2-deep & cash bank, net settlement, bays, and Feb 8 shifts"
+                    toolCount={7}
                   >
+                    <Troop377CourtOfHonorPlannerCard
+                      state={state}
+                      onUpdateWave10={(updatedW10) =>
+                        commitState((prev) => ({ ...prev, wave10Operations: updatedW10 }))
+                      }
+                      onToast={showToast}
+                    />
+
                     <Troop377StorefrontBoothCard
                       state={state}
                       onUpdateWave8={(updatedW8) =>
@@ -2969,10 +3029,11 @@ export const App: React.FC = () => {
                   <Wave4Jan2027AdvancementRefereeCard onToast={showToast} />
                   <Interactive2027PolicySimulatorCard onToast={showToast} />
                   <CollapsibleToolsSection
-                    title="2027 Travel & Winter/WFA, Camping, Aquatics/Range, Governance, SAFEguarding & Fiscal"
-                    subtitle="Vehicles/floats/WFA/winter/incidents, BALOO/Scouts BSA camping, aquatics/range, PLC & BOR, and fiscal"
-                    toolCount={6}
+                    title="2027 Digital/GTA 10/Charter, Travel & WFA, Camping, Aquatics/Range, Governance & Fiscal"
+                    subtitle="Digital barriers/GTA 10/Feb 2028 charter, vehicles/WFA/winter, BALOO/camping, aquatics/range, and fiscal"
+                    toolCount={7}
                   >
+                    <InclusionAndRenewal2027RefereeCard onToast={showToast} />
                     <TravelAndTrek2027RefereeCard onToast={showToast} />
                     <Camping2027OvernightMatrixCard onToast={showToast} />
                     <OutdoorHazards2027RefereeCard onToast={showToast} />

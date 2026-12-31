@@ -2213,10 +2213,17 @@ private fun UnitsHubContent(
 
                                 item {
                                     CollapsibleToolsBentoCard(
-                                        title = "Key-3 Succession, Adult Training, BeAScout, Scoutbook+, Retention & Matrix",
-                                        subtitle = "Key-3 continuity, 100% position-trained/YPT, BeAScout pins, Scoutbook+ rhythm, retention, and 6-unit matrix",
-                                        toolCount = 8
+                                        title = "Annual Program Review, Key-3, Adult Training, BeAScout, Scoutbook+ & Matrix",
+                                        subtitle = "Annual conference/12-mo calendar, Key-3, 100% trained/YPT, BeAScout, Scoutbook+, retention & 6-unit matrix",
+                                        toolCount = 9
                                     ) {
+                                        UnitAnnualProgramCapstoneBentoCard(
+                                            state = state,
+                                            onUpdateWave10 = { nextW10 ->
+                                                onUpdateState(state.copy(wave10Operations = nextW10))
+                                            },
+                                            onToast = onToast
+                                        )
                                         Key3SuccessionAndTrainingBentoCard(
                                             state = state,
                                             onUpdateWave5 = { nextW5 ->
@@ -2457,10 +2464,17 @@ private fun UnitsHubContent(
 
                             item {
                                 CollapsibleToolsBentoCard(
-                                    title = "Key-3 Succession, Adult Training, BeAScout, Scoutbook+, Retention & Matrix",
-                                    subtitle = "Key-3 continuity, 100% position-trained/YPT, BeAScout pins, Scoutbook+ rhythm, retention, and 6-unit matrix",
-                                    toolCount = 8
+                                    title = "Annual Program Review, Key-3, Adult Training, BeAScout, Scoutbook+ & Matrix",
+                                    subtitle = "Annual conference/12-mo calendar, Key-3, 100% trained/YPT, BeAScout, Scoutbook+, retention & 6-unit matrix",
+                                    toolCount = 9
                                 ) {
+                                    UnitAnnualProgramCapstoneBentoCard(
+                                        state = state,
+                                        onUpdateWave10 = { nextW10 ->
+                                            onUpdateState(state.copy(wave10Operations = nextW10))
+                                        },
+                                        onToast = onToast
+                                    )
                                     Key3SuccessionAndTrainingBentoCard(
                                         state = state,
                                         onUpdateWave5 = { nextW5 ->
@@ -2838,10 +2852,18 @@ private fun UnitsHubContent(
 
                         item {
                             CollapsibleToolsBentoCard(
-                                title = "Quarterly Service Cadence, 44-Unit UC Map, Citations & Bi-Annual USP",
-                                subtitle = "Q1–Q4 unit checkpoints, 44-unit UC relay, Frontiersman/DAM spotter, and SAFEguarding/CED dates",
-                                toolCount = 4
+                                title = "Year-End Portfolio, Quarterly Cadence, 44-Unit UC Map, Citations & USP",
+                                subtitle = "Annual continuing-ed & 5+ summary, Q1–Q4 checkpoints, 44-unit UC relay, DAM spotter & YPT/CED",
+                                toolCount = 5
                             ) {
+                                CommissionerAnnualCapstoneBentoCard(
+                                    state = state,
+                                    onUpdateWave10 = { nextW10 ->
+                                        onUpdateState(state.copy(wave10Operations = nextW10))
+                                    },
+                                    onToast = onToast
+                                )
+
                                 QuarterlyCommissionerCadenceBentoCard(
                                     state = state,
                                     onUpdateWave9 = { nextW9 ->
@@ -3331,10 +3353,18 @@ private fun RoundtableHubContent(
 
                 item {
                     CollapsibleToolsBentoCard(
-                        title = "6:15 DC Huddle, Guest Speakers, Take-Home Packet, Run-Sheet & Stream",
-                        subtitle = "DC/DE huddle actions, guest speakers & hall setup, printable handout, 20-min run-sheet, and QR beam",
-                        toolCount = 8
+                        title = "Annual Theme Arc, 6:15 DC Huddle, Guest Speakers, Packet, Run-Sheet & Stream",
+                        subtitle = "Monthly theme arc, DC/DE huddle actions, guest speakers & hall setup, handout, run-sheet, and QR beam",
+                        toolCount = 9
                     ) {
+                        RtAnnualThemeCalendarBentoCard(
+                            state = state,
+                            onUpdateWave10 = { nextW10 ->
+                                onUpdateState(state.copy(wave10Operations = nextW10))
+                            },
+                            onToast = onToast
+                        )
+
                         DcHuddleActionTrackerBentoCard(
                             state = state,
                             onUpdateWave7 = { nextW7 ->
@@ -3525,14 +3555,22 @@ private fun RoundtableHubContent(
 
                 item {
                     CollapsibleToolsBentoCard(
-                        title = "HQ Gate & Radio Comms, Safety Staff, Site/Weather, Budget, AAR & Judge",
-                        subtitle = "Gate check-in & radio/lost-person protocol, adult duty roster, weather plan, budget, AAR, and scorer",
-                        toolCount = 9
+                        title = "HQ Gate & Comms, Gear & Trophies, Safety Staff, Weather, Budget, AAR & Judge",
+                        subtitle = "Gate check-in & radio, gear/trophy locker, adult duty roster, weather plan, budget, AAR, and scorer",
+                        toolCount = 10
                     ) {
                         DistrictEventGateAndCommsBentoCard(
                             state = state,
                             onUpdateWave9 = { nextW9 ->
                                 onUpdateState(state.copy(wave9Operations = nextW9))
+                            },
+                            onToast = onToast
+                        )
+
+                        DistrictEventGearLockerBentoCard(
+                            state = state,
+                            onUpdateWave10 = { nextW10 ->
+                                onUpdateState(state.copy(wave10Operations = nextW10))
                             },
                             onToast = onToast
                         )
@@ -4088,10 +4126,18 @@ private fun Troop377Content(
 
             item {
                 CollapsibleToolsBentoCard(
-                    title = "Service & Conservation Log, Daylight Almanac & EAP, Budget & Autopilot",
-                    subtitle = "Good Turn & conservation hours, sunrise-sunset & EMS routing, carpool split, and T-14/T-7 checklist",
-                    toolCount = 4
+                    title = "AHMR Health Binder Audit, Service Log, Daylight Almanac & EAP, Budget",
+                    subtitle = "AHMR expiration/privacy binder check, Good Turn hours, sunrise-sunset & EMS, carpool split, and T-14/T-7",
+                    toolCount = 5
                 ) {
+                    Troop377HealthBinderAuditBentoCard(
+                        state = state,
+                        onUpdateWave10 = { nextW10 ->
+                            onUpdateState(state.copy(wave10Operations = nextW10))
+                        },
+                        onToast = onToast
+                    )
+
                     Troop377ServiceAndConservationBentoCard(
                         state = state,
                         onUpdateWave7 = { nextW7 ->
@@ -4393,10 +4439,18 @@ private fun Troop377Content(
 
             item {
                 CollapsibleToolsBentoCard(
-                    title = "Booth Safety & Cash Custody, Hospitality, Treasurer Settlement & Shifts",
-                    subtitle = "Storefront 2-deep & cash bank, Courts of Honor, net settlement, staging bays, and Feb 8 shifts",
-                    toolCount = 6
+                    title = "Court of Honor Planner, Booth Safety, Hospitality, Settlement & Shifts",
+                    subtitle = "Court of Honor packets & rehearsal, storefront 2-deep & cash bank, net settlement, bays, and Feb 8 shifts",
+                    toolCount = 7
                 ) {
+                    Troop377CourtOfHonorPlannerBentoCard(
+                        state = state,
+                        onUpdateWave10 = { nextW10 ->
+                            onUpdateState(state.copy(wave10Operations = nextW10))
+                        },
+                        onToast = onToast
+                    )
+
                     Troop377StorefrontBoothBentoCard(
                         state = state,
                         onUpdateWave8 = { nextW8 ->
@@ -4817,10 +4871,11 @@ private fun Policy2027Content(
             }
             item {
                 CollapsibleToolsBentoCard(
-                    title = "2027 Travel & Winter/WFA, Camping, Aquatics/Range, Governance, SAFEguarding & Fiscal",
-                    subtitle = "Vehicles/floats/WFA/winter/incidents, BALOO/Scouts BSA camping, aquatics/range, PLC & BOR, and fiscal",
-                    toolCount = 7
+                    title = "2027 Digital/GTA 10/Charter, Travel & WFA, Camping, Aquatics/Range, Governance & Fiscal",
+                    subtitle = "Digital barriers/GTA 10/Feb 2028 charter, vehicles/WFA/winter, BALOO/camping, aquatics/range, and fiscal",
+                    toolCount = 8
                 ) {
+                    InclusionAndRenewal2027RefereeBentoCard(onToast = onToast)
                     TravelAndTrek2027RefereeBentoCard(onToast = onToast)
                     Camping2027OvernightMatrixBentoCard(onToast = onToast)
                     OutdoorHazards2027RefereeBentoCard(onToast = onToast)

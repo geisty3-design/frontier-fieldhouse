@@ -3324,7 +3324,203 @@ class FieldhouseLogicTest {
         assertEquals(0, afterT377Clear.wave9Operations.troop377EagleSupport.activeEagleWorkdaysCount)
         assertEquals(5, afterT377Clear.wave9Operations.unitTrainingAndCadenceByUnit["pack-585"]?.directContactLeadersCount)
     }
+
+    @Test
+    fun v570Wave10AnnualProgramCapstoneCommissionerPortfolioRtThemesGearLockerCourtOfHonorHealthBinderAndRefereeWork() {
+        var state = FieldhouseSeedAndCodec.createSeedState()
+
+        // 1. Clean-slate defaults: zero pre-seeded counts, themes, or checkboxes
+        assertEquals(6, state.wave10Operations.unitAnnualCapstoneByUnit.size)
+        assertTrue(state.wave10Operations.unitAnnualCapstoneByUnit.values.all {
+            !it.annualPlanningConferenceHeld &&
+                !it.twelveMonthCalendarPublished &&
+                !it.unitSelfAssessmentReviewed
+        })
+        assertTrue(state.wave10Operations.rtAnnualThemes.isEmpty())
+        assertEquals(0, state.wave10Operations.troop377CourtOfHonor.rankAndAwardPresentationsCount)
+        assertEquals(0, state.wave10Operations.troop377HealthBinder.activeYouthFormsCurrentCount)
+
+        // 2. Unit Annual Program Capstone + Commissioner Portfolio + RT Annual Themes + Gear Locker + CoH + Health Binder
+        val secretUnitNote = "CONFIDENTIAL_W10_UNIT_NOTE_NEVER_LEAK"
+        val secretRtNote = "PRIVATE_W10_RT_HUDDLE_NOTE_NEVER_LEAK"
+
+        val fiveContactsFor358 = (1..5).map { idx ->
+            com.chadgeist.frontierfieldhouse.model.UnitContactEntry(
+                id = "w10-c-$idx",
+                unitId = "pack-358",
+                unitName = "Pack 358",
+                contactDate = "2027-0$idx-10",
+                contactFormat = "In-Person Visit",
+                leadersSpokenWith = "Terence Wade",
+                strengthsObserved = "Strong den program",
+                collaborativeGoals = "Annual planning",
+                followUpAction = "Share calendar template",
+                followUpDueDate = "2027-0$idx-20",
+                syncedToMyScouting = true,
+                createdAt = "2027-0$idx-10T19:00:00Z",
+                updatedAt = "2027-0$idx-10T19:00:00Z"
+            )
+        }
+
+        state = state.copy(
+            units = state.units.map { u ->
+                if (u.id == "pack-358") {
+                    u.copy(
+                        confidentialCoachingNote = secretUnitNote,
+                        unitMetrics = com.chadgeist.frontierfieldhouse.model.OfficialUnitMetricsKt(
+                            training = "100%",
+                            size = "28",
+                            growth = "+15%",
+                            advancementsLeadership = "82%",
+                            outdoorSuperActivity = "Yes",
+                            retention = "91%"
+                        )
+                    )
+                } else u
+            },
+            contacts = fiveContactsFor358,
+            roundtable = state.roundtable.copy(commissionerPrivateNotes = secretRtNote),
+            wave10Operations = state.wave10Operations.copy(
+                unitAnnualCapstoneByUnit = state.wave10Operations.unitAnnualCapstoneByUnit + mapOf(
+                    "pack-358" to com.chadgeist.frontierfieldhouse.model.Wave10UnitAnnualCapstonePlanKt(
+                        unitId = "pack-358",
+                        annualPlanningConferenceHeld = true,
+                        twelveMonthCalendarPublished = true,
+                        unitSelfAssessmentReviewed = true,
+                        topCapstoneStrengthNote = "Consistent outdoor den adventures",
+                        nextYearPriorityFocusNote = "Grow Lion & Tiger dens in September"
+                    ),
+                    "pack-585" to com.chadgeist.frontierfieldhouse.model.Wave10UnitAnnualCapstonePlanKt(
+                        unitId = "pack-585",
+                        annualPlanningConferenceHeld = true,
+                        twelveMonthCalendarPublished = true,
+                        unitSelfAssessmentReviewed = false,
+                        topCapstoneStrengthNote = "Engaged parent helpers",
+                        nextYearPriorityFocusNote = "Finalize spring crossover bridge"
+                    )
+                ),
+                commissionerAnnualCapstone = com.chadgeist.frontierfieldhouse.model.CommissionerAnnualServiceCapstoneKt(
+                    annualContinuingEdEventNote = "HMC College of Commissioner Science",
+                    continuingEdCompleted = true,
+                    arrowheadOrExcellenceSubmitted = true,
+                    myScoutingAnnualSyncVerified = true,
+                    nextScoutingYearFocusNote = "Support all 6 units to 100% direct-contact trained"
+                ),
+                rtAnnualThemes = listOf(
+                    com.chadgeist.frontierfieldhouse.model.RtAnnualThemeSlotKt(
+                        id = "rtt-sep",
+                        monthLabel = "Sep 2027",
+                        coreTheme = "Fall Join Scouting & New-Family Onboarding",
+                        cubBreakoutLead = "Andy Rimby",
+                        troopBreakoutLead = "Chad Geist",
+                        confirmed = true,
+                        updatedAt = "2026-12-31T06:00:00Z"
+                    )
+                ),
+                rtAnnualCalendarPublishedToUnits = true,
+                districtEventGearLocker = com.chadgeist.frontierfieldhouse.model.DistrictEventGearAndTrophyLockerKt(
+                    pinewoodTrackAndTimerStatusNote = "Electronic finish gate tested OK",
+                    klondikeSignsAndPolesStoredClean = true,
+                    firstAidManikinsAndKitsRestocked = true,
+                    perpetualTrophiesEngravedAndReady = true,
+                    storageCustodianAdult = "Chad Geist",
+                    storageLocationNote = "Frontier District Gear Shed"
+                ),
+                troop377CourtOfHonor = com.chadgeist.frontierfieldhouse.model.Troop377CourtOfHonorPlanKt(
+                    courtOfHonorDate = "2027-03-18",
+                    advancementReportAndCardsPurchased = true,
+                    youthEmceeAndFlagTeamRehearsed = true,
+                    refreshmentsAndProgramPrinted = true,
+                    rankAndAwardPresentationsCount = 22,
+                    eventChairAdult = "Jenna Savitsky"
+                ),
+                troop377HealthBinder = com.chadgeist.frontierfieldhouse.model.Troop377HealthFormBinderAuditKt(
+                    activeYouthFormsCurrentCount = 19,
+                    activeAdultFormsCurrentCount = 9,
+                    formsExpiringWithin60DaysCount = 0,
+                    lockedPrivacyBinderVerified = true,
+                    campoutFirstAidKitAndEpiCheck = true,
+                    medicalRecordsCoordinatorAdult = "Caryn"
+                )
+            )
+        )
+
+        val unitCapEval = com.chadgeist.frontierfieldhouse.util.FieldhouseWave10Logic.evaluatePortfolioAnnualCapstone(state)
+        assertEquals(1, unitCapEval.annualPlannedUnitsCount)
+        assertEquals(2, unitCapEval.calendarsPublishedCount)
+        val unitCapBrief = com.chadgeist.frontierfieldhouse.util.FieldhouseWave10Logic.buildUnitAnnualCapstoneBrief(state, "pack-358")
+        assertTrue(unitCapBrief.contains("Consistent outdoor den adventures"))
+        assertFalse(unitCapBrief.contains(secretUnitNote))
+
+        val commEval = com.chadgeist.frontierfieldhouse.util.FieldhouseWave10Logic.evaluateCommissionerAnnualCapstone(state)
+        assertEquals(1, commEval.unitsAtFivePlusContactsCount)
+        assertEquals(5, commEval.totalActiveWindowContacts)
+        assertTrue(commEval.isYearEndCapstoneReady)
+        assertTrue(com.chadgeist.frontierfieldhouse.util.FieldhouseWave10Logic.buildCommissionerAnnualCapstoneText(state).contains("HMC College of Commissioner Science"))
+
+        val rtThemeEval = com.chadgeist.frontierfieldhouse.util.FieldhouseWave10Logic.evaluateRtAnnualThemeCalendar(state)
+        assertEquals(1, rtThemeEval.totalPlannedMonthsCount)
+        assertEquals(1, rtThemeEval.confirmedMonthsCount)
+        assertTrue(rtThemeEval.publishedToUnits)
+        val rtThemeBrief = com.chadgeist.frontierfieldhouse.util.FieldhouseWave10Logic.buildRtAnnualThemeScheduleText(state)
+        assertTrue(rtThemeBrief.contains("Fall Join Scouting"))
+        assertFalse(rtThemeBrief.contains(secretRtNote))
+
+        val lockerEval = com.chadgeist.frontierfieldhouse.util.FieldhouseWave10Logic.evaluateDistrictEventGearLocker(state)
+        assertEquals(3, lockerEval.checksPassedCount)
+        assertTrue(lockerEval.isLockerVerified)
+
+        val cohEval = com.chadgeist.frontierfieldhouse.util.FieldhouseWave10Logic.evaluateTroop377CourtOfHonor(state)
+        assertEquals(3, cohEval.checksPassedCount)
+        assertTrue(cohEval.isCeremonyReady)
+        assertEquals("CoH Ready ✓ (22 Awards)", cohEval.compactBadge)
+
+        val binderEval = com.chadgeist.frontierfieldhouse.util.FieldhouseWave10Logic.evaluateTroop377HealthBinder(state)
+        assertEquals(28, binderEval.totalCurrentFormsCount)
+        assertTrue(binderEval.isBinderCompliant)
+        assertEquals("AHMR Binder Ready ✓ (28 Current)", binderEval.compactBadge)
+
+        val gta10Ruling = com.chadgeist.frontierfieldhouse.util.FieldhouseWave10Logic.getInclusionAndRenewal2027Ruling("special-needs-and-advancement-accommodations-gta-10")
+        assertTrue(gta10Ruling.verdictBadge.contains("DO YOUR BEST"))
+
+        // Watch snapshot serialization check
+        val watchJson = org.json.JSONObject(
+            com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge.buildWatchSnapshotJson(
+                state,
+                LocalDate.of(2027, 5, 20)
+            )
+        )
+        assertEquals(1, watchJson.getInt("annualPlannedUnitsCount"))
+        assertEquals("CoH Ready ✓ (22 Awards)", watchJson.getString("cohReadyBadge"))
+        assertEquals("AHMR Binder Ready ✓ (28 Current)", watchJson.getString("ahmrBinderBadge"))
+
+        // Full JSON codec round-trip
+        val decoded = FieldhouseSeedAndCodec.decodeFromJson(FieldhouseSeedAndCodec.encodeToJson(state))
+        assertTrue(decoded.wave10Operations.unitAnnualCapstoneByUnit["pack-358"]?.annualPlanningConferenceHeld == true)
+        assertTrue(decoded.wave10Operations.commissionerAnnualCapstone.continuingEdCompleted)
+        assertEquals(1, decoded.wave10Operations.rtAnnualThemes.size)
+        assertTrue(decoded.wave10Operations.districtEventGearLocker.perpetualTrophiesEngravedAndReady)
+        assertEquals("Jenna Savitsky", decoded.wave10Operations.troop377CourtOfHonor.eventChairAdult)
+        assertEquals(19, decoded.wave10Operations.troop377HealthBinder.activeYouthFormsCurrentCount)
+
+        // Selective clear isolation across unit:pack-358, frontier-rt, and troop-377
+        val (afterPack358Clear, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic.applySelectiveSectionClear(decoded, "unit:pack-358")
+        assertFalse(afterPack358Clear.wave10Operations.unitAnnualCapstoneByUnit["pack-358"]?.annualPlanningConferenceHeld == true)
+        assertTrue(afterPack358Clear.wave10Operations.unitAnnualCapstoneByUnit["pack-585"]?.twelveMonthCalendarPublished == true)
+        assertEquals(1, afterPack358Clear.wave10Operations.rtAnnualThemes.size)
+
+        val (afterRtClear, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic.applySelectiveSectionClear(afterPack358Clear, "frontier-rt")
+        assertTrue(afterRtClear.wave10Operations.rtAnnualThemes.isEmpty())
+        assertFalse(afterRtClear.wave10Operations.districtEventGearLocker.perpetualTrophiesEngravedAndReady)
+        assertEquals(22, afterRtClear.wave10Operations.troop377CourtOfHonor.rankAndAwardPresentationsCount)
+
+        val (afterT377Clear, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic.applySelectiveSectionClear(afterRtClear, "troop-377")
+        assertEquals(0, afterT377Clear.wave10Operations.troop377CourtOfHonor.rankAndAwardPresentationsCount)
+        assertEquals(0, afterT377Clear.wave10Operations.troop377HealthBinder.activeYouthFormsCurrentCount)
+        assertTrue(afterT377Clear.wave10Operations.unitAnnualCapstoneByUnit["pack-585"]?.twelveMonthCalendarPublished == true)
+    }
 }
+
 
 
 

@@ -114,7 +114,10 @@ data class WearFieldhouseSnapshot(
     val hmsrSwimBadge: String = "Swim 0 Checked",
     val fullyTrainedUnitsCount: Int = 0,
     val quarterlyCadencePct: Int = 0,
-    val trailerReadyLabel: String = "Trailer 0/4 Checks"
+    val trailerReadyLabel: String = "Trailer 0/4 Checks",
+    val annualPlannedUnitsCount: Int = 0,
+    val cohReadyBadge: String = "CoH 0/3 Prep",
+    val ahmrBinderBadge: String = "AHMR 0 Current"
 )
 
 object WearFieldhouseStore {
@@ -352,6 +355,9 @@ object WearFieldhouseStore {
             put("fullyTrainedUnitsCount", snap.fullyTrainedUnitsCount)
             put("quarterlyCadencePct", snap.quarterlyCadencePct)
             put("trailerReadyLabel", snap.trailerReadyLabel)
+            put("annualPlannedUnitsCount", snap.annualPlannedUnitsCount)
+            put("cohReadyBadge", snap.cohReadyBadge)
+            put("ahmrBinderBadge", snap.ahmrBinderBadge)
             put("lastPhoneSyncEpochMs", snap.lastPhoneSyncEpochMs)
             put("connectedPhoneName", snap.connectedPhoneName)
         }.toString()
@@ -515,7 +521,10 @@ object WearFieldhouseStore {
                 hmsrSwimBadge = o.optString("hmsrSwimBadge", base.hmsrSwimBadge),
                 fullyTrainedUnitsCount = o.optInt("fullyTrainedUnitsCount", 0).coerceIn(0, 6),
                 quarterlyCadencePct = o.optInt("quarterlyCadencePct", 0).coerceIn(0, 100),
-                trailerReadyLabel = o.optString("trailerReadyLabel", base.trailerReadyLabel)
+                trailerReadyLabel = o.optString("trailerReadyLabel", base.trailerReadyLabel),
+                annualPlannedUnitsCount = o.optInt("annualPlannedUnitsCount", 0).coerceIn(0, 6),
+                cohReadyBadge = o.optString("cohReadyBadge", base.cohReadyBadge),
+                ahmrBinderBadge = o.optString("ahmrBinderBadge", base.ahmrBinderBadge)
             )
         } catch (_: Exception) {
             base

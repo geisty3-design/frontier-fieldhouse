@@ -421,6 +421,23 @@ export function applySelectiveSectionClear(
         }
       : state.wave9Operations;
 
+    const nextWave10Unit = state.wave10Operations
+      ? {
+          ...state.wave10Operations,
+          unitAnnualCapstoneByUnit: {
+            ...state.wave10Operations.unitAnnualCapstoneByUnit,
+            [target.unitId]: {
+              unitId: target.unitId,
+              annualPlanningConferenceHeld: false,
+              twelveMonthCalendarPublished: false,
+              unitSelfAssessmentReviewed: false,
+              topCapstoneStrengthNote: '',
+              nextYearPriorityFocusNote: '',
+            },
+          },
+        }
+      : state.wave10Operations;
+
     return {
       nextState: {
         ...state,
@@ -435,6 +452,7 @@ export function applySelectiveSectionClear(
         wave7Operations: nextWave7Unit,
         wave8Operations: nextWave8Unit,
         wave9Operations: nextWave9Unit,
+        wave10Operations: nextWave10Unit,
         wave1Onboarding: {
           ...w1,
           deletedContactIds: Array.from(new Set([...w1.deletedContactIds, ...purgedContactIds])),
@@ -566,6 +584,21 @@ export function applySelectiveSectionClear(
               },
             }
           : state.wave9Operations,
+        wave10Operations: state.wave10Operations
+          ? {
+              ...state.wave10Operations,
+              rtAnnualThemes: [],
+              rtAnnualCalendarPublishedToUnits: false,
+              districtEventGearLocker: {
+                pinewoodTrackAndTimerStatusNote: '',
+                klondikeSignsAndPolesStoredClean: false,
+                firstAidManikinsAndKitsRestocked: false,
+                perpetualTrophiesEngravedAndReady: false,
+                storageCustodianAdult: '',
+                storageLocationNote: '',
+              },
+            }
+          : state.wave10Operations,
         updatedAt: nowIso,
       },
       purgedContactIds: [],
@@ -715,6 +748,27 @@ export function applySelectiveSectionClear(
               },
             }
           : state.wave9Operations,
+        wave10Operations: state.wave10Operations
+          ? {
+              ...state.wave10Operations,
+              troop377CourtOfHonor: {
+                courtOfHonorDate: '',
+                advancementReportAndCardsPurchased: false,
+                youthEmceeAndFlagTeamRehearsed: false,
+                refreshmentsAndProgramPrinted: false,
+                rankAndAwardPresentationsCount: 0,
+                eventChairAdult: 'Chad Geist',
+              },
+              troop377HealthBinder: {
+                activeYouthFormsCurrentCount: 0,
+                activeAdultFormsCurrentCount: 0,
+                formsExpiringWithin60DaysCount: 0,
+                lockedPrivacyBinderVerified: false,
+                campoutFirstAidKitAndEpiCheck: false,
+                medicalRecordsCoordinatorAdult: '',
+              },
+            }
+          : state.wave10Operations,
         updatedAt: nowIso,
       },
       purgedContactIds: [],

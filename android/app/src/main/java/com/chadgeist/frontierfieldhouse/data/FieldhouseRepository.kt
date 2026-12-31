@@ -1461,6 +1461,71 @@ object FieldhouseSeedAndCodec {
             })
         })
 
+        val w10 = state.wave10Operations
+        root.put("wave10Operations", JSONObject().apply {
+            put("unitAnnualCapstoneByUnit", JSONObject().apply {
+                w10.unitAnnualCapstoneByUnit.forEach { (uid, p) ->
+                    put(uid, JSONObject().apply {
+                        put("unitId", uid)
+                        put("annualPlanningConferenceHeld", p.annualPlanningConferenceHeld)
+                        put("twelveMonthCalendarPublished", p.twelveMonthCalendarPublished)
+                        put("unitSelfAssessmentReviewed", p.unitSelfAssessmentReviewed)
+                        put("topCapstoneStrengthNote", p.topCapstoneStrengthNote)
+                        put("nextYearPriorityFocusNote", p.nextYearPriorityFocusNote)
+                    })
+                }
+            })
+            put("commissionerAnnualCapstone", JSONObject().apply {
+                val cc = w10.commissionerAnnualCapstone
+                put("annualContinuingEdEventNote", cc.annualContinuingEdEventNote)
+                put("continuingEdCompleted", cc.continuingEdCompleted)
+                put("arrowheadOrExcellenceSubmitted", cc.arrowheadOrExcellenceSubmitted)
+                put("myScoutingAnnualSyncVerified", cc.myScoutingAnnualSyncVerified)
+                put("nextScoutingYearFocusNote", cc.nextScoutingYearFocusNote)
+            })
+            put("rtAnnualThemes", JSONArray().apply {
+                w10.rtAnnualThemes.forEach { t ->
+                    put(JSONObject().apply {
+                        put("id", t.id)
+                        put("monthLabel", t.monthLabel)
+                        put("coreTheme", t.coreTheme)
+                        put("cubBreakoutLead", t.cubBreakoutLead)
+                        put("troopBreakoutLead", t.troopBreakoutLead)
+                        put("confirmed", t.confirmed)
+                        put("updatedAt", t.updatedAt)
+                    })
+                }
+            })
+            put("rtAnnualCalendarPublishedToUnits", w10.rtAnnualCalendarPublishedToUnits)
+            put("districtEventGearLocker", JSONObject().apply {
+                val gl = w10.districtEventGearLocker
+                put("pinewoodTrackAndTimerStatusNote", gl.pinewoodTrackAndTimerStatusNote)
+                put("klondikeSignsAndPolesStoredClean", gl.klondikeSignsAndPolesStoredClean)
+                put("firstAidManikinsAndKitsRestocked", gl.firstAidManikinsAndKitsRestocked)
+                put("perpetualTrophiesEngravedAndReady", gl.perpetualTrophiesEngravedAndReady)
+                put("storageCustodianAdult", gl.storageCustodianAdult)
+                put("storageLocationNote", gl.storageLocationNote)
+            })
+            put("troop377CourtOfHonor", JSONObject().apply {
+                val ch = w10.troop377CourtOfHonor
+                put("courtOfHonorDate", ch.courtOfHonorDate)
+                put("advancementReportAndCardsPurchased", ch.advancementReportAndCardsPurchased)
+                put("youthEmceeAndFlagTeamRehearsed", ch.youthEmceeAndFlagTeamRehearsed)
+                put("refreshmentsAndProgramPrinted", ch.refreshmentsAndProgramPrinted)
+                put("rankAndAwardPresentationsCount", ch.rankAndAwardPresentationsCount)
+                put("eventChairAdult", ch.eventChairAdult)
+            })
+            put("troop377HealthBinder", JSONObject().apply {
+                val hb = w10.troop377HealthBinder
+                put("activeYouthFormsCurrentCount", hb.activeYouthFormsCurrentCount)
+                put("activeAdultFormsCurrentCount", hb.activeAdultFormsCurrentCount)
+                put("formsExpiringWithin60DaysCount", hb.formsExpiringWithin60DaysCount)
+                put("lockedPrivacyBinderVerified", hb.lockedPrivacyBinderVerified)
+                put("campoutFirstAidKitAndEpiCheck", hb.campoutFirstAidKitAndEpiCheck)
+                put("medicalRecordsCoordinatorAdult", hb.medicalRecordsCoordinatorAdult)
+            })
+        })
+
         return root.toString(2)
     }
 
@@ -3245,6 +3310,102 @@ object FieldhouseSeedAndCodec {
             )
         } else defaultW9
 
+        val defaultW10 = com.chadgeist.frontierfieldhouse.model.Wave10OperationsStateKt()
+        val w10Obj = root.optJSONObject("wave10Operations")
+        val decodedWave10 = if (w10Obj != null) {
+            val w10UnitMap = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.Wave10UnitAnnualCapstonePlanKt>()
+            defaultW10.unitAnnualCapstoneByUnit.forEach { (k, v) -> w10UnitMap[k] = v }
+            val w10UnitsObj = w10Obj.optJSONObject("unitAnnualCapstoneByUnit")
+            if (w10UnitsObj != null) {
+                listOf("pack-307", "pack-333", "pack-358", "troop-358", "pack-585", "troop-585").forEach { uid ->
+                    val pObj = w10UnitsObj.optJSONObject(uid)
+                    if (pObj != null) {
+                        w10UnitMap[uid] = com.chadgeist.frontierfieldhouse.model.Wave10UnitAnnualCapstonePlanKt(
+                            unitId = uid,
+                            annualPlanningConferenceHeld = pObj.optBoolean("annualPlanningConferenceHeld", false),
+                            twelveMonthCalendarPublished = pObj.optBoolean("twelveMonthCalendarPublished", false),
+                            unitSelfAssessmentReviewed = pObj.optBoolean("unitSelfAssessmentReviewed", false),
+                            topCapstoneStrengthNote = pObj.optString("topCapstoneStrengthNote", "").trim(),
+                            nextYearPriorityFocusNote = pObj.optString("nextYearPriorityFocusNote", "").trim()
+                        )
+                    }
+                }
+            }
+
+            val ccObj = w10Obj.optJSONObject("commissionerAnnualCapstone")
+            val decodedCc = if (ccObj != null) {
+                com.chadgeist.frontierfieldhouse.model.CommissionerAnnualServiceCapstoneKt(
+                    annualContinuingEdEventNote = ccObj.optString("annualContinuingEdEventNote", "").trim(),
+                    continuingEdCompleted = ccObj.optBoolean("continuingEdCompleted", false),
+                    arrowheadOrExcellenceSubmitted = ccObj.optBoolean("arrowheadOrExcellenceSubmitted", false),
+                    myScoutingAnnualSyncVerified = ccObj.optBoolean("myScoutingAnnualSyncVerified", false),
+                    nextScoutingYearFocusNote = ccObj.optString("nextScoutingYearFocusNote", "").trim()
+                )
+            } else com.chadgeist.frontierfieldhouse.model.CommissionerAnnualServiceCapstoneKt()
+
+            val themesArr = w10Obj.optJSONArray("rtAnnualThemes")
+            val decodedThemes = if (themesArr != null) {
+                (0 until themesArr.length()).mapNotNull { idx ->
+                    val tObj = themesArr.optJSONObject(idx) ?: return@mapNotNull null
+                    com.chadgeist.frontierfieldhouse.model.RtAnnualThemeSlotKt(
+                        id = tObj.optString("id", "rtt-$idx"),
+                        monthLabel = tObj.optString("monthLabel", "").trim(),
+                        coreTheme = tObj.optString("coreTheme", "").trim(),
+                        cubBreakoutLead = tObj.optString("cubBreakoutLead", "").trim(),
+                        troopBreakoutLead = tObj.optString("troopBreakoutLead", "").trim(),
+                        confirmed = tObj.optBoolean("confirmed", false),
+                        updatedAt = tObj.optString("updatedAt", "")
+                    )
+                }
+            } else emptyList()
+
+            val glObj = w10Obj.optJSONObject("districtEventGearLocker")
+            val decodedGl = if (glObj != null) {
+                com.chadgeist.frontierfieldhouse.model.DistrictEventGearAndTrophyLockerKt(
+                    pinewoodTrackAndTimerStatusNote = glObj.optString("pinewoodTrackAndTimerStatusNote", "").trim(),
+                    klondikeSignsAndPolesStoredClean = glObj.optBoolean("klondikeSignsAndPolesStoredClean", false),
+                    firstAidManikinsAndKitsRestocked = glObj.optBoolean("firstAidManikinsAndKitsRestocked", false),
+                    perpetualTrophiesEngravedAndReady = glObj.optBoolean("perpetualTrophiesEngravedAndReady", false),
+                    storageCustodianAdult = glObj.optString("storageCustodianAdult", "").trim(),
+                    storageLocationNote = glObj.optString("storageLocationNote", "").trim()
+                )
+            } else com.chadgeist.frontierfieldhouse.model.DistrictEventGearAndTrophyLockerKt()
+
+            val chObj = w10Obj.optJSONObject("troop377CourtOfHonor")
+            val decodedCh = if (chObj != null) {
+                com.chadgeist.frontierfieldhouse.model.Troop377CourtOfHonorPlanKt(
+                    courtOfHonorDate = chObj.optString("courtOfHonorDate", "").trim(),
+                    advancementReportAndCardsPurchased = chObj.optBoolean("advancementReportAndCardsPurchased", false),
+                    youthEmceeAndFlagTeamRehearsed = chObj.optBoolean("youthEmceeAndFlagTeamRehearsed", false),
+                    refreshmentsAndProgramPrinted = chObj.optBoolean("refreshmentsAndProgramPrinted", false),
+                    rankAndAwardPresentationsCount = maxOf(0, chObj.optInt("rankAndAwardPresentationsCount", 0)),
+                    eventChairAdult = chObj.optString("eventChairAdult", "Chad Geist").ifBlank { "Chad Geist" }
+                )
+            } else com.chadgeist.frontierfieldhouse.model.Troop377CourtOfHonorPlanKt()
+
+            val hbObj = w10Obj.optJSONObject("troop377HealthBinder")
+            val decodedHb = if (hbObj != null) {
+                com.chadgeist.frontierfieldhouse.model.Troop377HealthFormBinderAuditKt(
+                    activeYouthFormsCurrentCount = maxOf(0, hbObj.optInt("activeYouthFormsCurrentCount", 0)),
+                    activeAdultFormsCurrentCount = maxOf(0, hbObj.optInt("activeAdultFormsCurrentCount", 0)),
+                    formsExpiringWithin60DaysCount = maxOf(0, hbObj.optInt("formsExpiringWithin60DaysCount", 0)),
+                    lockedPrivacyBinderVerified = hbObj.optBoolean("lockedPrivacyBinderVerified", false),
+                    campoutFirstAidKitAndEpiCheck = hbObj.optBoolean("campoutFirstAidKitAndEpiCheck", false),
+                    medicalRecordsCoordinatorAdult = hbObj.optString("medicalRecordsCoordinatorAdult", "").trim()
+                )
+            } else com.chadgeist.frontierfieldhouse.model.Troop377HealthFormBinderAuditKt()
+
+            com.chadgeist.frontierfieldhouse.model.Wave10OperationsStateKt(
+                unitAnnualCapstoneByUnit = w10UnitMap,
+                commissionerAnnualCapstone = decodedCc,
+                rtAnnualThemes = decodedThemes,
+                rtAnnualCalendarPublishedToUnits = w10Obj.optBoolean("rtAnnualCalendarPublishedToUnits", false),
+                districtEventGearLocker = decodedGl,
+                troop377CourtOfHonor = decodedCh,
+                troop377HealthBinder = decodedHb
+            )
+        } else defaultW10
+
         return normalizeLegacyBoilerplate(
             FieldhouseState(
                 schemaVersion = root.optInt("schemaVersion", 1),
@@ -3285,7 +3446,8 @@ object FieldhouseSeedAndCodec {
                 wave6Operations = decodedWave6,
                 wave7Operations = decodedWave7,
                 wave8Operations = decodedWave8,
-                wave9Operations = decodedWave9
+                wave9Operations = decodedWave9,
+                wave10Operations = decodedWave10
             )
         )
     }
@@ -3732,6 +3894,22 @@ object FieldhouseSeedAndCodec {
                         frontier44Triage = primary.wave9Operations.frontier44Triage.copy(
                             priorityUnitCodes = unionPriorityCodes
                         )
+                    )
+                },
+                wave10Operations = run {
+                    val themeMap = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.RtAnnualThemeSlotKt>()
+                    for (t in local.wave10Operations.rtAnnualThemes) themeMap[t.id] = t
+                    for (rt in remote.wave10Operations.rtAnnualThemes) {
+                        val existing = themeMap[rt.id]
+                        if (existing == null || rt.updatedAt > existing.updatedAt || (rt.updatedAt == existing.updatedAt && remoteNewer)) {
+                            themeMap[rt.id] = rt
+                        }
+                    }
+                    primary.wave10Operations.copy(
+                        unitAnnualCapstoneByUnit = local.wave10Operations.unitAnnualCapstoneByUnit +
+                            remote.wave10Operations.unitAnnualCapstoneByUnit +
+                            primary.wave10Operations.unitAnnualCapstoneByUnit,
+                        rtAnnualThemes = themeMap.values.toList()
                     )
                 },
                 updatedAt = maxOf(local.updatedAt, remote.updatedAt)

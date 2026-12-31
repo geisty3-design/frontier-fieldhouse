@@ -1185,6 +1185,72 @@ data class Wave9OperationsStateKt(
     val troop377EagleSupport: Troop377EagleWorkdaySupportKt = Troop377EagleWorkdaySupportKt()
 )
 
+data class Wave10UnitAnnualCapstonePlanKt(
+    val unitId: String,
+    val annualPlanningConferenceHeld: Boolean = false,
+    val twelveMonthCalendarPublished: Boolean = false,
+    val unitSelfAssessmentReviewed: Boolean = false,
+    val topCapstoneStrengthNote: String = "",
+    val nextYearPriorityFocusNote: String = ""
+)
+
+data class CommissionerAnnualServiceCapstoneKt(
+    val annualContinuingEdEventNote: String = "",
+    val continuingEdCompleted: Boolean = false,
+    val arrowheadOrExcellenceSubmitted: Boolean = false,
+    val myScoutingAnnualSyncVerified: Boolean = false,
+    val nextScoutingYearFocusNote: String = ""
+)
+
+data class RtAnnualThemeSlotKt(
+    val id: String,
+    val monthLabel: String = "",
+    val coreTheme: String = "",
+    val cubBreakoutLead: String = "",
+    val troopBreakoutLead: String = "",
+    val confirmed: Boolean = false,
+    val updatedAt: String = ""
+)
+
+data class DistrictEventGearAndTrophyLockerKt(
+    val pinewoodTrackAndTimerStatusNote: String = "",
+    val klondikeSignsAndPolesStoredClean: Boolean = false,
+    val firstAidManikinsAndKitsRestocked: Boolean = false,
+    val perpetualTrophiesEngravedAndReady: Boolean = false,
+    val storageCustodianAdult: String = "",
+    val storageLocationNote: String = ""
+)
+
+data class Troop377CourtOfHonorPlanKt(
+    val courtOfHonorDate: String = "",
+    val advancementReportAndCardsPurchased: Boolean = false,
+    val youthEmceeAndFlagTeamRehearsed: Boolean = false,
+    val refreshmentsAndProgramPrinted: Boolean = false,
+    val rankAndAwardPresentationsCount: Int = 0, // Aggregate award count only — strictly zero youth names/PII
+    val eventChairAdult: String = "Chad Geist"
+)
+
+data class Troop377HealthFormBinderAuditKt(
+    val activeYouthFormsCurrentCount: Int = 0, // Aggregate count only — zero individual medical PII
+    val activeAdultFormsCurrentCount: Int = 0,
+    val formsExpiringWithin60DaysCount: Int = 0,
+    val lockedPrivacyBinderVerified: Boolean = false,
+    val campoutFirstAidKitAndEpiCheck: Boolean = false,
+    val medicalRecordsCoordinatorAdult: String = ""
+)
+
+data class Wave10OperationsStateKt(
+    val unitAnnualCapstoneByUnit: Map<String, Wave10UnitAnnualCapstonePlanKt> = listOf(
+        "pack-307", "pack-333", "pack-358", "troop-358", "pack-585", "troop-585"
+    ).associateWith { uid -> Wave10UnitAnnualCapstonePlanKt(unitId = uid) },
+    val commissionerAnnualCapstone: CommissionerAnnualServiceCapstoneKt = CommissionerAnnualServiceCapstoneKt(),
+    val rtAnnualThemes: List<RtAnnualThemeSlotKt> = emptyList(),
+    val rtAnnualCalendarPublishedToUnits: Boolean = false,
+    val districtEventGearLocker: DistrictEventGearAndTrophyLockerKt = DistrictEventGearAndTrophyLockerKt(),
+    val troop377CourtOfHonor: Troop377CourtOfHonorPlanKt = Troop377CourtOfHonorPlanKt(),
+    val troop377HealthBinder: Troop377HealthFormBinderAuditKt = Troop377HealthFormBinderAuditKt()
+)
+
 data class FieldhouseState(
     val schemaVersion: Int,
     val frontierOnlyFilter: Boolean,
@@ -1224,7 +1290,8 @@ data class FieldhouseState(
     val wave6Operations: Wave6OperationsStateKt = Wave6OperationsStateKt(),
     val wave7Operations: Wave7OperationsStateKt = Wave7OperationsStateKt(),
     val wave8Operations: Wave8OperationsStateKt = Wave8OperationsStateKt(),
-    val wave9Operations: Wave9OperationsStateKt = Wave9OperationsStateKt()
+    val wave9Operations: Wave9OperationsStateKt = Wave9OperationsStateKt(),
+    val wave10Operations: Wave10OperationsStateKt = Wave10OperationsStateKt()
 )
 
 object FieldhouseDomainLogic {

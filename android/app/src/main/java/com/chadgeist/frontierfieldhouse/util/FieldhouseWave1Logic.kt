@@ -486,6 +486,10 @@ object FieldhouseWave1Logic {
                 unitTrainingAndCadenceByUnit = state.wave9Operations.unitTrainingAndCadenceByUnit +
                     (unitId to Wave9UnitAdultTrainingAndCadencePlanKt(unitId = unitId))
             )
+            val nextWave10 = state.wave10Operations.copy(
+                unitAnnualCapstoneByUnit = state.wave10Operations.unitAnnualCapstoneByUnit +
+                    (unitId to Wave10UnitAnnualCapstonePlanKt(unitId = unitId))
+            )
 
             val nextState = state.copy(
                 units = nextUnits,
@@ -499,6 +503,7 @@ object FieldhouseWave1Logic {
                 wave7Operations = nextWave7,
                 wave8Operations = nextWave8,
                 wave9Operations = nextWave9,
+                wave10Operations = nextWave10,
                 wave1Onboarding = w1.copy(
                     deletedContactIds = (w1.deletedContactIds + purgedIds).distinct().takeLast(500)
                 ),
@@ -562,6 +567,11 @@ object FieldhouseWave1Logic {
                     frontier44Triage = Frontier44TriageNoteboardKt(),
                     districtEventCommsAndGate = DistrictEventCommsAndGatePlanKt()
                 ),
+                wave10Operations = state.wave10Operations.copy(
+                    rtAnnualThemes = emptyList(),
+                    rtAnnualCalendarPublishedToUnits = false,
+                    districtEventGearLocker = DistrictEventGearAndTrophyLockerKt()
+                ),
                 updatedAt = nowIso
             )
             return Triple(
@@ -622,6 +632,10 @@ object FieldhouseWave1Logic {
                 wave9Operations = state.wave9Operations.copy(
                     troop377TrailerSafety = Troop377TrailerSafetyReadinessKt(),
                     troop377EagleSupport = Troop377EagleWorkdaySupportKt()
+                ),
+                wave10Operations = state.wave10Operations.copy(
+                    troop377CourtOfHonor = Troop377CourtOfHonorPlanKt(),
+                    troop377HealthBinder = Troop377HealthFormBinderAuditKt()
                 ),
                 updatedAt = nowIso
             )

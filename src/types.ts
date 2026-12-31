@@ -1137,6 +1137,70 @@ export interface Wave9OperationsState {
   troop377EagleSupport: Troop377EagleWorkdaySupport;
 }
 
+export interface Wave10UnitAnnualCapstonePlan {
+  unitId: string;
+  annualPlanningConferenceHeld: boolean;
+  twelveMonthCalendarPublished: boolean;
+  unitSelfAssessmentReviewed: boolean;
+  topCapstoneStrengthNote: string;
+  nextYearPriorityFocusNote: string;
+}
+
+export interface CommissionerAnnualServiceCapstone {
+  annualContinuingEdEventNote: string;
+  continuingEdCompleted: boolean;
+  arrowheadOrExcellenceSubmitted: boolean;
+  myScoutingAnnualSyncVerified: boolean;
+  nextScoutingYearFocusNote: string;
+}
+
+export interface RtAnnualThemeSlot {
+  id: string;
+  monthLabel: string;
+  coreTheme: string;
+  cubBreakoutLead: string; // Adult facilitator only
+  troopBreakoutLead: string; // Adult facilitator only
+  confirmed: boolean;
+  updatedAt: string;
+}
+
+export interface DistrictEventGearAndTrophyLocker {
+  pinewoodTrackAndTimerStatusNote: string;
+  klondikeSignsAndPolesStoredClean: boolean;
+  firstAidManikinsAndKitsRestocked: boolean;
+  perpetualTrophiesEngravedAndReady: boolean;
+  storageCustodianAdult: string; // Adult custodian only
+  storageLocationNote: string;
+}
+
+export interface Troop377CourtOfHonorPlan {
+  courtOfHonorDate: string;
+  advancementReportAndCardsPurchased: boolean;
+  youthEmceeAndFlagTeamRehearsed: boolean;
+  refreshmentsAndProgramPrinted: boolean;
+  rankAndAwardPresentationsCount: number; // Aggregate award count only — strictly zero youth names/PII
+  eventChairAdult: string; // Adult Special Events collaborator only
+}
+
+export interface Troop377HealthFormBinderAudit {
+  activeYouthFormsCurrentCount: number; // Aggregate count only — strictly zero youth medical PII
+  activeAdultFormsCurrentCount: number; // Aggregate count only
+  formsExpiringWithin60DaysCount: number; // Aggregate count only
+  lockedPrivacyBinderVerified: boolean;
+  campoutFirstAidKitAndEpiCheck: boolean;
+  medicalRecordsCoordinatorAdult: string; // Adult coordinator only
+}
+
+export interface Wave10OperationsState {
+  unitAnnualCapstoneByUnit: Record<string, Wave10UnitAnnualCapstonePlan>;
+  commissionerAnnualCapstone: CommissionerAnnualServiceCapstone;
+  rtAnnualThemes: RtAnnualThemeSlot[];
+  rtAnnualCalendarPublishedToUnits: boolean;
+  districtEventGearLocker: DistrictEventGearAndTrophyLocker;
+  troop377CourtOfHonor: Troop377CourtOfHonorPlan;
+  troop377HealthBinder: Troop377HealthFormBinderAudit;
+}
+
 export interface FieldhouseState {
   schemaVersion: number;
   themeMode?: FieldhouseThemeMode;
@@ -1174,6 +1238,7 @@ export interface FieldhouseState {
   wave7Operations?: Wave7OperationsState;
   wave8Operations?: Wave8OperationsState;
   wave9Operations?: Wave9OperationsState;
+  wave10Operations?: Wave10OperationsState;
   hmsrCamp: HmsrSummerCampState;
   outingCalculator: OutingCalculatorState;
   policies: PolicyReferenceCard[];
