@@ -400,6 +400,27 @@ export function applySelectiveSectionClear(
         }
       : state.wave8Operations;
 
+    const nextWave9Unit = state.wave9Operations
+      ? {
+          ...state.wave9Operations,
+          unitTrainingAndCadenceByUnit: {
+            ...state.wave9Operations.unitTrainingAndCadenceByUnit,
+            [target.unitId]: {
+              unitId: target.unitId,
+              directContactLeadersCount: 0,
+              positionTrainedLeadersCount: 0,
+              allAdultsSafeguardingCurrent: false,
+              unitTrainingChairAdult: '',
+              nextTrainingTargetNote: '',
+              q1AssessmentLogged: false,
+              q2SummerProgramCheck: false,
+              q3FallJoinBudgetCheck: false,
+              q4RenewalKey3Check: false,
+            },
+          },
+        }
+      : state.wave9Operations;
+
     return {
       nextState: {
         ...state,
@@ -413,6 +434,7 @@ export function applySelectiveSectionClear(
         wave6Operations: nextWave6Unit,
         wave7Operations: nextWave7Unit,
         wave8Operations: nextWave8Unit,
+        wave9Operations: nextWave9Unit,
         wave1Onboarding: {
           ...w1,
           deletedContactIds: Array.from(new Set([...w1.deletedContactIds, ...purgedContactIds])),
@@ -524,6 +546,26 @@ export function applySelectiveSectionClear(
               },
             }
           : state.wave8Operations,
+        wave9Operations: state.wave9Operations
+          ? {
+              ...state.wave9Operations,
+              frontier44Triage: {
+                priorityUnitCodes: [],
+                openCommissionerRecruitsCount: 0,
+                districtMembershipRallyNote: '',
+                nextDistrictKey3BriefNote: '',
+              },
+              districtEventCommsAndGate: {
+                checkInTableOpenTime: '',
+                primaryFrsGmrsChannelNote: '',
+                cellDeadZoneBackupNote: '',
+                unitsCheckedInCount: 0,
+                unitsCheckedOutCleanCount: 0,
+                lostPersonProtocolBriefedToStaff: false,
+                gateRegistrarAdult: '',
+              },
+            }
+          : state.wave9Operations,
         updatedAt: nowIso,
       },
       purgedContactIds: [],
@@ -651,6 +693,28 @@ export function applySelectiveSectionClear(
               },
             }
           : state.wave8Operations,
+        wave9Operations: state.wave9Operations
+          ? {
+              ...state.wave9Operations,
+              troop377TrailerSafety: {
+                paInspectionExpirationMonth: '',
+                registrationAndPlateCurrent: false,
+                tiresBearingsAndSpareVerified: false,
+                lightsBreakawayAndChainsChecked: false,
+                fireExtinguisherAndFirstAidInTrailer: false,
+                approvedTowDriversNote: '',
+                trailerStorageLocationNote: '',
+              },
+              troop377EagleSupport: {
+                activeEagleWorkdaysCount: 0,
+                committeeProposalReviewsCount: 0,
+                fundraisingAppRulesBriefed: false,
+                toolSafetyAdultSupervisorAssigned: false,
+                beneficiarySignoffReminderShared: false,
+                eagleAdvisorAdultLead: 'Chad Geist',
+              },
+            }
+          : state.wave9Operations,
         updatedAt: nowIso,
       },
       purgedContactIds: [],

@@ -1080,6 +1080,63 @@ export interface Wave8OperationsState {
   troop377HmsrSwimAndDietary: Troop377HmsrSwimAndDietaryPrep;
 }
 
+export interface Wave9UnitAdultTrainingAndCadencePlan {
+  unitId: string;
+  directContactLeadersCount: number; // Aggregate adult count only
+  positionTrainedLeadersCount: number; // Aggregate adult count only
+  allAdultsSafeguardingCurrent: boolean;
+  unitTrainingChairAdult: string; // Adult volunteer only
+  nextTrainingTargetNote: string; // e.g. BALOO / IOLS / Wood Badge
+  q1AssessmentLogged: boolean;
+  q2SummerProgramCheck: boolean;
+  q3FallJoinBudgetCheck: boolean;
+  q4RenewalKey3Check: boolean;
+}
+
+export interface Frontier44TriageNoteboard {
+  priorityUnitCodes: string[]; // Codes from the 44 Frontier District (05) units, e.g. 'P-180F', 'T-319B'
+  openCommissionerRecruitsCount: number;
+  districtMembershipRallyNote: string;
+  nextDistrictKey3BriefNote: string;
+}
+
+export interface DistrictEventCommsAndGatePlan {
+  checkInTableOpenTime: string;
+  primaryFrsGmrsChannelNote: string;
+  cellDeadZoneBackupNote: string;
+  unitsCheckedInCount: number; // Aggregate unit count only
+  unitsCheckedOutCleanCount: number; // Aggregate unit count only
+  lostPersonProtocolBriefedToStaff: boolean;
+  gateRegistrarAdult: string; // Adult staff lead only
+}
+
+export interface Troop377TrailerSafetyReadiness {
+  paInspectionExpirationMonth: string;
+  registrationAndPlateCurrent: boolean;
+  tiresBearingsAndSpareVerified: boolean;
+  lightsBreakawayAndChainsChecked: boolean;
+  fireExtinguisherAndFirstAidInTrailer: boolean;
+  approvedTowDriversNote: string; // Adult drivers only
+  trailerStorageLocationNote: string;
+}
+
+export interface Troop377EagleWorkdaySupport {
+  activeEagleWorkdaysCount: number; // Aggregate project count only — strictly zero youth names/PII
+  committeeProposalReviewsCount: number; // Aggregate count only
+  fundraisingAppRulesBriefed: boolean;
+  toolSafetyAdultSupervisorAssigned: boolean;
+  beneficiarySignoffReminderShared: boolean;
+  eagleAdvisorAdultLead: string; // Adult Eagle Advisor / ASM only
+}
+
+export interface Wave9OperationsState {
+  unitTrainingAndCadenceByUnit: Record<string, Wave9UnitAdultTrainingAndCadencePlan>;
+  frontier44Triage: Frontier44TriageNoteboard;
+  districtEventCommsAndGate: DistrictEventCommsAndGatePlan;
+  troop377TrailerSafety: Troop377TrailerSafetyReadiness;
+  troop377EagleSupport: Troop377EagleWorkdaySupport;
+}
+
 export interface FieldhouseState {
   schemaVersion: number;
   themeMode?: FieldhouseThemeMode;
@@ -1116,10 +1173,12 @@ export interface FieldhouseState {
   wave6Operations?: Wave6OperationsState;
   wave7Operations?: Wave7OperationsState;
   wave8Operations?: Wave8OperationsState;
+  wave9Operations?: Wave9OperationsState;
   hmsrCamp: HmsrSummerCampState;
   outingCalculator: OutingCalculatorState;
   policies: PolicyReferenceCard[];
   updatedAt: string;
 }
+
 
 

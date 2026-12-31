@@ -654,6 +654,52 @@ export function mergeFieldhouseStates(
             };
           })()
         : undefined,
+    wave9Operations:
+      primary.wave9Operations || local.wave9Operations || remote.wave9Operations
+        ? (() => {
+            const fallbackW9 =
+              (local.wave9Operations || remote.wave9Operations || primary.wave9Operations)!;
+            const baseTriage =
+              primary.wave9Operations?.frontier44Triage ||
+              local.wave9Operations?.frontier44Triage ||
+              remote.wave9Operations?.frontier44Triage ||
+              fallbackW9.frontier44Triage;
+            const unionPriorityCodes = Array.from(
+              new Set([
+                ...(local.wave9Operations?.frontier44Triage?.priorityUnitCodes || []),
+                ...(remote.wave9Operations?.frontier44Triage?.priorityUnitCodes || []),
+              ])
+            );
+            return {
+              ...fallbackW9,
+              ...(primary.wave9Operations || {}),
+              unitTrainingAndCadenceByUnit: {
+                ...(local.wave9Operations?.unitTrainingAndCadenceByUnit || {}),
+                ...(remote.wave9Operations?.unitTrainingAndCadenceByUnit || {}),
+                ...(primary.wave9Operations?.unitTrainingAndCadenceByUnit || {}),
+              },
+              frontier44Triage: {
+                ...baseTriage,
+                priorityUnitCodes: unionPriorityCodes,
+              },
+              districtEventCommsAndGate:
+                primary.wave9Operations?.districtEventCommsAndGate ||
+                local.wave9Operations?.districtEventCommsAndGate ||
+                remote.wave9Operations?.districtEventCommsAndGate ||
+                fallbackW9.districtEventCommsAndGate,
+              troop377TrailerSafety:
+                primary.wave9Operations?.troop377TrailerSafety ||
+                local.wave9Operations?.troop377TrailerSafety ||
+                remote.wave9Operations?.troop377TrailerSafety ||
+                fallbackW9.troop377TrailerSafety,
+              troop377EagleSupport:
+                primary.wave9Operations?.troop377EagleSupport ||
+                local.wave9Operations?.troop377EagleSupport ||
+                remote.wave9Operations?.troop377EagleSupport ||
+                fallbackW9.troop377EagleSupport,
+            };
+          })()
+        : undefined,
     stationJudge: mergedStationJudge,
     updatedAt:
       (remote.updatedAt || '') > (local.updatedAt || '') ? remote.updatedAt : local.updatedAt,

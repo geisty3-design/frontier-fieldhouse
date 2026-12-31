@@ -204,6 +204,15 @@ import {
   Troop377StorefrontBoothCard,
   UnitRetentionAndPulseCard,
 } from './components/Wave8FieldCards';
+import {
+  DistrictEventGateAndCommsCard,
+  Frontier44DistrictTriageCard,
+  QuarterlyCommissionerCadenceCard,
+  TravelAndTrek2027RefereeCard,
+  Troop377EagleWorkdaySupportCard,
+  Troop377TrailerSafetyCard,
+  UnitAdultTrainingAndSafeguardingCard,
+} from './components/Wave9FieldCards';
 
 const STORAGE_KEY = 'frontier_fieldhouse_state_v1';
 
@@ -1321,6 +1330,9 @@ export const App: React.FC = () => {
                 onUpdateWave8={(updatedW8) =>
                   commitState((prev) => ({ ...prev, wave8Operations: updatedW8 }))
                 }
+                onUpdateWave9={(updatedW9) =>
+                  commitState((prev) => ({ ...prev, wave9Operations: updatedW9 }))
+                }
                 onOpenQuickSetup={(uid) => setGuidedSetupUnitId(uid)}
                 onOpenSelectiveClear={(uid) => {
                   setSelectiveClearUnitId(uid);
@@ -1461,14 +1473,22 @@ export const App: React.FC = () => {
                     />
 
                     <CollapsibleToolsSection
-                      title="Key-3 Succession, BeAScout, Scoutbook+, Family Retention & Matrix"
-                      subtitle="Key-3 continuity, BeAScout pins, Scoutbook+ rhythm, family pulse retention, and 6-unit table"
-                      toolCount={7}
+                      title="Key-3 Succession, Adult Training, BeAScout, Scoutbook+, Retention & Matrix"
+                      subtitle="Key-3 continuity, 100% position-trained/YPT, BeAScout pins, Scoutbook+ rhythm, retention, and 6-unit table"
+                      toolCount={8}
                     >
                       <Key3SuccessionAndTrainingCard
                         state={state}
                         onUpdateWave5={(updatedW5) =>
                           commitState((prev) => ({ ...prev, wave5Operations: updatedW5 }))
+                        }
+                        onToast={showToast}
+                      />
+
+                      <UnitAdultTrainingAndSafeguardingCard
+                        state={state}
+                        onUpdateWave9={(updatedW9) =>
+                          commitState((prev) => ({ ...prev, wave9Operations: updatedW9 }))
                         }
                         onToast={showToast}
                       />
@@ -1786,10 +1806,18 @@ export const App: React.FC = () => {
                     />
 
                     <CollapsibleToolsSection
-                      title="Frontier UC Coverage Map & Volunteer Recognition"
-                      subtitle="44-unit commissioner coverage assignments and Frontiersman / DAM spotter"
-                      toolCount={2}
+                      title="Quarterly Service Cadence, UC Coverage Map & Volunteer Recognition"
+                      subtitle="Q1–Q4 unit checkpoints, 44-unit commissioner coverage assignments, and Frontiersman / DAM spotter"
+                      toolCount={3}
                     >
+                      <QuarterlyCommissionerCadenceCard
+                        state={state}
+                        onUpdateWave9={(updatedW9) =>
+                          commitState((prev) => ({ ...prev, wave9Operations: updatedW9 }))
+                        }
+                        onToast={showToast}
+                      />
+
                       <CommissionerCorpsCoverageAndRelayCard
                         state={state}
                         senderName={activeProfile.name}
@@ -2183,10 +2211,18 @@ export const App: React.FC = () => {
                   />
 
                   <CollapsibleToolsSection
-                    title="Safety Staff, Site/Weather, Budget & Patches, Post-Event AAR & Judge"
-                    subtitle="Adult duty/medic roster, weather plan, fee/patch budget, event AAR playbook, and 100-pt scorer"
-                    toolCount={9}
+                    title="HQ Gate & Radio Comms, Safety Staff, Site/Weather, Budget, AAR & Judge"
+                    subtitle="Gate check-in & radio/lost-person protocol, adult duty roster, weather plan, budget, AAR, and 100-pt scorer"
+                    toolCount={10}
                   >
+                    <DistrictEventGateAndCommsCard
+                      state={state}
+                      onUpdateWave9={(updatedW9) =>
+                        commitState((prev) => ({ ...prev, wave9Operations: updatedW9 }))
+                      }
+                      onToast={showToast}
+                    />
+
                     <DistrictEventStaffSafetyCard
                       state={state}
                       onUpdateWave5={(updatedW5) =>
@@ -2386,10 +2422,18 @@ export const App: React.FC = () => {
                   />
 
                   <CollapsibleToolsSection
-                    title="Volunteer Recognition & Cross-App Packet Bridge"
-                    subtitle="Frontiersman / District Award of Merit log and offline JSON packet exchange"
-                    toolCount={2}
+                    title="44-Unit Priority Triage, UC Recruiting, Recognition & Packet Bridge"
+                    subtitle="District priority unit flags, UC recruiting targets, Frontiersman / DAM log, and JSON packet bridge"
+                    toolCount={3}
                   >
+                    <Frontier44DistrictTriageCard
+                      state={state}
+                      onUpdateWave9={(updatedW9) =>
+                        commitState((prev) => ({ ...prev, wave9Operations: updatedW9 }))
+                      }
+                      onToast={showToast}
+                    />
+
                     <VolunteerRecognitionSpotterCard
                       state={state}
                       onUpdateV410={(updatedV410) =>
@@ -2692,10 +2736,18 @@ export const App: React.FC = () => {
                   />
 
                   <CollapsibleToolsSection
-                    title="Pre-Camp Swim Checks & Dietary, New-Scout Welcome, Milestones & Map"
-                    subtitle="Pre-camp swim classifications, first-year onboarding, campsite details, bells, and camp map"
-                    toolCount={5}
+                    title="Eagle Workday Support, Pre-Camp Swim & Dietary, New-Scout Welcome & Map"
+                    subtitle="Eagle workday GTSS/committee support, swim checks, first-year onboarding, campsite details, and camp map"
+                    toolCount={6}
                   >
+                    <Troop377EagleWorkdaySupportCard
+                      state={state}
+                      onUpdateWave9={(updatedW9) =>
+                        commitState((prev) => ({ ...prev, wave9Operations: updatedW9 }))
+                      }
+                      onToast={showToast}
+                    />
+
                     <Troop377HmsrSwimAndDietaryCard
                       state={state}
                       onUpdateWave8={(updatedW8) =>
@@ -2797,10 +2849,18 @@ export const App: React.FC = () => {
                   />
 
                   <CollapsibleToolsSection
-                    title="Patrol Commissary & Stove Fuel, Tent Drying, Waypoints & Briefs"
-                    subtitle="Patrol menus & GTSS fuel check, tent drying/repair triage, GPS waypoints, and conferences"
-                    toolCount={5}
+                    title="Equipment Trailer & Hitch, Patrol Commissary, Tent Drying, Waypoints & Briefs"
+                    subtitle="PA trailer pre-trip safety, patrol menus & fuel check, tent drying/repair triage, waypoints, and conferences"
+                    toolCount={6}
                   >
+                    <Troop377TrailerSafetyCard
+                      state={state}
+                      onUpdateWave9={(updatedW9) =>
+                        commitState((prev) => ({ ...prev, wave9Operations: updatedW9 }))
+                      }
+                      onToast={showToast}
+                    />
+
                     <Troop377CommissaryAndFuelSafetyCard
                       state={state}
                       onUpdateWave7={(updatedW7) =>
@@ -2909,10 +2969,11 @@ export const App: React.FC = () => {
                   <Wave4Jan2027AdvancementRefereeCard onToast={showToast} />
                   <Interactive2027PolicySimulatorCard onToast={showToast} />
                   <CollapsibleToolsSection
-                    title="2027 Camping, Aquatics/Range, PLC & BOR Governance, SAFEguarding & Fiscal"
-                    subtitle="BALOO/Scouts BSA camping, aquatics/stoves/range, PLC & BOR rules, digital two-deep & fiscal"
-                    toolCount={5}
+                    title="2027 Travel & Winter/WFA, Camping, Aquatics/Range, Governance, SAFEguarding & Fiscal"
+                    subtitle="Vehicles/floats/WFA/winter/incidents, BALOO/Scouts BSA camping, aquatics/range, PLC & BOR, and fiscal"
+                    toolCount={6}
                   >
+                    <TravelAndTrek2027RefereeCard onToast={showToast} />
                     <Camping2027OvernightMatrixCard onToast={showToast} />
                     <OutdoorHazards2027RefereeCard onToast={showToast} />
                     <GovernanceAndCeremonies2027RefereeCard onToast={showToast} />

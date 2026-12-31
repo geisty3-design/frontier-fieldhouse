@@ -111,7 +111,10 @@ data class WearFieldhouseSnapshot(
     val troopServiceBadge: String = "0.0 Service Hrs",
     val pulseChecksCompletedCount: Int = 0,
     val denChiefsActiveTotal: Int = 0,
-    val hmsrSwimBadge: String = "Swim 0 Checked"
+    val hmsrSwimBadge: String = "Swim 0 Checked",
+    val fullyTrainedUnitsCount: Int = 0,
+    val quarterlyCadencePct: Int = 0,
+    val trailerReadyLabel: String = "Trailer 0/4 Checks"
 )
 
 object WearFieldhouseStore {
@@ -346,6 +349,9 @@ object WearFieldhouseStore {
             put("pulseChecksCompletedCount", snap.pulseChecksCompletedCount)
             put("denChiefsActiveTotal", snap.denChiefsActiveTotal)
             put("hmsrSwimBadge", snap.hmsrSwimBadge)
+            put("fullyTrainedUnitsCount", snap.fullyTrainedUnitsCount)
+            put("quarterlyCadencePct", snap.quarterlyCadencePct)
+            put("trailerReadyLabel", snap.trailerReadyLabel)
             put("lastPhoneSyncEpochMs", snap.lastPhoneSyncEpochMs)
             put("connectedPhoneName", snap.connectedPhoneName)
         }.toString()
@@ -506,7 +512,10 @@ object WearFieldhouseStore {
                 troopServiceBadge = o.optString("troopServiceBadge", base.troopServiceBadge),
                 pulseChecksCompletedCount = o.optInt("pulseChecksCompletedCount", 0).coerceIn(0, 6),
                 denChiefsActiveTotal = maxOf(0, o.optInt("denChiefsActiveTotal", 0)),
-                hmsrSwimBadge = o.optString("hmsrSwimBadge", base.hmsrSwimBadge)
+                hmsrSwimBadge = o.optString("hmsrSwimBadge", base.hmsrSwimBadge),
+                fullyTrainedUnitsCount = o.optInt("fullyTrainedUnitsCount", 0).coerceIn(0, 6),
+                quarterlyCadencePct = o.optInt("quarterlyCadencePct", 0).coerceIn(0, 100),
+                trailerReadyLabel = o.optString("trailerReadyLabel", base.trailerReadyLabel)
             )
         } catch (_: Exception) {
             base

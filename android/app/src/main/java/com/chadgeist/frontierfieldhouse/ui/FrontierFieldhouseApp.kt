@@ -2213,14 +2213,21 @@ private fun UnitsHubContent(
 
                                 item {
                                     CollapsibleToolsBentoCard(
-                                        title = "Key-3 Succession, BeAScout, Scoutbook+, Family Retention & Matrix",
-                                        subtitle = "Key-3 continuity, BeAScout pins, Scoutbook+ rhythm, family pulse retention, and 6-unit matrix",
-                                        toolCount = 7
+                                        title = "Key-3 Succession, Adult Training, BeAScout, Scoutbook+, Retention & Matrix",
+                                        subtitle = "Key-3 continuity, 100% position-trained/YPT, BeAScout pins, Scoutbook+ rhythm, retention, and 6-unit matrix",
+                                        toolCount = 8
                                     ) {
                                         Key3SuccessionAndTrainingBentoCard(
                                             state = state,
                                             onUpdateWave5 = { nextW5 ->
                                                 onUpdateState(state.copy(wave5Operations = nextW5))
+                                            },
+                                            onToast = onToast
+                                        )
+                                        UnitAdultTrainingAndSafeguardingBentoCard(
+                                            state = state,
+                                            onUpdateWave9 = { nextW9 ->
+                                                onUpdateState(state.copy(wave9Operations = nextW9))
                                             },
                                             onToast = onToast
                                         )
@@ -2450,14 +2457,21 @@ private fun UnitsHubContent(
 
                             item {
                                 CollapsibleToolsBentoCard(
-                                    title = "Key-3 Succession, BeAScout, Scoutbook+, Family Retention & Matrix",
-                                    subtitle = "Key-3 continuity, BeAScout pins, Scoutbook+ rhythm, family pulse retention, and 6-unit matrix",
-                                    toolCount = 7
+                                    title = "Key-3 Succession, Adult Training, BeAScout, Scoutbook+, Retention & Matrix",
+                                    subtitle = "Key-3 continuity, 100% position-trained/YPT, BeAScout pins, Scoutbook+ rhythm, retention, and 6-unit matrix",
+                                    toolCount = 8
                                 ) {
                                     Key3SuccessionAndTrainingBentoCard(
                                         state = state,
                                         onUpdateWave5 = { nextW5 ->
                                             onUpdateState(state.copy(wave5Operations = nextW5))
+                                        },
+                                        onToast = onToast
+                                    )
+                                    UnitAdultTrainingAndSafeguardingBentoCard(
+                                        state = state,
+                                        onUpdateWave9 = { nextW9 ->
+                                            onUpdateState(state.copy(wave9Operations = nextW9))
                                         },
                                         onToast = onToast
                                     )
@@ -2824,10 +2838,18 @@ private fun UnitsHubContent(
 
                         item {
                             CollapsibleToolsBentoCard(
-                                title = "44-Unit UC Coverage Map, Volunteer Citations & Bi-Annual USP",
-                                subtitle = "District commissioner relay across 44 Frontier units, Frontiersman/DAM spotter, and SAFEguarding/CED dates",
-                                toolCount = 3
+                                title = "Quarterly Service Cadence, 44-Unit UC Map, Citations & Bi-Annual USP",
+                                subtitle = "Q1–Q4 unit checkpoints, 44-unit UC relay, Frontiersman/DAM spotter, and SAFEguarding/CED dates",
+                                toolCount = 4
                             ) {
+                                QuarterlyCommissionerCadenceBentoCard(
+                                    state = state,
+                                    onUpdateWave9 = { nextW9 ->
+                                        onUpdateState(state.copy(wave9Operations = nextW9))
+                                    },
+                                    onToast = onToast
+                                )
+
                                 CommissionerCorpsCoverageAndRelayBentoCard(
                                     state = state,
                                     senderName = state.profileOverride.name,
@@ -3503,10 +3525,18 @@ private fun RoundtableHubContent(
 
                 item {
                     CollapsibleToolsBentoCard(
-                        title = "Safety Staff, Site/Weather, Budget & Patches, Post-Event AAR & Judge",
-                        subtitle = "Adult duty/medic roster, weather plan, fee/patch budget, event AAR playbook, and scorer",
-                        toolCount = 8
+                        title = "HQ Gate & Radio Comms, Safety Staff, Site/Weather, Budget, AAR & Judge",
+                        subtitle = "Gate check-in & radio/lost-person protocol, adult duty roster, weather plan, budget, AAR, and scorer",
+                        toolCount = 9
                     ) {
+                        DistrictEventGateAndCommsBentoCard(
+                            state = state,
+                            onUpdateWave9 = { nextW9 ->
+                                onUpdateState(state.copy(wave9Operations = nextW9))
+                            },
+                            onToast = onToast
+                        )
+
                         DistrictEventStaffSafetyBentoCard(
                             state = state,
                             onUpdateWave5 = { nextW5 ->
@@ -3633,10 +3663,18 @@ private fun RoundtableHubContent(
 
                 item {
                     CollapsibleToolsBentoCard(
-                        title = "Volunteer Award Citations & Verified Frontier Venues",
-                        subtitle = "Frontiersman / District Award of Merit nomination log and Oley / HMSR / Fleetwood venue presets",
-                        toolCount = 2
+                        title = "44-Unit Priority Triage, UC Recruiting, Citations & Venues",
+                        subtitle = "District priority unit flags, UC recruiting targets, Frontiersman/DAM log, and Oley/HMSR/Fleetwood presets",
+                        toolCount = 3
                     ) {
+                        Frontier44DistrictTriageBentoCard(
+                            state = state,
+                            onUpdateWave9 = { nextW9 ->
+                                onUpdateState(state.copy(wave9Operations = nextW9))
+                            },
+                            onToast = onToast
+                        )
+
                         VolunteerRecognitionSpotterBentoCard(
                             state = state,
                             onUpdateV410 = { updated ->
@@ -4541,10 +4579,18 @@ private fun Troop377Content(
 
             item {
                 CollapsibleToolsBentoCard(
-                    title = "Pre-Camp Swim Checks & Dietary, New-Scout Welcome, Crossover Kit & Map",
-                    subtitle = "Pre-camp swim classifications, first-year onboarding, feeder-Pack kit, and HMSR map/bells",
-                    toolCount = 5
+                    title = "Eagle Workday Support, Pre-Camp Swim & Dietary, New-Scout Welcome & Map",
+                    subtitle = "Eagle workday GTSS/committee support, swim classifications, first-year onboarding, feeder-Pack kit, and map",
+                    toolCount = 6
                 ) {
+                    Troop377EagleWorkdaySupportBentoCard(
+                        state = state,
+                        onUpdateWave9 = { nextW9 ->
+                            onUpdateState(state.copy(wave9Operations = nextW9))
+                        },
+                        onToast = onToast
+                    )
+
                     Troop377HmsrSwimAndDietaryBentoCard(
                         state = state,
                         onUpdateWave8 = { nextW8 ->
@@ -4607,10 +4653,18 @@ private fun Troop377Content(
 
             item {
                 CollapsibleToolsBentoCard(
-                    title = "Patrol Commissary & Stove Fuel, Tent Drying, Menu, GPS & Conferences",
-                    subtitle = "Patrol menus & GTSS fuel check, tent drying/repair triage, offline waypoints, and ASM conferences",
-                    toolCount = 5
+                    title = "Equipment Trailer & Hitch, Patrol Commissary, Tent Drying, GPS & Conferences",
+                    subtitle = "PA trailer pre-trip safety, patrol menus & fuel check, tent drying/repair triage, waypoints, and conferences",
+                    toolCount = 6
                 ) {
+                    Troop377TrailerSafetyBentoCard(
+                        state = state,
+                        onUpdateWave9 = { nextW9 ->
+                            onUpdateState(state.copy(wave9Operations = nextW9))
+                        },
+                        onToast = onToast
+                    )
+
                     Troop377CommissaryAndFuelSafetyBentoCard(
                         state = state,
                         onUpdateWave7 = { nextW7 ->
@@ -4763,10 +4817,11 @@ private fun Policy2027Content(
             }
             item {
                 CollapsibleToolsBentoCard(
-                    title = "2027 Camping, Aquatics/Range, PLC & BOR Governance, SAFEguarding & Fiscal",
-                    subtitle = "BALOO/Scouts BSA camping, aquatics/stoves/range, PLC & BOR rules, digital two-deep & fiscal",
-                    toolCount = 6
+                    title = "2027 Travel & Winter/WFA, Camping, Aquatics/Range, Governance, SAFEguarding & Fiscal",
+                    subtitle = "Vehicles/floats/WFA/winter/incidents, BALOO/Scouts BSA camping, aquatics/range, PLC & BOR, and fiscal",
+                    toolCount = 7
                 ) {
+                    TravelAndTrek2027RefereeBentoCard(onToast = onToast)
                     Camping2027OvernightMatrixBentoCard(onToast = onToast)
                     OutdoorHazards2027RefereeBentoCard(onToast = onToast)
                     GovernanceAndCeremonies2027RefereeBentoCard(onToast = onToast)

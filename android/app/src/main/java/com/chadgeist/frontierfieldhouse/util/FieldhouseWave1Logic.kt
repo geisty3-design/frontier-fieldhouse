@@ -482,6 +482,10 @@ object FieldhouseWave1Logic {
                 unitRetentionByUnit = state.wave8Operations.unitRetentionByUnit +
                     (unitId to Wave8UnitRetentionPlanKt(unitId = unitId))
             )
+            val nextWave9 = state.wave9Operations.copy(
+                unitTrainingAndCadenceByUnit = state.wave9Operations.unitTrainingAndCadenceByUnit +
+                    (unitId to Wave9UnitAdultTrainingAndCadencePlanKt(unitId = unitId))
+            )
 
             val nextState = state.copy(
                 units = nextUnits,
@@ -494,6 +498,7 @@ object FieldhouseWave1Logic {
                 wave6Operations = nextWave6,
                 wave7Operations = nextWave7,
                 wave8Operations = nextWave8,
+                wave9Operations = nextWave9,
                 wave1Onboarding = w1.copy(
                     deletedContactIds = (w1.deletedContactIds + purgedIds).distinct().takeLast(500)
                 ),
@@ -553,6 +558,10 @@ object FieldhouseWave1Logic {
                     rtCoffeeHospitalityReady = false,
                     districtEventBudgetAndPatches = DistrictEventBudgetAndPatchesKt()
                 ),
+                wave9Operations = state.wave9Operations.copy(
+                    frontier44Triage = Frontier44TriageNoteboardKt(),
+                    districtEventCommsAndGate = DistrictEventCommsAndGatePlanKt()
+                ),
                 updatedAt = nowIso
             )
             return Triple(
@@ -609,6 +618,10 @@ object FieldhouseWave1Logic {
                 wave8Operations = state.wave8Operations.copy(
                     troop377BoothChecklist = Troop377StorefrontBoothChecklistKt(),
                     troop377HmsrSwimAndDietary = Troop377HmsrSwimAndDietaryPrepKt()
+                ),
+                wave9Operations = state.wave9Operations.copy(
+                    troop377TrailerSafety = Troop377TrailerSafetyReadinessKt(),
+                    troop377EagleSupport = Troop377EagleWorkdaySupportKt()
                 ),
                 updatedAt = nowIso
             )

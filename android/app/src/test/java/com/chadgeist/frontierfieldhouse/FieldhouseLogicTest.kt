@@ -3164,7 +3164,168 @@ class FieldhouseLogicTest {
         assertEquals(0, afterT377Clear.wave8Operations.troop377HmsrSwimAndDietary.preCampSwimChecksCompletedCount)
         assertTrue(afterT377Clear.wave8Operations.unitRetentionByUnit["pack-585"]?.familyPulseCheckCompleted == true)
     }
+
+    @Test
+    fun v560Wave9AdultTrainingQuarterlyCadenceFrontier44TriageEventGateTrailerSafetyEagleSupportAndTrekRefereeWork() {
+        var state = FieldhouseSeedAndCodec.createSeedState()
+
+        // 1. Clean-slate defaults: zero pre-seeded counts or priority flags
+        assertEquals(6, state.wave9Operations.unitTrainingAndCadenceByUnit.size)
+        assertTrue(state.wave9Operations.unitTrainingAndCadenceByUnit.values.all {
+            it.directContactLeadersCount == 0 &&
+                it.positionTrainedLeadersCount == 0 &&
+                !it.allAdultsSafeguardingCurrent &&
+                !it.q1AssessmentLogged
+        })
+        assertTrue(state.wave9Operations.frontier44Triage.priorityUnitCodes.isEmpty())
+        assertEquals(0, state.wave9Operations.districtEventCommsAndGate.unitsCheckedInCount)
+        assertEquals(0, state.wave9Operations.troop377EagleSupport.activeEagleWorkdaysCount)
+
+        // 2. Unit Adult Position-Trained & SAFEguarding + Quarterly Cadence (zero confidentialCoachingNote leakage!)
+        val secretUnitNote = "CONFIDENTIAL_W9_COACHING_NEVER_LEAK"
+        state = state.copy(
+            units = state.units.map { u ->
+                if (u.id == "pack-358") {
+                    u.copy(
+                        confidentialCoachingNote = secretUnitNote,
+                        unitMetrics = u.unitMetrics.copy(training = "100%")
+                    )
+                } else u
+            },
+            wave9Operations = state.wave9Operations.copy(
+                unitTrainingAndCadenceByUnit = state.wave9Operations.unitTrainingAndCadenceByUnit + mapOf(
+                    "pack-358" to com.chadgeist.frontierfieldhouse.model.Wave9UnitAdultTrainingAndCadencePlanKt(
+                        unitId = "pack-358",
+                        directContactLeadersCount = 6,
+                        positionTrainedLeadersCount = 6,
+                        allAdultsSafeguardingCurrent = true,
+                        unitTrainingChairAdult = "William Lander",
+                        nextTrainingTargetNote = "Spring BALOO refresh",
+                        q1AssessmentLogged = true,
+                        q2SummerProgramCheck = true,
+                        q3FallJoinBudgetCheck = true,
+                        q4RenewalKey3Check = true
+                    ),
+                    "pack-585" to com.chadgeist.frontierfieldhouse.model.Wave9UnitAdultTrainingAndCadencePlanKt(
+                        unitId = "pack-585",
+                        directContactLeadersCount = 5,
+                        positionTrainedLeadersCount = 4,
+                        allAdultsSafeguardingCurrent = true,
+                        unitTrainingChairAdult = "Devin",
+                        nextTrainingTargetNote = "1 Den Leader online module",
+                        q1AssessmentLogged = true,
+                        q2SummerProgramCheck = true,
+                        q3FallJoinBudgetCheck = false,
+                        q4RenewalKey3Check = false
+                    )
+                ),
+                frontier44Triage = com.chadgeist.frontierfieldhouse.model.Frontier44TriageNoteboardKt(
+                    priorityUnitCodes = listOf("P-307F", "T-585F"),
+                    openCommissionerRecruitsCount = 2,
+                    districtMembershipRallyNote = "Spring Join Scouting nights across Oley & Fleetwood",
+                    nextDistrictKey3BriefNote = "Review UC recruiting prospects with Andy Rimby & Abby Wertman"
+                ),
+                districtEventCommsAndGate = com.chadgeist.frontierfieldhouse.model.DistrictEventCommsAndGatePlanKt(
+                    checkInTableOpenTime = "7:15 AM",
+                    primaryFrsGmrsChannelNote = "FRS Ch 5 / Tone 0",
+                    cellDeadZoneBackupNote = "Runner to HQ Cabin",
+                    unitsCheckedInCount = 14,
+                    unitsCheckedOutCleanCount = 11,
+                    lostPersonProtocolBriefedToStaff = true,
+                    gateRegistrarAdult = "Andy Rimby"
+                ),
+                troop377TrailerSafety = com.chadgeist.frontierfieldhouse.model.Troop377TrailerSafetyReadinessKt(
+                    paInspectionExpirationMonth = "2027-09",
+                    registrationAndPlateCurrent = true,
+                    tiresBearingsAndSpareVerified = true,
+                    lightsBreakawayAndChainsChecked = true,
+                    fireExtinguisherAndFirstAidInTrailer = true,
+                    approvedTowDriversNote = "Ryan Parsons, Chad Geist",
+                    trailerStorageLocationNote = "Chartered Org North Lot"
+                ),
+                troop377EagleSupport = com.chadgeist.frontierfieldhouse.model.Troop377EagleWorkdaySupportKt(
+                    activeEagleWorkdaysCount = 2,
+                    committeeProposalReviewsCount = 3,
+                    fundraisingAppRulesBriefed = true,
+                    toolSafetyAdultSupervisorAssigned = true,
+                    beneficiarySignoffReminderShared = true,
+                    eagleAdvisorAdultLead = "Ryan Parsons"
+                )
+            )
+        )
+
+        val trnEval = com.chadgeist.frontierfieldhouse.util.FieldhouseWave9Logic.evaluatePortfolioAdultTraining(state)
+        assertEquals(1, trnEval.fullyTrainedUnitsCount)
+        assertEquals(2, trnEval.safeguardingVerifiedUnitsCount)
+        assertEquals(1, trnEval.totalUntrainedGap)
+        val trnBrief = com.chadgeist.frontierfieldhouse.util.FieldhouseWave9Logic.buildUnitAdultTrainingBrief(state, "pack-358")
+        assertTrue(trnBrief.contains("William Lander"))
+        assertFalse(trnBrief.contains(secretUnitNote))
+
+        val qtrEval = com.chadgeist.frontierfieldhouse.util.FieldhouseWave9Logic.evaluateQuarterlyCommissionerCadence(state)
+        assertEquals(6, qtrEval.completedCheckpointsCount)
+        assertEquals(24, qtrEval.totalCheckpoints)
+        assertEquals(25, qtrEval.completionPct)
+        assertEquals(1, qtrEval.unitsAllFourQuartersCount)
+
+        val triageEval = com.chadgeist.frontierfieldhouse.util.FieldhouseWave9Logic.evaluateFrontier44Triage(state)
+        assertEquals(2, triageEval.priorityUnitsCount)
+        assertEquals(2, triageEval.openRecruitsCount)
+        assertTrue(com.chadgeist.frontierfieldhouse.util.FieldhouseWave9Logic.buildFrontier44TriageText(state).contains("P-307F, T-585F"))
+
+        val gateEval = com.chadgeist.frontierfieldhouse.util.FieldhouseWave9Logic.evaluateDistrictEventCommsAndGate(state)
+        assertEquals(3, gateEval.unitsStillOnCourse)
+        assertTrue(gateEval.isGateAndCommsCleared)
+
+        val trailerEval = com.chadgeist.frontierfieldhouse.util.FieldhouseWave9Logic.evaluateTroop377TrailerSafety(state)
+        assertEquals(4, trailerEval.checksPassedCount)
+        assertTrue(trailerEval.isRoadReady)
+        assertEquals("Trailer Road-Ready ✓", trailerEval.compactBadge)
+
+        val eagleEval = com.chadgeist.frontierfieldhouse.util.FieldhouseWave9Logic.evaluateTroop377EagleSupport(state)
+        assertTrue(eagleEval.isWorkdaySafetyReady)
+        assertTrue(com.chadgeist.frontierfieldhouse.util.FieldhouseWave9Logic.buildTroop377EagleSupportText(state).contains("Ryan Parsons"))
+
+        val wfaRuling = com.chadgeist.frontierfieldhouse.util.FieldhouseWave9Logic.getTravelAndTrek2027Ruling("wilderness-first-aid-and-high-adventure")
+        assertTrue(wfaRuling.verdictBadge.contains("16-HR WFA"))
+
+        // Watch snapshot serialization & Wear decode round-trip check
+        val watchJson = org.json.JSONObject(
+            com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge.buildWatchSnapshotJson(
+                state,
+                LocalDate.of(2027, 5, 15)
+            )
+        )
+        assertEquals(1, watchJson.getInt("fullyTrainedUnitsCount"))
+        assertEquals(25, watchJson.getInt("quarterlyCadencePct"))
+        assertEquals("Trailer Road-Ready ✓", watchJson.getString("trailerReadyLabel"))
+
+        // Full JSON codec round-trip
+        val decoded = FieldhouseSeedAndCodec.decodeFromJson(FieldhouseSeedAndCodec.encodeToJson(state))
+        assertEquals(6, decoded.wave9Operations.unitTrainingAndCadenceByUnit["pack-358"]?.positionTrainedLeadersCount)
+        assertEquals(listOf("P-307F", "T-585F"), decoded.wave9Operations.frontier44Triage.priorityUnitCodes)
+        assertEquals(14, decoded.wave9Operations.districtEventCommsAndGate.unitsCheckedInCount)
+        assertTrue(decoded.wave9Operations.troop377TrailerSafety.registrationAndPlateCurrent)
+        assertEquals(2, decoded.wave9Operations.troop377EagleSupport.activeEagleWorkdaysCount)
+
+        // Selective clear isolation across unit:pack-358, frontier-rt, and troop-377
+        val (afterPack358Clear, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic.applySelectiveSectionClear(decoded, "unit:pack-358")
+        assertEquals(0, afterPack358Clear.wave9Operations.unitTrainingAndCadenceByUnit["pack-358"]?.directContactLeadersCount)
+        assertEquals(5, afterPack358Clear.wave9Operations.unitTrainingAndCadenceByUnit["pack-585"]?.directContactLeadersCount)
+        assertEquals(2, afterPack358Clear.wave9Operations.frontier44Triage.priorityUnitCodes.size)
+
+        val (afterRtClear, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic.applySelectiveSectionClear(afterPack358Clear, "frontier-rt")
+        assertTrue(afterRtClear.wave9Operations.frontier44Triage.priorityUnitCodes.isEmpty())
+        assertEquals(0, afterRtClear.wave9Operations.districtEventCommsAndGate.unitsCheckedInCount)
+        assertTrue(afterRtClear.wave9Operations.troop377TrailerSafety.registrationAndPlateCurrent)
+
+        val (afterT377Clear, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic.applySelectiveSectionClear(afterRtClear, "troop-377")
+        assertFalse(afterT377Clear.wave9Operations.troop377TrailerSafety.registrationAndPlateCurrent)
+        assertEquals(0, afterT377Clear.wave9Operations.troop377EagleSupport.activeEagleWorkdaysCount)
+        assertEquals(5, afterT377Clear.wave9Operations.unitTrainingAndCadenceByUnit["pack-585"]?.directContactLeadersCount)
+    }
 }
+
 
 
 

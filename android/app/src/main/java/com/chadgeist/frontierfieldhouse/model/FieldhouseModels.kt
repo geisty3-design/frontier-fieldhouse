@@ -1126,6 +1126,65 @@ data class Wave8OperationsStateKt(
     val troop377HmsrSwimAndDietary: Troop377HmsrSwimAndDietaryPrepKt = Troop377HmsrSwimAndDietaryPrepKt()
 )
 
+data class Wave9UnitAdultTrainingAndCadencePlanKt(
+    val unitId: String,
+    val directContactLeadersCount: Int = 0, // Aggregate adult count only
+    val positionTrainedLeadersCount: Int = 0,
+    val allAdultsSafeguardingCurrent: Boolean = false,
+    val unitTrainingChairAdult: String = "",
+    val nextTrainingTargetNote: String = "",
+    val q1AssessmentLogged: Boolean = false,
+    val q2SummerProgramCheck: Boolean = false,
+    val q3FallJoinBudgetCheck: Boolean = false,
+    val q4RenewalKey3Check: Boolean = false
+)
+
+data class Frontier44TriageNoteboardKt(
+    val priorityUnitCodes: List<String> = emptyList(),
+    val openCommissionerRecruitsCount: Int = 0,
+    val districtMembershipRallyNote: String = "",
+    val nextDistrictKey3BriefNote: String = ""
+)
+
+data class DistrictEventCommsAndGatePlanKt(
+    val checkInTableOpenTime: String = "",
+    val primaryFrsGmrsChannelNote: String = "",
+    val cellDeadZoneBackupNote: String = "",
+    val unitsCheckedInCount: Int = 0, // Aggregate unit count only — zero youth PII
+    val unitsCheckedOutCleanCount: Int = 0,
+    val lostPersonProtocolBriefedToStaff: Boolean = false,
+    val gateRegistrarAdult: String = ""
+)
+
+data class Troop377TrailerSafetyReadinessKt(
+    val paInspectionExpirationMonth: String = "",
+    val registrationAndPlateCurrent: Boolean = false,
+    val tiresBearingsAndSpareVerified: Boolean = false,
+    val lightsBreakawayAndChainsChecked: Boolean = false,
+    val fireExtinguisherAndFirstAidInTrailer: Boolean = false,
+    val approvedTowDriversNote: String = "",
+    val trailerStorageLocationNote: String = ""
+)
+
+data class Troop377EagleWorkdaySupportKt(
+    val activeEagleWorkdaysCount: Int = 0, // Aggregate project count only — strictly zero youth PII
+    val committeeProposalReviewsCount: Int = 0,
+    val fundraisingAppRulesBriefed: Boolean = false,
+    val toolSafetyAdultSupervisorAssigned: Boolean = false,
+    val beneficiarySignoffReminderShared: Boolean = false,
+    val eagleAdvisorAdultLead: String = "Chad Geist"
+)
+
+data class Wave9OperationsStateKt(
+    val unitTrainingAndCadenceByUnit: Map<String, Wave9UnitAdultTrainingAndCadencePlanKt> = listOf(
+        "pack-307", "pack-333", "pack-358", "troop-358", "pack-585", "troop-585"
+    ).associateWith { uid -> Wave9UnitAdultTrainingAndCadencePlanKt(unitId = uid) },
+    val frontier44Triage: Frontier44TriageNoteboardKt = Frontier44TriageNoteboardKt(),
+    val districtEventCommsAndGate: DistrictEventCommsAndGatePlanKt = DistrictEventCommsAndGatePlanKt(),
+    val troop377TrailerSafety: Troop377TrailerSafetyReadinessKt = Troop377TrailerSafetyReadinessKt(),
+    val troop377EagleSupport: Troop377EagleWorkdaySupportKt = Troop377EagleWorkdaySupportKt()
+)
+
 data class FieldhouseState(
     val schemaVersion: Int,
     val frontierOnlyFilter: Boolean,
@@ -1164,7 +1223,8 @@ data class FieldhouseState(
     val wave5Operations: Wave5OperationsStateKt = Wave5OperationsStateKt(),
     val wave6Operations: Wave6OperationsStateKt = Wave6OperationsStateKt(),
     val wave7Operations: Wave7OperationsStateKt = Wave7OperationsStateKt(),
-    val wave8Operations: Wave8OperationsStateKt = Wave8OperationsStateKt()
+    val wave8Operations: Wave8OperationsStateKt = Wave8OperationsStateKt(),
+    val wave9Operations: Wave9OperationsStateKt = Wave9OperationsStateKt()
 )
 
 object FieldhouseDomainLogic {

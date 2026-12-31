@@ -27,6 +27,7 @@ import {
   Wave6OperationsState,
   Wave7OperationsState,
   Wave8OperationsState,
+  Wave9OperationsState,
 } from '../types';
 import {
   ContactLoggerPrefill,
@@ -51,6 +52,7 @@ import { Key3SuccessionAndTrainingCard } from './Wave5FieldCards';
 import { UnitRecruitmentAndBeAScoutCard } from './Wave6FieldCards';
 import { UnitAdvancementAndScoutbookCard } from './Wave7FieldCards';
 import { UnitRetentionAndPulseCard } from './Wave8FieldCards';
+import { UnitAdultTrainingAndSafeguardingCard } from './Wave9FieldCards';
 
 export type ActiveOrgSectionId =
   | 'unit:pack-307'
@@ -307,6 +309,7 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
   onUpdateWave6?: (updated: Wave6OperationsState) => void;
   onUpdateWave7?: (updated: Wave7OperationsState) => void;
   onUpdateWave8?: (updated: Wave8OperationsState) => void;
+  onUpdateWave9?: (updated: Wave9OperationsState) => void;
   onOpenQuickSetup?: (unitId: string) => void;
   onOpenSelectiveClear?: (unitId: string) => void;
   onToast: (msg: string) => void;
@@ -331,6 +334,7 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
   onUpdateWave6,
   onUpdateWave7,
   onUpdateWave8,
+  onUpdateWave9,
   onOpenQuickSetup,
   onOpenSelectiveClear,
   onToast,
@@ -892,6 +896,15 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
               state={state}
               scopedUnitId={unit.id}
               onUpdateWave8={onUpdateWave8}
+              onToast={onToast}
+            />
+          )}
+
+          {onUpdateWave9 && (
+            <UnitAdultTrainingAndSafeguardingCard
+              state={state}
+              scopedUnitId={unit.id}
+              onUpdateWave9={onUpdateWave9}
               onToast={onToast}
             />
           )}

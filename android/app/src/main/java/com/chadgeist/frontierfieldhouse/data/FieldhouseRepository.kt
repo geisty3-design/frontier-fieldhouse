@@ -1403,6 +1403,64 @@ object FieldhouseSeedAndCodec {
             })
         })
 
+        val w9 = state.wave9Operations
+        root.put("wave9Operations", JSONObject().apply {
+            put("unitTrainingAndCadenceByUnit", JSONObject().apply {
+                w9.unitTrainingAndCadenceByUnit.forEach { (uid, p) ->
+                    put(uid, JSONObject().apply {
+                        put("unitId", uid)
+                        put("directContactLeadersCount", p.directContactLeadersCount)
+                        put("positionTrainedLeadersCount", p.positionTrainedLeadersCount)
+                        put("allAdultsSafeguardingCurrent", p.allAdultsSafeguardingCurrent)
+                        put("unitTrainingChairAdult", p.unitTrainingChairAdult)
+                        put("nextTrainingTargetNote", p.nextTrainingTargetNote)
+                        put("q1AssessmentLogged", p.q1AssessmentLogged)
+                        put("q2SummerProgramCheck", p.q2SummerProgramCheck)
+                        put("q3FallJoinBudgetCheck", p.q3FallJoinBudgetCheck)
+                        put("q4RenewalKey3Check", p.q4RenewalKey3Check)
+                    })
+                }
+            })
+            put("frontier44Triage", JSONObject().apply {
+                val ft = w9.frontier44Triage
+                put("priorityUnitCodes", JSONArray().apply {
+                    ft.priorityUnitCodes.forEach { put(it) }
+                })
+                put("openCommissionerRecruitsCount", ft.openCommissionerRecruitsCount)
+                put("districtMembershipRallyNote", ft.districtMembershipRallyNote)
+                put("nextDistrictKey3BriefNote", ft.nextDistrictKey3BriefNote)
+            })
+            put("districtEventCommsAndGate", JSONObject().apply {
+                val cg = w9.districtEventCommsAndGate
+                put("checkInTableOpenTime", cg.checkInTableOpenTime)
+                put("primaryFrsGmrsChannelNote", cg.primaryFrsGmrsChannelNote)
+                put("cellDeadZoneBackupNote", cg.cellDeadZoneBackupNote)
+                put("unitsCheckedInCount", cg.unitsCheckedInCount)
+                put("unitsCheckedOutCleanCount", cg.unitsCheckedOutCleanCount)
+                put("lostPersonProtocolBriefedToStaff", cg.lostPersonProtocolBriefedToStaff)
+                put("gateRegistrarAdult", cg.gateRegistrarAdult)
+            })
+            put("troop377TrailerSafety", JSONObject().apply {
+                val tr = w9.troop377TrailerSafety
+                put("paInspectionExpirationMonth", tr.paInspectionExpirationMonth)
+                put("registrationAndPlateCurrent", tr.registrationAndPlateCurrent)
+                put("tiresBearingsAndSpareVerified", tr.tiresBearingsAndSpareVerified)
+                put("lightsBreakawayAndChainsChecked", tr.lightsBreakawayAndChainsChecked)
+                put("fireExtinguisherAndFirstAidInTrailer", tr.fireExtinguisherAndFirstAidInTrailer)
+                put("approvedTowDriversNote", tr.approvedTowDriversNote)
+                put("trailerStorageLocationNote", tr.trailerStorageLocationNote)
+            })
+            put("troop377EagleSupport", JSONObject().apply {
+                val eg = w9.troop377EagleSupport
+                put("activeEagleWorkdaysCount", eg.activeEagleWorkdaysCount)
+                put("committeeProposalReviewsCount", eg.committeeProposalReviewsCount)
+                put("fundraisingAppRulesBriefed", eg.fundraisingAppRulesBriefed)
+                put("toolSafetyAdultSupervisorAssigned", eg.toolSafetyAdultSupervisorAssigned)
+                put("beneficiarySignoffReminderShared", eg.beneficiarySignoffReminderShared)
+                put("eagleAdvisorAdultLead", eg.eagleAdvisorAdultLead)
+            })
+        })
+
         return root.toString(2)
     }
 
@@ -3098,6 +3156,95 @@ object FieldhouseSeedAndCodec {
             )
         } else defaultW8
 
+        val defaultW9 = com.chadgeist.frontierfieldhouse.model.Wave9OperationsStateKt()
+        val w9Obj = root.optJSONObject("wave9Operations")
+        val decodedWave9 = if (w9Obj != null) {
+            val w9PlanMap = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.Wave9UnitAdultTrainingAndCadencePlanKt>()
+            defaultW9.unitTrainingAndCadenceByUnit.forEach { (k, v) -> w9PlanMap[k] = v }
+            val w9PlansObj = w9Obj.optJSONObject("unitTrainingAndCadenceByUnit")
+            if (w9PlansObj != null) {
+                listOf("pack-307", "pack-333", "pack-358", "troop-358", "pack-585", "troop-585").forEach { uid ->
+                    val pObj = w9PlansObj.optJSONObject(uid)
+                    if (pObj != null) {
+                        w9PlanMap[uid] = com.chadgeist.frontierfieldhouse.model.Wave9UnitAdultTrainingAndCadencePlanKt(
+                            unitId = uid,
+                            directContactLeadersCount = maxOf(0, pObj.optInt("directContactLeadersCount", 0)),
+                            positionTrainedLeadersCount = maxOf(0, pObj.optInt("positionTrainedLeadersCount", 0)),
+                            allAdultsSafeguardingCurrent = pObj.optBoolean("allAdultsSafeguardingCurrent", false),
+                            unitTrainingChairAdult = pObj.optString("unitTrainingChairAdult", "").trim(),
+                            nextTrainingTargetNote = pObj.optString("nextTrainingTargetNote", "").trim(),
+                            q1AssessmentLogged = pObj.optBoolean("q1AssessmentLogged", false),
+                            q2SummerProgramCheck = pObj.optBoolean("q2SummerProgramCheck", false),
+                            q3FallJoinBudgetCheck = pObj.optBoolean("q3FallJoinBudgetCheck", false),
+                            q4RenewalKey3Check = pObj.optBoolean("q4RenewalKey3Check", false)
+                        )
+                    }
+                }
+            }
+
+            val ftObj = w9Obj.optJSONObject("frontier44Triage")
+            val decodedFt = if (ftObj != null) {
+                val codesArr = ftObj.optJSONArray("priorityUnitCodes")
+                val codes = if (codesArr != null) {
+                    (0 until codesArr.length()).mapNotNull { i ->
+                        codesArr.optString(i, "").trim().takeIf { it.isNotBlank() }
+                    }.distinct()
+                } else emptyList()
+                com.chadgeist.frontierfieldhouse.model.Frontier44TriageNoteboardKt(
+                    priorityUnitCodes = codes,
+                    openCommissionerRecruitsCount = maxOf(0, ftObj.optInt("openCommissionerRecruitsCount", 0)),
+                    districtMembershipRallyNote = ftObj.optString("districtMembershipRallyNote", "").trim(),
+                    nextDistrictKey3BriefNote = ftObj.optString("nextDistrictKey3BriefNote", "").trim()
+                )
+            } else com.chadgeist.frontierfieldhouse.model.Frontier44TriageNoteboardKt()
+
+            val cgObj = w9Obj.optJSONObject("districtEventCommsAndGate")
+            val decodedCg = if (cgObj != null) {
+                com.chadgeist.frontierfieldhouse.model.DistrictEventCommsAndGatePlanKt(
+                    checkInTableOpenTime = cgObj.optString("checkInTableOpenTime", "").trim(),
+                    primaryFrsGmrsChannelNote = cgObj.optString("primaryFrsGmrsChannelNote", "").trim(),
+                    cellDeadZoneBackupNote = cgObj.optString("cellDeadZoneBackupNote", "").trim(),
+                    unitsCheckedInCount = maxOf(0, cgObj.optInt("unitsCheckedInCount", 0)),
+                    unitsCheckedOutCleanCount = maxOf(0, cgObj.optInt("unitsCheckedOutCleanCount", 0)),
+                    lostPersonProtocolBriefedToStaff = cgObj.optBoolean("lostPersonProtocolBriefedToStaff", false),
+                    gateRegistrarAdult = cgObj.optString("gateRegistrarAdult", "").trim()
+                )
+            } else com.chadgeist.frontierfieldhouse.model.DistrictEventCommsAndGatePlanKt()
+
+            val trObj = w9Obj.optJSONObject("troop377TrailerSafety")
+            val decodedTr = if (trObj != null) {
+                com.chadgeist.frontierfieldhouse.model.Troop377TrailerSafetyReadinessKt(
+                    paInspectionExpirationMonth = trObj.optString("paInspectionExpirationMonth", "").trim(),
+                    registrationAndPlateCurrent = trObj.optBoolean("registrationAndPlateCurrent", false),
+                    tiresBearingsAndSpareVerified = trObj.optBoolean("tiresBearingsAndSpareVerified", false),
+                    lightsBreakawayAndChainsChecked = trObj.optBoolean("lightsBreakawayAndChainsChecked", false),
+                    fireExtinguisherAndFirstAidInTrailer = trObj.optBoolean("fireExtinguisherAndFirstAidInTrailer", false),
+                    approvedTowDriversNote = trObj.optString("approvedTowDriversNote", "").trim(),
+                    trailerStorageLocationNote = trObj.optString("trailerStorageLocationNote", "").trim()
+                )
+            } else com.chadgeist.frontierfieldhouse.model.Troop377TrailerSafetyReadinessKt()
+
+            val egObj = w9Obj.optJSONObject("troop377EagleSupport")
+            val decodedEg = if (egObj != null) {
+                com.chadgeist.frontierfieldhouse.model.Troop377EagleWorkdaySupportKt(
+                    activeEagleWorkdaysCount = maxOf(0, egObj.optInt("activeEagleWorkdaysCount", 0)),
+                    committeeProposalReviewsCount = maxOf(0, egObj.optInt("committeeProposalReviewsCount", 0)),
+                    fundraisingAppRulesBriefed = egObj.optBoolean("fundraisingAppRulesBriefed", false),
+                    toolSafetyAdultSupervisorAssigned = egObj.optBoolean("toolSafetyAdultSupervisorAssigned", false),
+                    beneficiarySignoffReminderShared = egObj.optBoolean("beneficiarySignoffReminderShared", false),
+                    eagleAdvisorAdultLead = egObj.optString("eagleAdvisorAdultLead", "Chad Geist").ifBlank { "Chad Geist" }
+                )
+            } else com.chadgeist.frontierfieldhouse.model.Troop377EagleWorkdaySupportKt()
+
+            com.chadgeist.frontierfieldhouse.model.Wave9OperationsStateKt(
+                unitTrainingAndCadenceByUnit = w9PlanMap,
+                frontier44Triage = decodedFt,
+                districtEventCommsAndGate = decodedCg,
+                troop377TrailerSafety = decodedTr,
+                troop377EagleSupport = decodedEg
+            )
+        } else defaultW9
+
         return normalizeLegacyBoilerplate(
             FieldhouseState(
                 schemaVersion = root.optInt("schemaVersion", 1),
@@ -3137,7 +3284,8 @@ object FieldhouseSeedAndCodec {
                 wave5Operations = decodedWave5,
                 wave6Operations = decodedWave6,
                 wave7Operations = decodedWave7,
-                wave8Operations = decodedWave8
+                wave8Operations = decodedWave8,
+                wave9Operations = decodedWave9
             )
         )
     }
@@ -3570,6 +3718,20 @@ object FieldhouseSeedAndCodec {
                             remote.wave8Operations.siblingBridgesByKey +
                             primary.wave8Operations.siblingBridgesByKey,
                         rtGuestSpeakers = spkMap.values.toList()
+                    )
+                },
+                wave9Operations = run {
+                    val unionPriorityCodes = (
+                        local.wave9Operations.frontier44Triage.priorityUnitCodes +
+                            remote.wave9Operations.frontier44Triage.priorityUnitCodes
+                        ).filter { it.isNotBlank() }.distinct()
+                    primary.wave9Operations.copy(
+                        unitTrainingAndCadenceByUnit = local.wave9Operations.unitTrainingAndCadenceByUnit +
+                            remote.wave9Operations.unitTrainingAndCadenceByUnit +
+                            primary.wave9Operations.unitTrainingAndCadenceByUnit,
+                        frontier44Triage = primary.wave9Operations.frontier44Triage.copy(
+                            priorityUnitCodes = unionPriorityCodes
+                        )
                     )
                 },
                 updatedAt = maxOf(local.updatedAt, remote.updatedAt)
