@@ -120,7 +120,10 @@ data class WearFieldhouseSnapshot(
     val ahmrBinderBadge: String = "AHMR 0 Current",
     val meetingObservedUnitsCount: Int = 0,
     val rtArchivedMonthsCount: Int = 0,
-    val parentSheetReady: Boolean = false
+    val parentSheetReady: Boolean = false,
+    val metricsSnapshotUnitsCount: Int = 0,
+    val unitsOnFivePlusPaceCount: Int = 0,
+    val troopRunwayFunded: Boolean = false
 )
 
 object WearFieldhouseStore {
@@ -364,6 +367,9 @@ object WearFieldhouseStore {
             put("meetingObservedUnitsCount", snap.meetingObservedUnitsCount)
             put("rtArchivedMonthsCount", snap.rtArchivedMonthsCount)
             put("parentSheetReady", snap.parentSheetReady)
+            put("metricsSnapshotUnitsCount", snap.metricsSnapshotUnitsCount)
+            put("unitsOnFivePlusPaceCount", snap.unitsOnFivePlusPaceCount)
+            put("troopRunwayFunded", snap.troopRunwayFunded)
             put("lastPhoneSyncEpochMs", snap.lastPhoneSyncEpochMs)
             put("connectedPhoneName", snap.connectedPhoneName)
         }.toString()
@@ -533,7 +539,10 @@ object WearFieldhouseStore {
                 ahmrBinderBadge = o.optString("ahmrBinderBadge", base.ahmrBinderBadge),
                 meetingObservedUnitsCount = o.optInt("meetingObservedUnitsCount", 0).coerceIn(0, 6),
                 rtArchivedMonthsCount = maxOf(0, o.optInt("rtArchivedMonthsCount", 0)),
-                parentSheetReady = o.optBoolean("parentSheetReady", false)
+                parentSheetReady = o.optBoolean("parentSheetReady", false),
+                metricsSnapshotUnitsCount = o.optInt("metricsSnapshotUnitsCount", 0).coerceIn(0, 6),
+                unitsOnFivePlusPaceCount = o.optInt("unitsOnFivePlusPaceCount", 0).coerceIn(0, 6),
+                troopRunwayFunded = o.optBoolean("troopRunwayFunded", false)
             )
         } catch (_: Exception) {
             base

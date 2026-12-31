@@ -693,6 +693,13 @@ private fun WearHomeHubScreen(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
+                    text = "Snaps ${snapshot.metricsSnapshotUnitsCount}/6 · 5+ Pace ${snapshot.unitsOnFivePlusPaceCount}/6",
+                    color = TextCream,
+                    fontSize = 10.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
                     text = "Events: ${snapshot.eventSafetyReadyLabel}",
                     color = TextMuted,
                     fontSize = 10.sp,
@@ -702,6 +709,8 @@ private fun WearHomeHubScreen(
                 Text(
                     text = if (snapshot.troopNetProceedsLabel.startsWith("Net $")) {
                         "${snapshot.troopNetProceedsLabel} · ${snapshot.gearReadyLabel}"
+                    } else if (snapshot.troopRunwayFunded) {
+                        "T377: 6-Mo Budget Runway Funded ✓"
                     } else if (snapshot.parentSheetReady) {
                         "T377: Parent Outing Sheet Ready ✓"
                     } else if (snapshot.cohReadyBadge.startsWith("CoH Ready")) {

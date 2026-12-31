@@ -499,6 +499,10 @@ object FieldhouseWave1Logic {
                 meetingObservationsByUnit = state.season2Wave1Operations.meetingObservationsByUnit +
                     (unitId to UnitMeetingNightObservationKt(unitId = unitId))
             )
+            val nextS2W2 = state.season2Wave2Operations.copy(
+                unitSeasonalForecastByUnit = state.season2Wave2Operations.unitSeasonalForecastByUnit +
+                    (unitId to UnitSeasonalCadenceForecastPlanKt(unitId = unitId))
+            )
 
             val nextState = state.copy(
                 units = nextUnits,
@@ -514,6 +518,7 @@ object FieldhouseWave1Logic {
                 wave9Operations = nextWave9,
                 wave10Operations = nextWave10,
                 season2Wave1Operations = nextS2W1,
+                season2Wave2Operations = nextS2W2,
                 wave1Onboarding = w1.copy(
                     deletedContactIds = (w1.deletedContactIds + purgedIds).distinct().takeLast(500)
                 ),
@@ -585,6 +590,10 @@ object FieldhouseWave1Logic {
                 season2Wave1Operations = state.season2Wave1Operations.copy(
                     rtMonthlyAttendanceHistory = emptyList()
                 ),
+                season2Wave2Operations = state.season2Wave2Operations.copy(
+                    districtMomentumTargets = FrontierDistrictMomentumTargetsKt(),
+                    districtEventCapacityForecast = DistrictEventCapacityForecastPlanKt()
+                ),
                 updatedAt = nowIso
             )
             return Triple(
@@ -652,6 +661,9 @@ object FieldhouseWave1Logic {
                 ),
                 season2Wave1Operations = state.season2Wave1Operations.copy(
                     troop377ParentInfoSheet = Troop377ParentInfoSheetPlanKt()
+                ),
+                season2Wave2Operations = state.season2Wave2Operations.copy(
+                    troop377SeasonalRunway = Troop377SeasonalRunwayPlanKt()
                 ),
                 updatedAt = nowIso
             )

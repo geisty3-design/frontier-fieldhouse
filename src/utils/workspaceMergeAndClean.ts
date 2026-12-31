@@ -781,6 +781,70 @@ export function mergeFieldhouseStates(
             };
           })()
         : undefined,
+    season2Wave2Operations:
+      local.season2Wave2Operations || remote.season2Wave2Operations
+        ? (() => {
+            const fallbackUnits: Record<string, import('../types').UnitSeasonalCadenceForecastPlan> = {};
+            for (const uid of [
+              'pack-307',
+              'pack-333',
+              'pack-358',
+              'troop-358',
+              'pack-585',
+              'troop-585',
+            ]) {
+              fallbackUnits[uid] = {
+                unitId: uid,
+                seasonalPriorityFocus: '',
+                targetNextVisitMonth: '',
+                plannedAdditionalContacts90d: 0,
+                feb2028CommonCycleAligned: false,
+              };
+            }
+            return {
+              unitSeasonalForecastByUnit: {
+                ...fallbackUnits,
+                ...(local.season2Wave2Operations?.unitSeasonalForecastByUnit ||
+                  {}),
+                ...(remote.season2Wave2Operations?.unitSeasonalForecastByUnit ||
+                  {}),
+                ...(primary.season2Wave2Operations?.unitSeasonalForecastByUnit ||
+                  {}),
+              },
+              districtMomentumTargets:
+                primary.season2Wave2Operations?.districtMomentumTargets ||
+                local.season2Wave2Operations?.districtMomentumTargets ||
+                remote.season2Wave2Operations?.districtMomentumTargets || {
+                  springRecruitingPacksTargetCount: 0,
+                  summerCampTroopsTargetCount: 0,
+                  targetRtTurnoutUnitsCount: 0,
+                  seasonalDistrictFocusNote: '',
+                },
+              districtEventCapacityForecast:
+                primary.season2Wave2Operations?.districtEventCapacityForecast ||
+                local.season2Wave2Operations?.districtEventCapacityForecast ||
+                remote.season2Wave2Operations?.districtEventCapacityForecast || {
+                  eventTitle: '',
+                  priorYearYouthCount: 0,
+                  priorYearPatrolsOrDensCount: 0,
+                  expectedGrowthPct: 0,
+                  targetPatrolsPerStation: 2,
+                },
+              troop377SeasonalRunway:
+                primary.season2Wave2Operations?.troop377SeasonalRunway ||
+                local.season2Wave2Operations?.troop377SeasonalRunway ||
+                remote.season2Wave2Operations?.troop377SeasonalRunway || {
+                  activeYouthRosterCount: 0,
+                  projectedOutingTurnoutPct: 0,
+                  plannedCampoutsNext6Months: 0,
+                  estimatedSubsidyPerScoutPerCampoutDollars: 0,
+                  targetSummerCampReserveDollars: 0,
+                  currentEventReserveDollars: 0,
+                  treasurerRunwayNote: '',
+                },
+            };
+          })()
+        : undefined,
     stationJudge: mergedStationJudge,
     updatedAt:
       (remote.updatedAt || '') > (local.updatedAt || '') ? remote.updatedAt : local.updatedAt,

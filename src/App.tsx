@@ -230,6 +230,14 @@ import {
   RtSignInPosterAndStreakTrackerCard,
   Troop377ParentInfoSheetCard,
 } from './components/Season2Wave1Cards';
+import {
+  DistrictEventCapacityForecasterCard,
+  FrontierDistrictMomentumForecastCard,
+  SeasonalVisitCadenceAndFeb2028ForecastCard,
+  Transition2027TimelineCalculatorCard,
+  Troop377SeasonalRunwayForecasterCard,
+  UnitMetricsTrendAndSparklineCard,
+} from './components/Season2Wave2Cards';
 
 const STORAGE_KEY = 'frontier_fieldhouse_state_v1';
 
@@ -1496,10 +1504,23 @@ export const App: React.FC = () => {
                     />
 
                     <CollapsibleToolsSection
-                      title="Meeting-Night Checklist, Annual Review, Key-3, Training, BeAScout & Matrix"
-                      subtitle="Pack vs. Troop meeting pacing, annual conference, Key-3, 100% trained/YPT, BeAScout, Scoutbook+ & table"
-                      toolCount={10}
+                      title="Metrics Trends, Meeting Checklist, Annual Review, Key-3, Training & Matrix"
+                      subtitle="6-metric sparkbars & deltas, Pack/Troop meeting pacing, annual conference, Key-3, training/YPT & table"
+                      toolCount={11}
                     >
+                      <UnitMetricsTrendAndSparklineCard
+                        state={state}
+                        onUpdateUnit={(updatedUnit) =>
+                          commitState((prev) => ({
+                            ...prev,
+                            units: prev.units.map((u) =>
+                              u.id === updatedUnit.id ? updatedUnit : u
+                            ),
+                          }))
+                        }
+                        onToast={showToast}
+                      />
+
                       <MeetingNightObservationCard
                         state={state}
                         onUpdateSeason2Wave1={(updatedS2W1) =>
@@ -1848,10 +1869,21 @@ export const App: React.FC = () => {
                     />
 
                     <CollapsibleToolsSection
-                      title="Key-3 & DC/DE Outreach Drafts, Year-End Portfolio, Cadence & UC Map"
-                      subtitle="1-tap SMS/email drafts, annual continuing-ed & 5+ summary, Q1–Q4 checkpoints, and 44-unit UC map"
-                      toolCount={5}
+                      title="90-Day Visit Forecast, Key-3/DC Drafts, Year-End Portfolio, Cadence & UC Map"
+                      subtitle="90-day 5+ contact & Feb 2028 forecast, 1-tap drafts, annual summary, Q1–Q4 checkpoints, and 44-unit UC map"
+                      toolCount={6}
                     >
+                      <SeasonalVisitCadenceAndFeb2028ForecastCard
+                        state={state}
+                        onUpdateSeason2Wave2={(updatedS2W2) =>
+                          commitState((prev) => ({
+                            ...prev,
+                            season2Wave2Operations: updatedS2W2,
+                          }))
+                        }
+                        onToast={showToast}
+                      />
+
                       <Key3AndDistrictOutreachDraftsCard
                         state={state}
                         onToast={showToast}
@@ -2144,10 +2176,21 @@ export const App: React.FC = () => {
                   />
 
                   <CollapsibleToolsSection
-                    title="Sign-In QR & Attendance Streaks, Theme Arc, DC Huddle, Speakers & Packet"
-                    subtitle="Table-tent QR & 44-unit streaks, monthly themes, DC huddle, speakers, handout, run-sheet, and QR beam"
-                    toolCount={10}
+                    title="44-Unit Momentum, Sign-In QR & Streaks, Theme Arc, DC Huddle & Packet"
+                    subtitle="Pack/Troop turnout momentum, table-tent QR & 44-unit streaks, monthly themes, DC huddle, speakers & handout"
+                    toolCount={11}
                   >
+                    <FrontierDistrictMomentumForecastCard
+                      state={state}
+                      onUpdateSeason2Wave2={(updatedS2W2) =>
+                        commitState((prev) => ({
+                          ...prev,
+                          season2Wave2Operations: updatedS2W2,
+                        }))
+                      }
+                      onToast={showToast}
+                    />
+
                     <RtSignInPosterAndStreakTrackerCard
                       state={state}
                       onUpdateSeason2Wave1={(updatedS2W1) =>
@@ -2298,10 +2341,21 @@ export const App: React.FC = () => {
                   />
 
                   <CollapsibleToolsSection
-                    title="HQ Gate & Comms, Gear & Trophies, Safety Staff, Weather, Budget, AAR & Judge"
-                    subtitle="Gate check-in & radio, gear/trophy locker, adult duty roster, weather plan, budget, AAR, and 100-pt scorer"
-                    toolCount={11}
+                    title="Capacity Forecaster, HQ Gate & Comms, Gear/Trophies, Safety, Weather, Budget & Judge"
+                    subtitle="Turnout/station sizing, gate & radio, gear/trophy locker, adult duty roster, weather plan, budget, AAR & scorer"
+                    toolCount={12}
                   >
+                    <DistrictEventCapacityForecasterCard
+                      state={state}
+                      onUpdateSeason2Wave2={(updatedS2W2) =>
+                        commitState((prev) => ({
+                          ...prev,
+                          season2Wave2Operations: updatedS2W2,
+                        }))
+                      }
+                      onToast={showToast}
+                    />
+
                     <DistrictEventGateAndCommsCard
                       state={state}
                       onUpdateWave9={(updatedW9) =>
@@ -2777,10 +2831,21 @@ export const App: React.FC = () => {
                   />
 
                   <CollapsibleToolsSection
-                    title="Court of Honor Planner, Booth Safety, Hospitality, Settlement & Shifts"
-                    subtitle="Court of Honor packets & rehearsal, storefront 2-deep & cash bank, net settlement, bays, and Feb 8 shifts"
-                    toolCount={7}
+                    title="6-Mo Fundraising Runway, Court of Honor, Booth Safety, Settlement & Shifts"
+                    subtitle="6-mo campout/HMSR budget runway, Court of Honor, storefront 2-deep & cash bank, net settlement, bays & shifts"
+                    toolCount={8}
                   >
+                    <Troop377SeasonalRunwayForecasterCard
+                      state={state}
+                      onUpdateSeason2Wave2={(updatedS2W2) =>
+                        commitState((prev) => ({
+                          ...prev,
+                          season2Wave2Operations: updatedS2W2,
+                        }))
+                      }
+                      onToast={showToast}
+                    />
+
                     <Troop377CourtOfHonorPlannerCard
                       state={state}
                       onUpdateWave10={(updatedW10) =>
@@ -3091,10 +3156,11 @@ export const App: React.FC = () => {
                   <Wave4Jan2027AdvancementRefereeCard onToast={showToast} />
                   <Interactive2027PolicySimulatorCard onToast={showToast} />
                   <CollapsibleToolsSection
-                    title="2027 Age/Rank Matrix, Digital/GTA 10/Charter, Travel & WFA, Camping, Range & Fiscal"
-                    subtitle="Cub vs. Scouts BSA age matrix, digital/GTA 10/Feb 2028 charter, vehicles/WFA/winter, BALOO & fiscal"
-                    toolCount={8}
+                    title="2027 Timeline Referee, Age Matrix, Digital/GTA 10/Charter, Travel, Camping & Fiscal"
+                    subtitle="2027–2028 cutover & Feb 2028 cycle, Cub/Scouts BSA age matrix, digital/GTA 10, vehicles/WFA, BALOO & fiscal"
+                    toolCount={9}
                   >
+                    <Transition2027TimelineCalculatorCard onToast={showToast} />
                     <AgeAppropriate2027ActivityMatrixCard onToast={showToast} />
                     <InclusionAndRenewal2027RefereeCard onToast={showToast} />
                     <TravelAndTrek2027RefereeCard onToast={showToast} />

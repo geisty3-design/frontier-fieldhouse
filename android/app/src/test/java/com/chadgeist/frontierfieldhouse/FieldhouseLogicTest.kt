@@ -3713,6 +3713,221 @@ class FieldhouseLogicTest {
         assertEquals(0.0, afterT377Clear.season2Wave1Operations.troop377ParentInfoSheet.perScoutFeeDollars, 0.001)
         assertTrue(afterT377Clear.season2Wave1Operations.meetingObservationsByUnit["troop-585"]?.youthLedOpeningAndFlags == true)
     }
+
+    @Test
+    fun v590Season2Wave2MetricsTrendsSeasonalCadenceDistrictMomentumEventCapacityTroopRunwayAndTimelineWork() {
+        val base = FieldhouseSeedAndCodec.createSeedState()
+        val testToday = LocalDate.of(2027, 4, 10)
+
+        // 1. Clean-slate assertions (zero fake numbers)
+        val cleanTrends = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave2Logic.evaluatePortfolioMetricsTrends(base)
+        assertEquals(0, cleanTrends.unitsWithMetricsCount)
+        assertEquals(0, cleanTrends.unitsWithSnapshotsCount)
+        assertEquals(0, cleanTrends.totalPositiveDeltasCount)
+        assertEquals(0, com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave2Logic.evaluatePortfolioSeasonalCadenceForecast(base, testToday).unitsOnFivePlusPaceCount)
+        assertFalse(com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave2Logic.evaluateDistrictEventCapacityForecast(base).isConfigured)
+        assertFalse(com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave2Logic.evaluateTroop377SeasonalRunway(base).isConfigured)
+
+        // 2. Confidentiality guardrails + real snapshot deltas & seasonal forecasts
+        val secretUnitNote = "CONFIDENTIAL_S2W2_UNIT_STRUGGLE_PRIVATE"
+        val secretRtNote = "PRIVATE_S2W2_COMMISSIONER_RT_NOTE"
+
+        // Stamp a baseline snapshot on pack-358 (Size 20 -> current Size 24, Training 75% -> 90%)
+        val pack358Baseline = base.units.first { it.id == "pack-358" }.copy(
+            confidentialCoachingNote = secretUnitNote,
+            unitMetrics = com.chadgeist.frontierfieldhouse.model.OfficialUnitMetricsKt(
+                training = "75%",
+                size = "20",
+                retention = "82%"
+            )
+        )
+        val pack358Stamped = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave2Logic
+            .stampUnitMetricsHistorySnapshot(pack358Baseline, "2027-02-15")
+            .copy(
+                unitMetrics = com.chadgeist.frontierfieldhouse.model.OfficialUnitMetricsKt(
+                    training = "90%",
+                    size = "24",
+                    retention = "82%"
+                )
+            )
+
+        val rtHist = listOf(
+            com.chadgeist.frontierfieldhouse.model.RtMonthlyAttendanceSnapshotKt(
+                id = "rtm-2027-03",
+                monthIso = "2027-03",
+                presentUnitCodes = listOf("P-358B", "P-585F", "T-358B", "T-377F", "T-585F"),
+                updatedAt = "2027-03-10T20:00:00Z"
+            ),
+            com.chadgeist.frontierfieldhouse.model.RtMonthlyAttendanceSnapshotKt(
+                id = "rtm-2027-02",
+                monthIso = "2027-02",
+                presentUnitCodes = listOf("P-358B", "T-358B", "T-377F"),
+                updatedAt = "2027-02-10T20:00:00Z"
+            )
+        )
+
+        val contacts = (1..3).map { idx ->
+            com.chadgeist.frontierfieldhouse.model.UnitContactEntry(
+                id = "cnt-s2w2-$idx",
+                unitId = "pack-358",
+                unitName = "Pack 358",
+                contactDate = "2027-0$idx-15",
+                contactFormat = "In-Person Visit",
+                leadersSpokenWith = "Terence Wade",
+                strengthsObserved = "Strong den program",
+                collaborativeGoals = "Spring recruiting",
+                followUpAction = "",
+                followUpDueDate = "",
+                syncedToMyScouting = true,
+                createdAt = "2027-0$idx-15T12:00:00Z",
+                updatedAt = "2027-0$idx-15T12:00:00Z"
+            )
+        }
+
+        val state = base.copy(
+            units = base.units.map { if (it.id == "pack-358") pack358Stamped else it },
+            contacts = contacts,
+            roundtable = base.roundtable.copy(commissionerPrivateNotes = secretRtNote),
+            districtOpsV410 = base.districtOpsV410.copy(
+                rtPresentUnitCodes = listOf("P-307F", "P-358B", "T-358B", "T-377F", "T-585F")
+            ),
+            fundraiserCalculator = base.fundraiserCalculator.copy(
+                originalGlazedDozens = 100
+            ),
+            wave5Operations = base.wave5Operations.copy(
+                fundraiserSettlement = base.wave5Operations.fundraiserSettlement.copy(
+                    glazedSellPrice = 14.0,
+                    glazedWholesaleCost = 8.0
+                )
+            ),
+            season2Wave1Operations = base.season2Wave1Operations.copy(
+                rtMonthlyAttendanceHistory = rtHist
+            ),
+            season2Wave2Operations = base.season2Wave2Operations.copy(
+                unitSeasonalForecastByUnit = base.season2Wave2Operations.unitSeasonalForecastByUnit + mapOf(
+                    "pack-358" to com.chadgeist.frontierfieldhouse.model.UnitSeasonalCadenceForecastPlanKt(
+                        unitId = "pack-358",
+                        seasonalPriorityFocus = "Spring Crossover",
+                        targetNextVisitMonth = "2027-05",
+                        plannedAdditionalContacts90d = 2,
+                        feb2028CommonCycleAligned = true
+                    ),
+                    "troop-585" to com.chadgeist.frontierfieldhouse.model.UnitSeasonalCadenceForecastPlanKt(
+                        unitId = "troop-585",
+                        seasonalPriorityFocus = "Summer Camp Prep",
+                        plannedAdditionalContacts90d = 5,
+                        feb2028CommonCycleAligned = true
+                    )
+                ),
+                districtMomentumTargets = com.chadgeist.frontierfieldhouse.model.FrontierDistrictMomentumTargetsKt(
+                    springRecruitingPacksTargetCount = 14,
+                    summerCampTroopsTargetCount = 22,
+                    targetRtTurnoutUnitsCount = 20,
+                    seasonalDistrictFocusNote = "Spring Pack join-night coaching & HMSR readiness"
+                ),
+                districtEventCapacityForecast = com.chadgeist.frontierfieldhouse.model.DistrictEventCapacityForecastPlanKt(
+                    eventTitle = "Frontier Klondike Derby",
+                    priorYearYouthCount = 120,
+                    priorYearPatrolsOrDensCount = 15,
+                    expectedGrowthPct = 20,
+                    targetPatrolsPerStation = 2
+                ),
+                troop377SeasonalRunway = com.chadgeist.frontierfieldhouse.model.Troop377SeasonalRunwayPlanKt(
+                    activeYouthRosterCount = 20,
+                    projectedOutingTurnoutPct = 75,
+                    plannedCampoutsNext6Months = 4,
+                    estimatedSubsidyPerScoutPerCampoutDollars = 5.0,
+                    targetSummerCampReserveDollars = 500.0,
+                    currentEventReserveDollars = 400.0,
+                    treasurerRunwayNote = "Feb 8 Krispy Kreme proceeds cover spring campouts"
+                )
+            )
+        )
+
+        // Metrics Trend Sparkbars & Snapshot Deltas
+        val trendEval = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave2Logic.evaluatePortfolioMetricsTrends(state)
+        assertEquals(1, trendEval.unitsWithMetricsCount)
+        assertEquals(1, trendEval.unitsWithSnapshotsCount)
+        assertEquals(2, trendEval.totalPositiveDeltasCount)
+        val p358Trend = trendEval.rows.first { it.unitId == "pack-358" }
+        val sizeCol = p358Trend.columns.first { it.key == "size" }
+        assertEquals("up", sizeCol.direction)
+        assertEquals("▲ +4", sizeCol.deltaBadge)
+        val trendBrief = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave2Logic.buildMetricsTrendBriefText(state)
+        assertTrue(trendBrief.contains("▲ +4"))
+        assertFalse(trendBrief.contains(secretUnitNote))
+
+        // 90-Day Visit Cadence & Feb 2028 Forecast
+        val cadenceEval = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave2Logic.evaluatePortfolioSeasonalCadenceForecast(state, testToday)
+        assertEquals(2, cadenceEval.unitsOnFivePlusPaceCount)
+        assertEquals(2, cadenceEval.feb2028AlignedUnitsCount)
+        val cadenceTxt = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave2Logic.buildSeasonalCadenceForecastText(state, testToday)
+        assertTrue(cadenceTxt.contains("Spring Crossover"))
+        assertFalse(cadenceTxt.contains(secretUnitNote))
+
+        // Frontier District 44-Unit Momentum
+        val momEval = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave2Logic.evaluateFrontierDistrictMomentum(state)
+        assertEquals(5, momEval.tonightPresentTotal)
+        assertEquals(2, momEval.tonightPacksPresent)
+        assertEquals(3, momEval.tonightTroopsPresent)
+        assertEquals(2, momEval.monthOverMonthDelta)
+        assertEquals(15, momEval.targetTurnoutGap)
+        val momTxt = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave2Logic.buildFrontierDistrictMomentumBriefText(state)
+        assertTrue(momTxt.contains("+2 units vs. prior archived month"))
+        assertFalse(momTxt.contains(secretRtNote))
+
+        // District Event Capacity Forecaster (120 * 1.2 = 144 youth, 15 * 1.2 = 18 patrols -> 9 stations -> 20 adults)
+        val capEval = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave2Logic.evaluateDistrictEventCapacityForecast(state)
+        assertTrue(capEval.isConfigured)
+        assertEquals(144, capEval.projectedYouthCount)
+        assertEquals(18, capEval.projectedPatrolsOrDensCount)
+        assertEquals(9, capEval.recommendedStationsCount)
+        assertEquals(20, capEval.recommendedAdultStaffMin)
+
+        // Troop 377F Seasonal Runway (20 * 75% = 15 Scouts * 4 trips * $5 = $300 + $500 HMSR = $800 need; $400 reserve + $600 net fundraiser = $1000 -> +$200 surplus)
+        val runwayEval = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave2Logic.evaluateTroop377SeasonalRunway(state)
+        assertEquals(15, runwayEval.projectedScoutsPerCampout)
+        assertEquals(800.0, runwayEval.totalSixMonthBudgetNeedDollars, 0.01)
+        assertEquals(600.0, runwayEval.netFundraiserProceedsDollars, 0.01)
+        assertEquals(1000.0, runwayEval.totalAvailableRunwayDollars, 0.01)
+        assertEquals(200.0, runwayEval.surplusOrGapDollars, 0.01)
+        assertTrue(runwayEval.isRunwayFunded)
+
+        // 2027 Transition Timeline Referee
+        val feb28Rule = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave2Logic.getTransition2027TimelineMilestone("feb-2028-common-unit-renewal-cycle")
+        assertTrue(feb28Rule.verdictBadge.contains("UNIT-MANAGED"))
+        assertTrue(com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave2Logic.formatTransition2027TimelineShareText(feb28Rule).contains("FEB 2028 COMMON CHARTER CYCLE"))
+
+        // Watch snapshot serialization check
+        val watchJson = org.json.JSONObject(
+            com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge.buildWatchSnapshotJson(state, testToday)
+        )
+        assertEquals(1, watchJson.getInt("metricsSnapshotUnitsCount"))
+        assertEquals(2, watchJson.getInt("unitsOnFivePlusPaceCount"))
+        assertTrue(watchJson.getBoolean("troopRunwayFunded"))
+
+        // Full JSON codec round-trip
+        val decoded = FieldhouseSeedAndCodec.decodeFromJson(FieldhouseSeedAndCodec.encodeToJson(state))
+        assertEquals("Spring Crossover", decoded.season2Wave2Operations.unitSeasonalForecastByUnit["pack-358"]?.seasonalPriorityFocus)
+        assertEquals(20, decoded.season2Wave2Operations.districtMomentumTargets.targetRtTurnoutUnitsCount)
+        assertEquals("Frontier Klondike Derby", decoded.season2Wave2Operations.districtEventCapacityForecast.eventTitle)
+        assertEquals(400.0, decoded.season2Wave2Operations.troop377SeasonalRunway.currentEventReserveDollars, 0.001)
+
+        // Selective clear isolation across unit:pack-358, frontier-rt, and troop-377
+        val (afterPack358Clear, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic.applySelectiveSectionClear(decoded, "unit:pack-358")
+        assertTrue(afterPack358Clear.season2Wave2Operations.unitSeasonalForecastByUnit["pack-358"]?.seasonalPriorityFocus.isNullOrBlank())
+        assertEquals("Summer Camp Prep", afterPack358Clear.season2Wave2Operations.unitSeasonalForecastByUnit["troop-585"]?.seasonalPriorityFocus)
+        assertEquals(20, afterPack358Clear.season2Wave2Operations.districtMomentumTargets.targetRtTurnoutUnitsCount)
+
+        val (afterRtClear, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic.applySelectiveSectionClear(afterPack358Clear, "frontier-rt")
+        assertEquals(0, afterRtClear.season2Wave2Operations.districtMomentumTargets.targetRtTurnoutUnitsCount)
+        assertTrue(afterRtClear.season2Wave2Operations.districtEventCapacityForecast.eventTitle.isBlank())
+        assertEquals(400.0, afterRtClear.season2Wave2Operations.troop377SeasonalRunway.currentEventReserveDollars, 0.001)
+
+        val (afterT377Clear, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic.applySelectiveSectionClear(afterRtClear, "troop-377")
+        assertEquals(0.0, afterT377Clear.season2Wave2Operations.troop377SeasonalRunway.currentEventReserveDollars, 0.001)
+        assertEquals("Summer Camp Prep", afterT377Clear.season2Wave2Operations.unitSeasonalForecastByUnit["troop-585"]?.seasonalPriorityFocus)
+    }
 }
 
 

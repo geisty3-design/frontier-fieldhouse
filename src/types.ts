@@ -1247,6 +1247,46 @@ export interface Season2Wave1OperationsState {
   troop377ParentInfoSheet: Troop377ParentInfoSheetPlan;
 }
 
+export interface UnitSeasonalCadenceForecastPlan {
+  unitId: string;
+  seasonalPriorityFocus: string;
+  targetNextVisitMonth: string; // YYYY-MM
+  plannedAdditionalContacts90d: number;
+  feb2028CommonCycleAligned: boolean;
+}
+
+export interface FrontierDistrictMomentumTargets {
+  springRecruitingPacksTargetCount: number;
+  summerCampTroopsTargetCount: number;
+  targetRtTurnoutUnitsCount: number;
+  seasonalDistrictFocusNote: string;
+}
+
+export interface DistrictEventCapacityForecastPlan {
+  eventTitle: string;
+  priorYearYouthCount: number;
+  priorYearPatrolsOrDensCount: number;
+  expectedGrowthPct: number; // -50..100
+  targetPatrolsPerStation: number; // default 2
+}
+
+export interface Troop377SeasonalRunwayPlan {
+  activeYouthRosterCount: number;
+  projectedOutingTurnoutPct: number; // 0..100
+  plannedCampoutsNext6Months: number;
+  estimatedSubsidyPerScoutPerCampoutDollars: number;
+  targetSummerCampReserveDollars: number;
+  currentEventReserveDollars: number;
+  treasurerRunwayNote: string;
+}
+
+export interface Season2Wave2OperationsState {
+  unitSeasonalForecastByUnit: Record<string, UnitSeasonalCadenceForecastPlan>;
+  districtMomentumTargets: FrontierDistrictMomentumTargets;
+  districtEventCapacityForecast: DistrictEventCapacityForecastPlan;
+  troop377SeasonalRunway: Troop377SeasonalRunwayPlan;
+}
+
 export interface FieldhouseState {
   schemaVersion: number;
   themeMode?: FieldhouseThemeMode;
@@ -1286,6 +1326,7 @@ export interface FieldhouseState {
   wave9Operations?: Wave9OperationsState;
   wave10Operations?: Wave10OperationsState;
   season2Wave1Operations?: Season2Wave1OperationsState;
+  season2Wave2Operations?: Season2Wave2OperationsState;
   hmsrCamp: HmsrSummerCampState;
   outingCalculator: OutingCalculatorState;
   policies: PolicyReferenceCard[];

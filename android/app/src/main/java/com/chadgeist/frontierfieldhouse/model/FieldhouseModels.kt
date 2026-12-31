@@ -1299,6 +1299,48 @@ data class Season2Wave1OperationsStateKt(
     val troop377ParentInfoSheet: Troop377ParentInfoSheetPlanKt = Troop377ParentInfoSheetPlanKt()
 )
 
+data class UnitSeasonalCadenceForecastPlanKt(
+    val unitId: String,
+    val seasonalPriorityFocus: String = "",
+    val targetNextVisitMonth: String = "", // YYYY-MM
+    val plannedAdditionalContacts90d: Int = 0,
+    val feb2028CommonCycleAligned: Boolean = false
+)
+
+data class FrontierDistrictMomentumTargetsKt(
+    val springRecruitingPacksTargetCount: Int = 0,
+    val summerCampTroopsTargetCount: Int = 0,
+    val targetRtTurnoutUnitsCount: Int = 0,
+    val seasonalDistrictFocusNote: String = ""
+)
+
+data class DistrictEventCapacityForecastPlanKt(
+    val eventTitle: String = "",
+    val priorYearYouthCount: Int = 0,
+    val priorYearPatrolsOrDensCount: Int = 0,
+    val expectedGrowthPct: Int = 0,
+    val targetPatrolsPerStation: Int = 2
+)
+
+data class Troop377SeasonalRunwayPlanKt(
+    val activeYouthRosterCount: Int = 0,
+    val projectedOutingTurnoutPct: Int = 0,
+    val plannedCampoutsNext6Months: Int = 0,
+    val estimatedSubsidyPerScoutPerCampoutDollars: Double = 0.0,
+    val targetSummerCampReserveDollars: Double = 0.0,
+    val currentEventReserveDollars: Double = 0.0,
+    val treasurerRunwayNote: String = ""
+)
+
+data class Season2Wave2OperationsStateKt(
+    val unitSeasonalForecastByUnit: Map<String, UnitSeasonalCadenceForecastPlanKt> = listOf(
+        "pack-307", "pack-333", "pack-358", "troop-358", "pack-585", "troop-585"
+    ).associateWith { uid -> UnitSeasonalCadenceForecastPlanKt(unitId = uid) },
+    val districtMomentumTargets: FrontierDistrictMomentumTargetsKt = FrontierDistrictMomentumTargetsKt(),
+    val districtEventCapacityForecast: DistrictEventCapacityForecastPlanKt = DistrictEventCapacityForecastPlanKt(),
+    val troop377SeasonalRunway: Troop377SeasonalRunwayPlanKt = Troop377SeasonalRunwayPlanKt()
+)
+
 data class FieldhouseState(
     val schemaVersion: Int,
     val frontierOnlyFilter: Boolean,
@@ -1340,7 +1382,8 @@ data class FieldhouseState(
     val wave8Operations: Wave8OperationsStateKt = Wave8OperationsStateKt(),
     val wave9Operations: Wave9OperationsStateKt = Wave9OperationsStateKt(),
     val wave10Operations: Wave10OperationsStateKt = Wave10OperationsStateKt(),
-    val season2Wave1Operations: Season2Wave1OperationsStateKt = Season2Wave1OperationsStateKt()
+    val season2Wave1Operations: Season2Wave1OperationsStateKt = Season2Wave1OperationsStateKt(),
+    val season2Wave2Operations: Season2Wave2OperationsStateKt = Season2Wave2OperationsStateKt()
 )
 
 object FieldhouseDomainLogic {

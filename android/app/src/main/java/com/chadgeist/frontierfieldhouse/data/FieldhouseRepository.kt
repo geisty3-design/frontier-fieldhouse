@@ -1577,6 +1577,46 @@ object FieldhouseSeedAndCodec {
             })
         })
 
+        val s2w2 = state.season2Wave2Operations
+        root.put("season2Wave2Operations", JSONObject().apply {
+            put("unitSeasonalForecastByUnit", JSONObject().apply {
+                s2w2.unitSeasonalForecastByUnit.forEach { (uid, plan) ->
+                    put(uid, JSONObject().apply {
+                        put("unitId", uid)
+                        put("seasonalPriorityFocus", plan.seasonalPriorityFocus)
+                        put("targetNextVisitMonth", plan.targetNextVisitMonth)
+                        put("plannedAdditionalContacts90d", plan.plannedAdditionalContacts90d)
+                        put("feb2028CommonCycleAligned", plan.feb2028CommonCycleAligned)
+                    })
+                }
+            })
+            put("districtMomentumTargets", JSONObject().apply {
+                val t = s2w2.districtMomentumTargets
+                put("springRecruitingPacksTargetCount", t.springRecruitingPacksTargetCount)
+                put("summerCampTroopsTargetCount", t.summerCampTroopsTargetCount)
+                put("targetRtTurnoutUnitsCount", t.targetRtTurnoutUnitsCount)
+                put("seasonalDistrictFocusNote", t.seasonalDistrictFocusNote)
+            })
+            put("districtEventCapacityForecast", JSONObject().apply {
+                val ec = s2w2.districtEventCapacityForecast
+                put("eventTitle", ec.eventTitle)
+                put("priorYearYouthCount", ec.priorYearYouthCount)
+                put("priorYearPatrolsOrDensCount", ec.priorYearPatrolsOrDensCount)
+                put("expectedGrowthPct", ec.expectedGrowthPct)
+                put("targetPatrolsPerStation", ec.targetPatrolsPerStation)
+            })
+            put("troop377SeasonalRunway", JSONObject().apply {
+                val tr = s2w2.troop377SeasonalRunway
+                put("activeYouthRosterCount", tr.activeYouthRosterCount)
+                put("projectedOutingTurnoutPct", tr.projectedOutingTurnoutPct)
+                put("plannedCampoutsNext6Months", tr.plannedCampoutsNext6Months)
+                put("estimatedSubsidyPerScoutPerCampoutDollars", tr.estimatedSubsidyPerScoutPerCampoutDollars)
+                put("targetSummerCampReserveDollars", tr.targetSummerCampReserveDollars)
+                put("currentEventReserveDollars", tr.currentEventReserveDollars)
+                put("treasurerRunwayNote", tr.treasurerRunwayNote)
+            })
+        })
+
         return root.toString(2)
     }
 
@@ -3539,6 +3579,70 @@ object FieldhouseSeedAndCodec {
             )
         } else defaultS2W1
 
+        val defaultS2W2 = com.chadgeist.frontierfieldhouse.model.Season2Wave2OperationsStateKt()
+        val s2w2Obj = root.optJSONObject("season2Wave2Operations")
+        val decodedSeason2Wave2 = if (s2w2Obj != null) {
+            val validIds = setOf("pack-307", "pack-333", "pack-358", "troop-358", "pack-585", "troop-585")
+            val ufMap = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.UnitSeasonalCadenceForecastPlanKt>()
+            defaultS2W2.unitSeasonalForecastByUnit.forEach { (k, v) -> ufMap[k] = v }
+            val ufObj = s2w2Obj.optJSONObject("unitSeasonalForecastByUnit")
+            if (ufObj != null) {
+                validIds.forEach { uid ->
+                    val uObj = ufObj.optJSONObject(uid)
+                    if (uObj != null) {
+                        ufMap[uid] = com.chadgeist.frontierfieldhouse.model.UnitSeasonalCadenceForecastPlanKt(
+                            unitId = uid,
+                            seasonalPriorityFocus = uObj.optString("seasonalPriorityFocus", "").trim(),
+                            targetNextVisitMonth = uObj.optString("targetNextVisitMonth", "").trim(),
+                            plannedAdditionalContacts90d = uObj.optInt("plannedAdditionalContacts90d", 0).coerceIn(0, 12),
+                            feb2028CommonCycleAligned = uObj.optBoolean("feb2028CommonCycleAligned", false)
+                        )
+                    }
+                }
+            }
+
+            val dmObj = s2w2Obj.optJSONObject("districtMomentumTargets")
+            val decodedDm = if (dmObj != null) {
+                com.chadgeist.frontierfieldhouse.model.FrontierDistrictMomentumTargetsKt(
+                    springRecruitingPacksTargetCount = dmObj.optInt("springRecruitingPacksTargetCount", 0).coerceIn(0, 18),
+                    summerCampTroopsTargetCount = dmObj.optInt("summerCampTroopsTargetCount", 0).coerceIn(0, 26),
+                    targetRtTurnoutUnitsCount = dmObj.optInt("targetRtTurnoutUnitsCount", 0).coerceIn(0, 44),
+                    seasonalDistrictFocusNote = dmObj.optString("seasonalDistrictFocusNote", "").trim()
+                )
+            } else com.chadgeist.frontierfieldhouse.model.FrontierDistrictMomentumTargetsKt()
+
+            val ecObj = s2w2Obj.optJSONObject("districtEventCapacityForecast")
+            val decodedEc = if (ecObj != null) {
+                com.chadgeist.frontierfieldhouse.model.DistrictEventCapacityForecastPlanKt(
+                    eventTitle = ecObj.optString("eventTitle", "").trim(),
+                    priorYearYouthCount = maxOf(0, ecObj.optInt("priorYearYouthCount", 0)),
+                    priorYearPatrolsOrDensCount = maxOf(0, ecObj.optInt("priorYearPatrolsOrDensCount", 0)),
+                    expectedGrowthPct = ecObj.optInt("expectedGrowthPct", 0).coerceIn(-50, 100),
+                    targetPatrolsPerStation = ecObj.optInt("targetPatrolsPerStation", 2).coerceIn(1, 10)
+                )
+            } else com.chadgeist.frontierfieldhouse.model.DistrictEventCapacityForecastPlanKt()
+
+            val trObj = s2w2Obj.optJSONObject("troop377SeasonalRunway")
+            val decodedTr = if (trObj != null) {
+                com.chadgeist.frontierfieldhouse.model.Troop377SeasonalRunwayPlanKt(
+                    activeYouthRosterCount = maxOf(0, trObj.optInt("activeYouthRosterCount", 0)),
+                    projectedOutingTurnoutPct = trObj.optInt("projectedOutingTurnoutPct", 0).coerceIn(0, 100),
+                    plannedCampoutsNext6Months = trObj.optInt("plannedCampoutsNext6Months", 0).coerceIn(0, 24),
+                    estimatedSubsidyPerScoutPerCampoutDollars = maxOf(0.0, trObj.optDouble("estimatedSubsidyPerScoutPerCampoutDollars", 0.0)),
+                    targetSummerCampReserveDollars = maxOf(0.0, trObj.optDouble("targetSummerCampReserveDollars", 0.0)),
+                    currentEventReserveDollars = maxOf(0.0, trObj.optDouble("currentEventReserveDollars", 0.0)),
+                    treasurerRunwayNote = trObj.optString("treasurerRunwayNote", "").trim()
+                )
+            } else com.chadgeist.frontierfieldhouse.model.Troop377SeasonalRunwayPlanKt()
+
+            com.chadgeist.frontierfieldhouse.model.Season2Wave2OperationsStateKt(
+                unitSeasonalForecastByUnit = ufMap,
+                districtMomentumTargets = decodedDm,
+                districtEventCapacityForecast = decodedEc,
+                troop377SeasonalRunway = decodedTr
+            )
+        } else defaultS2W2
+
         return normalizeLegacyBoilerplate(
             FieldhouseState(
                 schemaVersion = root.optInt("schemaVersion", 1),
@@ -3581,7 +3685,8 @@ object FieldhouseSeedAndCodec {
                 wave8Operations = decodedWave8,
                 wave9Operations = decodedWave9,
                 wave10Operations = decodedWave10,
-                season2Wave1Operations = decodedSeason2Wave1
+                season2Wave1Operations = decodedSeason2Wave1,
+                season2Wave2Operations = decodedSeason2Wave2
             )
         )
     }
@@ -4062,6 +4167,11 @@ object FieldhouseSeedAndCodec {
                         rtMonthlyAttendanceHistory = snapMap.values.sortedByDescending { it.monthIso }
                     )
                 },
+                season2Wave2Operations = primary.season2Wave2Operations.copy(
+                    unitSeasonalForecastByUnit = local.season2Wave2Operations.unitSeasonalForecastByUnit +
+                        remote.season2Wave2Operations.unitSeasonalForecastByUnit +
+                        primary.season2Wave2Operations.unitSeasonalForecastByUnit
+                ),
                 updatedAt = maxOf(local.updatedAt, remote.updatedAt)
             )
         )

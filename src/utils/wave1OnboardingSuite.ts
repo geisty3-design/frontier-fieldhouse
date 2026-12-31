@@ -470,6 +470,22 @@ export function applySelectiveSectionClear(
         }
       : state.season2Wave1Operations;
 
+    const nextS2W2Unit = state.season2Wave2Operations
+      ? {
+          ...state.season2Wave2Operations,
+          unitSeasonalForecastByUnit: {
+            ...state.season2Wave2Operations.unitSeasonalForecastByUnit,
+            [target.unitId]: {
+              unitId: target.unitId,
+              seasonalPriorityFocus: '',
+              targetNextVisitMonth: '',
+              plannedAdditionalContacts90d: 0,
+              feb2028CommonCycleAligned: false,
+            },
+          },
+        }
+      : state.season2Wave2Operations;
+
     return {
       nextState: {
         ...state,
@@ -486,6 +502,7 @@ export function applySelectiveSectionClear(
         wave9Operations: nextWave9Unit,
         wave10Operations: nextWave10Unit,
         season2Wave1Operations: nextS2W1Unit,
+        season2Wave2Operations: nextS2W2Unit,
         wave1Onboarding: {
           ...w1,
           deletedContactIds: Array.from(new Set([...w1.deletedContactIds, ...purgedContactIds])),
@@ -638,6 +655,24 @@ export function applySelectiveSectionClear(
               rtMonthlyAttendanceHistory: [],
             }
           : state.season2Wave1Operations,
+        season2Wave2Operations: state.season2Wave2Operations
+          ? {
+              ...state.season2Wave2Operations,
+              districtMomentumTargets: {
+                springRecruitingPacksTargetCount: 0,
+                summerCampTroopsTargetCount: 0,
+                targetRtTurnoutUnitsCount: 0,
+                seasonalDistrictFocusNote: '',
+              },
+              districtEventCapacityForecast: {
+                eventTitle: '',
+                priorYearYouthCount: 0,
+                priorYearPatrolsOrDensCount: 0,
+                expectedGrowthPct: 0,
+                targetPatrolsPerStation: 2,
+              },
+            }
+          : state.season2Wave2Operations,
         updatedAt: nowIso,
       },
       purgedContactIds: [],
@@ -823,6 +858,20 @@ export function applySelectiveSectionClear(
               },
             }
           : state.season2Wave1Operations,
+        season2Wave2Operations: state.season2Wave2Operations
+          ? {
+              ...state.season2Wave2Operations,
+              troop377SeasonalRunway: {
+                activeYouthRosterCount: 0,
+                projectedOutingTurnoutPct: 0,
+                plannedCampoutsNext6Months: 0,
+                estimatedSubsidyPerScoutPerCampoutDollars: 0,
+                targetSummerCampReserveDollars: 0,
+                currentEventReserveDollars: 0,
+                treasurerRunwayNote: '',
+              },
+            }
+          : state.season2Wave2Operations,
         updatedAt: nowIso,
       },
       purgedContactIds: [],

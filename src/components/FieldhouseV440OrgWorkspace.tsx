@@ -60,6 +60,7 @@ import {
   LiveUnitVisitScratchpadCard,
   MeetingNightObservationCard,
 } from './Season2Wave1Cards';
+import { UnitMetricsTrendAndSparklineCard } from './Season2Wave2Cards';
 
 export type ActiveOrgSectionId =
   | 'unit:pack-307'
@@ -946,6 +947,13 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
               />
             </>
           )}
+
+          <UnitMetricsTrendAndSparklineCard
+            state={state}
+            scopedUnitId={unit.id}
+            onUpdateUnit={onUpdateUnit}
+            onToast={onToast}
+          />
 
           <UnitServicePlanBuilderCard
             state={state}
