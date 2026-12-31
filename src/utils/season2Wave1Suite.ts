@@ -365,8 +365,8 @@ export function evaluatePortfolioMeetingObservations(
     return {
       unitId: spec.unitId,
       badgeLabel: spec.badgeLabel,
-      programType: spec.unitType,
-      labels: getMeetingObservationLabels(spec.unitType),
+      programType: spec.program,
+      labels: getMeetingObservationLabels(spec.program),
       observation: obs,
       checksPassedCount: checks,
       isObserved,
@@ -585,12 +585,17 @@ export function buildOutreachDraft(
         return `• ${s.badgeLabel}: Last contact ${last ? `${last.contactDate} (${last.contactFormat})` : 'Pending initial log'}`;
       });
       const out = state.droppedYouthOutreach;
+      const totalContacted =
+        out.activePaidRenewalNeedsSync +
+        out.confirmedSteppingBackOrMoved +
+        out.bouncedEmailsForPhoneText +
+        out.awaitingReply;
       body = [
         'Hi Andy and Abby,',
         '',
         'Here is my quick Frontier 6-unit commissioner pulse ahead of our 6:15 PM District Commissioner huddle:',
         ...unitBullets,
-        `• Dropped-Youth Outreach Summary: ${out.totalContacted} contacted (${out.activePaidNeedsSync} paid/needs council sync, ${out.awaitingReply} awaiting reply, ${out.bouncedNeedsPhone} phone follow-ups).`,
+        `• Dropped-Youth Outreach Summary: ${totalContacted} contacted (${out.activePaidRenewalNeedsSync} paid/needs council sync, ${out.awaitingReply} awaiting reply, ${out.bouncedEmailsForPhoneText} phone follow-ups).`,
         '',
         `See you Wednesday!\n${profile.name} (#${profile.bsaId})`,
       ].join('\n');

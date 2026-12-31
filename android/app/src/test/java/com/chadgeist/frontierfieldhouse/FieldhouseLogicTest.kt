@@ -3558,7 +3558,14 @@ class FieldhouseLogicTest {
                         meetingNight = "Tuesdays 6:30 PM",
                         confidentialCoachingNote = secretUnitNote,
                         leaders = listOf(
-                            com.chadgeist.frontierfieldhouse.model.KeyLeader("Cubmaster", "Terence Wade", "610-555-0199", "terence@example.org")
+                            com.chadgeist.frontierfieldhouse.model.UnitLeader(
+                                id = "ldr-358-cm",
+                                role = "Cubmaster",
+                                name = "Terence Wade",
+                                contactNote = "",
+                                phone = "610-555-0199",
+                                email = "terence@example.org"
+                            )
                         )
                     )
                 } else u

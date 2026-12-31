@@ -342,7 +342,7 @@ object FieldhouseSeason2Wave1Logic {
                     "• ${s.badgeLabel}: Last contact $lastTxt"
                 }
                 val out = state.droppedYouthOutreach
-                body = "Hi Andy and Abby,\n\nHere is my quick Frontier 6-unit commissioner pulse ahead of our 6:15 PM District Commissioner huddle:\n$unitLines\n• Dropped-Youth Outreach Summary: ${out.totalContacted} contacted (${out.activePaidNeedsSync} paid/needs council sync, ${out.awaitingReply} awaiting reply, ${out.bouncedNeedsPhone} phone follow-ups).\n\nSee you Wednesday!\n${profile.name} (#${profile.bsaId})"
+                body = "Hi Andy and Abby,\n\nHere is my quick Frontier 6-unit commissioner pulse ahead of our 6:15 PM District Commissioner huddle:\n$unitLines\n• Dropped-Youth Outreach Summary: ${out.totalContacted} contacted (${out.activePaidRenewalNeedsSync} paid/needs council sync, ${out.awaitingReply} awaiting reply, ${out.bouncedEmailsForPhoneText} phone follow-ups).\n\nSee you Wednesday!\n${profile.name} (#${profile.bsaId})"
             }
             else -> {
                 subject = "${spec.badgeLabel} — Quick Commissioner Check-In"
