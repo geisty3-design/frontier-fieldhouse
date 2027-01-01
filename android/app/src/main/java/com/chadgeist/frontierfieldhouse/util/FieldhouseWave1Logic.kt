@@ -503,6 +503,16 @@ object FieldhouseWave1Logic {
                 unitSeasonalForecastByUnit = state.season2Wave2Operations.unitSeasonalForecastByUnit +
                     (unitId to UnitSeasonalCadenceForecastPlanKt(unitId = unitId))
             )
+            val nextS2W3 = state.season2Wave3Operations.copy(
+                unitProgramCoachingByUnit = state.season2Wave3Operations.unitProgramCoachingByUnit +
+                    (unitId to CubPackProgramAndCrossoverPlanKt(unitId = unitId)),
+                packAolRetentionByPack = if (state.season2Wave3Operations.packAolRetentionByPack.containsKey(unitId)) {
+                    state.season2Wave3Operations.packAolRetentionByPack +
+                        (unitId to PackAolRetentionMatchPlanKt(unitId = unitId))
+                } else {
+                    state.season2Wave3Operations.packAolRetentionByPack
+                }
+            )
 
             val nextState = state.copy(
                 units = nextUnits,
@@ -519,6 +529,7 @@ object FieldhouseWave1Logic {
                 wave10Operations = nextWave10,
                 season2Wave1Operations = nextS2W1,
                 season2Wave2Operations = nextS2W2,
+                season2Wave3Operations = nextS2W3,
                 wave1Onboarding = w1.copy(
                     deletedContactIds = (w1.deletedContactIds + purgedIds).distinct().takeLast(500)
                 ),
@@ -594,6 +605,10 @@ object FieldhouseWave1Logic {
                     districtMomentumTargets = FrontierDistrictMomentumTargetsKt(),
                     districtEventCapacityForecast = DistrictEventCapacityForecastPlanKt()
                 ),
+                season2Wave3Operations = state.season2Wave3Operations.copy(
+                    rtCubBreakoutClinic = RtCubBreakoutClinicPlanKt(),
+                    districtCubFamilyEvent = DistrictCubFamilyEventPlanKt()
+                ),
                 updatedAt = nowIso
             )
             return Triple(
@@ -664,6 +679,9 @@ object FieldhouseWave1Logic {
                 ),
                 season2Wave2Operations = state.season2Wave2Operations.copy(
                     troop377SeasonalRunway = Troop377SeasonalRunwayPlanKt()
+                ),
+                season2Wave3Operations = state.season2Wave3Operations.copy(
+                    troop377AolOpenHouse = Troop377AolOpenHousePlanKt()
                 ),
                 updatedAt = nowIso
             )

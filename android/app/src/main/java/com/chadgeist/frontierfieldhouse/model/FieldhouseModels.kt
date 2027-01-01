@@ -1341,6 +1341,67 @@ data class Season2Wave2OperationsStateKt(
     val troop377SeasonalRunway: Troop377SeasonalRunwayPlanKt = Troop377SeasonalRunwayPlanKt()
 )
 
+data class CubPackProgramAndCrossoverPlanKt(
+    val unitId: String,
+    val activeDensOrPatrolsCount: Int = 0,
+    val balooOrIolsTrainedAdultsCount: Int = 0,
+    val pinewoodOrShakedownPlanned: Boolean = false,
+    val blueAndGoldOrCrossoverPlanned: Boolean = false,
+    val summertimeOutdoorTrackReady: Boolean = false,
+    val programCoachingHighlightNote: String = ""
+)
+
+data class PackAolRetentionMatchPlanKt(
+    val unitId: String,
+    val graduatingAolCount: Int = 0,
+    val committedToTroopCount: Int = 0,
+    val undecidedFamiliesCount: Int = 0,
+    val troopCampoutOrMeetingVisited: Boolean = false,
+    val myScoutingTransferWalkthroughDone: Boolean = false,
+    val targetTroopCodesNote: String = ""
+)
+
+data class RtCubBreakoutClinicPlanKt(
+    val featuredRankOrAdventureFocus: String = "",
+    val cubBreakoutFacilitatorAdult: String = "",
+    val handsOnPropOrCraftReady: Boolean = false,
+    val balooAndDayCampDatesAnnounced: Boolean = false,
+    val aolTroopOpenHouseFlyerShared: Boolean = false,
+    val takeHomeLeaderTipNote: String = ""
+)
+
+data class DistrictCubFamilyEventPlanKt(
+    val cubEventTitle: String = "",
+    val eventDate: String = "",
+    val registeredCubPacksCount: Int = 0,
+    val estimatedCubYouthCount: Int = 0,
+    val balooOrRangeCertVerified: Boolean = false,
+    val scaleTrackOrGearTested: Boolean = false,
+    val familyWelcomeAndJoinTableReady: Boolean = false
+)
+
+data class Troop377AolOpenHousePlanKt(
+    val openHouseDate: String = "",
+    val invitedPackCodesNote: String = "",
+    val expectedVisitingAolCount: Int = 0,
+    val youthTroopGuidesAndSplAssigned: Boolean = false,
+    val handsOnSkillStationReady: Boolean = false,
+    val parentQaAndGearDisplayReady: Boolean = false,
+    val hostLeadAdult: String = "Chad Geist"
+)
+
+data class Season2Wave3OperationsStateKt(
+    val unitProgramCoachingByUnit: Map<String, CubPackProgramAndCrossoverPlanKt> = listOf(
+        "pack-307", "pack-333", "pack-358", "troop-358", "pack-585", "troop-585"
+    ).associateWith { uid -> CubPackProgramAndCrossoverPlanKt(unitId = uid) },
+    val packAolRetentionByPack: Map<String, PackAolRetentionMatchPlanKt> = listOf(
+        "pack-307", "pack-333", "pack-358", "pack-585"
+    ).associateWith { uid -> PackAolRetentionMatchPlanKt(unitId = uid) },
+    val rtCubBreakoutClinic: RtCubBreakoutClinicPlanKt = RtCubBreakoutClinicPlanKt(),
+    val districtCubFamilyEvent: DistrictCubFamilyEventPlanKt = DistrictCubFamilyEventPlanKt(),
+    val troop377AolOpenHouse: Troop377AolOpenHousePlanKt = Troop377AolOpenHousePlanKt()
+)
+
 data class FieldhouseState(
     val schemaVersion: Int,
     val frontierOnlyFilter: Boolean,
@@ -1383,7 +1444,8 @@ data class FieldhouseState(
     val wave9Operations: Wave9OperationsStateKt = Wave9OperationsStateKt(),
     val wave10Operations: Wave10OperationsStateKt = Wave10OperationsStateKt(),
     val season2Wave1Operations: Season2Wave1OperationsStateKt = Season2Wave1OperationsStateKt(),
-    val season2Wave2Operations: Season2Wave2OperationsStateKt = Season2Wave2OperationsStateKt()
+    val season2Wave2Operations: Season2Wave2OperationsStateKt = Season2Wave2OperationsStateKt(),
+    val season2Wave3Operations: Season2Wave3OperationsStateKt = Season2Wave3OperationsStateKt()
 )
 
 object FieldhouseDomainLogic {

@@ -486,6 +486,39 @@ export function applySelectiveSectionClear(
         }
       : state.season2Wave2Operations;
 
+    const nextS2W3Unit = state.season2Wave3Operations
+      ? {
+          ...state.season2Wave3Operations,
+          unitProgramCoachingByUnit: {
+            ...state.season2Wave3Operations.unitProgramCoachingByUnit,
+            [target.unitId]: {
+              unitId: target.unitId,
+              activeDensOrPatrolsCount: 0,
+              balooOrIolsTrainedAdultsCount: 0,
+              pinewoodOrShakedownPlanned: false,
+              blueAndGoldOrCrossoverPlanned: false,
+              summertimeOutdoorTrackReady: false,
+              programCoachingHighlightNote: '',
+            },
+          },
+          packAolRetentionByPack: state.season2Wave3Operations
+            .packAolRetentionByPack[target.unitId]
+            ? {
+                ...state.season2Wave3Operations.packAolRetentionByPack,
+                [target.unitId]: {
+                  unitId: target.unitId,
+                  graduatingAolCount: 0,
+                  committedToTroopCount: 0,
+                  undecidedFamiliesCount: 0,
+                  troopCampoutOrMeetingVisited: false,
+                  myScoutingTransferWalkthroughDone: false,
+                  targetTroopCodesNote: '',
+                },
+              }
+            : state.season2Wave3Operations.packAolRetentionByPack,
+        }
+      : state.season2Wave3Operations;
+
     return {
       nextState: {
         ...state,
@@ -503,6 +536,7 @@ export function applySelectiveSectionClear(
         wave10Operations: nextWave10Unit,
         season2Wave1Operations: nextS2W1Unit,
         season2Wave2Operations: nextS2W2Unit,
+        season2Wave3Operations: nextS2W3Unit,
         wave1Onboarding: {
           ...w1,
           deletedContactIds: Array.from(new Set([...w1.deletedContactIds, ...purgedContactIds])),
@@ -673,6 +707,28 @@ export function applySelectiveSectionClear(
               },
             }
           : state.season2Wave2Operations,
+        season2Wave3Operations: state.season2Wave3Operations
+          ? {
+              ...state.season2Wave3Operations,
+              rtCubBreakoutClinic: {
+                featuredRankOrAdventureFocus: '',
+                cubBreakoutFacilitatorAdult: '',
+                handsOnPropOrCraftReady: false,
+                balooAndDayCampDatesAnnounced: false,
+                aolTroopOpenHouseFlyerShared: false,
+                takeHomeLeaderTipNote: '',
+              },
+              districtCubFamilyEvent: {
+                cubEventTitle: '',
+                eventDate: '',
+                registeredCubPacksCount: 0,
+                estimatedCubYouthCount: 0,
+                balooOrRangeCertVerified: false,
+                scaleTrackOrGearTested: false,
+                familyWelcomeAndJoinTableReady: false,
+              },
+            }
+          : state.season2Wave3Operations,
         updatedAt: nowIso,
       },
       purgedContactIds: [],
@@ -872,6 +928,20 @@ export function applySelectiveSectionClear(
               },
             }
           : state.season2Wave2Operations,
+        season2Wave3Operations: state.season2Wave3Operations
+          ? {
+              ...state.season2Wave3Operations,
+              troop377AolOpenHouse: {
+                openHouseDate: '',
+                invitedPackCodesNote: '',
+                expectedVisitingAolCount: 0,
+                youthTroopGuidesAndSplAssigned: false,
+                handsOnSkillStationReady: false,
+                parentQaAndGearDisplayReady: false,
+                hostLeadAdult: 'Chad Geist',
+              },
+            }
+          : state.season2Wave3Operations,
         updatedAt: nowIso,
       },
       purgedContactIds: [],

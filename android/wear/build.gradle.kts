@@ -14,8 +14,8 @@ android {
         minSdk = 30
         targetSdk = 34
         // Distinct versionCode range (4000+) from phone (:app) per Play Store multi-APKWear rules
-        versionCode = 4038
-        versionName = "5.9.0"
+        versionCode = 4039
+        versionName = "5.10.0"
     }
 
     val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH") ?: ""

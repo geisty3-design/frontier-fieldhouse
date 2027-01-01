@@ -2213,10 +2213,17 @@ private fun UnitsHubContent(
 
                                 item {
                                     CollapsibleToolsBentoCard(
-                                        title = "Metrics Trends, Meeting Observation, Annual Review, Key-3, Training & Matrix",
-                                        subtitle = "6-metric sparkbars & deltas, Pack/Troop meeting pacing, annual conference, Key-3, 100% trained/YPT & 6-unit matrix",
-                                        toolCount = 11
+                                        title = "Cub BALOO & Dens, Metrics Trends, Meeting Observation, Annual Review & Matrix",
+                                        subtitle = "Den/BALOO & signature milestones, 6-metric sparkbars, meeting pacing, annual conference, Key-3 & matrix",
+                                        toolCount = 12
                                     ) {
+                                        CubPackProgramAndBalooCoachingBentoCard(
+                                            state = state,
+                                            onUpdateSeason2Wave3 = { nextS2W3 ->
+                                                onUpdateState(state.copy(season2Wave3Operations = nextS2W3))
+                                            },
+                                            onToast = onToast
+                                        )
                                         UnitMetricsTrendAndSparklineBentoCard(
                                             state = state,
                                             onUpdateUnit = { updatedUnit ->
@@ -2484,10 +2491,17 @@ private fun UnitsHubContent(
 
                             item {
                                 CollapsibleToolsBentoCard(
-                                    title = "Metrics Trends, Meeting Observation, Annual Review, Key-3, Training & Matrix",
-                                    subtitle = "6-metric sparkbars & deltas, Pack/Troop meeting pacing, annual conference, Key-3, 100% trained/YPT & 6-unit matrix",
-                                    toolCount = 11
+                                    title = "Cub BALOO & Dens, Metrics Trends, Meeting Observation, Annual Review & Matrix",
+                                    subtitle = "Den/BALOO & signature milestones, 6-metric sparkbars, meeting pacing, annual conference, Key-3 & matrix",
+                                    toolCount = 12
                                 ) {
+                                    CubPackProgramAndBalooCoachingBentoCard(
+                                        state = state,
+                                        onUpdateSeason2Wave3 = { nextS2W3 ->
+                                            onUpdateState(state.copy(season2Wave3Operations = nextS2W3))
+                                        },
+                                        onToast = onToast
+                                    )
                                     UnitMetricsTrendAndSparklineBentoCard(
                                         state = state,
                                         onUpdateUnit = { updatedUnit ->
@@ -2668,10 +2682,17 @@ private fun UnitsHubContent(
 
                         item {
                             CollapsibleToolsBentoCard(
-                                title = "Annual Budget & Feb 2028 Cycle, 12-Mo Outdoor Plan, Den Chiefs & Charter Partners",
-                                subtitle = "Program budgets, Feb 2028 cycle, summer camp readiness, Den Chief bridges, and charter stewardship",
-                                toolCount = 8
+                                title = "4-Pack AOL Retention Matchmaker, Budget & Feb 2028, 12-Mo Outdoor & Charter",
+                                subtitle = "AOL-to-Troop retention & fit, budgets, Feb 2028 cycle, summer camp, Den Chief bridges, and charter stewardship",
+                                toolCount = 9
                             ) {
+                                PackAolRetentionMatchmakerBentoCard(
+                                    state = state,
+                                    onUpdateSeason2Wave3 = { nextS2W3 ->
+                                        onUpdateState(state.copy(season2Wave3Operations = nextS2W3))
+                                    },
+                                    onToast = onToast
+                                )
                                 SiblingDenChiefAndGearBridgeBentoCard(
                                     state = state,
                                     onUpdateWave8 = { nextW8 ->
@@ -3418,10 +3439,18 @@ private fun RoundtableHubContent(
 
                 item {
                     CollapsibleToolsBentoCard(
-                        title = "44-Unit Momentum, Sign-In QR & Streaks, Theme Arc, DC Huddle & Stream",
-                        subtitle = "Pack/Troop turnout momentum, table-tent QR & 44-unit streaks, monthly themes, DC huddle, speakers & handout",
-                        toolCount = 11
+                        title = "Cub Breakout Clinic, 44-Unit Momentum, Sign-In QR & Streaks, Theme Arc & Stream",
+                        subtitle = "Cub leader den clinic, Pack/Troop turnout momentum, table-tent QR & streaks, monthly themes & DC huddle",
+                        toolCount = 12
                     ) {
+                        RtCubBreakoutClinicPlannerBentoCard(
+                            state = state,
+                            onUpdateSeason2Wave3 = { nextS2W3 ->
+                                onUpdateState(state.copy(season2Wave3Operations = nextS2W3))
+                            },
+                            onToast = onToast
+                        )
+
                         FrontierDistrictMomentumForecastBentoCard(
                             state = state,
                             onUpdateSeason2Wave2 = { nextS2W2 ->
@@ -3637,10 +3666,18 @@ private fun RoundtableHubContent(
 
                 item {
                     CollapsibleToolsBentoCard(
-                        title = "Capacity Forecaster, HQ Gate & Comms, Gear/Trophies, Safety, Weather, Budget & Judge",
-                        subtitle = "Turnout/station sizing, gate & radio, gear/trophy locker, adult duty roster, weather plan, budget, AAR & scorer",
-                        toolCount = 11
+                        title = "Cub Family/Pinewood Planner, Capacity Forecaster, HQ Gate, Gear, Safety & Judge",
+                        subtitle = "18-Pack Cub derby/family day, turnout/station sizing, gate & radio, gear/trophy locker, duty roster & scorer",
+                        toolCount = 12
                     ) {
+                        DistrictCubFamilyEventPlannerBentoCard(
+                            state = state,
+                            onUpdateSeason2Wave3 = { nextS2W3 ->
+                                onUpdateState(state.copy(season2Wave3Operations = nextS2W3))
+                            },
+                            onToast = onToast
+                        )
+
                         DistrictEventCapacityForecasterBentoCard(
                             state = state,
                             onUpdateSeason2Wave2 = { nextS2W2 ->
@@ -4739,10 +4776,18 @@ private fun Troop377Content(
 
             item {
                 CollapsibleToolsBentoCard(
-                    title = "Eagle Workday Support, Pre-Camp Swim & Dietary, New-Scout Welcome & Map",
-                    subtitle = "Eagle workday GTSS/committee support, swim classifications, first-year onboarding, feeder-Pack kit, and map",
-                    toolCount = 6
+                    title = "AOL Open House Hosting, Eagle Workdays, Pre-Camp Swim/Dietary, New Scouts & Map",
+                    subtitle = "Feeder-Pack AOL skill night, Eagle workday support, swim classifications, first-year onboarding, and map",
+                    toolCount = 7
                 ) {
+                    Troop377AolOpenHousePlannerBentoCard(
+                        state = state,
+                        onUpdateSeason2Wave3 = { nextS2W3 ->
+                            onUpdateState(state.copy(season2Wave3Operations = nextS2W3))
+                        },
+                        onToast = onToast
+                    )
+
                     Troop377EagleWorkdaySupportBentoCard(
                         state = state,
                         onUpdateWave9 = { nextW9 ->
@@ -4977,10 +5022,11 @@ private fun Policy2027Content(
             }
             item {
                 CollapsibleToolsBentoCard(
-                    title = "2027 Timeline Referee, Age Matrix, Digital/GTA 10/Charter, Travel, Camping & Fiscal",
-                    subtitle = "2027–2028 cutover & Feb 2028 cycle, Cub/Scouts BSA age matrix, digital/GTA 10, vehicles/WFA, BALOO & fiscal",
-                    toolCount = 10
+                    title = "Cub/BALOO/AOL Referee, 2027 Timeline, Age Matrix, Digital/GTA 10, Travel & Fiscal",
+                    subtitle = "Cub camping/BALOO/tenting/crossover, 2027–2028 cutover, age matrix, digital/GTA 10, vehicles/WFA & fiscal",
+                    toolCount = 11
                 ) {
+                    CubAndAol2027PolicyRefereeBentoCard(onToast = onToast)
                     Transition2027TimelineCalculatorBentoCard(onToast = onToast)
                     AgeAppropriate2027ActivityMatrixBentoCard(onToast = onToast)
                     InclusionAndRenewal2027RefereeBentoCard(onToast = onToast)

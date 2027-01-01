@@ -845,6 +845,91 @@ export function mergeFieldhouseStates(
             };
           })()
         : undefined,
+    season2Wave3Operations:
+      local.season2Wave3Operations || remote.season2Wave3Operations
+        ? (() => {
+            const fallbackProg: Record<string, import('../types').CubPackProgramAndCrossoverPlan> = {};
+            for (const uid of [
+              'pack-307',
+              'pack-333',
+              'pack-358',
+              'troop-358',
+              'pack-585',
+              'troop-585',
+            ]) {
+              fallbackProg[uid] = {
+                unitId: uid,
+                activeDensOrPatrolsCount: 0,
+                balooOrIolsTrainedAdultsCount: 0,
+                pinewoodOrShakedownPlanned: false,
+                blueAndGoldOrCrossoverPlanned: false,
+                summertimeOutdoorTrackReady: false,
+                programCoachingHighlightNote: '',
+              };
+            }
+            const fallbackAol: Record<string, import('../types').PackAolRetentionMatchPlan> = {};
+            for (const pid of ['pack-307', 'pack-333', 'pack-358', 'pack-585']) {
+              fallbackAol[pid] = {
+                unitId: pid,
+                graduatingAolCount: 0,
+                committedToTroopCount: 0,
+                undecidedFamiliesCount: 0,
+                troopCampoutOrMeetingVisited: false,
+                myScoutingTransferWalkthroughDone: false,
+                targetTroopCodesNote: '',
+              };
+            }
+            return {
+              unitProgramCoachingByUnit: {
+                ...fallbackProg,
+                ...(local.season2Wave3Operations?.unitProgramCoachingByUnit || {}),
+                ...(remote.season2Wave3Operations?.unitProgramCoachingByUnit || {}),
+                ...(primary.season2Wave3Operations?.unitProgramCoachingByUnit || {}),
+              },
+              packAolRetentionByPack: {
+                ...fallbackAol,
+                ...(local.season2Wave3Operations?.packAolRetentionByPack || {}),
+                ...(remote.season2Wave3Operations?.packAolRetentionByPack || {}),
+                ...(primary.season2Wave3Operations?.packAolRetentionByPack || {}),
+              },
+              rtCubBreakoutClinic:
+                primary.season2Wave3Operations?.rtCubBreakoutClinic ||
+                local.season2Wave3Operations?.rtCubBreakoutClinic ||
+                remote.season2Wave3Operations?.rtCubBreakoutClinic || {
+                  featuredRankOrAdventureFocus: '',
+                  cubBreakoutFacilitatorAdult: '',
+                  handsOnPropOrCraftReady: false,
+                  balooAndDayCampDatesAnnounced: false,
+                  aolTroopOpenHouseFlyerShared: false,
+                  takeHomeLeaderTipNote: '',
+                },
+              districtCubFamilyEvent:
+                primary.season2Wave3Operations?.districtCubFamilyEvent ||
+                local.season2Wave3Operations?.districtCubFamilyEvent ||
+                remote.season2Wave3Operations?.districtCubFamilyEvent || {
+                  cubEventTitle: '',
+                  eventDate: '',
+                  registeredCubPacksCount: 0,
+                  estimatedCubYouthCount: 0,
+                  balooOrRangeCertVerified: false,
+                  scaleTrackOrGearTested: false,
+                  familyWelcomeAndJoinTableReady: false,
+                },
+              troop377AolOpenHouse:
+                primary.season2Wave3Operations?.troop377AolOpenHouse ||
+                local.season2Wave3Operations?.troop377AolOpenHouse ||
+                remote.season2Wave3Operations?.troop377AolOpenHouse || {
+                  openHouseDate: '',
+                  invitedPackCodesNote: '',
+                  expectedVisitingAolCount: 0,
+                  youthTroopGuidesAndSplAssigned: false,
+                  handsOnSkillStationReady: false,
+                  parentQaAndGearDisplayReady: false,
+                  hostLeadAdult: 'Chad Geist',
+                },
+            };
+          })()
+        : undefined,
     stationJudge: mergedStationJudge,
     updatedAt:
       (remote.updatedAt || '') > (local.updatedAt || '') ? remote.updatedAt : local.updatedAt,

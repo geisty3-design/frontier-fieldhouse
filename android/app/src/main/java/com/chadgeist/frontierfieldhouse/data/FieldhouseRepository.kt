@@ -1617,6 +1617,65 @@ object FieldhouseSeedAndCodec {
             })
         })
 
+        val s2w3 = state.season2Wave3Operations
+        root.put("season2Wave3Operations", JSONObject().apply {
+            put("unitProgramCoachingByUnit", JSONObject().apply {
+                s2w3.unitProgramCoachingByUnit.forEach { (uid, plan) ->
+                    put(uid, JSONObject().apply {
+                        put("unitId", uid)
+                        put("activeDensOrPatrolsCount", plan.activeDensOrPatrolsCount)
+                        put("balooOrIolsTrainedAdultsCount", plan.balooOrIolsTrainedAdultsCount)
+                        put("pinewoodOrShakedownPlanned", plan.pinewoodOrShakedownPlanned)
+                        put("blueAndGoldOrCrossoverPlanned", plan.blueAndGoldOrCrossoverPlanned)
+                        put("summertimeOutdoorTrackReady", plan.summertimeOutdoorTrackReady)
+                        put("programCoachingHighlightNote", plan.programCoachingHighlightNote)
+                    })
+                }
+            })
+            put("packAolRetentionByPack", JSONObject().apply {
+                s2w3.packAolRetentionByPack.forEach { (uid, plan) ->
+                    put(uid, JSONObject().apply {
+                        put("unitId", uid)
+                        put("graduatingAolCount", plan.graduatingAolCount)
+                        put("committedToTroopCount", plan.committedToTroopCount)
+                        put("undecidedFamiliesCount", plan.undecidedFamiliesCount)
+                        put("troopCampoutOrMeetingVisited", plan.troopCampoutOrMeetingVisited)
+                        put("myScoutingTransferWalkthroughDone", plan.myScoutingTransferWalkthroughDone)
+                        put("targetTroopCodesNote", plan.targetTroopCodesNote)
+                    })
+                }
+            })
+            put("rtCubBreakoutClinic", JSONObject().apply {
+                val rc = s2w3.rtCubBreakoutClinic
+                put("featuredRankOrAdventureFocus", rc.featuredRankOrAdventureFocus)
+                put("cubBreakoutFacilitatorAdult", rc.cubBreakoutFacilitatorAdult)
+                put("handsOnPropOrCraftReady", rc.handsOnPropOrCraftReady)
+                put("balooAndDayCampDatesAnnounced", rc.balooAndDayCampDatesAnnounced)
+                put("aolTroopOpenHouseFlyerShared", rc.aolTroopOpenHouseFlyerShared)
+                put("takeHomeLeaderTipNote", rc.takeHomeLeaderTipNote)
+            })
+            put("districtCubFamilyEvent", JSONObject().apply {
+                val ce = s2w3.districtCubFamilyEvent
+                put("cubEventTitle", ce.cubEventTitle)
+                put("eventDate", ce.eventDate)
+                put("registeredCubPacksCount", ce.registeredCubPacksCount)
+                put("estimatedCubYouthCount", ce.estimatedCubYouthCount)
+                put("balooOrRangeCertVerified", ce.balooOrRangeCertVerified)
+                put("scaleTrackOrGearTested", ce.scaleTrackOrGearTested)
+                put("familyWelcomeAndJoinTableReady", ce.familyWelcomeAndJoinTableReady)
+            })
+            put("troop377AolOpenHouse", JSONObject().apply {
+                val oh = s2w3.troop377AolOpenHouse
+                put("openHouseDate", oh.openHouseDate)
+                put("invitedPackCodesNote", oh.invitedPackCodesNote)
+                put("expectedVisitingAolCount", oh.expectedVisitingAolCount)
+                put("youthTroopGuidesAndSplAssigned", oh.youthTroopGuidesAndSplAssigned)
+                put("handsOnSkillStationReady", oh.handsOnSkillStationReady)
+                put("parentQaAndGearDisplayReady", oh.parentQaAndGearDisplayReady)
+                put("hostLeadAdult", oh.hostLeadAdult)
+            })
+        })
+
         return root.toString(2)
     }
 
@@ -3643,6 +3702,99 @@ object FieldhouseSeedAndCodec {
             )
         } else defaultS2W2
 
+        val defaultS2W3 = com.chadgeist.frontierfieldhouse.model.Season2Wave3OperationsStateKt()
+        val s2w3Obj = root.optJSONObject("season2Wave3Operations")
+        val decodedSeason2Wave3 = if (s2w3Obj != null) {
+            val validUnitIds = setOf("pack-307", "pack-333", "pack-358", "troop-358", "pack-585", "troop-585")
+            val validPackIds = setOf("pack-307", "pack-333", "pack-358", "pack-585")
+
+            val progMap = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.CubPackProgramAndCrossoverPlanKt>()
+            defaultS2W3.unitProgramCoachingByUnit.forEach { (k, v) -> progMap[k] = v }
+            val progObj = s2w3Obj.optJSONObject("unitProgramCoachingByUnit")
+            if (progObj != null) {
+                validUnitIds.forEach { uid ->
+                    val uObj = progObj.optJSONObject(uid)
+                    if (uObj != null) {
+                        progMap[uid] = com.chadgeist.frontierfieldhouse.model.CubPackProgramAndCrossoverPlanKt(
+                            unitId = uid,
+                            activeDensOrPatrolsCount = uObj.optInt("activeDensOrPatrolsCount", 0).coerceIn(0, 20),
+                            balooOrIolsTrainedAdultsCount = uObj.optInt("balooOrIolsTrainedAdultsCount", 0).coerceIn(0, 30),
+                            pinewoodOrShakedownPlanned = uObj.optBoolean("pinewoodOrShakedownPlanned", false),
+                            blueAndGoldOrCrossoverPlanned = uObj.optBoolean("blueAndGoldOrCrossoverPlanned", false),
+                            summertimeOutdoorTrackReady = uObj.optBoolean("summertimeOutdoorTrackReady", false),
+                            programCoachingHighlightNote = uObj.optString("programCoachingHighlightNote", "").trim()
+                        )
+                    }
+                }
+            }
+
+            val aolMap = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.PackAolRetentionMatchPlanKt>()
+            defaultS2W3.packAolRetentionByPack.forEach { (k, v) -> aolMap[k] = v }
+            val aolObj = s2w3Obj.optJSONObject("packAolRetentionByPack")
+            if (aolObj != null) {
+                validPackIds.forEach { pid ->
+                    val pObj = aolObj.optJSONObject(pid)
+                    if (pObj != null) {
+                        aolMap[pid] = com.chadgeist.frontierfieldhouse.model.PackAolRetentionMatchPlanKt(
+                            unitId = pid,
+                            graduatingAolCount = maxOf(0, pObj.optInt("graduatingAolCount", 0)),
+                            committedToTroopCount = maxOf(0, pObj.optInt("committedToTroopCount", 0)),
+                            undecidedFamiliesCount = maxOf(0, pObj.optInt("undecidedFamiliesCount", 0)),
+                            troopCampoutOrMeetingVisited = pObj.optBoolean("troopCampoutOrMeetingVisited", false),
+                            myScoutingTransferWalkthroughDone = pObj.optBoolean("myScoutingTransferWalkthroughDone", false),
+                            targetTroopCodesNote = pObj.optString("targetTroopCodesNote", "").trim()
+                        )
+                    }
+                }
+            }
+
+            val rcObj = s2w3Obj.optJSONObject("rtCubBreakoutClinic")
+            val decodedRc = if (rcObj != null) {
+                com.chadgeist.frontierfieldhouse.model.RtCubBreakoutClinicPlanKt(
+                    featuredRankOrAdventureFocus = rcObj.optString("featuredRankOrAdventureFocus", "").trim(),
+                    cubBreakoutFacilitatorAdult = rcObj.optString("cubBreakoutFacilitatorAdult", "").trim(),
+                    handsOnPropOrCraftReady = rcObj.optBoolean("handsOnPropOrCraftReady", false),
+                    balooAndDayCampDatesAnnounced = rcObj.optBoolean("balooAndDayCampDatesAnnounced", false),
+                    aolTroopOpenHouseFlyerShared = rcObj.optBoolean("aolTroopOpenHouseFlyerShared", false),
+                    takeHomeLeaderTipNote = rcObj.optString("takeHomeLeaderTipNote", "").trim()
+                )
+            } else com.chadgeist.frontierfieldhouse.model.RtCubBreakoutClinicPlanKt()
+
+            val ceObj = s2w3Obj.optJSONObject("districtCubFamilyEvent")
+            val decodedCe = if (ceObj != null) {
+                com.chadgeist.frontierfieldhouse.model.DistrictCubFamilyEventPlanKt(
+                    cubEventTitle = ceObj.optString("cubEventTitle", "").trim(),
+                    eventDate = ceObj.optString("eventDate", "").trim(),
+                    registeredCubPacksCount = ceObj.optInt("registeredCubPacksCount", 0).coerceIn(0, 18),
+                    estimatedCubYouthCount = maxOf(0, ceObj.optInt("estimatedCubYouthCount", 0)),
+                    balooOrRangeCertVerified = ceObj.optBoolean("balooOrRangeCertVerified", false),
+                    scaleTrackOrGearTested = ceObj.optBoolean("scaleTrackOrGearTested", false),
+                    familyWelcomeAndJoinTableReady = ceObj.optBoolean("familyWelcomeAndJoinTableReady", false)
+                )
+            } else com.chadgeist.frontierfieldhouse.model.DistrictCubFamilyEventPlanKt()
+
+            val ohObj = s2w3Obj.optJSONObject("troop377AolOpenHouse")
+            val decodedOh = if (ohObj != null) {
+                com.chadgeist.frontierfieldhouse.model.Troop377AolOpenHousePlanKt(
+                    openHouseDate = ohObj.optString("openHouseDate", "").trim(),
+                    invitedPackCodesNote = ohObj.optString("invitedPackCodesNote", "").trim(),
+                    expectedVisitingAolCount = maxOf(0, ohObj.optInt("expectedVisitingAolCount", 0)),
+                    youthTroopGuidesAndSplAssigned = ohObj.optBoolean("youthTroopGuidesAndSplAssigned", false),
+                    handsOnSkillStationReady = ohObj.optBoolean("handsOnSkillStationReady", false),
+                    parentQaAndGearDisplayReady = ohObj.optBoolean("parentQaAndGearDisplayReady", false),
+                    hostLeadAdult = ohObj.optString("hostLeadAdult", "Chad Geist").trim().ifBlank { "Chad Geist" }
+                )
+            } else com.chadgeist.frontierfieldhouse.model.Troop377AolOpenHousePlanKt()
+
+            com.chadgeist.frontierfieldhouse.model.Season2Wave3OperationsStateKt(
+                unitProgramCoachingByUnit = progMap,
+                packAolRetentionByPack = aolMap,
+                rtCubBreakoutClinic = decodedRc,
+                districtCubFamilyEvent = decodedCe,
+                troop377AolOpenHouse = decodedOh
+            )
+        } else defaultS2W3
+
         return normalizeLegacyBoilerplate(
             FieldhouseState(
                 schemaVersion = root.optInt("schemaVersion", 1),
@@ -3686,7 +3838,8 @@ object FieldhouseSeedAndCodec {
                 wave9Operations = decodedWave9,
                 wave10Operations = decodedWave10,
                 season2Wave1Operations = decodedSeason2Wave1,
-                season2Wave2Operations = decodedSeason2Wave2
+                season2Wave2Operations = decodedSeason2Wave2,
+                season2Wave3Operations = decodedSeason2Wave3
             )
         )
     }
@@ -4171,6 +4324,14 @@ object FieldhouseSeedAndCodec {
                     unitSeasonalForecastByUnit = local.season2Wave2Operations.unitSeasonalForecastByUnit +
                         remote.season2Wave2Operations.unitSeasonalForecastByUnit +
                         primary.season2Wave2Operations.unitSeasonalForecastByUnit
+                ),
+                season2Wave3Operations = primary.season2Wave3Operations.copy(
+                    unitProgramCoachingByUnit = local.season2Wave3Operations.unitProgramCoachingByUnit +
+                        remote.season2Wave3Operations.unitProgramCoachingByUnit +
+                        primary.season2Wave3Operations.unitProgramCoachingByUnit,
+                    packAolRetentionByPack = local.season2Wave3Operations.packAolRetentionByPack +
+                        remote.season2Wave3Operations.packAolRetentionByPack +
+                        primary.season2Wave3Operations.packAolRetentionByPack
                 ),
                 updatedAt = maxOf(local.updatedAt, remote.updatedAt)
             )

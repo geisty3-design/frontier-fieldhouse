@@ -1287,6 +1287,63 @@ export interface Season2Wave2OperationsState {
   troop377SeasonalRunway: Troop377SeasonalRunwayPlan;
 }
 
+export interface CubPackProgramAndCrossoverPlan {
+  unitId: string;
+  activeDensOrPatrolsCount: number; // Aggregate count only — zero youth PII
+  balooOrIolsTrainedAdultsCount: number;
+  pinewoodOrShakedownPlanned: boolean;
+  blueAndGoldOrCrossoverPlanned: boolean;
+  summertimeOutdoorTrackReady: boolean;
+  programCoachingHighlightNote: string;
+}
+
+export interface PackAolRetentionMatchPlan {
+  unitId: string;
+  graduatingAolCount: number; // Aggregate count only — zero youth PII
+  committedToTroopCount: number;
+  undecidedFamiliesCount: number;
+  troopCampoutOrMeetingVisited: boolean;
+  myScoutingTransferWalkthroughDone: boolean;
+  targetTroopCodesNote: string;
+}
+
+export interface RtCubBreakoutClinicPlan {
+  featuredRankOrAdventureFocus: string;
+  cubBreakoutFacilitatorAdult: string;
+  handsOnPropOrCraftReady: boolean;
+  balooAndDayCampDatesAnnounced: boolean;
+  aolTroopOpenHouseFlyerShared: boolean;
+  takeHomeLeaderTipNote: string;
+}
+
+export interface DistrictCubFamilyEventPlan {
+  cubEventTitle: string;
+  eventDate: string;
+  registeredCubPacksCount: number; // 0..18 Frontier Packs
+  estimatedCubYouthCount: number;
+  balooOrRangeCertVerified: boolean;
+  scaleTrackOrGearTested: boolean;
+  familyWelcomeAndJoinTableReady: boolean;
+}
+
+export interface Troop377AolOpenHousePlan {
+  openHouseDate: string;
+  invitedPackCodesNote: string;
+  expectedVisitingAolCount: number;
+  youthTroopGuidesAndSplAssigned: boolean;
+  handsOnSkillStationReady: boolean;
+  parentQaAndGearDisplayReady: boolean;
+  hostLeadAdult: string;
+}
+
+export interface Season2Wave3OperationsState {
+  unitProgramCoachingByUnit: Record<string, CubPackProgramAndCrossoverPlan>;
+  packAolRetentionByPack: Record<string, PackAolRetentionMatchPlan>;
+  rtCubBreakoutClinic: RtCubBreakoutClinicPlan;
+  districtCubFamilyEvent: DistrictCubFamilyEventPlan;
+  troop377AolOpenHouse: Troop377AolOpenHousePlan;
+}
+
 export interface FieldhouseState {
   schemaVersion: number;
   themeMode?: FieldhouseThemeMode;
@@ -1327,6 +1384,7 @@ export interface FieldhouseState {
   wave10Operations?: Wave10OperationsState;
   season2Wave1Operations?: Season2Wave1OperationsState;
   season2Wave2Operations?: Season2Wave2OperationsState;
+  season2Wave3Operations?: Season2Wave3OperationsState;
   hmsrCamp: HmsrSummerCampState;
   outingCalculator: OutingCalculatorState;
   policies: PolicyReferenceCard[];

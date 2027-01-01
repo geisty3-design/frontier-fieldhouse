@@ -3928,6 +3928,179 @@ class FieldhouseLogicTest {
         assertEquals(0.0, afterT377Clear.season2Wave2Operations.troop377SeasonalRunway.currentEventReserveDollars, 0.001)
         assertEquals("Summer Camp Prep", afterT377Clear.season2Wave2Operations.unitSeasonalForecastByUnit["troop-585"]?.seasonalPriorityFocus)
     }
+
+    @Test
+    fun v5100Season2Wave3CubProgramBalooAolRetentionRtClinicDistrictCubEventTroopOpenHouseAndRefereeWork() {
+        val base = FieldhouseSeedAndCodec.createSeedState()
+
+        // 1. Clean-slate assertions (zero fake numbers)
+        val cleanProg = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave3Logic.evaluatePortfolioProgramCoaching(base)
+        assertEquals(0, cleanProg.balooReadyPacksCount)
+        assertEquals(0, cleanProg.allSignatureEventsReadyUnitsCount)
+        val cleanAol = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave3Logic.evaluatePortfolioAolRetention(base)
+        assertEquals(0, cleanAol.totalGraduatingAolCount)
+        assertEquals(0, cleanAol.totalCommittedToTroopCount)
+        assertEquals(null, cleanAol.portfolioRetentionPct)
+        assertFalse(com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave3Logic.evaluateRtCubBreakoutClinic(base).isClinicReady)
+        assertFalse(com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave3Logic.evaluateDistrictCubFamilyEvent(base).isEventReady)
+        assertFalse(com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave3Logic.evaluateTroop377AolOpenHouse(base).isHostingReady)
+
+        // 2. Confidentiality guardrails + populated Season 2 Wave 3 state
+        val secretUnitNote = "CONFIDENTIAL_S2W3_PACK_COACHING_STRUGGLE"
+        val secretRtNote = "PRIVATE_S2W3_RT_COMMISSIONER_NOTE"
+
+        val state = base.copy(
+            units = base.units.map { u ->
+                if (u.id == "pack-358") u.copy(confidentialCoachingNote = secretUnitNote) else u
+            },
+            roundtable = base.roundtable.copy(
+                nextMeetingDate = "2027-02-10",
+                commissionerPrivateNotes = secretRtNote
+            ),
+            season2Wave3Operations = base.season2Wave3Operations.copy(
+                unitProgramCoachingByUnit = base.season2Wave3Operations.unitProgramCoachingByUnit + mapOf(
+                    "pack-358" to com.chadgeist.frontierfieldhouse.model.CubPackProgramAndCrossoverPlanKt(
+                        unitId = "pack-358",
+                        activeDensOrPatrolsCount = 6,
+                        balooOrIolsTrainedAdultsCount = 2,
+                        pinewoodOrShakedownPlanned = true,
+                        blueAndGoldOrCrossoverPlanned = true,
+                        summertimeOutdoorTrackReady = true,
+                        programCoachingHighlightNote = "Two parents registered for spring HMC BALOO"
+                    ),
+                    "pack-585" to com.chadgeist.frontierfieldhouse.model.CubPackProgramAndCrossoverPlanKt(
+                        unitId = "pack-585",
+                        activeDensOrPatrolsCount = 5,
+                        balooOrIolsTrainedAdultsCount = 1,
+                        pinewoodOrShakedownPlanned = true
+                    )
+                ),
+                packAolRetentionByPack = base.season2Wave3Operations.packAolRetentionByPack + mapOf(
+                    "pack-358" to com.chadgeist.frontierfieldhouse.model.PackAolRetentionMatchPlanKt(
+                        unitId = "pack-358",
+                        graduatingAolCount = 8,
+                        committedToTroopCount = 7,
+                        undecidedFamiliesCount = 1,
+                        troopCampoutOrMeetingVisited = true,
+                        myScoutingTransferWalkthroughDone = true,
+                        targetTroopCodesNote = "T-358B, T-377F"
+                    ),
+                    "pack-333" to com.chadgeist.frontierfieldhouse.model.PackAolRetentionMatchPlanKt(
+                        unitId = "pack-333",
+                        graduatingAolCount = 4,
+                        committedToTroopCount = 2,
+                        undecidedFamiliesCount = 2,
+                        troopCampoutOrMeetingVisited = false,
+                        targetTroopCodesNote = "T-377F"
+                    )
+                ),
+                rtCubBreakoutClinic = com.chadgeist.frontierfieldhouse.model.RtCubBreakoutClinicPlanKt(
+                    featuredRankOrAdventureFocus = "Pinewood Inspection & AOL Outdoor Adventurer",
+                    cubBreakoutFacilitatorAdult = "Chad Geist",
+                    handsOnPropOrCraftReady = true,
+                    balooAndDayCampDatesAnnounced = true,
+                    aolTroopOpenHouseFlyerShared = true,
+                    takeHomeLeaderTipNote = "Keep Pinewood power saws adult-operated behind a safety line"
+                ),
+                districtCubFamilyEvent = com.chadgeist.frontierfieldhouse.model.DistrictCubFamilyEventPlanKt(
+                    cubEventTitle = "Frontier District Pinewood Championship",
+                    eventDate = "2027-03-20",
+                    registeredCubPacksCount = 12,
+                    estimatedCubYouthCount = 95,
+                    balooOrRangeCertVerified = true,
+                    scaleTrackOrGearTested = true,
+                    familyWelcomeAndJoinTableReady = true
+                ),
+                troop377AolOpenHouse = com.chadgeist.frontierfieldhouse.model.Troop377AolOpenHousePlanKt(
+                    openHouseDate = "2027-02-22",
+                    invitedPackCodesNote = "Pack 333F, Pack 307F, Pack 585F",
+                    expectedVisitingAolCount = 11,
+                    youthTroopGuidesAndSplAssigned = true,
+                    handsOnSkillStationReady = true,
+                    parentQaAndGearDisplayReady = true,
+                    hostLeadAdult = "Chad Geist"
+                )
+            )
+        )
+
+        // Cub Pack BALOO & Signature Milestones
+        val progEval = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave3Logic.evaluatePortfolioProgramCoaching(state)
+        assertEquals(2, progEval.balooReadyPacksCount)
+        assertEquals(1, progEval.allSignatureEventsReadyUnitsCount)
+        val p358Prog = progEval.rows.first { it.unitId == "pack-358" }
+        assertTrue(p358Prog.outdoorBenchStrong)
+        val progBrief = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave3Logic.buildUnitProgramCoachingBriefText(state)
+        assertTrue(progBrief.contains("2+ Bench ✓"))
+        assertFalse(progBrief.contains(secretUnitNote))
+
+        // 4-Pack AOL-to-Troop Retention Matchmaker (9/12 = 75%)
+        val aolEval = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave3Logic.evaluatePortfolioAolRetention(state)
+        assertEquals(12, aolEval.totalGraduatingAolCount)
+        assertEquals(9, aolEval.totalCommittedToTroopCount)
+        assertEquals(3, aolEval.totalUndecidedFamiliesCount)
+        assertEquals(75, aolEval.portfolioRetentionPct)
+        val aolBrief = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave3Logic.buildAolRetentionMatchmakerBriefText(state)
+        assertTrue(aolBrief.contains("9/12 AOL youth committed (75%)"))
+        assertFalse(aolBrief.contains(secretUnitNote))
+
+        // Oley RT Cub Breakout Clinic
+        val clinicEval = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave3Logic.evaluateRtCubBreakoutClinic(state)
+        assertTrue(clinicEval.isClinicReady)
+        val clinicPromo = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave3Logic.buildRtCubBreakoutPromoText(state)
+        assertTrue(clinicPromo.contains("Pinewood Inspection"))
+        assertFalse(clinicPromo.contains(secretRtNote))
+
+        // District Cub Family Event (12/18 = 67%)
+        val cubEv = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave3Logic.evaluateDistrictCubFamilyEvent(state)
+        assertTrue(cubEv.isEventReady)
+        assertEquals(67, cubEv.packParticipationPct)
+
+        // Troop 377F AOL Open House Hosting
+        val hostEv = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave3Logic.evaluateTroop377AolOpenHouse(state)
+        assertTrue(hostEv.isHostingReady)
+        assertTrue(com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave3Logic.buildTroop377AolOpenHouseInviteText(state).contains("Pack 333F"))
+
+        // 2027 Cub & AOL GTSS Referee
+        val tentRule = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave3Logic.getCubAndAol2027PolicyRuling("cub-family-and-youth-tenting")
+        assertTrue(tentRule.verdictBadge.contains("OWN PARENT PERMITTED IN CUBS ONLY"))
+        assertTrue(com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave3Logic.formatCubAndAol2027ShareText(tentRule).contains("CUB PARENT VS. YOUTH TENTING"))
+
+        // Watch snapshot serialization check
+        val watchJson = org.json.JSONObject(
+            com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge.buildWatchSnapshotJson(
+                state,
+                LocalDate.of(2027, 2, 12)
+            )
+        )
+        assertEquals(2, watchJson.getInt("balooReadyPacksCount"))
+        assertEquals(9, watchJson.getInt("aolCommittedTotalCount"))
+        assertTrue(watchJson.getBoolean("troopAolHostReady"))
+
+        // Full JSON codec round-trip
+        val decoded = FieldhouseSeedAndCodec.decodeFromJson(FieldhouseSeedAndCodec.encodeToJson(state))
+        assertEquals(2, decoded.season2Wave3Operations.unitProgramCoachingByUnit["pack-358"]?.balooOrIolsTrainedAdultsCount)
+        assertEquals(7, decoded.season2Wave3Operations.packAolRetentionByPack["pack-358"]?.committedToTroopCount)
+        assertEquals("Chad Geist", decoded.season2Wave3Operations.rtCubBreakoutClinic.cubBreakoutFacilitatorAdult)
+        assertEquals(12, decoded.season2Wave3Operations.districtCubFamilyEvent.registeredCubPacksCount)
+        assertEquals(11, decoded.season2Wave3Operations.troop377AolOpenHouse.expectedVisitingAolCount)
+
+        // Selective clear isolation across unit:pack-358, frontier-rt, and troop-377
+        val (afterPack358Clear, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic.applySelectiveSectionClear(decoded, "unit:pack-358")
+        assertEquals(0, afterPack358Clear.season2Wave3Operations.unitProgramCoachingByUnit["pack-358"]?.balooOrIolsTrainedAdultsCount)
+        assertEquals(0, afterPack358Clear.season2Wave3Operations.packAolRetentionByPack["pack-358"]?.committedToTroopCount)
+        assertEquals(1, afterPack358Clear.season2Wave3Operations.unitProgramCoachingByUnit["pack-585"]?.balooOrIolsTrainedAdultsCount)
+        assertEquals(2, afterPack358Clear.season2Wave3Operations.packAolRetentionByPack["pack-333"]?.committedToTroopCount)
+        assertEquals(12, afterPack358Clear.season2Wave3Operations.districtCubFamilyEvent.registeredCubPacksCount)
+
+        val (afterRtClear, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic.applySelectiveSectionClear(afterPack358Clear, "frontier-rt")
+        assertTrue(afterRtClear.season2Wave3Operations.rtCubBreakoutClinic.featuredRankOrAdventureFocus.isBlank())
+        assertEquals(0, afterRtClear.season2Wave3Operations.districtCubFamilyEvent.registeredCubPacksCount)
+        assertEquals(11, afterRtClear.season2Wave3Operations.troop377AolOpenHouse.expectedVisitingAolCount)
+
+        val (afterT377Clear, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic.applySelectiveSectionClear(afterRtClear, "troop-377")
+        assertEquals(0, afterT377Clear.season2Wave3Operations.troop377AolOpenHouse.expectedVisitingAolCount)
+        assertEquals(1, afterT377Clear.season2Wave3Operations.unitProgramCoachingByUnit["pack-585"]?.balooOrIolsTrainedAdultsCount)
+    }
 }
 
 

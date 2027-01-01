@@ -700,6 +700,13 @@ private fun WearHomeHubScreen(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
+                    text = "BALOO ${snapshot.balooReadyPacksCount}/4 · AOL Bridging ${snapshot.aolCommittedTotalCount}",
+                    color = TextCream,
+                    fontSize = 10.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
                     text = "Events: ${snapshot.eventSafetyReadyLabel}",
                     color = TextMuted,
                     fontSize = 10.sp,
@@ -709,6 +716,8 @@ private fun WearHomeHubScreen(
                 Text(
                     text = if (snapshot.troopNetProceedsLabel.startsWith("Net $")) {
                         "${snapshot.troopNetProceedsLabel} · ${snapshot.gearReadyLabel}"
+                    } else if (snapshot.troopAolHostReady) {
+                        "T377: AOL Open House Ready ✓"
                     } else if (snapshot.troopRunwayFunded) {
                         "T377: 6-Mo Budget Runway Funded ✓"
                     } else if (snapshot.parentSheetReady) {

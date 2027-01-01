@@ -238,6 +238,14 @@ import {
   Troop377SeasonalRunwayForecasterCard,
   UnitMetricsTrendAndSparklineCard,
 } from './components/Season2Wave2Cards';
+import {
+  CubAndAol2027PolicyRefereeCard,
+  CubPackProgramAndBalooCoachingCard,
+  DistrictCubFamilyEventPlannerCard,
+  PackAolRetentionMatchmakerCard,
+  RtCubBreakoutClinicPlannerCard,
+  Troop377AolOpenHousePlannerCard,
+} from './components/Season2Wave3Cards';
 
 const STORAGE_KEY = 'frontier_fieldhouse_state_v1';
 
@@ -1364,6 +1372,9 @@ export const App: React.FC = () => {
                 onUpdateSeason2Wave1={(updatedS2W1) =>
                   commitState((prev) => ({ ...prev, season2Wave1Operations: updatedS2W1 }))
                 }
+                onUpdateSeason2Wave3={(updatedS2W3) =>
+                  commitState((prev) => ({ ...prev, season2Wave3Operations: updatedS2W3 }))
+                }
                 onOpenQuickSetup={(uid) => setGuidedSetupUnitId(uid)}
                 onOpenSelectiveClear={(uid) => {
                   setSelectiveClearUnitId(uid);
@@ -1504,10 +1515,21 @@ export const App: React.FC = () => {
                     />
 
                     <CollapsibleToolsSection
-                      title="Metrics Trends, Meeting Checklist, Annual Review, Key-3, Training & Matrix"
-                      subtitle="6-metric sparkbars & deltas, Pack/Troop meeting pacing, annual conference, Key-3, training/YPT & table"
-                      toolCount={11}
+                      title="Cub BALOO & Dens, Metrics Trends, Meeting Checklist, Annual Review & Matrix"
+                      subtitle="Den/BALOO & signature milestones, 6-metric sparkbars, meeting pacing, annual conference, Key-3 & matrix"
+                      toolCount={12}
                     >
+                      <CubPackProgramAndBalooCoachingCard
+                        state={state}
+                        onUpdateSeason2Wave3={(updatedS2W3) =>
+                          commitState((prev) => ({
+                            ...prev,
+                            season2Wave3Operations: updatedS2W3,
+                          }))
+                        }
+                        onToast={showToast}
+                      />
+
                       <UnitMetricsTrendAndSparklineCard
                         state={state}
                         onUpdateUnit={(updatedUnit) =>
@@ -1711,10 +1733,21 @@ export const App: React.FC = () => {
                     />
 
                     <CollapsibleToolsSection
-                      title="Annual Budget & Feb 2028 Cycle, 12-Mo Outdoor Plan, Den Chiefs & Charter Partners"
-                      subtitle="Program budgets, Feb 2028 cycle, summer camp readiness, Den Chief bridges, and charter stewardship"
-                      toolCount={7}
+                      title="4-Pack AOL Retention Matchmaker, Budget & Feb 2028, 12-Mo Outdoor, Den Chiefs & Charter"
+                      subtitle="AOL-to-Troop retention & fit, budgets, Feb 2028 cycle, summer camp, Den Chief bridges, and charter stewardship"
+                      toolCount={8}
                     >
+                      <PackAolRetentionMatchmakerCard
+                        state={state}
+                        onUpdateSeason2Wave3={(updatedS2W3) =>
+                          commitState((prev) => ({
+                            ...prev,
+                            season2Wave3Operations: updatedS2W3,
+                          }))
+                        }
+                        onToast={showToast}
+                      />
+
                       <SiblingDenChiefAndGearBridgeCard
                         state={state}
                         onUpdateWave8={(updatedW8) =>
@@ -2176,10 +2209,21 @@ export const App: React.FC = () => {
                   />
 
                   <CollapsibleToolsSection
-                    title="44-Unit Momentum, Sign-In QR & Streaks, Theme Arc, DC Huddle & Packet"
-                    subtitle="Pack/Troop turnout momentum, table-tent QR & 44-unit streaks, monthly themes, DC huddle, speakers & handout"
-                    toolCount={11}
+                    title="Cub Breakout Clinic, 44-Unit Momentum, Sign-In QR & Streaks, Theme Arc & Packet"
+                    subtitle="Cub leader den clinic, Pack/Troop turnout momentum, table-tent QR & streaks, monthly themes & DC huddle"
+                    toolCount={12}
                   >
+                    <RtCubBreakoutClinicPlannerCard
+                      state={state}
+                      onUpdateSeason2Wave3={(updatedS2W3) =>
+                        commitState((prev) => ({
+                          ...prev,
+                          season2Wave3Operations: updatedS2W3,
+                        }))
+                      }
+                      onToast={showToast}
+                    />
+
                     <FrontierDistrictMomentumForecastCard
                       state={state}
                       onUpdateSeason2Wave2={(updatedS2W2) =>
@@ -2341,10 +2385,21 @@ export const App: React.FC = () => {
                   />
 
                   <CollapsibleToolsSection
-                    title="Capacity Forecaster, HQ Gate & Comms, Gear/Trophies, Safety, Weather, Budget & Judge"
-                    subtitle="Turnout/station sizing, gate & radio, gear/trophy locker, adult duty roster, weather plan, budget, AAR & scorer"
-                    toolCount={12}
+                    title="Cub Family/Pinewood Planner, Capacity Forecaster, HQ Gate, Gear, Safety & Judge"
+                    subtitle="18-Pack Cub derby/family day, turnout/station sizing, gate & radio, gear/trophy locker, duty roster & scorer"
+                    toolCount={13}
                   >
+                    <DistrictCubFamilyEventPlannerCard
+                      state={state}
+                      onUpdateSeason2Wave3={(updatedS2W3) =>
+                        commitState((prev) => ({
+                          ...prev,
+                          season2Wave3Operations: updatedS2W3,
+                        }))
+                      }
+                      onToast={showToast}
+                    />
+
                     <DistrictEventCapacityForecasterCard
                       state={state}
                       onUpdateSeason2Wave2={(updatedS2W2) =>
@@ -2923,10 +2978,21 @@ export const App: React.FC = () => {
                   />
 
                   <CollapsibleToolsSection
-                    title="Eagle Workday Support, Pre-Camp Swim & Dietary, New-Scout Welcome & Map"
-                    subtitle="Eagle workday GTSS/committee support, swim checks, first-year onboarding, campsite details, and camp map"
-                    toolCount={6}
+                    title="AOL Open House Hosting, Eagle Workdays, Pre-Camp Swim/Dietary, New Scouts & Map"
+                    subtitle="Feeder-Pack AOL skill night, Eagle workday support, swim checks, first-year onboarding, campsite & camp map"
+                    toolCount={7}
                   >
+                    <Troop377AolOpenHousePlannerCard
+                      state={state}
+                      onUpdateSeason2Wave3={(updatedS2W3) =>
+                        commitState((prev) => ({
+                          ...prev,
+                          season2Wave3Operations: updatedS2W3,
+                        }))
+                      }
+                      onToast={showToast}
+                    />
+
                     <Troop377EagleWorkdaySupportCard
                       state={state}
                       onUpdateWave9={(updatedW9) =>
@@ -3156,10 +3222,11 @@ export const App: React.FC = () => {
                   <Wave4Jan2027AdvancementRefereeCard onToast={showToast} />
                   <Interactive2027PolicySimulatorCard onToast={showToast} />
                   <CollapsibleToolsSection
-                    title="2027 Timeline Referee, Age Matrix, Digital/GTA 10/Charter, Travel, Camping & Fiscal"
-                    subtitle="2027–2028 cutover & Feb 2028 cycle, Cub/Scouts BSA age matrix, digital/GTA 10, vehicles/WFA, BALOO & fiscal"
-                    toolCount={9}
+                    title="Cub/BALOO/AOL Referee, 2027 Timeline, Age Matrix, Digital/GTA 10, Travel & Fiscal"
+                    subtitle="Cub camping/BALOO/tenting/crossover, 2027–2028 cutover, age matrix, digital/GTA 10, vehicles/WFA & fiscal"
+                    toolCount={10}
                   >
+                    <CubAndAol2027PolicyRefereeCard onToast={showToast} />
                     <Transition2027TimelineCalculatorCard onToast={showToast} />
                     <AgeAppropriate2027ActivityMatrixCard onToast={showToast} />
                     <InclusionAndRenewal2027RefereeCard onToast={showToast} />
