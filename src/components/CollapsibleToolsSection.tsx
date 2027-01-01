@@ -59,14 +59,45 @@ export function RoleSubTabBar<T extends string>({
   );
 }
 
+export interface DrawerCategoryGroup {
+  id: string;
+  label: string;
+  childIndices: number[];
+}
+
 export const CollapsibleToolsSection: React.FC<{
   title: string;
   subtitle?: string;
   toolCount?: number;
   defaultOpen?: boolean;
+  categories?: DrawerCategoryGroup[];
   children: React.ReactNode;
-}> = ({ title, subtitle, toolCount, defaultOpen = false, children }) => {
+}> = ({
+  title,
+  subtitle,
+  toolCount,
+  defaultOpen = false,
+  categories,
+  children,
+}) => {
   const [open, setOpen] = useState(defaultOpen);
+  const [activeCatId, setActiveCatId] = useState<string>(
+    categories && categories.length > 0 ? categories[0].id : 'all'
+  );
+
+  const childArray = React.Children.toArray(children);
+  const hasCategories = Boolean(
+    categories && categories.length > 0 && childArray.length > 0
+  );
+
+  const visibleChildren = (() => {
+    if (!hasCategories || activeCatId === 'all') return childArray;
+    const found = categories!.find((c) => c.id === activeCatId);
+    if (!found) return childArray;
+    return found.childIndices
+      .filter((idx) => idx >= 0 && idx < childArray.length)
+      .map((idx) => childArray[idx]);
+  })();
 
   return (
     <section className="space-y-4">
@@ -112,7 +143,83 @@ export const CollapsibleToolsSection: React.FC<{
         </span>
       </button>
 
-      {open && <div className="space-y-6">{children}</div>}
+      {open && (
+        <div className="space-y-5">
+          {hasCategories && (
+            <div
+              role="tablist"
+              aria-label={`${title} categories`}
+              className="flex items-center gap-1.5 overflow-x-auto no-scrollbar rounded-2xl p-1.5"
+              style={{
+                backgroundColor: 'var(--fh-surface-low)',
+                border: '1px solid var(--fh-outline)',
+              }}
+            >
+              {categories!.map((cat) => {
+                const isActive = activeCatId === cat.id;
+                const count = cat.childIndices.filter(
+                  (idx) => idx >= 0 && idx < childArray.length
+                ).length;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => {
+                      triggerHaptic(6);
+                      setActiveCatId(cat.id);
+                    }}
+                    className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold whitespace-nowrap transition ${
+                      isActive
+                        ? 'fh-btn-primary shadow-sm'
+                        : 'opacity-75 hover:opacity-100'
+                    }`}
+                  >
+                    <span>{cat.label}</span>
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-black ${
+                        isActive
+                          ? 'bg-black/25 text-current'
+                          : 'bg-white/10 text-amber-200'
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeCatId === 'all'}
+                onClick={() => {
+                  triggerHaptic(6);
+                  setActiveCatId('all');
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-extrabold whitespace-nowrap transition ${
+                  activeCatId === 'all'
+                    ? 'fh-btn-primary shadow-sm'
+                    : 'opacity-75 hover:opacity-100'
+                }`}
+              >
+                <span>All Tools</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-black ${
+                    activeCatId === 'all'
+                      ? 'bg-black/25 text-current'
+                      : 'bg-white/10 text-amber-200'
+                  }`}
+                >
+                  {childArray.length}
+                </span>
+              </button>
+            </div>
+          )}
+
+          <div className="space-y-6">{visibleChildren}</div>
+        </div>
+      )}
     </section>
   );
 };

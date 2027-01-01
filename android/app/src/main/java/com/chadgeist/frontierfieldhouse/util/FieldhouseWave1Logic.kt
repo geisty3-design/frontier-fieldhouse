@@ -620,6 +620,9 @@ object FieldhouseWave1Logic {
                     offlineRadioRelay = OfflineRadioAndDeadZoneRelayPlanKt(),
                     rtOutdoorPromoTracker = RtOutdoorPromoAndCamporeePlanKt()
                 ),
+                season2Wave5Operations = state.season2Wave5Operations.copy(
+                    pinnedPriorities = state.season2Wave5Operations.pinnedPriorities.filterNot { it.roleScope == "roundtable" }
+                ),
                 updatedAt = nowIso
             )
             return Triple(
@@ -696,6 +699,9 @@ object FieldhouseWave1Logic {
                 ),
                 season2Wave4Operations = state.season2Wave4Operations.copy(
                     troop377CampsiteDuty = Troop377CampsiteAndDutyPlanKt()
+                ),
+                season2Wave5Operations = state.season2Wave5Operations.copy(
+                    pinnedPriorities = state.season2Wave5Operations.pinnedPriorities.filterNot { it.roleScope == "troop377" }
                 ),
                 updatedAt = nowIso
             )

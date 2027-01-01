@@ -229,6 +229,7 @@ fun FrontierFieldhouseScreen(
     var selectedUnitId by remember { mutableStateOf("pack-358") }
     var openDossierOnPhone by remember { mutableStateOf(false) }
     var showQuickJump by remember { mutableStateOf(false) }
+    var showGlobalSearch by remember { mutableStateOf(false) }
     var showQrScanner by remember { mutableStateOf(false) }
     var showIcsImporter by remember { mutableStateOf(false) }
     var showGmailCalendarSyncDialog by remember { mutableStateOf(false) }
@@ -654,7 +655,7 @@ fun FrontierFieldhouseScreen(
                     contactLoggerPrefill = null
                     showContactLogger = true
                 },
-                onOpenQuickJump = { showQuickJump = true },
+                onOpenQuickJump = { showGlobalSearch = true },
                 onOpenRedLantern = { showRedLantern = true },
                 onOpenOtaUpdater = { showOtaUpdateDialog = true },
                 onOpenSettings = { showSettingsDialog = true },
@@ -691,6 +692,46 @@ fun FrontierFieldhouseScreen(
                         onToast = ::toast
                     )
                 }
+            }
+
+            Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+                TonightsMissionCommandBentoBar(
+                    state = state,
+                    onUpdateSeason2Wave5 = { nextS2W5 ->
+                        onUpdateState(state.copy(season2Wave5Operations = nextS2W5))
+                    },
+                    onNavigateTarget = { tabKey, unitId ->
+                        if (!unitId.isNullOrBlank()) {
+                            selectedUnitId = unitId
+                            activeTab = FieldhouseTab.UNITS
+                            activeOrgId = "unit:$unitId"
+                            openDossierOnPhone = false
+                        } else {
+                            val mappedTab = when (tabKey) {
+                                "roundtable" -> FieldhouseTab.ROUNDTABLE
+                                "troop377" -> FieldhouseTab.TROOP_377
+                                "policy2027" -> FieldhouseTab.POLICY_2027
+                                else -> FieldhouseTab.UNITS
+                            }
+                            syncTabAndOrg(mappedTab)
+                        }
+                    },
+                    onOpenContactLogger = { unitTarget, prefillGoal ->
+                        editingContactEntry = null
+                        contactLoggerTarget = unitTarget ?: selectedUnitId
+                        contactLoggerPrefill = if (!prefillGoal.isNullOrBlank()) {
+                            ContactPrefillKt(
+                                strengths = "",
+                                goals = prefillGoal,
+                                followUp = "Check progress before next Frontier Roundtable"
+                            )
+                        } else null
+                        showContactLogger = true
+                    },
+                    onOpenGlobalSearch = { showGlobalSearch = true },
+                    onOpenMyScoutingQueue = { showMyScoutingQueueDialog = true },
+                    onToast = ::toast
+                )
             }
 
             Box(
@@ -931,6 +972,28 @@ fun FrontierFieldhouseScreen(
             }
         }
     }
+
+    GlobalFieldhouseSearchDialog(
+        isOpen = showGlobalSearch,
+        state = state,
+        onDismiss = { showGlobalSearch = false },
+        onNavigateResult = { tabKey, unitId ->
+            if (!unitId.isNullOrBlank()) {
+                selectedUnitId = unitId
+                activeTab = FieldhouseTab.UNITS
+                activeOrgId = "unit:$unitId"
+                openDossierOnPhone = false
+            } else {
+                val mappedTab = when (tabKey) {
+                    "roundtable" -> FieldhouseTab.ROUNDTABLE
+                    "troop377" -> FieldhouseTab.TROOP_377
+                    "policy2027" -> FieldhouseTab.POLICY_2027
+                    else -> FieldhouseTab.UNITS
+                }
+                syncTabAndOrg(mappedTab)
+            }
+        }
+    )
 
     QuickJumpCommandDialog(
         isOpen = showQuickJump,
@@ -1804,10 +1867,12 @@ private fun CollapsibleToolsBentoCard(
     subtitle: String,
     toolCount: Int,
     defaultOpen: Boolean = false,
-    content: @Composable ColumnScope.() -> Unit
+    categories: List<Pair<String, @Composable ColumnScope.() -> Unit>>? = null,
+    content: @Composable ColumnScope.() -> Unit = {}
 ) {
     val tap = rememberHapticTap()
     var open by remember { mutableStateOf(defaultOpen) }
+    var activeCategoryIndex by remember { mutableStateOf(0) } // 0..size-1, or -1 for All
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Surface(
@@ -1866,10 +1931,56 @@ private fun CollapsibleToolsBentoCard(
         }
 
         AnimatedVisibility(visible = open) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-                content = content
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                if (!categories.isNullOrEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        categories.forEachIndexed { index, (catLabel, _) ->
+                            FilterChip(
+                                selected = activeCategoryIndex == index,
+                                onClick = {
+                                    tap()
+                                    activeCategoryIndex = index
+                                },
+                                label = {
+                                    Text(
+                                        text = catLabel,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                }
+                            )
+                        }
+                        FilterChip(
+                            selected = activeCategoryIndex == -1,
+                            onClick = {
+                                tap()
+                                activeCategoryIndex = -1
+                            },
+                            label = {
+                                Text(
+                                    text = "All ($toolCount)",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            }
+                        )
+                    }
+
+                    if (activeCategoryIndex == -1) {
+                        categories.forEach { (_, block) -> block() }
+                    } else {
+                        val safeIdx = activeCategoryIndex.coerceIn(0, categories.lastIndex)
+                        categories[safeIdx].second.invoke(this)
+                    }
+                } else {
+                    content()
+                }
+            }
         }
     }
 }
@@ -2213,116 +2324,137 @@ private fun UnitsHubContent(
 
                                 item {
                                     CollapsibleToolsBentoCard(
-                                        title = "Outdoor & Camporee Readiness, Cub BALOO & Dens, Metrics Trends & Matrix",
-                                        subtitle = "6-unit Camporee/Klondike shakedowns, Den/BALOO milestones, 6-metric sparkbars, meeting pacing & matrix",
-                                        toolCount = 13
-                                    ) {
-                                        UnitOutdoorCamporeeReadinessBentoCard(
-                                            state = state,
-                                            onUpdateSeason2Wave4 = { nextS2W4 ->
-                                                onUpdateState(state.copy(season2Wave4Operations = nextS2W4))
-                                            },
-                                            onToast = onToast
-                                        )
-                                        CubPackProgramAndBalooCoachingBentoCard(
-                                            state = state,
-                                            onUpdateSeason2Wave3 = { nextS2W3 ->
-                                                onUpdateState(state.copy(season2Wave3Operations = nextS2W3))
-                                            },
-                                            onToast = onToast
-                                        )
-                                        UnitMetricsTrendAndSparklineBentoCard(
-                                            state = state,
-                                            onUpdateUnit = { updatedUnit ->
-                                                onUpdateState(
-                                                    state.copy(
-                                                        units = state.units.map { u ->
-                                                            if (u.id == updatedUnit.id) updatedUnit else u
-                                                        }
-                                                    )
+                                        title = "Smart Coaching Advisor, Outdoor & BALOO, Metrics Trends & Matrix",
+                                        subtitle = "Categorized tools: Smart Coach & Metrics · Outdoor, BALOO & Growth · Key-3, Retention & Matrix",
+                                        toolCount = 14,
+                                        categories = listOf(
+                                            "Smart Coach & Metrics" to {
+                                                SmartCoachingSuggestionEngineBentoCard(
+                                                    state = state,
+                                                    onStartCoachingContact = { uid, goal, followUp ->
+                                                        onOpenContactLogger(
+                                                            uid,
+                                                            ContactPrefillKt(
+                                                                strengths = "",
+                                                                goals = goal,
+                                                                followUp = followUp
+                                                            )
+                                                        )
+                                                    },
+                                                    onToast = onToast
+                                                )
+                                                UnitMetricsTrendAndSparklineBentoCard(
+                                                    state = state,
+                                                    onUpdateUnit = { updatedUnit ->
+                                                        onUpdateState(
+                                                            state.copy(
+                                                                units = state.units.map { u ->
+                                                                    if (u.id == updatedUnit.id) updatedUnit else u
+                                                                }
+                                                            )
+                                                        )
+                                                    },
+                                                    onToast = onToast
+                                                )
+                                                MeetingNightObservationBentoCard(
+                                                    state = state,
+                                                    onUpdateSeason2Wave1 = { nextS2W1 ->
+                                                        onUpdateState(state.copy(season2Wave1Operations = nextS2W1))
+                                                    },
+                                                    onToast = onToast
+                                                )
+                                                Wave2FollowUpAndYptRadarBentoCard(
+                                                    state = state,
+                                                    onUpdateState = onUpdateState,
+                                                    onSelectUnit = { uid -> onSelectUnit(uid, false) },
+                                                    onEditContact = onEditContact,
+                                                    onOpenBatchMetrics = onOpenBatchMetrics,
+                                                    onOpenParkingLotPrep = onOpenParkingLotPrep,
+                                                    onOpenQrSheet = onOpenQrSheet,
+                                                    onToast = onToast
                                                 )
                                             },
-                                            onToast = onToast
-                                        )
-                                        MeetingNightObservationBentoCard(
-                                            state = state,
-                                            onUpdateSeason2Wave1 = { nextS2W1 ->
-                                                onUpdateState(state.copy(season2Wave1Operations = nextS2W1))
+                                            "Outdoor, BALOO & Growth" to {
+                                                UnitOutdoorCamporeeReadinessBentoCard(
+                                                    state = state,
+                                                    onUpdateSeason2Wave4 = { nextS2W4 ->
+                                                        onUpdateState(state.copy(season2Wave4Operations = nextS2W4))
+                                                    },
+                                                    onToast = onToast
+                                                )
+                                                CubPackProgramAndBalooCoachingBentoCard(
+                                                    state = state,
+                                                    onUpdateSeason2Wave3 = { nextS2W3 ->
+                                                        onUpdateState(state.copy(season2Wave3Operations = nextS2W3))
+                                                    },
+                                                    onToast = onToast
+                                                )
+                                                UnitAnnualProgramCapstoneBentoCard(
+                                                    state = state,
+                                                    onUpdateWave10 = { nextW10 ->
+                                                        onUpdateState(state.copy(wave10Operations = nextW10))
+                                                    },
+                                                    onToast = onToast
+                                                )
+                                                UnitRecruitmentAndBeAScoutBentoCard(
+                                                    state = state,
+                                                    onUpdateWave6 = { nextW6 ->
+                                                        onUpdateState(state.copy(wave6Operations = nextW6))
+                                                    },
+                                                    onToast = onToast
+                                                )
+                                                UnitAdvancementAndScoutbookBentoCard(
+                                                    state = state,
+                                                    onUpdateWave7 = { nextW7 ->
+                                                        onUpdateState(state.copy(wave7Operations = nextW7))
+                                                    },
+                                                    onToast = onToast
+                                                )
                                             },
-                                            onToast = onToast
+                                            "Key-3, Retention & Matrix" to {
+                                                Key3SuccessionAndTrainingBentoCard(
+                                                    state = state,
+                                                    onUpdateWave5 = { nextW5 ->
+                                                        onUpdateState(state.copy(wave5Operations = nextW5))
+                                                    },
+                                                    onToast = onToast
+                                                )
+                                                UnitAdultTrainingAndSafeguardingBentoCard(
+                                                    state = state,
+                                                    onUpdateWave9 = { nextW9 ->
+                                                        onUpdateState(state.copy(wave9Operations = nextW9))
+                                                    },
+                                                    onToast = onToast
+                                                )
+                                                UnitRetentionAndPulseBentoCard(
+                                                    state = state,
+                                                    onUpdateWave8 = { nextW8 ->
+                                                        onUpdateState(state.copy(wave8Operations = nextW8))
+                                                    },
+                                                    onToast = onToast
+                                                )
+                                                SixUnitExecutiveMatrixBentoCard(
+                                                    units = state.units,
+                                                    contacts = state.contacts,
+                                                    yearWindow = activeYearWindow,
+                                                    commissionerName = state.profileOverride.name,
+                                                    onSelectUnit = { uid ->
+                                                        onSelectOrgId("unit:$uid")
+                                                        onSelectUnit(uid, false)
+                                                    },
+                                                    onToast = onToast
+                                                )
+                                                UnitMomentumForecastBentoCard(
+                                                    state = state,
+                                                    onSelectUnit = { uid ->
+                                                        onSelectOrgId("unit:$uid")
+                                                        onSelectUnit(uid, false)
+                                                    },
+                                                    onLogUnit = { uid -> onOpenContactLogger(uid, null) }
+                                                )
+                                            }
                                         )
-                                        UnitAnnualProgramCapstoneBentoCard(
-                                            state = state,
-                                            onUpdateWave10 = { nextW10 ->
-                                                onUpdateState(state.copy(wave10Operations = nextW10))
-                                            },
-                                            onToast = onToast
-                                        )
-                                        Key3SuccessionAndTrainingBentoCard(
-                                            state = state,
-                                            onUpdateWave5 = { nextW5 ->
-                                                onUpdateState(state.copy(wave5Operations = nextW5))
-                                            },
-                                            onToast = onToast
-                                        )
-                                        UnitAdultTrainingAndSafeguardingBentoCard(
-                                            state = state,
-                                            onUpdateWave9 = { nextW9 ->
-                                                onUpdateState(state.copy(wave9Operations = nextW9))
-                                            },
-                                            onToast = onToast
-                                        )
-                                        UnitRecruitmentAndBeAScoutBentoCard(
-                                            state = state,
-                                            onUpdateWave6 = { nextW6 ->
-                                                onUpdateState(state.copy(wave6Operations = nextW6))
-                                            },
-                                            onToast = onToast
-                                        )
-                                        UnitAdvancementAndScoutbookBentoCard(
-                                            state = state,
-                                            onUpdateWave7 = { nextW7 ->
-                                                onUpdateState(state.copy(wave7Operations = nextW7))
-                                            },
-                                            onToast = onToast
-                                        )
-                                        UnitRetentionAndPulseBentoCard(
-                                            state = state,
-                                            onUpdateWave8 = { nextW8 ->
-                                                onUpdateState(state.copy(wave8Operations = nextW8))
-                                            },
-                                            onToast = onToast
-                                        )
-                                        Wave2FollowUpAndYptRadarBentoCard(
-                                            state = state,
-                                            onUpdateState = onUpdateState,
-                                            onSelectUnit = { uid -> onSelectUnit(uid, false) },
-                                            onEditContact = onEditContact,
-                                            onOpenBatchMetrics = onOpenBatchMetrics,
-                                            onOpenParkingLotPrep = onOpenParkingLotPrep,
-                                            onOpenQrSheet = onOpenQrSheet,
-                                            onToast = onToast
-                                        )
-                                        SixUnitExecutiveMatrixBentoCard(
-                                            units = state.units,
-                                            contacts = state.contacts,
-                                            yearWindow = activeYearWindow,
-                                            commissionerName = state.profileOverride.name,
-                                            onSelectUnit = { uid ->
-                                                onSelectOrgId("unit:$uid")
-                                                onSelectUnit(uid, false)
-                                            },
-                                            onToast = onToast
-                                        )
-                                        UnitMomentumForecastBentoCard(
-                                            state = state,
-                                            onSelectUnit = { uid ->
-                                                onSelectOrgId("unit:$uid")
-                                                onSelectUnit(uid, false)
-                                            },
-                                            onLogUnit = { uid -> onOpenContactLogger(uid, null) }
-                                        )
-                                    }
+                                    )
                                 }
                             }
 
@@ -2498,119 +2630,140 @@ private fun UnitsHubContent(
 
                             item {
                                 CollapsibleToolsBentoCard(
-                                    title = "Outdoor & Camporee Readiness, Cub BALOO & Dens, Metrics Trends & Matrix",
-                                    subtitle = "6-unit Camporee/Klondike shakedowns, Den/BALOO milestones, 6-metric sparkbars, meeting pacing & matrix",
-                                    toolCount = 13
-                                ) {
-                                    UnitOutdoorCamporeeReadinessBentoCard(
-                                        state = state,
-                                        onUpdateSeason2Wave4 = { nextS2W4 ->
-                                            onUpdateState(state.copy(season2Wave4Operations = nextS2W4))
-                                        },
-                                        onToast = onToast
-                                    )
-                                    CubPackProgramAndBalooCoachingBentoCard(
-                                        state = state,
-                                        onUpdateSeason2Wave3 = { nextS2W3 ->
-                                            onUpdateState(state.copy(season2Wave3Operations = nextS2W3))
-                                        },
-                                        onToast = onToast
-                                    )
-                                    UnitMetricsTrendAndSparklineBentoCard(
-                                        state = state,
-                                        onUpdateUnit = { updatedUnit ->
-                                            onUpdateState(
-                                                state.copy(
-                                                    units = state.units.map { u ->
-                                                        if (u.id == updatedUnit.id) updatedUnit else u
-                                                    }
-                                                )
+                                    title = "Smart Coaching Advisor, Outdoor & BALOO, Metrics Trends & Matrix",
+                                    subtitle = "Categorized tools: Smart Coach & Metrics · Outdoor, BALOO & Growth · Key-3, Retention & Matrix",
+                                    toolCount = 14,
+                                    categories = listOf(
+                                        "Smart Coach & Metrics" to {
+                                            SmartCoachingSuggestionEngineBentoCard(
+                                                state = state,
+                                                onStartCoachingContact = { uid, goal, followUp ->
+                                                    onOpenContactLogger(
+                                                        uid,
+                                                        ContactPrefillKt(
+                                                            strengths = "",
+                                                            goals = goal,
+                                                            followUp = followUp
+                                                        )
+                                                    )
+                                                },
+                                                onToast = onToast
+                                            )
+                                            UnitMetricsTrendAndSparklineBentoCard(
+                                                state = state,
+                                                onUpdateUnit = { updatedUnit ->
+                                                    onUpdateState(
+                                                        state.copy(
+                                                            units = state.units.map { u ->
+                                                                if (u.id == updatedUnit.id) updatedUnit else u
+                                                            }
+                                                        )
+                                                    )
+                                                },
+                                                onToast = onToast
+                                            )
+                                            MeetingNightObservationBentoCard(
+                                                state = state,
+                                                onUpdateSeason2Wave1 = { nextS2W1 ->
+                                                    onUpdateState(state.copy(season2Wave1Operations = nextS2W1))
+                                                },
+                                                onToast = onToast
+                                            )
+                                            Wave2FollowUpAndYptRadarBentoCard(
+                                                state = state,
+                                                onUpdateState = onUpdateState,
+                                                onSelectUnit = { uid ->
+                                                    onSelectUnit(uid, false)
+                                                    onSelectOrgId("unit:$uid")
+                                                },
+                                                onEditContact = onEditContact,
+                                                onOpenBatchMetrics = onOpenBatchMetrics,
+                                                onOpenParkingLotPrep = onOpenParkingLotPrep,
+                                                onOpenQrSheet = onOpenQrSheet,
+                                                onToast = onToast
                                             )
                                         },
-                                        onToast = onToast
-                                    )
-                                    MeetingNightObservationBentoCard(
-                                        state = state,
-                                        onUpdateSeason2Wave1 = { nextS2W1 ->
-                                            onUpdateState(state.copy(season2Wave1Operations = nextS2W1))
+                                        "Outdoor, BALOO & Growth" to {
+                                            UnitOutdoorCamporeeReadinessBentoCard(
+                                                state = state,
+                                                onUpdateSeason2Wave4 = { nextS2W4 ->
+                                                    onUpdateState(state.copy(season2Wave4Operations = nextS2W4))
+                                                },
+                                                onToast = onToast
+                                            )
+                                            CubPackProgramAndBalooCoachingBentoCard(
+                                                state = state,
+                                                onUpdateSeason2Wave3 = { nextS2W3 ->
+                                                    onUpdateState(state.copy(season2Wave3Operations = nextS2W3))
+                                                },
+                                                onToast = onToast
+                                            )
+                                            UnitAnnualProgramCapstoneBentoCard(
+                                                state = state,
+                                                onUpdateWave10 = { nextW10 ->
+                                                    onUpdateState(state.copy(wave10Operations = nextW10))
+                                                },
+                                                onToast = onToast
+                                            )
+                                            UnitRecruitmentAndBeAScoutBentoCard(
+                                                state = state,
+                                                onUpdateWave6 = { nextW6 ->
+                                                    onUpdateState(state.copy(wave6Operations = nextW6))
+                                                },
+                                                onToast = onToast
+                                            )
+                                            UnitAdvancementAndScoutbookBentoCard(
+                                                state = state,
+                                                onUpdateWave7 = { nextW7 ->
+                                                    onUpdateState(state.copy(wave7Operations = nextW7))
+                                                },
+                                                onToast = onToast
+                                            )
                                         },
-                                        onToast = onToast
+                                        "Key-3, Retention & Matrix" to {
+                                            Key3SuccessionAndTrainingBentoCard(
+                                                state = state,
+                                                onUpdateWave5 = { nextW5 ->
+                                                    onUpdateState(state.copy(wave5Operations = nextW5))
+                                                },
+                                                onToast = onToast
+                                            )
+                                            UnitAdultTrainingAndSafeguardingBentoCard(
+                                                state = state,
+                                                onUpdateWave9 = { nextW9 ->
+                                                    onUpdateState(state.copy(wave9Operations = nextW9))
+                                                },
+                                                onToast = onToast
+                                            )
+                                            UnitRetentionAndPulseBentoCard(
+                                                state = state,
+                                                onUpdateWave8 = { nextW8 ->
+                                                    onUpdateState(state.copy(wave8Operations = nextW8))
+                                                },
+                                                onToast = onToast
+                                            )
+                                            SixUnitExecutiveMatrixBentoCard(
+                                                units = state.units,
+                                                contacts = state.contacts,
+                                                yearWindow = activeYearWindow,
+                                                commissionerName = state.profileOverride.name,
+                                                onSelectUnit = { uid ->
+                                                    onSelectOrgId("unit:$uid")
+                                                    onSelectUnit(uid, false)
+                                                },
+                                                onToast = onToast
+                                            )
+                                            UnitMomentumForecastBentoCard(
+                                                state = state,
+                                                onSelectUnit = { uid ->
+                                                    onSelectOrgId("unit:$uid")
+                                                    onSelectUnit(uid, false)
+                                                },
+                                                onLogUnit = { uid -> onOpenContactLogger(uid, null) }
+                                            )
+                                        }
                                     )
-                                    UnitAnnualProgramCapstoneBentoCard(
-                                        state = state,
-                                        onUpdateWave10 = { nextW10 ->
-                                            onUpdateState(state.copy(wave10Operations = nextW10))
-                                        },
-                                        onToast = onToast
-                                    )
-                                    Key3SuccessionAndTrainingBentoCard(
-                                        state = state,
-                                        onUpdateWave5 = { nextW5 ->
-                                            onUpdateState(state.copy(wave5Operations = nextW5))
-                                        },
-                                        onToast = onToast
-                                    )
-                                    UnitAdultTrainingAndSafeguardingBentoCard(
-                                        state = state,
-                                        onUpdateWave9 = { nextW9 ->
-                                            onUpdateState(state.copy(wave9Operations = nextW9))
-                                        },
-                                        onToast = onToast
-                                    )
-                                    UnitRecruitmentAndBeAScoutBentoCard(
-                                        state = state,
-                                        onUpdateWave6 = { nextW6 ->
-                                            onUpdateState(state.copy(wave6Operations = nextW6))
-                                        },
-                                        onToast = onToast
-                                    )
-                                    UnitAdvancementAndScoutbookBentoCard(
-                                        state = state,
-                                        onUpdateWave7 = { nextW7 ->
-                                            onUpdateState(state.copy(wave7Operations = nextW7))
-                                        },
-                                        onToast = onToast
-                                    )
-                                    UnitRetentionAndPulseBentoCard(
-                                        state = state,
-                                        onUpdateWave8 = { nextW8 ->
-                                            onUpdateState(state.copy(wave8Operations = nextW8))
-                                        },
-                                        onToast = onToast
-                                    )
-                                    Wave2FollowUpAndYptRadarBentoCard(
-                                        state = state,
-                                        onUpdateState = onUpdateState,
-                                        onSelectUnit = { uid ->
-                                            onSelectUnit(uid, false)
-                                            onSelectOrgId("unit:$uid")
-                                        },
-                                        onEditContact = onEditContact,
-                                        onOpenBatchMetrics = onOpenBatchMetrics,
-                                        onOpenParkingLotPrep = onOpenParkingLotPrep,
-                                        onOpenQrSheet = onOpenQrSheet,
-                                        onToast = onToast
-                                    )
-                                    SixUnitExecutiveMatrixBentoCard(
-                                        units = state.units,
-                                        contacts = state.contacts,
-                                        yearWindow = activeYearWindow,
-                                        commissionerName = state.profileOverride.name,
-                                        onSelectUnit = { uid ->
-                                            onSelectOrgId("unit:$uid")
-                                            onSelectUnit(uid, false)
-                                        },
-                                        onToast = onToast
-                                    )
-                                    UnitMomentumForecastBentoCard(
-                                        state = state,
-                                        onSelectUnit = { uid ->
-                                            onSelectOrgId("unit:$uid")
-                                            onSelectUnit(uid, false)
-                                        },
-                                        onLogUnit = { uid -> onOpenContactLogger(uid, null) }
-                                    )
-                                }
+                                )
                             }
                         }
 
@@ -3454,123 +3607,118 @@ private fun RoundtableHubContent(
                 item {
                     CollapsibleToolsBentoCard(
                         title = "44-Unit Outdoor Promo, Cub Clinic, Momentum, Sign-In QR & Stream",
-                        subtitle = "Camporee/Klondike 44-unit registration, Cub clinic, turnout momentum, table-tent QR & DC huddle",
-                        toolCount = 13
-                    ) {
-                        RtOutdoorPromoAndCamporeeBentoCard(
-                            state = state,
-                            onUpdateSeason2Wave4 = { nextS2W4 ->
-                                onUpdateState(state.copy(season2Wave4Operations = nextS2W4))
-                            },
-                            onToast = onToast
-                        )
-
-                        RtCubBreakoutClinicPlannerBentoCard(
-                            state = state,
-                            onUpdateSeason2Wave3 = { nextS2W3 ->
-                                onUpdateState(state.copy(season2Wave3Operations = nextS2W3))
-                            },
-                            onToast = onToast
-                        )
-
-                        FrontierDistrictMomentumForecastBentoCard(
-                            state = state,
-                            onUpdateSeason2Wave2 = { nextS2W2 ->
-                                onUpdateState(state.copy(season2Wave2Operations = nextS2W2))
-                            },
-                            onToast = onToast
-                        )
-
-                        RtSignInPosterAndStreakTrackerBentoCard(
-                            state = state,
-                            onUpdateSeason2Wave1 = { nextS2W1 ->
-                                onUpdateState(state.copy(season2Wave1Operations = nextS2W1))
-                            },
-                            onOpenQrSheet = onOpenQrSheet,
-                            onToast = onToast
-                        )
-
-                        RtAnnualThemeCalendarBentoCard(
-                            state = state,
-                            onUpdateWave10 = { nextW10 ->
-                                onUpdateState(state.copy(wave10Operations = nextW10))
-                            },
-                            onToast = onToast
-                        )
-
-                        DcHuddleActionTrackerBentoCard(
-                            state = state,
-                            onUpdateWave7 = { nextW7 ->
-                                onUpdateState(state.copy(wave7Operations = nextW7))
-                            },
-                            onToast = onToast
-                        )
-
-                        RtGuestSpeakerAndHospitalityBentoCard(
-                            state = state,
-                            onUpdateWave8 = { nextW8 ->
-                                onUpdateState(state.copy(wave8Operations = nextW8))
-                            },
-                            onToast = onToast
-                        )
-
-                        RoundtableTakeHomePacketBentoCard(
-                            state = state,
-                            onUpdateWave5 = { nextW5 ->
-                                onUpdateState(state.copy(wave5Operations = nextW5))
-                            },
-                            onToast = onToast
-                        )
-
-                        RoundtableBreakoutRunOfShowBentoCard(
-                            state = state,
-                            onUpdateWave6 = { nextW6 ->
-                                onUpdateState(state.copy(wave6Operations = nextW6))
-                            },
-                            onToast = onToast
-                        )
-
-                        Wave4PostRtRecapAndMissingOutreachBentoCard(
-                            state = state,
-                            onToast = onToast
-                        )
-
-                        HybridRoundtableProducerBentoCard(
-                            state = state,
-                            onUpdateV410 = { updated ->
-                                onUpdateState(state.copy(districtOpsV410 = updated))
-                            },
-                            onToast = onToast
-                        )
-
-                        RtLiveTopicPollAndIcsBentoCard(
-                            state = state,
-                            onUpdateV430 = { updated ->
-                                onUpdateState(state.copy(fieldOpsV430 = updated))
-                            },
-                            onUpdateV410 = { updated ->
-                                onUpdateState(state.copy(districtOpsV410 = updated))
-                            },
-                            onToast = onToast
-                        )
-
-                        OfflineQrFieldhouseBeamBentoCard(
-                            state = state,
-                            onImportStationPacket = { stName, importedEntries ->
-                                val sj = state.stationJudge
-                                val nextMulti = sj.multiStationScores.toMutableMap().apply {
-                                    put(stName, importedEntries)
-                                }
-                                onUpdateState(
-                                    state.copy(
-                                        stationJudge = sj.copy(multiStationScores = nextMulti)
-                                    )
+                        subtitle = "Categorized tools: Promo, Clinic & Momentum · DC Huddle & Floor Run · Sign-In, Hybrid & QR",
+                        toolCount = 13,
+                        categories = listOf(
+                            "Promo, Clinic & Momentum" to {
+                                RtOutdoorPromoAndCamporeeBentoCard(
+                                    state = state,
+                                    onUpdateSeason2Wave4 = { nextS2W4 ->
+                                        onUpdateState(state.copy(season2Wave4Operations = nextS2W4))
+                                    },
+                                    onToast = onToast
                                 )
-                                onToast("Imported ${importedEntries.size} patrol score(s) from $stName")
+                                RtCubBreakoutClinicPlannerBentoCard(
+                                    state = state,
+                                    onUpdateSeason2Wave3 = { nextS2W3 ->
+                                        onUpdateState(state.copy(season2Wave3Operations = nextS2W3))
+                                    },
+                                    onToast = onToast
+                                )
+                                FrontierDistrictMomentumForecastBentoCard(
+                                    state = state,
+                                    onUpdateSeason2Wave2 = { nextS2W2 ->
+                                        onUpdateState(state.copy(season2Wave2Operations = nextS2W2))
+                                    },
+                                    onToast = onToast
+                                )
+                                RtAnnualThemeCalendarBentoCard(
+                                    state = state,
+                                    onUpdateWave10 = { nextW10 ->
+                                        onUpdateState(state.copy(wave10Operations = nextW10))
+                                    },
+                                    onToast = onToast
+                                )
                             },
-                            onToast = onToast
+                            "DC Huddle & Floor Run" to {
+                                DcHuddleActionTrackerBentoCard(
+                                    state = state,
+                                    onUpdateWave7 = { nextW7 ->
+                                        onUpdateState(state.copy(wave7Operations = nextW7))
+                                    },
+                                    onToast = onToast
+                                )
+                                RtGuestSpeakerAndHospitalityBentoCard(
+                                    state = state,
+                                    onUpdateWave8 = { nextW8 ->
+                                        onUpdateState(state.copy(wave8Operations = nextW8))
+                                    },
+                                    onToast = onToast
+                                )
+                                RoundtableTakeHomePacketBentoCard(
+                                    state = state,
+                                    onUpdateWave5 = { nextW5 ->
+                                        onUpdateState(state.copy(wave5Operations = nextW5))
+                                    },
+                                    onToast = onToast
+                                )
+                                RoundtableBreakoutRunOfShowBentoCard(
+                                    state = state,
+                                    onUpdateWave6 = { nextW6 ->
+                                        onUpdateState(state.copy(wave6Operations = nextW6))
+                                    },
+                                    onToast = onToast
+                                )
+                                Wave4PostRtRecapAndMissingOutreachBentoCard(
+                                    state = state,
+                                    onToast = onToast
+                                )
+                            },
+                            "Sign-In, Hybrid & QR" to {
+                                RtSignInPosterAndStreakTrackerBentoCard(
+                                    state = state,
+                                    onUpdateSeason2Wave1 = { nextS2W1 ->
+                                        onUpdateState(state.copy(season2Wave1Operations = nextS2W1))
+                                    },
+                                    onOpenQrSheet = onOpenQrSheet,
+                                    onToast = onToast
+                                )
+                                HybridRoundtableProducerBentoCard(
+                                    state = state,
+                                    onUpdateV410 = { updated ->
+                                        onUpdateState(state.copy(districtOpsV410 = updated))
+                                    },
+                                    onToast = onToast
+                                )
+                                RtLiveTopicPollAndIcsBentoCard(
+                                    state = state,
+                                    onUpdateV430 = { updated ->
+                                        onUpdateState(state.copy(fieldOpsV430 = updated))
+                                    },
+                                    onUpdateV410 = { updated ->
+                                        onUpdateState(state.copy(districtOpsV410 = updated))
+                                    },
+                                    onToast = onToast
+                                )
+                                OfflineQrFieldhouseBeamBentoCard(
+                                    state = state,
+                                    onImportStationPacket = { stName, importedEntries ->
+                                        val sj = state.stationJudge
+                                        val nextMulti = sj.multiStationScores.toMutableMap().apply {
+                                            put(stName, importedEntries)
+                                        }
+                                        onUpdateState(
+                                            state.copy(
+                                                stationJudge = sj.copy(multiStationScores = nextMulti)
+                                            )
+                                        )
+                                        onToast("Imported ${importedEntries.size} patrol score(s) from $stName")
+                                    },
+                                    onToast = onToast
+                                )
+                            }
                         )
-                    }
+                    )
                 }
             }
 
@@ -3689,152 +3837,146 @@ private fun RoundtableHubContent(
                 item {
                     CollapsibleToolsBentoCard(
                         title = "Klondike Sleds & Windchill, Radio Relay, Cub Derby, Capacity, HQ Gate & Judge",
-                        subtitle = "Sled 10-essentials & NWS windchill, offline FRS/GMRS relay, 18-Pack Cub derby, capacity, gate & scorer",
-                        toolCount = 14
-                    ) {
-                        KlondikeSledAndColdWeatherBentoCard(
-                            state = state,
-                            onUpdateSeason2Wave4 = { nextS2W4 ->
-                                onUpdateState(state.copy(season2Wave4Operations = nextS2W4))
+                        subtitle = "Categorized tools: Klondike, Radio & Weather · Cub Derby, Capacity & Gear · Scoring, Gate & Event CRUD",
+                        toolCount = 14,
+                        categories = listOf(
+                            "Klondike, Radio & Weather" to {
+                                KlondikeSledAndColdWeatherBentoCard(
+                                    state = state,
+                                    onUpdateSeason2Wave4 = { nextS2W4 ->
+                                        onUpdateState(state.copy(season2Wave4Operations = nextS2W4))
+                                    },
+                                    onToast = onToast
+                                )
+                                OfflineRadioAndDeadZoneRelayBentoCard(
+                                    state = state,
+                                    onUpdateSeason2Wave4 = { nextS2W4 ->
+                                        onUpdateState(state.copy(season2Wave4Operations = nextS2W4))
+                                    },
+                                    onToast = onToast
+                                )
+                                DistrictEventStaffSafetyBentoCard(
+                                    state = state,
+                                    onUpdateWave5 = { nextW5 ->
+                                        onUpdateState(state.copy(wave5Operations = nextW5))
+                                    },
+                                    onToast = onToast
+                                )
+                                DistrictEventSiteAndWeatherContingencyBentoCard(
+                                    state = state,
+                                    onUpdateWave6 = { nextW6 ->
+                                        onUpdateState(state.copy(wave6Operations = nextW6))
+                                    },
+                                    onToast = onToast
+                                )
                             },
-                            onToast = onToast
-                        )
-
-                        OfflineRadioAndDeadZoneRelayBentoCard(
-                            state = state,
-                            onUpdateSeason2Wave4 = { nextS2W4 ->
-                                onUpdateState(state.copy(season2Wave4Operations = nextS2W4))
-                            },
-                            onToast = onToast
-                        )
-
-                        DistrictCubFamilyEventPlannerBentoCard(
-                            state = state,
-                            onUpdateSeason2Wave3 = { nextS2W3 ->
-                                onUpdateState(state.copy(season2Wave3Operations = nextS2W3))
-                            },
-                            onToast = onToast
-                        )
-
-                        DistrictEventCapacityForecasterBentoCard(
-                            state = state,
-                            onUpdateSeason2Wave2 = { nextS2W2 ->
-                                onUpdateState(state.copy(season2Wave2Operations = nextS2W2))
-                            },
-                            onToast = onToast
-                        )
-
-                        DistrictEventGateAndCommsBentoCard(
-                            state = state,
-                            onUpdateWave9 = { nextW9 ->
-                                onUpdateState(state.copy(wave9Operations = nextW9))
-                            },
-                            onToast = onToast
-                        )
-
-                        DistrictEventGearLockerBentoCard(
-                            state = state,
-                            onUpdateWave10 = { nextW10 ->
-                                onUpdateState(state.copy(wave10Operations = nextW10))
-                            },
-                            onToast = onToast
-                        )
-
-                        DistrictEventStaffSafetyBentoCard(
-                            state = state,
-                            onUpdateWave5 = { nextW5 ->
-                                onUpdateState(state.copy(wave5Operations = nextW5))
-                            },
-                            onToast = onToast
-                        )
-
-                        DistrictEventSiteAndWeatherContingencyBentoCard(
-                            state = state,
-                            onUpdateWave6 = { nextW6 ->
-                                onUpdateState(state.copy(wave6Operations = nextW6))
-                            },
-                            onToast = onToast
-                        )
-
-                        DistrictEventBudgetAndPatchesBentoCard(
-                            state = state,
-                            onUpdateWave8 = { nextW8 ->
-                                onUpdateState(state.copy(wave8Operations = nextW8))
-                            },
-                            onToast = onToast
-                        )
-
-                        DistrictEventAfterActionPlaybookBentoCard(
-                            state = state,
-                            onUpdateWave7 = { nextW7 ->
-                                onUpdateState(state.copy(wave7Operations = nextW7))
-                            },
-                            onToast = onToast
-                        )
-
-                        Wave3FrontierEventPasteAndCrudBentoCard(
-                            activities = state.districtActivities,
-                            frontierOnly = state.frontierOnlyFilter,
-                            onAddActivity = { created ->
-                                onUpdateState(state.copy(districtActivities = listOf(created) + state.districtActivities))
-                            },
-                            onUpdateActivity = { updated ->
-                                onUpdateState(
-                                    state.copy(
-                                        districtActivities = state.districtActivities.map {
-                                            if (it.id == updated.id) updated else it
+                            "Cub Derby, Capacity & Gear" to {
+                                DistrictCubFamilyEventPlannerBentoCard(
+                                    state = state,
+                                    onUpdateSeason2Wave3 = { nextS2W3 ->
+                                        onUpdateState(state.copy(season2Wave3Operations = nextS2W3))
+                                    },
+                                    onToast = onToast
+                                )
+                                DistrictEventCapacityForecasterBentoCard(
+                                    state = state,
+                                    onUpdateSeason2Wave2 = { nextS2W2 ->
+                                        onUpdateState(state.copy(season2Wave2Operations = nextS2W2))
+                                    },
+                                    onToast = onToast
+                                )
+                                DistrictEventGearLockerBentoCard(
+                                    state = state,
+                                    onUpdateWave10 = { nextW10 ->
+                                        onUpdateState(state.copy(wave10Operations = nextW10))
+                                    },
+                                    onToast = onToast
+                                )
+                                DistrictEventBudgetAndPatchesBentoCard(
+                                    state = state,
+                                    onUpdateWave8 = { nextW8 ->
+                                        onUpdateState(state.copy(wave8Operations = nextW8))
+                                    },
+                                    onToast = onToast
+                                )
+                                ScoutQuestAndSpringCommandBentoCard(
+                                    state = state,
+                                    onUpdateV410 = { updated ->
+                                        onUpdateState(state.copy(districtOpsV410 = updated))
+                                    },
+                                    onEnsureScoutQuestActivity = { card ->
+                                        if (state.districtActivities.none { it.id == card.id }) {
+                                            onUpdateState(
+                                                state.copy(districtActivities = listOf(card) + state.districtActivities)
+                                            )
                                         }
-                                    )
+                                    },
+                                    onToast = onToast
                                 )
                             },
-                            onDeleteActivity = { actId ->
-                                onUpdateState(
-                                    state.copy(
-                                        districtActivities = state.districtActivities.filterNot { it.id == actId }
-                                    )
+                            "Scoring, Gate & Event CRUD" to {
+                                DistrictEventGateAndCommsBentoCard(
+                                    state = state,
+                                    onUpdateWave9 = { nextW9 ->
+                                        onUpdateState(state.copy(wave9Operations = nextW9))
+                                    },
+                                    onToast = onToast
                                 )
-                            },
-                            onAddMilestone = { ms ->
-                                val merged = (state.milestones.filterNot { it.id == ms.id } + ms).sortedBy { it.date }
-                                onUpdateState(state.copy(milestones = merged))
-                            },
-                            onToast = onToast
+                                DistrictEventAfterActionPlaybookBentoCard(
+                                    state = state,
+                                    onUpdateWave7 = { nextW7 ->
+                                        onUpdateState(state.copy(wave7Operations = nextW7))
+                                    },
+                                    onToast = onToast
+                                )
+                                Wave3FrontierEventPasteAndCrudBentoCard(
+                                    activities = state.districtActivities,
+                                    frontierOnly = state.frontierOnlyFilter,
+                                    onAddActivity = { created ->
+                                        onUpdateState(state.copy(districtActivities = listOf(created) + state.districtActivities))
+                                    },
+                                    onUpdateActivity = { updated ->
+                                        onUpdateState(
+                                            state.copy(
+                                                districtActivities = state.districtActivities.map {
+                                                    if (it.id == updated.id) updated else it
+                                                }
+                                            )
+                                        )
+                                    },
+                                    onDeleteActivity = { actId ->
+                                        onUpdateState(
+                                            state.copy(
+                                                districtActivities = state.districtActivities.filterNot { it.id == actId }
+                                            )
+                                        )
+                                    },
+                                    onAddMilestone = { ms ->
+                                        val merged = (state.milestones.filterNot { it.id == ms.id } + ms).sortedBy { it.date }
+                                        onUpdateState(state.copy(milestones = merged))
+                                    },
+                                    onToast = onToast
+                                )
+                                StationJudgeBentoCard(
+                                    stationJudge = state.stationJudge,
+                                    onUpdateStationJudge = { updatedJudge ->
+                                        onUpdateState(state.copy(stationJudge = updatedJudge))
+                                    },
+                                    onOpenQrSheet = onOpenQrSheet,
+                                    onOpenQrScanner = onOpenQrScanner,
+                                    onToast = onToast
+                                )
+                                MayorHqRaceControlBentoCard(
+                                    state = state,
+                                    onUpdateV400 = { updated ->
+                                        onUpdateState(state.copy(platformV400 = updated))
+                                    },
+                                    onOpenQrScanner = onOpenQrScanner,
+                                    onToast = onToast
+                                )
+                            }
                         )
-
-                        StationJudgeBentoCard(
-                            stationJudge = state.stationJudge,
-                            onUpdateStationJudge = { updatedJudge ->
-                                onUpdateState(state.copy(stationJudge = updatedJudge))
-                            },
-                            onOpenQrSheet = onOpenQrSheet,
-                            onOpenQrScanner = onOpenQrScanner,
-                            onToast = onToast
-                        )
-
-                        MayorHqRaceControlBentoCard(
-                            state = state,
-                            onUpdateV400 = { updated ->
-                                onUpdateState(state.copy(platformV400 = updated))
-                            },
-                            onOpenQrScanner = onOpenQrScanner,
-                            onToast = onToast
-                        )
-
-                        ScoutQuestAndSpringCommandBentoCard(
-                            state = state,
-                            onUpdateV410 = { updated ->
-                                onUpdateState(state.copy(districtOpsV410 = updated))
-                            },
-                            onEnsureScoutQuestActivity = { card ->
-                                if (state.districtActivities.none { it.id == card.id }) {
-                                    onUpdateState(
-                                        state.copy(districtActivities = listOf(card) + state.districtActivities)
-                                    )
-                                }
-                            },
-                            onToast = onToast
-                        )
-                    }
+                    )
                 }
             }
 
@@ -4613,74 +4755,72 @@ private fun Troop377Content(
             item {
                 CollapsibleToolsBentoCard(
                     title = "6-Mo Budget Runway, Court of Honor, Booth Safety, Hospitality, Settlement & Shifts",
-                    subtitle = "6-mo campout/HMSR budget runway, Court of Honor, storefront 2-deep & cash bank, net settlement, bays & shifts",
-                    toolCount = 8
-                ) {
-                    Troop377SeasonalRunwayForecasterBentoCard(
-                        state = state,
-                        onUpdateSeason2Wave2 = { nextS2W2 ->
-                            onUpdateState(state.copy(season2Wave2Operations = nextS2W2))
+                    subtitle = "Categorized tools: Budget, Settlement & Shifts · Court of Honor, Booth & Hospitality",
+                    toolCount = 8,
+                    categories = listOf(
+                        "Budget, Settlement & Shifts" to {
+                            Troop377SeasonalRunwayForecasterBentoCard(
+                                state = state,
+                                onUpdateSeason2Wave2 = { nextS2W2 ->
+                                    onUpdateState(state.copy(season2Wave2Operations = nextS2W2))
+                                },
+                                onToast = onToast
+                            )
+                            Troop377FundraiserSettlementBentoCard(
+                                state = state,
+                                onUpdateWave5 = { nextW5 ->
+                                    onUpdateState(state.copy(wave5Operations = nextW5))
+                                },
+                                onToast = onToast
+                            )
+                            DeliveryDayTailgateDispatchBentoCard(
+                                state = state,
+                                onUpdateV430 = { updated ->
+                                    onUpdateState(state.copy(fieldOpsV430 = updated))
+                                },
+                                onToast = onToast
+                            )
+                            Feb8FundraiserShiftBoardBentoCard(
+                                v370 = state.fieldOpsV370,
+                                onUpdateV370 = { updated ->
+                                    onUpdateState(state.copy(fieldOpsV370 = updated))
+                                },
+                                onToast = onToast
+                            )
                         },
-                        onToast = onToast
+                        "Court of Honor, Booth & Hospitality" to {
+                            Troop377CourtOfHonorPlannerBentoCard(
+                                state = state,
+                                onUpdateWave10 = { nextW10 ->
+                                    onUpdateState(state.copy(wave10Operations = nextW10))
+                                },
+                                onToast = onToast
+                            )
+                            Troop377StorefrontBoothBentoCard(
+                                state = state,
+                                onUpdateWave8 = { nextW8 ->
+                                    onUpdateState(state.copy(wave8Operations = nextW8))
+                                },
+                                onToast = onToast
+                            )
+                            Troop377SpecialEventHospitalityBentoCard(
+                                state = state,
+                                onUpdateWave6 = { nextW6 ->
+                                    onUpdateState(state.copy(wave6Operations = nextW6))
+                                },
+                                onToast = onToast
+                            )
+                            FundraiserCashBoxAndCeremonyBentoSuite(
+                                campaignTitle = visibleCampaigns.firstOrNull()?.title ?: "Krispy Kreme & Giving Bean Winter Fundraiser",
+                                v360 = state.fieldCommandV360,
+                                onUpdateV360 = { updated ->
+                                    onUpdateState(state.copy(fieldCommandV360 = updated))
+                                },
+                                onToast = onToast
+                            )
+                        }
                     )
-
-                    Troop377CourtOfHonorPlannerBentoCard(
-                        state = state,
-                        onUpdateWave10 = { nextW10 ->
-                            onUpdateState(state.copy(wave10Operations = nextW10))
-                        },
-                        onToast = onToast
-                    )
-
-                    Troop377StorefrontBoothBentoCard(
-                        state = state,
-                        onUpdateWave8 = { nextW8 ->
-                            onUpdateState(state.copy(wave8Operations = nextW8))
-                        },
-                        onToast = onToast
-                    )
-
-                    Troop377SpecialEventHospitalityBentoCard(
-                        state = state,
-                        onUpdateWave6 = { nextW6 ->
-                            onUpdateState(state.copy(wave6Operations = nextW6))
-                        },
-                        onToast = onToast
-                    )
-
-                    Troop377FundraiserSettlementBentoCard(
-                        state = state,
-                        onUpdateWave5 = { nextW5 ->
-                            onUpdateState(state.copy(wave5Operations = nextW5))
-                        },
-                        onToast = onToast
-                    )
-
-                    DeliveryDayTailgateDispatchBentoCard(
-                        state = state,
-                        onUpdateV430 = { updated ->
-                            onUpdateState(state.copy(fieldOpsV430 = updated))
-                        },
-                        onToast = onToast
-                    )
-
-                    Feb8FundraiserShiftBoardBentoCard(
-                        v370 = state.fieldOpsV370,
-                        onUpdateV370 = { updated ->
-                            onUpdateState(state.copy(fieldOpsV370 = updated))
-                        },
-                        onToast = onToast
-                    )
-
-                    FundraiserCashBoxAndCeremonyBentoSuite(
-                        campaignTitle = visibleCampaigns.firstOrNull()?.title ?: "Krispy Kreme & Giving Bean Winter Fundraiser",
-                        v360 = state.fieldCommandV360,
-                        onUpdateV360 = { updated ->
-                            onUpdateState(state.copy(fieldCommandV360 = updated))
-                        },
-                        onToast = onToast
-                    )
-                }
+                )
             }
         }
 
@@ -4815,75 +4955,73 @@ private fun Troop377Content(
             item {
                 CollapsibleToolsBentoCard(
                     title = "Campsite Duty & Tenting, AOL Open House, Eagle Workdays, Swim/Dietary & Map",
-                    subtitle = "Patrol duty roster & GTSS tenting, AOL skill night, Eagle workday support, swim checks, new Scouts & map",
-                    toolCount = 8
-                ) {
-                    Troop377CampsiteDutyAndTentingBentoCard(
-                        state = state,
-                        onUpdateSeason2Wave4 = { nextS2W4 ->
-                            onUpdateState(state.copy(season2Wave4Operations = nextS2W4))
+                    subtitle = "Categorized tools: Campsite, Swim & HMSR Map · AOL Bridging, Eagle & New Scouts",
+                    toolCount = 8,
+                    categories = listOf(
+                        "Campsite, Swim & HMSR Map" to {
+                            Troop377CampsiteDutyAndTentingBentoCard(
+                                state = state,
+                                onUpdateSeason2Wave4 = { nextS2W4 ->
+                                    onUpdateState(state.copy(season2Wave4Operations = nextS2W4))
+                                },
+                                onToast = onToast
+                            )
+                            Troop377HmsrSwimAndDietaryBentoCard(
+                                state = state,
+                                onUpdateWave8 = { nextW8 ->
+                                    onUpdateState(state.copy(wave8Operations = nextW8))
+                                },
+                                onToast = onToast
+                            )
+                            OfflineHmsrTacticalMapBentoCard(
+                                v390 = state.flagshipV390,
+                                onUpdateV390 = { updated ->
+                                    onUpdateState(state.copy(flagshipV390 = updated))
+                                },
+                                onOpenQrSheet = onOpenQrSheet,
+                                onToast = onToast
+                            )
+                            val activeWp = state.trailFieldOps.waypoints.find { it.id == state.trailFieldOps.activeWaypointId }
+                                ?: state.trailFieldOps.waypoints.firstOrNull()
+                            HmsrBellAndCampusCompassBentoCard(
+                                activeLat = activeWp?.lat ?: 40.6350,
+                                activeLon = activeWp?.lon ?: -76.0280,
+                                activeLocationLabel = activeWp?.label ?: "HMSR Parade Field",
+                                v360 = state.fieldCommandV360
+                            )
                         },
-                        onToast = onToast
+                        "AOL Bridging, Eagle & New Scouts" to {
+                            Troop377AolOpenHousePlannerBentoCard(
+                                state = state,
+                                onUpdateSeason2Wave3 = { nextS2W3 ->
+                                    onUpdateState(state.copy(season2Wave3Operations = nextS2W3))
+                                },
+                                onToast = onToast
+                            )
+                            Troop377EagleWorkdaySupportBentoCard(
+                                state = state,
+                                onUpdateWave9 = { nextW9 ->
+                                    onUpdateState(state.copy(wave9Operations = nextW9))
+                                },
+                                onToast = onToast
+                            )
+                            Troop377NewScoutOnboardingBentoCard(
+                                state = state,
+                                onUpdateWave6 = { nextW6 ->
+                                    onUpdateState(state.copy(wave6Operations = nextW6))
+                                },
+                                onToast = onToast
+                            )
+                            Troop377CrossoverAndEarlyBirdBentoCard(
+                                state = state,
+                                onUpdateV410 = { updated ->
+                                    onUpdateState(state.copy(districtOpsV410 = updated))
+                                },
+                                onToast = onToast
+                            )
+                        }
                     )
-
-                    Troop377AolOpenHousePlannerBentoCard(
-                        state = state,
-                        onUpdateSeason2Wave3 = { nextS2W3 ->
-                            onUpdateState(state.copy(season2Wave3Operations = nextS2W3))
-                        },
-                        onToast = onToast
-                    )
-
-                    Troop377EagleWorkdaySupportBentoCard(
-                        state = state,
-                        onUpdateWave9 = { nextW9 ->
-                            onUpdateState(state.copy(wave9Operations = nextW9))
-                        },
-                        onToast = onToast
-                    )
-
-                    Troop377HmsrSwimAndDietaryBentoCard(
-                        state = state,
-                        onUpdateWave8 = { nextW8 ->
-                            onUpdateState(state.copy(wave8Operations = nextW8))
-                        },
-                        onToast = onToast
-                    )
-
-                    Troop377NewScoutOnboardingBentoCard(
-                        state = state,
-                        onUpdateWave6 = { nextW6 ->
-                            onUpdateState(state.copy(wave6Operations = nextW6))
-                        },
-                        onToast = onToast
-                    )
-
-                    Troop377CrossoverAndEarlyBirdBentoCard(
-                        state = state,
-                        onUpdateV410 = { updated ->
-                            onUpdateState(state.copy(districtOpsV410 = updated))
-                        },
-                        onToast = onToast
-                    )
-
-                    OfflineHmsrTacticalMapBentoCard(
-                        v390 = state.flagshipV390,
-                        onUpdateV390 = { updated ->
-                            onUpdateState(state.copy(flagshipV390 = updated))
-                        },
-                        onOpenQrSheet = onOpenQrSheet,
-                        onToast = onToast
-                    )
-
-                    val activeWp = state.trailFieldOps.waypoints.find { it.id == state.trailFieldOps.activeWaypointId }
-                        ?: state.trailFieldOps.waypoints.firstOrNull()
-                    HmsrBellAndCampusCompassBentoCard(
-                        activeLat = activeWp?.lat ?: 40.6350,
-                        activeLon = activeWp?.lon ?: -76.0280,
-                        activeLocationLabel = activeWp?.label ?: "HMSR Parade Field",
-                        v360 = state.fieldCommandV360
-                    )
-                }
+                )
             }
         }
 
@@ -5069,22 +5207,29 @@ private fun Policy2027Content(
             item {
                 CollapsibleToolsBentoCard(
                     title = "Winter & Heater Ban, Cub/BALOO/AOL, 2027 Timeline, Age Matrix & Fiscal",
-                    subtitle = "Winter tent heater/flame ban & CO rules, Cub/BALOO/AOL, 2027–2028 cutover, age matrix, travel & fiscal",
-                    toolCount = 12
-                ) {
-                    WinterCampingAndHeaterBan2027RefereeBentoCard(onToast = onToast)
-                    CubAndAol2027PolicyRefereeBentoCard(onToast = onToast)
-                    Transition2027TimelineCalculatorBentoCard(onToast = onToast)
-                    AgeAppropriate2027ActivityMatrixBentoCard(onToast = onToast)
-                    InclusionAndRenewal2027RefereeBentoCard(onToast = onToast)
-                    TravelAndTrek2027RefereeBentoCard(onToast = onToast)
-                    Camping2027OvernightMatrixBentoCard(onToast = onToast)
-                    OutdoorHazards2027RefereeBentoCard(onToast = onToast)
-                    GovernanceAndCeremonies2027RefereeBentoCard(onToast = onToast)
-                    FiscalAndSafeguarding2027RefereeBentoCard(onToast = onToast)
-                    Policy2027FieldRefereeBentoSuite(onToast = onToast)
-                    Interactive2027ScenarioWizardCard(onToast = onToast)
-                }
+                    subtitle = "Categorized tools: Winter, Camping & Hazards · Cub, AOL & Age Matrix · 2027 Timeline, Fiscal & Wizard",
+                    toolCount = 12,
+                    categories = listOf(
+                        "Winter, Camping & Hazards" to {
+                            WinterCampingAndHeaterBan2027RefereeBentoCard(onToast = onToast)
+                            Camping2027OvernightMatrixBentoCard(onToast = onToast)
+                            OutdoorHazards2027RefereeBentoCard(onToast = onToast)
+                            TravelAndTrek2027RefereeBentoCard(onToast = onToast)
+                        },
+                        "Cub, AOL & Age Matrix" to {
+                            CubAndAol2027PolicyRefereeBentoCard(onToast = onToast)
+                            AgeAppropriate2027ActivityMatrixBentoCard(onToast = onToast)
+                            InclusionAndRenewal2027RefereeBentoCard(onToast = onToast)
+                            GovernanceAndCeremonies2027RefereeBentoCard(onToast = onToast)
+                        },
+                        "2027 Timeline, Fiscal & Wizard" to {
+                            Transition2027TimelineCalculatorBentoCard(onToast = onToast)
+                            FiscalAndSafeguarding2027RefereeBentoCard(onToast = onToast)
+                            Policy2027FieldRefereeBentoSuite(onToast = onToast)
+                            Interactive2027ScenarioWizardCard(onToast = onToast)
+                        }
+                    )
+                )
             }
         } else {
             // Rapid Roundtable "Can We...?" Quick Verdicts

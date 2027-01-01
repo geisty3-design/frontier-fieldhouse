@@ -65,6 +65,7 @@ import {
 import { UnitMetricsTrendAndSparklineCard } from './Season2Wave2Cards';
 import { CubPackProgramAndBalooCoachingCard } from './Season2Wave3Cards';
 import { UnitOutdoorCamporeeReadinessCard } from './Season2Wave4Cards';
+import { SmartCoachingSuggestionEngineCard } from './Season2Wave5Cards';
 
 export type ActiveOrgSectionId =
   | 'unit:pack-307'
@@ -980,6 +981,18 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
               onToast={onToast}
             />
           )}
+
+          <SmartCoachingSuggestionEngineCard
+            state={state}
+            scopedUnitId={unit.id}
+            onStartCoachingContact={(uid, collaborativeGoal, followUpAction) =>
+              onOpenContactLogger(uid, {
+                goals: collaborativeGoal,
+                followUp: followUpAction,
+              })
+            }
+            onToast={onToast}
+          />
 
           <UnitServicePlanBuilderCard
             state={state}

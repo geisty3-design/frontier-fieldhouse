@@ -1417,6 +1417,30 @@ export interface Season2Wave4OperationsState {
   troop377CampsiteDuty: Troop377CampsiteAndDutyPlan;
 }
 
+export type MissionModeId =
+  | 'auto'
+  | 'unit-visit'
+  | 'oley-rt'
+  | 'district-field'
+  | 'troop-377';
+
+export interface PinnedMissionPriorityItem {
+  id: string;
+  title: string;
+  roleScope: 'units' | 'roundtable' | 'troop377';
+  dueDate: string;
+  completed: boolean;
+  updatedAt: string;
+}
+
+export interface Season2Wave5OperationsState {
+  activeMissionMode: MissionModeId;
+  commandCenterExpanded: boolean;
+  pinnedPriorities: PinnedMissionPriorityItem[];
+  dismissedAutoPriorityIds: string[];
+  coachingFocusUnitId: string;
+}
+
 export interface FieldhouseState {
   schemaVersion: number;
   themeMode?: FieldhouseThemeMode;
@@ -1459,6 +1483,7 @@ export interface FieldhouseState {
   season2Wave2Operations?: Season2Wave2OperationsState;
   season2Wave3Operations?: Season2Wave3OperationsState;
   season2Wave4Operations?: Season2Wave4OperationsState;
+  season2Wave5Operations?: Season2Wave5OperationsState;
   hmsrCamp: HmsrSummerCampState;
   outingCalculator: OutingCalculatorState;
   policies: PolicyReferenceCard[];

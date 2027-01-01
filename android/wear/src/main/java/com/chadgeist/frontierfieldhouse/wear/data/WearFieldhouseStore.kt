@@ -131,7 +131,12 @@ data class WearFieldhouseSnapshot(
     val klondikeSledsPassedCount: Int = 0,
     val coldWeatherPostureCode: String = "UNSET",
     val windChillF: Int = 32,
-    val troopCampsitePlanReady: Boolean = false
+    val troopCampsitePlanReady: Boolean = false,
+    val activeMissionMode: String = "unit-visit",
+    val priorityInboxTotalCount: Int = 0,
+    val priorityInboxUrgentCount: Int = 0,
+    val topPriorityHeadline: String = "",
+    val smartCoachHeadline: String = ""
 )
 
 object WearFieldhouseStore {
@@ -386,6 +391,11 @@ object WearFieldhouseStore {
             put("coldWeatherPostureCode", snap.coldWeatherPostureCode)
             put("windChillF", snap.windChillF)
             put("troopCampsitePlanReady", snap.troopCampsitePlanReady)
+            put("activeMissionMode", snap.activeMissionMode)
+            put("priorityInboxTotalCount", snap.priorityInboxTotalCount)
+            put("priorityInboxUrgentCount", snap.priorityInboxUrgentCount)
+            put("topPriorityHeadline", snap.topPriorityHeadline)
+            put("smartCoachHeadline", snap.smartCoachHeadline)
             put("lastPhoneSyncEpochMs", snap.lastPhoneSyncEpochMs)
             put("connectedPhoneName", snap.connectedPhoneName)
         }.toString()
@@ -566,7 +576,12 @@ object WearFieldhouseStore {
                 klondikeSledsPassedCount = maxOf(0, o.optInt("klondikeSledsPassedCount", 0)),
                 coldWeatherPostureCode = o.optString("coldWeatherPostureCode", "UNSET").ifBlank { "UNSET" },
                 windChillF = o.optInt("windChillF", 32).coerceIn(-80, 110),
-                troopCampsitePlanReady = o.optBoolean("troopCampsitePlanReady", false)
+                troopCampsitePlanReady = o.optBoolean("troopCampsitePlanReady", false),
+                activeMissionMode = o.optString("activeMissionMode", "unit-visit").ifBlank { "unit-visit" },
+                priorityInboxTotalCount = maxOf(0, o.optInt("priorityInboxTotalCount", 0)),
+                priorityInboxUrgentCount = maxOf(0, o.optInt("priorityInboxUrgentCount", 0)),
+                topPriorityHeadline = o.optString("topPriorityHeadline", ""),
+                smartCoachHeadline = o.optString("smartCoachHeadline", "")
             )
         } catch (_: Exception) {
             base

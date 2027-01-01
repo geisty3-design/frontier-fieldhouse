@@ -1747,6 +1747,28 @@ object FieldhouseSeedAndCodec {
             })
         })
 
+        val s2w5 = state.season2Wave5Operations
+        root.put("season2Wave5Operations", JSONObject().apply {
+            put("activeMissionMode", s2w5.activeMissionMode)
+            put("commandCenterExpanded", s2w5.commandCenterExpanded)
+            put("coachingFocusUnitId", s2w5.coachingFocusUnitId)
+            put("dismissedAutoPriorityIds", JSONArray().apply {
+                s2w5.dismissedAutoPriorityIds.forEach { put(it) }
+            })
+            put("pinnedPriorities", JSONArray().apply {
+                s2w5.pinnedPriorities.forEach { pin ->
+                    put(JSONObject().apply {
+                        put("id", pin.id)
+                        put("title", pin.title)
+                        put("roleScope", pin.roleScope)
+                        put("dueDate", pin.dueDate)
+                        put("completed", pin.completed)
+                        put("updatedAt", pin.updatedAt)
+                    })
+                }
+            })
+        })
+
         return root.toString(2)
     }
 
@@ -3974,6 +3996,46 @@ object FieldhouseSeedAndCodec {
             )
         } else defaultS2W4
 
+        val defaultS2W5 = com.chadgeist.frontierfieldhouse.model.Season2Wave5OperationsStateKt()
+        val s2w5Obj = root.optJSONObject("season2Wave5Operations")
+        val decodedSeason2Wave5 = if (s2w5Obj != null) {
+            val validModes = setOf("auto", "unit-visit", "oley-rt", "district-field", "troop-377")
+            val validUnits = setOf("pack-307", "pack-333", "pack-358", "troop-358", "pack-585", "troop-585")
+            val rawMode = s2w5Obj.optString("activeMissionMode", "auto").trim()
+            val rawFocusUnit = s2w5Obj.optString("coachingFocusUnitId", "pack-307").trim()
+
+            val disArr = s2w5Obj.optJSONArray("dismissedAutoPriorityIds")
+            val disList = if (disArr != null) {
+                (0 until disArr.length()).map { disArr.optString(it).trim() }.filter { it.isNotBlank() }.distinct().takeLast(200)
+            } else emptyList()
+
+            val pinArr = s2w5Obj.optJSONArray("pinnedPriorities")
+            val pinList = if (pinArr != null) {
+                (0 until pinArr.length()).mapNotNull { idx ->
+                    val po = pinArr.optJSONObject(idx) ?: return@mapNotNull null
+                    val ttl = po.optString("title", "").trim()
+                    if (ttl.isEmpty()) return@mapNotNull null
+                    val rawScope = po.optString("roleScope", "units").trim()
+                    com.chadgeist.frontierfieldhouse.model.PinnedMissionPriorityItemKt(
+                        id = po.optString("id", "pin-$idx"),
+                        title = ttl,
+                        roleScope = if (rawScope == "roundtable" || rawScope == "troop377") rawScope else "units",
+                        dueDate = po.optString("dueDate", "").trim(),
+                        completed = po.optBoolean("completed", false),
+                        updatedAt = po.optString("updatedAt", "")
+                    )
+                }
+            } else emptyList()
+
+            com.chadgeist.frontierfieldhouse.model.Season2Wave5OperationsStateKt(
+                activeMissionMode = if (validModes.contains(rawMode)) rawMode else "auto",
+                commandCenterExpanded = s2w5Obj.optBoolean("commandCenterExpanded", false),
+                pinnedPriorities = pinList,
+                dismissedAutoPriorityIds = disList,
+                coachingFocusUnitId = if (validUnits.contains(rawFocusUnit)) rawFocusUnit else "pack-307"
+            )
+        } else defaultS2W5
+
         return normalizeLegacyBoilerplate(
             FieldhouseState(
                 schemaVersion = root.optInt("schemaVersion", 1),
@@ -4019,7 +4081,8 @@ object FieldhouseSeedAndCodec {
                 season2Wave1Operations = decodedSeason2Wave1,
                 season2Wave2Operations = decodedSeason2Wave2,
                 season2Wave3Operations = decodedSeason2Wave3,
-                season2Wave4Operations = decodedSeason2Wave4
+                season2Wave4Operations = decodedSeason2Wave4,
+                season2Wave5Operations = decodedSeason2Wave5
             )
         )
     }
@@ -4518,6 +4581,24 @@ object FieldhouseSeedAndCodec {
                         remote.season2Wave4Operations.unitOutdoorReadinessByUnit +
                         primary.season2Wave4Operations.unitOutdoorReadinessByUnit
                 ),
+                season2Wave5Operations = run {
+                    val pinMap = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.PinnedMissionPriorityItemKt>()
+                    for (p in local.season2Wave5Operations.pinnedPriorities) pinMap[p.id] = p
+                    for (rp in remote.season2Wave5Operations.pinnedPriorities) {
+                        val existing = pinMap[rp.id]
+                        if (existing == null || rp.updatedAt > existing.updatedAt || (rp.updatedAt == existing.updatedAt && remoteNewer)) {
+                            pinMap[rp.id] = rp
+                        }
+                    }
+                    val unionDismissed = (
+                        local.season2Wave5Operations.dismissedAutoPriorityIds +
+                            remote.season2Wave5Operations.dismissedAutoPriorityIds
+                        ).filter { it.isNotBlank() }.distinct().takeLast(200)
+                    primary.season2Wave5Operations.copy(
+                        pinnedPriorities = pinMap.values.toList(),
+                        dismissedAutoPriorityIds = unionDismissed
+                    )
+                },
                 updatedAt = maxOf(local.updatedAt, remote.updatedAt)
             )
         )

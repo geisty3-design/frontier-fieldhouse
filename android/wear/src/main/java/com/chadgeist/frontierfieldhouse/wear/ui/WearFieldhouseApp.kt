@@ -718,6 +718,22 @@ private fun WearHomeHubScreen(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
+                    text = "Mission (${snapshot.activeMissionMode}) · Inbox ${snapshot.priorityInboxTotalCount} (${snapshot.priorityInboxUrgentCount} urg)",
+                    color = AmberGold,
+                    fontSize = 10.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (snapshot.smartCoachHeadline.isNotBlank()) {
+                    Text(
+                        text = "Coach: ${snapshot.smartCoachHeadline}",
+                        color = TextCream,
+                        fontSize = 10.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Text(
                     text = "Events: ${snapshot.eventSafetyReadyLabel}",
                     color = TextMuted,
                     fontSize = 10.sp,

@@ -461,6 +461,23 @@ fun SingleUnitDedicatedAndroidView(
 
             "service_plan" -> {
                 item {
+                    SmartCoachingSuggestionEngineBentoCard(
+                        state = state,
+                        scopedUnitId = unit.id,
+                        onStartCoachingContact = { uid, goal, followUp ->
+                            onOpenContactLogger(
+                                uid,
+                                ContactPrefillKt(
+                                    strengths = "",
+                                    goals = goal,
+                                    followUp = followUp
+                                )
+                            )
+                        },
+                        onToast = onToast
+                    )
+                }
+                item {
                     BentoCard {
                         Row(
                             modifier = Modifier.fillMaxWidth(),

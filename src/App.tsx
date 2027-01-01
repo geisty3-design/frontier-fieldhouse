@@ -254,6 +254,11 @@ import {
   UnitOutdoorCamporeeReadinessCard,
   WinterCampingAndHeaterBan2027RefereeCard,
 } from './components/Season2Wave4Cards';
+import {
+  GlobalFieldhouseSearchModal,
+  SmartCoachingSuggestionEngineCard,
+  TonightsMissionCommandBar,
+} from './components/Season2Wave5Cards';
 
 const STORAGE_KEY = 'frontier_fieldhouse_state_v1';
 
@@ -338,6 +343,7 @@ export const App: React.FC = () => {
   const [lastCloudSyncIso, setLastCloudSyncIso] = useState<string | null>(null);
   const [cloudSyncBusy, setCloudSyncBusy] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const [redLanternOpen, setRedLanternOpen] = useState(false);
   const [nativeAuthMode, setNativeAuthMode] = useState<boolean>(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -582,12 +588,16 @@ export const App: React.FC = () => {
     showToast('Undid last change');
   }, [commitState, showToast]);
 
-  // Global Keyboard Shortcuts: Cmd/Ctrl+K (Command Palette) & Cmd/Ctrl+Z (Undo)
+  // Global Keyboard Shortcuts: Cmd/Ctrl+K (Instant Fieldhouse Search), Cmd/Ctrl+Shift+K (Command Palette) & Cmd/Ctrl+Z (Undo)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setCommandPaletteOpen((open) => !open);
+        if (e.shiftKey) {
+          setCommandPaletteOpen((open) => !open);
+        } else {
+          setGlobalSearchOpen((open) => !open);
+        }
       } else if (
         (e.metaKey || e.ctrlKey) &&
         e.key.toLowerCase() === 'z' &&
@@ -1288,6 +1298,40 @@ export const App: React.FC = () => {
             />
           )}
 
+          {/* Unified Tonight's Mission Command Bar & 14-Day Priority Inbox */}
+          <TonightsMissionCommandBar
+            state={state}
+            onUpdateSeason2Wave5={(updatedS2W5) =>
+              commitState((prev) => ({
+                ...prev,
+                season2Wave5Operations: updatedS2W5,
+              }))
+            }
+            onNavigateTarget={(targetTab, targetUnitId) => {
+              if (targetUnitId) {
+                selectOrgWorkspace(`unit:${targetUnitId}` as ActiveOrgSectionId);
+              } else {
+                selectPrimaryTab(targetTab);
+              }
+            }}
+            onOpenContactLogger={(unitTarget, prefillGoal) => {
+              setEditingContact(null);
+              setContactTargetUnit(unitTarget || selectedUnitId || 'pack-307');
+              setContactPrefill(
+                prefillGoal
+                  ? {
+                      goals: prefillGoal,
+                      followUp: 'Follow up before next Frontier Roundtable',
+                    }
+                  : null
+              );
+              setContactModalOpen(true);
+            }}
+            onOpenGlobalSearch={() => setGlobalSearchOpen(true)}
+            onOpenMyScoutingQueue={() => setMyScoutingQueueOpen(true)}
+            onToast={showToast}
+          />
+
           {/* ================================================================
               ROLE 1: MY 6 UNITS (UNIT COMMISSIONER)
               ================================================================ */}
@@ -1526,10 +1570,45 @@ export const App: React.FC = () => {
                     />
 
                     <CollapsibleToolsSection
-                      title="Outdoor & Camporee Readiness, Cub BALOO & Dens, Metrics Trends & Matrix"
-                      subtitle="6-unit Camporee/Klondike shakedowns, Den/BALOO milestones, 6-metric sparkbars, meeting pacing & matrix"
-                      toolCount={13}
+                      title="Smart Coaching Advisor, Outdoor & BALOO, Metrics Trends & Unit Matrix"
+                      subtitle="Grouped into 3 focused tabs: Smart Coach & Metrics, Outdoor/BALOO & Growth, and Key-3 & Matrix"
+                      toolCount={14}
+                      categories={[
+                        {
+                          id: 'coaching',
+                          label: 'Smart Coach & Metrics',
+                          childIndices: [0, 3, 4, 11, 12],
+                        },
+                        {
+                          id: 'program',
+                          label: 'Outdoor, BALOO & Growth',
+                          childIndices: [1, 2, 5, 8, 9],
+                        },
+                        {
+                          id: 'leadership',
+                          label: 'Key-3, Retention & Matrix',
+                          childIndices: [6, 7, 10, 13],
+                        },
+                      ]}
                     >
+                      <SmartCoachingSuggestionEngineCard
+                        state={state}
+                        onStartCoachingContact={(
+                          uid,
+                          collaborativeGoal,
+                          followUpAction
+                        ) => {
+                          setEditingContact(null);
+                          setContactTargetUnit(uid);
+                          setContactPrefill({
+                            goals: collaborativeGoal,
+                            followUp: followUpAction,
+                          });
+                          setContactModalOpen(true);
+                        }}
+                        onToast={showToast}
+                      />
+
                       <UnitOutdoorCamporeeReadinessCard
                         state={state}
                         onUpdateSeason2Wave4={(updatedS2W4) =>
@@ -2232,8 +2311,25 @@ export const App: React.FC = () => {
 
                   <CollapsibleToolsSection
                     title="44-Unit Outdoor Promo, Cub Clinic, Momentum, Sign-In QR & Packet"
-                    subtitle="Camporee/Klondike 44-unit registration, Cub clinic, turnout momentum, table-tent QR & DC huddle"
+                    subtitle="Grouped into 3 focused tabs: Clinics & Promo, 44-Unit Streaks & Themes, and DC Huddle & QR"
                     toolCount={13}
+                    categories={[
+                      {
+                        id: 'clinics',
+                        label: 'Clinics, Promo & Run-of-Show',
+                        childIndices: [0, 1, 6, 7, 8],
+                      },
+                      {
+                        id: 'attendance',
+                        label: '44-Unit Streaks & Themes',
+                        childIndices: [2, 3, 4, 9],
+                      },
+                      {
+                        id: 'huddle',
+                        label: 'DC Huddle, Hybrid & QR',
+                        childIndices: [5, 10, 11, 12],
+                      },
+                    ]}
                   >
                     <RtOutdoorPromoAndCamporeeRegistrationCard
                       state={state}
@@ -2419,8 +2515,25 @@ export const App: React.FC = () => {
 
                   <CollapsibleToolsSection
                     title="Klondike Sleds & Windchill, Radio Relay, Cub Derby, Capacity, HQ Gate & Judge"
-                    subtitle="Sled 10-essentials & NWS windchill, offline FRS/GMRS relay, 18-Pack Cub derby, capacity, gate & scorer"
+                    subtitle="Grouped into 3 focused tabs: Sleds/Windchill & Radio, Cub Derby & Planning, and Judge/Gear & Map"
                     toolCount={15}
+                    categories={[
+                      {
+                        id: 'safety',
+                        label: 'Sleds, Windchill & Radio',
+                        childIndices: [0, 1, 4, 6, 7],
+                      },
+                      {
+                        id: 'planning',
+                        label: 'Cub Derby, Capacity & Budget',
+                        childIndices: [2, 3, 8, 11, 13],
+                      },
+                      {
+                        id: 'scoring',
+                        label: 'Station Judge, Gear & Map',
+                        childIndices: [5, 9, 10, 12, 14],
+                      },
+                    ]}
                   >
                     <KlondikeSledAndColdWeatherSafetyCard
                       state={state}
@@ -3034,8 +3147,20 @@ export const App: React.FC = () => {
 
                   <CollapsibleToolsSection
                     title="Campsite Duty & Tenting, AOL Open House, Eagle Workdays, Swim/Dietary & Map"
-                    subtitle="Patrol duty roster & GTSS tenting, AOL skill night, Eagle workday support, swim checks, new Scouts & map"
+                    subtitle="Grouped into 2 focused tabs: Campsite, AOL & Eagle and HMSR Swim, Camp & Map"
                     toolCount={8}
+                    categories={[
+                      {
+                        id: 'campsite',
+                        label: 'Campsite, AOL & Eagle',
+                        childIndices: [0, 1, 2, 4],
+                      },
+                      {
+                        id: 'hmsr',
+                        label: 'HMSR Swim, Camp & Map',
+                        childIndices: [3, 5, 6, 7],
+                      },
+                    ]}
                   >
                     <Troop377CampsiteDutyAndTentingCard
                       state={state}
@@ -3289,8 +3414,25 @@ export const App: React.FC = () => {
                   <Interactive2027PolicySimulatorCard onToast={showToast} />
                   <CollapsibleToolsSection
                     title="Winter & Heater Ban, Cub/BALOO/AOL, 2027 Timeline, Age Matrix & Fiscal"
-                    subtitle="Winter tent heater/flame ban & CO rules, Cub/BALOO/AOL, 2027–2028 cutover, age matrix, travel & fiscal"
+                    subtitle="Grouped into 3 focused tabs: Winter/Cub & Timeline, Overnights/Travel & Hazards, and Renewal & Fiscal"
                     toolCount={11}
+                    categories={[
+                      {
+                        id: 'winter-cub',
+                        label: 'Winter, Cub/BALOO & Timeline',
+                        childIndices: [0, 1, 2, 3],
+                      },
+                      {
+                        id: 'camping-travel',
+                        label: 'Overnights, Travel & Hazards',
+                        childIndices: [5, 6, 7, 10],
+                      },
+                      {
+                        id: 'governance',
+                        label: 'Renewal, Governance & Fiscal',
+                        childIndices: [4, 8, 9],
+                      },
+                    ]}
                   >
                     <WinterCampingAndHeaterBan2027RefereeCard onToast={showToast} />
                     <CubAndAol2027PolicyRefereeCard onToast={showToast} />
@@ -3374,6 +3516,19 @@ export const App: React.FC = () => {
       </div>
 
       {/* Modals */}
+      <GlobalFieldhouseSearchModal
+        isOpen={globalSearchOpen}
+        state={state}
+        onClose={() => setGlobalSearchOpen(false)}
+        onNavigateResult={(targetTab, targetUnitId) => {
+          if (targetUnitId) {
+            selectOrgWorkspace(`unit:${targetUnitId}` as ActiveOrgSectionId);
+          } else {
+            selectPrimaryTab(targetTab);
+          }
+        }}
+      />
+
       <CommandPaletteModal
         isOpen={commandPaletteOpen}
         state={state}

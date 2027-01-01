@@ -4282,11 +4282,234 @@ class FieldhouseLogicTest {
         assertTrue(afterT377Clear.season2Wave4Operations.troop377CampsiteDuty.campsiteOrCabinName.isBlank())
         assertEquals(1, afterT377Clear.season2Wave4Operations.unitOutdoorReadinessByUnit["pack-585"]?.sledsOrPatrolsEnteredCount)
     }
+
+    @Test
+    fun v600MajorUpgradeCommandCenterPriorityInboxGlobalSearchSmartCoachingAndWatchSyncWork() {
+        val cleanBase = FieldhouseSeedAndCodec.createSeedState()
+        val refToday = LocalDate.of(2027, 1, 15)
+
+        // 1. Clean-slate zero-noise check: fresh seed has 0 priority inbox items & defaults to unit-visit mode
+        val cleanInbox = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave5Logic
+            .evaluateCrossRolePriorityInbox(cleanBase, refToday)
+        assertEquals(0, cleanInbox.items.size)
+        assertEquals(0, cleanInbox.urgentCount)
+        assertEquals("unit-visit", cleanInbox.effectiveMissionMode)
+
+        // 2. Confidentiality firewall + populated cross-role state
+        val secretUnitNote = "CONFIDENTIAL_UNIT_STRUGGLE_V600_NEVER_INDEX"
+        val secretRtNote = "PRIVATE_DC_HUDDLE_NOTE_V600_NEVER_INDEX"
+        val state = cleanBase.copy(
+            frontierOnlyFilter = true,
+            units = cleanBase.units.map { u ->
+                when (u.id) {
+                    "pack-307" -> u.copy(
+                        charteredOrg = "Oley Community Partner",
+                        meetingNight = "Mondays 6:30 PM",
+                        confidentialCoachingNote = secretUnitNote,
+                        unitMetrics = com.chadgeist.frontierfieldhouse.model.OfficialUnitMetricsKt(
+                            training = "68%",
+                            size = "22",
+                            retention = "91%"
+                        )
+                    )
+                    "pack-358" -> u.copy(
+                        charteredOrg = "Birdsboro Civic Hall",
+                        meetingNight = "Tuesdays 6:30 PM",
+                        unitMetrics = com.chadgeist.frontierfieldhouse.model.OfficialUnitMetricsKt(
+                            training = "92%",
+                            size = "34",
+                            retention = "89%"
+                        )
+                    )
+                    "troop-585" -> u.copy(
+                        meetingNight = "Thursdays 7:00 PM"
+                    )
+                    else -> u
+                }
+            },
+            contacts = listOf(
+                // Pack 358 contact 10 days ago with an overdue follow-up & unsynced my.scouting flag
+                com.chadgeist.frontierfieldhouse.model.UnitContactEntry(
+                    id = "cnt-v600-p358",
+                    unitId = "pack-358",
+                    unitName = "Pack 358",
+                    contactDate = "2027-01-05",
+                    contactFormat = "In-Person Visit",
+                    leadersSpokenWith = "Terence Wade",
+                    strengthsObserved = "High Pinewood Derby engagement",
+                    collaborativeGoals = "Finalize AOL Troop visits",
+                    followUpAction = "Send Frontier Troop open-house calendar",
+                    followUpDueDate = "2027-01-12",
+                    followUpCompleted = false,
+                    syncedToMyScouting = false,
+                    createdAt = "2027-01-05T19:00:00Z",
+                    updatedAt = "2027-01-05T19:00:00Z"
+                ),
+                // Troop 585 contact 40 days ago (35+d red visit gap)
+                com.chadgeist.frontierfieldhouse.model.UnitContactEntry(
+                    id = "cnt-v600-t585",
+                    unitId = "troop-585",
+                    unitName = "Troop 585",
+                    contactDate = "2026-12-06",
+                    contactFormat = "Phone/Text",
+                    leadersSpokenWith = "Devin",
+                    strengthsObserved = "Winter shakedown scheduled",
+                    collaborativeGoals = "Klondike sled roster",
+                    followUpAction = "",
+                    followUpDueDate = "",
+                    followUpCompleted = true,
+                    syncedToMyScouting = true,
+                    createdAt = "2026-12-06T19:00:00Z",
+                    updatedAt = "2026-12-06T19:00:00Z"
+                )
+            ),
+            roundtable = cleanBase.roundtable.copy(
+                nextMeetingDate = "2027-01-16", // 1 day out -> auto-resolves to oley-rt!
+                workshopMonthTheme = "Klondike Cold-Weather Patrol Method",
+                commissionerPrivateNotes = secretRtNote
+            ),
+            milestones = listOf(
+                com.chadgeist.frontierfieldhouse.model.DistrictMilestone(
+                    id = "ms-frontier-1",
+                    title = "Frontier Klondike Sled Check-In",
+                    date = "2027-01-23",
+                    category = "District Event",
+                    location = "HMSR",
+                    isFrontier = true
+                ),
+                com.chadgeist.frontierfieldhouse.model.DistrictMilestone(
+                    id = "ms-council-nonfrontier",
+                    title = "Non-Frontier Council Banquet",
+                    date = "2027-01-20",
+                    category = "Council",
+                    location = "Reading",
+                    isFrontier = false
+                )
+            ),
+            season2Wave3Operations = cleanBase.season2Wave3Operations.copy(
+                packAolRetentionByPack = cleanBase.season2Wave3Operations.packAolRetentionByPack + (
+                    "pack-333" to com.chadgeist.frontierfieldhouse.model.PackAolToTroopRetentionPlanKt(
+                        unitId = "pack-333",
+                        aolDenYouthCount = 6,
+                        committedToTroopCount = 4,
+                        undecidedFamiliesCount = 2
+                    )
+                )
+            ),
+            season2Wave5Operations = com.chadgeist.frontierfieldhouse.model.Season2Wave5OperationsStateKt(
+                activeMissionMode = "auto",
+                commandCenterExpanded = true,
+                pinnedPriorities = listOf(
+                    com.chadgeist.frontierfieldhouse.model.PinnedMissionPriorityItemKt(
+                        id = "pin-rt-1",
+                        title = "Print Oley RT Table-Tent QR Sheets",
+                        roleScope = "roundtable",
+                        dueDate = "2027-01-16",
+                        completed = false,
+                        updatedAt = "2027-01-14T12:00:00Z"
+                    ),
+                    com.chadgeist.frontierfieldhouse.model.PinnedMissionPriorityItemKt(
+                        id = "pin-t377-1",
+                        title = "Confirm Feb 8 Krispy Kreme Loading Bays",
+                        roleScope = "troop377",
+                        dueDate = "2027-01-25",
+                        completed = false,
+                        updatedAt = "2027-01-14T12:05:00Z"
+                    )
+                ),
+                dismissedAutoPriorityIds = emptyList(),
+                coachingFocusUnitId = "pack-307"
+            )
+        )
+
+        // 3. Sub-10ms Global Offline Search & strict confidentiality firewall
+        assertTrue(
+            com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave5Logic
+                .searchFieldhouseGlobalIndex(state, "CONFIDENTIAL_UNIT_STRUGGLE_V600_NEVER_INDEX")
+                .isEmpty()
+        )
+        assertTrue(
+            com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave5Logic
+                .searchFieldhouseGlobalIndex(state, "PRIVATE_DC_HUDDLE_NOTE_V600_NEVER_INDEX")
+                .isEmpty()
+        )
+        // Finds portfolio unit, authoritative 44 Frontier units (P-529B, T-0022, T-377F), Oley RT, HMSR, and 2027 Winter/Cub GTSS rules
+        val p307Hits = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave5Logic
+            .searchFieldhouseGlobalIndex(state, "Oley Community Partner")
+        assertTrue(p307Hits.any { it.targetUnitId == "pack-307" })
+
+        val f44PackHits = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave5Logic
+            .searchFieldhouseGlobalIndex(state, "P-529B")
+        assertTrue(f44PackHits.any { it.badge == "P-529B" })
+
+        val f44Unit0022Hits = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave5Logic
+            .searchFieldhouseGlobalIndex(state, "0022")
+        assertTrue(f44Unit0022Hits.any { it.badge.contains("0022") })
+
+        val heaterHits = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave5Logic
+            .searchFieldhouseGlobalIndex(state, "heater")
+        assertTrue(heaterHits.any { it.targetTabKey == "policy2027" })
+
+        val balooHits = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave5Logic
+            .searchFieldhouseGlobalIndex(state, "BALOO")
+        assertTrue(balooHits.any { it.targetTabKey == "policy2027" })
+
+        // 4. Cross-Role 14-Day Priority Inbox ordering & Frontier-Only Filter enforcement
+        val inboxEval = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave5Logic
+            .evaluateCrossRolePriorityInbox(state, refToday)
+        assertEquals("oley-rt", inboxEval.effectiveMissionMode)
+        assertEquals(1, inboxEval.unsyncedContactsCount)
+        assertTrue(inboxEval.items.any { it.id == "pin-rt-1" && it.urgencyRank == 0 })
+        assertTrue(inboxEval.items.any { it.id == "auto-followup-cnt-v600-p358" && it.urgencyRank == 0 })
+        assertTrue(inboxEval.items.any { it.id == "auto-visit-troop-585" && it.dueBadge == "40d gap" })
+        assertTrue(inboxEval.items.any { it.id == "auto-unsynced-myscouting" })
+        assertTrue(inboxEval.items.any { it.id == "auto-ms-ms-frontier-1" })
+        // Non-Frontier council milestone MUST be hidden while frontierOnlyFilter == true
+        assertFalse(inboxEval.items.any { it.id == "auto-ms-ms-council-nonfrontier" })
+
+        val gameplanText = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave5Logic
+            .buildPriorityInboxGameplanText(state, refToday)
+        assertTrue(gameplanText.contains("Print Oley RT Table-Tent QR Sheets"))
+        assertFalse(gameplanText.contains(secretUnitNote))
+
+        // 5. Smart Coaching Suggestion Engine deterministic signals & confidential-free prep sheet
+        val coachEval = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave5Logic
+            .evaluateSmartCoachingSuggestions(state, refToday)
+        val s307 = coachEval.suggestions.first { it.unitId == "pack-307" }
+        val s358 = coachEval.suggestions.first { it.unitId == "pack-358" }
+        val s585 = coachEval.suggestions.first { it.unitId == "troop-585" }
+        // Pack 307 has meetingNight entered and 0 logs -> Training 68% (<75%) or BALOO prompt
+        assertTrue(s307.signalBadge.contains("Training") || s307.signalBadge.contains("BALOO"))
+        assertEquals("Open Follow-Up", s358.signalBadge)
+        assertEquals("40d Visit Gap", s585.signalBadge)
+
+        val coachBrief = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave5Logic
+            .buildSmartCoachingPrepBriefText(state, null, refToday)
+        assertTrue(coachBrief.contains("Open Follow-Up"))
+        assertFalse(coachBrief.contains(secretUnitNote))
+        assertFalse(coachBrief.contains(secretRtNote))
+
+        // 6. Pixel Watch 4 v6.0 Mission & Priority Glance snapshot + JSON codec round-trip + Selective Clear isolation
+        val watchObj = org.json.JSONObject(
+            com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge
+                .buildWatchSnapshotJson(state, refToday)
+        )
+        assertEquals("oley-rt", watchObj.getString("activeMissionMode"))
+        assertEquals(inboxEval.items.size, watchObj.getInt("priorityInboxTotalCount"))
+        assertEquals(inboxEval.urgentCount, watchObj.getInt("priorityInboxUrgentCount"))
+        assertTrue(watchObj.getString("smartCoachHeadline").isNotBlank())
+
+        val decoded = FieldhouseSeedAndCodec.decodeFromJson(FieldhouseSeedAndCodec.encodeToJson(state))
+        assertEquals(2, decoded.season2Wave5Operations.pinnedPriorities.size)
+        assertEquals("Print Oley RT Table-Tent QR Sheets", decoded.season2Wave5Operations.pinnedPriorities[0].title)
+
+        val (afterRtClear, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic
+            .applySelectiveSectionClear(decoded, "frontier-rt")
+        assertEquals(1, afterRtClear.season2Wave5Operations.pinnedPriorities.size)
+        assertEquals("troop377", afterRtClear.season2Wave5Operations.pinnedPriorities.first().roleScope)
+
+        val (afterT377Clear, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic
+            .applySelectiveSectionClear(afterRtClear, "troop-377")
+        assertTrue(afterT377Clear.season2Wave5Operations.pinnedPriorities.isEmpty())
+    }
 }
-
-
-
-
-
-
-

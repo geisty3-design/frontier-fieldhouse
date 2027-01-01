@@ -1477,6 +1477,23 @@ data class Season2Wave4OperationsStateKt(
     val troop377CampsiteDuty: Troop377CampsiteAndDutyPlanKt = Troop377CampsiteAndDutyPlanKt()
 )
 
+data class PinnedMissionPriorityItemKt(
+    val id: String,
+    val title: String,
+    val roleScope: String = "units", // "units" | "roundtable" | "troop377"
+    val dueDate: String = "",
+    val completed: Boolean = false,
+    val updatedAt: String = ""
+)
+
+data class Season2Wave5OperationsStateKt(
+    val activeMissionMode: String = "auto", // "auto" | "unit-visit" | "oley-rt" | "district-field" | "troop-377"
+    val commandCenterExpanded: Boolean = false,
+    val pinnedPriorities: List<PinnedMissionPriorityItemKt> = emptyList(),
+    val dismissedAutoPriorityIds: List<String> = emptyList(),
+    val coachingFocusUnitId: String = "pack-307"
+)
+
 data class FieldhouseState(
     val schemaVersion: Int,
     val frontierOnlyFilter: Boolean,
@@ -1521,7 +1538,8 @@ data class FieldhouseState(
     val season2Wave1Operations: Season2Wave1OperationsStateKt = Season2Wave1OperationsStateKt(),
     val season2Wave2Operations: Season2Wave2OperationsStateKt = Season2Wave2OperationsStateKt(),
     val season2Wave3Operations: Season2Wave3OperationsStateKt = Season2Wave3OperationsStateKt(),
-    val season2Wave4Operations: Season2Wave4OperationsStateKt = Season2Wave4OperationsStateKt()
+    val season2Wave4Operations: Season2Wave4OperationsStateKt = Season2Wave4OperationsStateKt(),
+    val season2Wave5Operations: Season2Wave5OperationsStateKt = Season2Wave5OperationsStateKt()
 )
 
 object FieldhouseDomainLogic {

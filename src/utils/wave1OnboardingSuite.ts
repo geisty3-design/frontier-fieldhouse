@@ -790,6 +790,14 @@ export function applySelectiveSectionClear(
               },
             }
           : state.season2Wave4Operations,
+        season2Wave5Operations: state.season2Wave5Operations
+          ? {
+              ...state.season2Wave5Operations,
+              pinnedPriorities: state.season2Wave5Operations.pinnedPriorities.filter(
+                (p) => p.roleScope !== 'roundtable'
+              ),
+            }
+          : state.season2Wave5Operations,
         updatedAt: nowIso,
       },
       purgedContactIds: [],
@@ -1020,6 +1028,14 @@ export function applySelectiveSectionClear(
               },
             }
           : state.season2Wave4Operations,
+        season2Wave5Operations: state.season2Wave5Operations
+          ? {
+              ...state.season2Wave5Operations,
+              pinnedPriorities: state.season2Wave5Operations.pinnedPriorities.filter(
+                (p) => p.roleScope !== 'troop377'
+              ),
+            }
+          : state.season2Wave5Operations,
         updatedAt: nowIso,
       },
       purgedContactIds: [],

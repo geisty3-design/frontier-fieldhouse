@@ -1029,6 +1029,35 @@ export function mergeFieldhouseStates(
             };
           })()
         : undefined,
+    season2Wave5Operations:
+      local.season2Wave5Operations || remote.season2Wave5Operations
+        ? {
+            activeMissionMode:
+              primary.season2Wave5Operations?.activeMissionMode ||
+              local.season2Wave5Operations?.activeMissionMode ||
+              remote.season2Wave5Operations?.activeMissionMode ||
+              'auto',
+            commandCenterExpanded: Boolean(
+              primary.season2Wave5Operations?.commandCenterExpanded
+            ),
+            pinnedPriorities: mergeByIdWithTimestamp(
+              local.season2Wave5Operations?.pinnedPriorities || [],
+              remote.season2Wave5Operations?.pinnedPriorities || [],
+              remoteNewer
+            ),
+            dismissedAutoPriorityIds: Array.from(
+              new Set([
+                ...(local.season2Wave5Operations?.dismissedAutoPriorityIds || []),
+                ...(remote.season2Wave5Operations?.dismissedAutoPriorityIds || []),
+              ])
+            ).slice(-200),
+            coachingFocusUnitId:
+              primary.season2Wave5Operations?.coachingFocusUnitId ||
+              local.season2Wave5Operations?.coachingFocusUnitId ||
+              remote.season2Wave5Operations?.coachingFocusUnitId ||
+              'pack-307',
+          }
+        : undefined,
     stationJudge: mergedStationJudge,
     updatedAt:
       (remote.updatedAt || '') > (local.updatedAt || '') ? remote.updatedAt : local.updatedAt,
