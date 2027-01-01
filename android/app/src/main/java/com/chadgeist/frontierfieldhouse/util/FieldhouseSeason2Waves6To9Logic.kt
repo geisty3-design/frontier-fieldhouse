@@ -53,7 +53,7 @@ data class SixUnitSummerCampSummaryKt(
     val totalEstimatedYouthCount: Int
 )
 
-data class HmsrDayCoverageStatusKt(
+data class HmsrWeeklongDayShiftCoverageKt(
     val dayKey: String,
     val shortLabel: String,
     val twoDeep21PlusCount: Int,
@@ -63,7 +63,7 @@ data class HmsrDayCoverageStatusKt(
 
 data class Troop377HmsrWeeklongEvaluationKt(
     val checkedInDaysCount: Int,
-    val dayCoverage: List<HmsrDayCoverageStatusKt>,
+    val dayCoverage: List<HmsrWeeklongDayShiftCoverageKt>,
     val unbrokenTwoDeepAll7Days: Boolean,
     val unbrokenFemaleOvernightAll7Days: Boolean,
     val rotationFullyCompliant: Boolean,
@@ -323,7 +323,7 @@ object FieldhouseSeason2Waves6To9Logic {
             }
             val twoDeep = active.size
             val femCount = active.count { it.isFemale21Plus }
-            HmsrDayCoverageStatusKt(
+            HmsrWeeklongDayShiftCoverageKt(
                 dayKey = d.key,
                 shortLabel = d.shortLabel,
                 twoDeep21PlusCount = twoDeep,
