@@ -4388,9 +4388,9 @@ class FieldhouseLogicTest {
             ),
             season2Wave3Operations = cleanBase.season2Wave3Operations.copy(
                 packAolRetentionByPack = cleanBase.season2Wave3Operations.packAolRetentionByPack + (
-                    "pack-333" to com.chadgeist.frontierfieldhouse.model.PackAolToTroopRetentionPlanKt(
+                    "pack-333" to com.chadgeist.frontierfieldhouse.model.PackAolRetentionMatchPlanKt(
                         unitId = "pack-333",
-                        aolDenYouthCount = 6,
+                        graduatingAolCount = 6,
                         committedToTroopCount = 4,
                         undecidedFamiliesCount = 2
                     )
