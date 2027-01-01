@@ -1,9 +1,7 @@
 package com.chadgeist.frontierfieldhouse
 
 import com.chadgeist.frontierfieldhouse.data.FieldhouseSeedAndCodec
-import com.chadgeist.frontierfieldhouse.model.FieldhouseDomainLogic
-import com.chadgeist.frontierfieldhouse.model.OutingCalculatorState
-import com.chadgeist.frontierfieldhouse.model.OutingVehicle
+import com.chadgeist.frontierfieldhouse.model.*
 import com.chadgeist.frontierfieldhouse.network.AppUpdater
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
