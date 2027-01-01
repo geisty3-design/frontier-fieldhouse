@@ -1344,6 +1344,79 @@ export interface Season2Wave3OperationsState {
   troop377AolOpenHouse: Troop377AolOpenHousePlan;
 }
 
+export interface UnitOutdoorCamporeeReadinessPlan {
+  unitId: string;
+  registeredForNextDistrictEvent: boolean;
+  sledsOrPatrolsEnteredCount: number; // Aggregate count only — zero youth PII
+  coldOrWetWeatherShakedownDone: boolean;
+  twoDeepOutdoorAdultsConfirmed: boolean;
+  outdoorCoachingNote: string;
+}
+
+export interface KlondikeSledInspectionPlan {
+  eventTitle: string;
+  sledsInspectedCount: number; // Aggregate count only — zero youth PII
+  sledsPassedFullGearCount: number;
+  tenEssentialsVerified: boolean;
+  sledBrakeAndTowRopeSafe: boolean;
+  patrolFirstAidAndBlanketVerified: boolean;
+  drySocksAndSpareGlovesVerified: boolean;
+  chiefInspectorAdult: string;
+  inspectionHighlightsNote: string;
+}
+
+export interface ColdWeatherSafetyAndWarmingPlan {
+  hasWeatherReading: boolean;
+  ambientTempF: number;
+  windMph: number;
+  warmingStationsActiveCount: number;
+  hotBrothHydrationReady: boolean;
+  buddyCheckIntervalMinutes: number;
+  warmingStationLeadAdult: string;
+  coldWeatherAdvisoryNote: string;
+}
+
+export interface OfflineRadioAndDeadZoneRelayPlan {
+  venuePresetId: string;
+  primaryCommandChannelNote: string;
+  medicalSafetyChannelNote: string;
+  parkingGateChannelNote: string;
+  knownCellDeadZonesNote: string;
+  scheduledRadioCheckTimesNote: string;
+  netControlAdult: string;
+}
+
+export interface RtOutdoorPromoAndCamporeePlan {
+  featuredOutdoorEventTitle: string;
+  earlyBirdCutoffDate: string;
+  registeredFrontierPacksCount: number; // 0..18 Frontier Packs
+  registeredFrontierTroopsCount: number; // 0..26 Frontier Troops/0022
+  promoDisplayAndLeaderGuideAtRt: boolean;
+  outdoorPromoLeadAdult: string;
+}
+
+export interface Troop377CampsiteAndDutyPlan {
+  campsiteOrCabinName: string;
+  activePatrolsCount: number;
+  youthTentsCount: number;
+  adultSoloTentsCount: number;
+  waterAndWoodPatrolNote: string;
+  cookAndCleanKpPatrolNote: string;
+  bearBagAndSumpVerified: boolean;
+  separateAdultYouthTentingVerified: boolean;
+  twoYearAgeGapYouthTentingVerified: boolean;
+  campsiteLeadAdult: string;
+}
+
+export interface Season2Wave4OperationsState {
+  unitOutdoorReadinessByUnit: Record<string, UnitOutdoorCamporeeReadinessPlan>;
+  klondikeSledInspection: KlondikeSledInspectionPlan;
+  coldWeatherSafety: ColdWeatherSafetyAndWarmingPlan;
+  offlineRadioRelay: OfflineRadioAndDeadZoneRelayPlan;
+  rtOutdoorPromoTracker: RtOutdoorPromoAndCamporeePlan;
+  troop377CampsiteDuty: Troop377CampsiteAndDutyPlan;
+}
+
 export interface FieldhouseState {
   schemaVersion: number;
   themeMode?: FieldhouseThemeMode;
@@ -1385,6 +1458,7 @@ export interface FieldhouseState {
   season2Wave1Operations?: Season2Wave1OperationsState;
   season2Wave2Operations?: Season2Wave2OperationsState;
   season2Wave3Operations?: Season2Wave3OperationsState;
+  season2Wave4Operations?: Season2Wave4OperationsState;
   hmsrCamp: HmsrSummerCampState;
   outingCalculator: OutingCalculatorState;
   policies: PolicyReferenceCard[];

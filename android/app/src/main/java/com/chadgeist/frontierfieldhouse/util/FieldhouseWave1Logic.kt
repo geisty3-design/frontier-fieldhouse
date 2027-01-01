@@ -513,6 +513,10 @@ object FieldhouseWave1Logic {
                     state.season2Wave3Operations.packAolRetentionByPack
                 }
             )
+            val nextS2W4 = state.season2Wave4Operations.copy(
+                unitOutdoorReadinessByUnit = state.season2Wave4Operations.unitOutdoorReadinessByUnit +
+                    (unitId to UnitOutdoorCamporeeReadinessPlanKt(unitId = unitId))
+            )
 
             val nextState = state.copy(
                 units = nextUnits,
@@ -530,6 +534,7 @@ object FieldhouseWave1Logic {
                 season2Wave1Operations = nextS2W1,
                 season2Wave2Operations = nextS2W2,
                 season2Wave3Operations = nextS2W3,
+                season2Wave4Operations = nextS2W4,
                 wave1Onboarding = w1.copy(
                     deletedContactIds = (w1.deletedContactIds + purgedIds).distinct().takeLast(500)
                 ),
@@ -609,6 +614,12 @@ object FieldhouseWave1Logic {
                     rtCubBreakoutClinic = RtCubBreakoutClinicPlanKt(),
                     districtCubFamilyEvent = DistrictCubFamilyEventPlanKt()
                 ),
+                season2Wave4Operations = state.season2Wave4Operations.copy(
+                    klondikeSledInspection = KlondikeSledInspectionPlanKt(),
+                    coldWeatherSafety = ColdWeatherSafetyAndWarmingPlanKt(),
+                    offlineRadioRelay = OfflineRadioAndDeadZoneRelayPlanKt(),
+                    rtOutdoorPromoTracker = RtOutdoorPromoAndCamporeePlanKt()
+                ),
                 updatedAt = nowIso
             )
             return Triple(
@@ -682,6 +693,9 @@ object FieldhouseWave1Logic {
                 ),
                 season2Wave3Operations = state.season2Wave3Operations.copy(
                     troop377AolOpenHouse = Troop377AolOpenHousePlanKt()
+                ),
+                season2Wave4Operations = state.season2Wave4Operations.copy(
+                    troop377CampsiteDuty = Troop377CampsiteAndDutyPlanKt()
                 ),
                 updatedAt = nowIso
             )

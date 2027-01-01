@@ -1402,6 +1402,81 @@ data class Season2Wave3OperationsStateKt(
     val troop377AolOpenHouse: Troop377AolOpenHousePlanKt = Troop377AolOpenHousePlanKt()
 )
 
+data class UnitOutdoorCamporeeReadinessPlanKt(
+    val unitId: String,
+    val registeredForNextDistrictEvent: Boolean = false,
+    val sledsOrPatrolsEnteredCount: Int = 0, // Aggregate count only — zero youth PII
+    val coldOrWetWeatherShakedownDone: Boolean = false,
+    val twoDeepOutdoorAdultsConfirmed: Boolean = false,
+    val outdoorCoachingNote: String = ""
+)
+
+data class KlondikeSledInspectionPlanKt(
+    val eventTitle: String = "",
+    val sledsInspectedCount: Int = 0, // Aggregate count only — zero youth PII
+    val sledsPassedFullGearCount: Int = 0,
+    val tenEssentialsVerified: Boolean = false,
+    val sledBrakeAndTowRopeSafe: Boolean = false,
+    val patrolFirstAidAndBlanketVerified: Boolean = false,
+    val drySocksAndSpareGlovesVerified: Boolean = false,
+    val chiefInspectorAdult: String = "",
+    val inspectionHighlightsNote: String = ""
+)
+
+data class ColdWeatherSafetyAndWarmingPlanKt(
+    val hasWeatherReading: Boolean = false,
+    val ambientTempF: Int = 32,
+    val windMph: Int = 10,
+    val warmingStationsActiveCount: Int = 0,
+    val hotBrothHydrationReady: Boolean = false,
+    val buddyCheckIntervalMinutes: Int = 0,
+    val warmingStationLeadAdult: String = "",
+    val coldWeatherAdvisoryNote: String = ""
+)
+
+data class OfflineRadioAndDeadZoneRelayPlanKt(
+    val venuePresetId: String = "hmsr",
+    val primaryCommandChannelNote: String = "",
+    val medicalSafetyChannelNote: String = "",
+    val parkingGateChannelNote: String = "",
+    val knownCellDeadZonesNote: String = "",
+    val scheduledRadioCheckTimesNote: String = "",
+    val netControlAdult: String = ""
+)
+
+data class RtOutdoorPromoAndCamporeePlanKt(
+    val featuredOutdoorEventTitle: String = "",
+    val earlyBirdCutoffDate: String = "",
+    val registeredFrontierPacksCount: Int = 0, // 0..18 Frontier Packs
+    val registeredFrontierTroopsCount: Int = 0, // 0..26 Frontier Troops/0022
+    val promoDisplayAndLeaderGuideAtRt: Boolean = false,
+    val outdoorPromoLeadAdult: String = ""
+)
+
+data class Troop377CampsiteAndDutyPlanKt(
+    val campsiteOrCabinName: String = "",
+    val activePatrolsCount: Int = 0,
+    val youthTentsCount: Int = 0,
+    val adultSoloTentsCount: Int = 0,
+    val waterAndWoodPatrolNote: String = "",
+    val cookAndCleanKpPatrolNote: String = "",
+    val bearBagAndSumpVerified: Boolean = false,
+    val separateAdultYouthTentingVerified: Boolean = false,
+    val twoYearAgeGapYouthTentingVerified: Boolean = false,
+    val campsiteLeadAdult: String = "Chad Geist"
+)
+
+data class Season2Wave4OperationsStateKt(
+    val unitOutdoorReadinessByUnit: Map<String, UnitOutdoorCamporeeReadinessPlanKt> = listOf(
+        "pack-307", "pack-333", "pack-358", "troop-358", "pack-585", "troop-585"
+    ).associateWith { uid -> UnitOutdoorCamporeeReadinessPlanKt(unitId = uid) },
+    val klondikeSledInspection: KlondikeSledInspectionPlanKt = KlondikeSledInspectionPlanKt(),
+    val coldWeatherSafety: ColdWeatherSafetyAndWarmingPlanKt = ColdWeatherSafetyAndWarmingPlanKt(),
+    val offlineRadioRelay: OfflineRadioAndDeadZoneRelayPlanKt = OfflineRadioAndDeadZoneRelayPlanKt(),
+    val rtOutdoorPromoTracker: RtOutdoorPromoAndCamporeePlanKt = RtOutdoorPromoAndCamporeePlanKt(),
+    val troop377CampsiteDuty: Troop377CampsiteAndDutyPlanKt = Troop377CampsiteAndDutyPlanKt()
+)
+
 data class FieldhouseState(
     val schemaVersion: Int,
     val frontierOnlyFilter: Boolean,
@@ -1445,7 +1520,8 @@ data class FieldhouseState(
     val wave10Operations: Wave10OperationsStateKt = Wave10OperationsStateKt(),
     val season2Wave1Operations: Season2Wave1OperationsStateKt = Season2Wave1OperationsStateKt(),
     val season2Wave2Operations: Season2Wave2OperationsStateKt = Season2Wave2OperationsStateKt(),
-    val season2Wave3Operations: Season2Wave3OperationsStateKt = Season2Wave3OperationsStateKt()
+    val season2Wave3Operations: Season2Wave3OperationsStateKt = Season2Wave3OperationsStateKt(),
+    val season2Wave4Operations: Season2Wave4OperationsStateKt = Season2Wave4OperationsStateKt()
 )
 
 object FieldhouseDomainLogic {

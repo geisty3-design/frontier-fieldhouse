@@ -707,6 +707,17 @@ private fun WearHomeHubScreen(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
+                    text = if (snapshot.coldWeatherPostureCode != "UNSET") {
+                        "Outdoor ${snapshot.outdoorReadyUnitsCount}/6 · Sleds ${snapshot.klondikeSledsPassedCount} · WC ${snapshot.windChillF}°F"
+                    } else {
+                        "Outdoor Ready ${snapshot.outdoorReadyUnitsCount}/6 · Sleds ${snapshot.klondikeSledsPassedCount}"
+                    },
+                    color = TextCream,
+                    fontSize = 10.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
                     text = "Events: ${snapshot.eventSafetyReadyLabel}",
                     color = TextMuted,
                     fontSize = 10.sp,
@@ -716,6 +727,8 @@ private fun WearHomeHubScreen(
                 Text(
                     text = if (snapshot.troopNetProceedsLabel.startsWith("Net $")) {
                         "${snapshot.troopNetProceedsLabel} · ${snapshot.gearReadyLabel}"
+                    } else if (snapshot.troopCampsitePlanReady) {
+                        "T377: Campsite & GTSS Tenting Ready ✓"
                     } else if (snapshot.troopAolHostReady) {
                         "T377: AOL Open House Ready ✓"
                     } else if (snapshot.troopRunwayFunded) {

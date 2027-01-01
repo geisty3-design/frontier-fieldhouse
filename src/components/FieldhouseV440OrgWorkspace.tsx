@@ -31,6 +31,7 @@ import {
   Wave10OperationsState,
   Season2Wave1OperationsState,
   Season2Wave3OperationsState,
+  Season2Wave4OperationsState,
 } from '../types';
 import {
   ContactLoggerPrefill,
@@ -63,6 +64,7 @@ import {
 } from './Season2Wave1Cards';
 import { UnitMetricsTrendAndSparklineCard } from './Season2Wave2Cards';
 import { CubPackProgramAndBalooCoachingCard } from './Season2Wave3Cards';
+import { UnitOutdoorCamporeeReadinessCard } from './Season2Wave4Cards';
 
 export type ActiveOrgSectionId =
   | 'unit:pack-307'
@@ -323,6 +325,7 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
   onUpdateWave10?: (updated: Wave10OperationsState) => void;
   onUpdateSeason2Wave1?: (updated: Season2Wave1OperationsState) => void;
   onUpdateSeason2Wave3?: (updated: Season2Wave3OperationsState) => void;
+  onUpdateSeason2Wave4?: (updated: Season2Wave4OperationsState) => void;
   onOpenQuickSetup?: (unitId: string) => void;
   onOpenSelectiveClear?: (unitId: string) => void;
   onToast: (msg: string) => void;
@@ -351,6 +354,7 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
   onUpdateWave10,
   onUpdateSeason2Wave1,
   onUpdateSeason2Wave3,
+  onUpdateSeason2Wave4,
   onOpenQuickSetup,
   onOpenSelectiveClear,
   onToast,
@@ -964,6 +968,15 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
               state={state}
               scopedUnitId={unit.id}
               onUpdateSeason2Wave3={onUpdateSeason2Wave3}
+              onToast={onToast}
+            />
+          )}
+
+          {onUpdateSeason2Wave4 && (
+            <UnitOutdoorCamporeeReadinessCard
+              state={state}
+              scopedUnitId={unit.id}
+              onUpdateSeason2Wave4={onUpdateSeason2Wave4}
               onToast={onToast}
             />
           )}

@@ -246,6 +246,14 @@ import {
   RtCubBreakoutClinicPlannerCard,
   Troop377AolOpenHousePlannerCard,
 } from './components/Season2Wave3Cards';
+import {
+  KlondikeSledAndColdWeatherSafetyCard,
+  OfflineRadioAndDeadZoneRelayCard,
+  RtOutdoorPromoAndCamporeeRegistrationCard,
+  Troop377CampsiteDutyAndTentingCard,
+  UnitOutdoorCamporeeReadinessCard,
+  WinterCampingAndHeaterBan2027RefereeCard,
+} from './components/Season2Wave4Cards';
 
 const STORAGE_KEY = 'frontier_fieldhouse_state_v1';
 
@@ -1375,6 +1383,9 @@ export const App: React.FC = () => {
                 onUpdateSeason2Wave3={(updatedS2W3) =>
                   commitState((prev) => ({ ...prev, season2Wave3Operations: updatedS2W3 }))
                 }
+                onUpdateSeason2Wave4={(updatedS2W4) =>
+                  commitState((prev) => ({ ...prev, season2Wave4Operations: updatedS2W4 }))
+                }
                 onOpenQuickSetup={(uid) => setGuidedSetupUnitId(uid)}
                 onOpenSelectiveClear={(uid) => {
                   setSelectiveClearUnitId(uid);
@@ -1515,10 +1526,21 @@ export const App: React.FC = () => {
                     />
 
                     <CollapsibleToolsSection
-                      title="Cub BALOO & Dens, Metrics Trends, Meeting Checklist, Annual Review & Matrix"
-                      subtitle="Den/BALOO & signature milestones, 6-metric sparkbars, meeting pacing, annual conference, Key-3 & matrix"
-                      toolCount={12}
+                      title="Outdoor & Camporee Readiness, Cub BALOO & Dens, Metrics Trends & Matrix"
+                      subtitle="6-unit Camporee/Klondike shakedowns, Den/BALOO milestones, 6-metric sparkbars, meeting pacing & matrix"
+                      toolCount={13}
                     >
+                      <UnitOutdoorCamporeeReadinessCard
+                        state={state}
+                        onUpdateSeason2Wave4={(updatedS2W4) =>
+                          commitState((prev) => ({
+                            ...prev,
+                            season2Wave4Operations: updatedS2W4,
+                          }))
+                        }
+                        onToast={showToast}
+                      />
+
                       <CubPackProgramAndBalooCoachingCard
                         state={state}
                         onUpdateSeason2Wave3={(updatedS2W3) =>
@@ -2209,10 +2231,21 @@ export const App: React.FC = () => {
                   />
 
                   <CollapsibleToolsSection
-                    title="Cub Breakout Clinic, 44-Unit Momentum, Sign-In QR & Streaks, Theme Arc & Packet"
-                    subtitle="Cub leader den clinic, Pack/Troop turnout momentum, table-tent QR & streaks, monthly themes & DC huddle"
-                    toolCount={12}
+                    title="44-Unit Outdoor Promo, Cub Clinic, Momentum, Sign-In QR & Packet"
+                    subtitle="Camporee/Klondike 44-unit registration, Cub clinic, turnout momentum, table-tent QR & DC huddle"
+                    toolCount={13}
                   >
+                    <RtOutdoorPromoAndCamporeeRegistrationCard
+                      state={state}
+                      onUpdateSeason2Wave4={(updatedS2W4) =>
+                        commitState((prev) => ({
+                          ...prev,
+                          season2Wave4Operations: updatedS2W4,
+                        }))
+                      }
+                      onToast={showToast}
+                    />
+
                     <RtCubBreakoutClinicPlannerCard
                       state={state}
                       onUpdateSeason2Wave3={(updatedS2W3) =>
@@ -2385,10 +2418,32 @@ export const App: React.FC = () => {
                   />
 
                   <CollapsibleToolsSection
-                    title="Cub Family/Pinewood Planner, Capacity Forecaster, HQ Gate, Gear, Safety & Judge"
-                    subtitle="18-Pack Cub derby/family day, turnout/station sizing, gate & radio, gear/trophy locker, duty roster & scorer"
-                    toolCount={13}
+                    title="Klondike Sleds & Windchill, Radio Relay, Cub Derby, Capacity, HQ Gate & Judge"
+                    subtitle="Sled 10-essentials & NWS windchill, offline FRS/GMRS relay, 18-Pack Cub derby, capacity, gate & scorer"
+                    toolCount={15}
                   >
+                    <KlondikeSledAndColdWeatherSafetyCard
+                      state={state}
+                      onUpdateSeason2Wave4={(updatedS2W4) =>
+                        commitState((prev) => ({
+                          ...prev,
+                          season2Wave4Operations: updatedS2W4,
+                        }))
+                      }
+                      onToast={showToast}
+                    />
+
+                    <OfflineRadioAndDeadZoneRelayCard
+                      state={state}
+                      onUpdateSeason2Wave4={(updatedS2W4) =>
+                        commitState((prev) => ({
+                          ...prev,
+                          season2Wave4Operations: updatedS2W4,
+                        }))
+                      }
+                      onToast={showToast}
+                    />
+
                     <DistrictCubFamilyEventPlannerCard
                       state={state}
                       onUpdateSeason2Wave3={(updatedS2W3) =>
@@ -2978,10 +3033,21 @@ export const App: React.FC = () => {
                   />
 
                   <CollapsibleToolsSection
-                    title="AOL Open House Hosting, Eagle Workdays, Pre-Camp Swim/Dietary, New Scouts & Map"
-                    subtitle="Feeder-Pack AOL skill night, Eagle workday support, swim checks, first-year onboarding, campsite & camp map"
-                    toolCount={7}
+                    title="Campsite Duty & Tenting, AOL Open House, Eagle Workdays, Swim/Dietary & Map"
+                    subtitle="Patrol duty roster & GTSS tenting, AOL skill night, Eagle workday support, swim checks, new Scouts & map"
+                    toolCount={8}
                   >
+                    <Troop377CampsiteDutyAndTentingCard
+                      state={state}
+                      onUpdateSeason2Wave4={(updatedS2W4) =>
+                        commitState((prev) => ({
+                          ...prev,
+                          season2Wave4Operations: updatedS2W4,
+                        }))
+                      }
+                      onToast={showToast}
+                    />
+
                     <Troop377AolOpenHousePlannerCard
                       state={state}
                       onUpdateSeason2Wave3={(updatedS2W3) =>
@@ -3222,10 +3288,11 @@ export const App: React.FC = () => {
                   <Wave4Jan2027AdvancementRefereeCard onToast={showToast} />
                   <Interactive2027PolicySimulatorCard onToast={showToast} />
                   <CollapsibleToolsSection
-                    title="Cub/BALOO/AOL Referee, 2027 Timeline, Age Matrix, Digital/GTA 10, Travel & Fiscal"
-                    subtitle="Cub camping/BALOO/tenting/crossover, 2027–2028 cutover, age matrix, digital/GTA 10, vehicles/WFA & fiscal"
-                    toolCount={10}
+                    title="Winter & Heater Ban, Cub/BALOO/AOL, 2027 Timeline, Age Matrix & Fiscal"
+                    subtitle="Winter tent heater/flame ban & CO rules, Cub/BALOO/AOL, 2027–2028 cutover, age matrix, travel & fiscal"
+                    toolCount={11}
                   >
+                    <WinterCampingAndHeaterBan2027RefereeCard onToast={showToast} />
                     <CubAndAol2027PolicyRefereeCard onToast={showToast} />
                     <Transition2027TimelineCalculatorCard onToast={showToast} />
                     <AgeAppropriate2027ActivityMatrixCard onToast={showToast} />

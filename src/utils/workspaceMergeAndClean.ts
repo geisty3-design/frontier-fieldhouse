@@ -930,6 +930,105 @@ export function mergeFieldhouseStates(
             };
           })()
         : undefined,
+    season2Wave4Operations:
+      local.season2Wave4Operations || remote.season2Wave4Operations
+        ? (() => {
+            const fallbackOutdoor: Record<
+              string,
+              import('../types').UnitOutdoorCamporeeReadinessPlan
+            > = {};
+            for (const uid of [
+              'pack-307',
+              'pack-333',
+              'pack-358',
+              'troop-358',
+              'pack-585',
+              'troop-585',
+            ]) {
+              fallbackOutdoor[uid] = {
+                unitId: uid,
+                registeredForNextDistrictEvent: false,
+                sledsOrPatrolsEnteredCount: 0,
+                coldOrWetWeatherShakedownDone: false,
+                twoDeepOutdoorAdultsConfirmed: false,
+                outdoorCoachingNote: '',
+              };
+            }
+            return {
+              unitOutdoorReadinessByUnit: {
+                ...fallbackOutdoor,
+                ...(local.season2Wave4Operations?.unitOutdoorReadinessByUnit || {}),
+                ...(remote.season2Wave4Operations?.unitOutdoorReadinessByUnit || {}),
+                ...(primary.season2Wave4Operations?.unitOutdoorReadinessByUnit || {}),
+              },
+              klondikeSledInspection:
+                primary.season2Wave4Operations?.klondikeSledInspection ||
+                local.season2Wave4Operations?.klondikeSledInspection ||
+                remote.season2Wave4Operations?.klondikeSledInspection || {
+                  eventTitle: '',
+                  sledsInspectedCount: 0,
+                  sledsPassedFullGearCount: 0,
+                  tenEssentialsVerified: false,
+                  sledBrakeAndTowRopeSafe: false,
+                  patrolFirstAidAndBlanketVerified: false,
+                  drySocksAndSpareGlovesVerified: false,
+                  chiefInspectorAdult: '',
+                  inspectionHighlightsNote: '',
+                },
+              coldWeatherSafety:
+                primary.season2Wave4Operations?.coldWeatherSafety ||
+                local.season2Wave4Operations?.coldWeatherSafety ||
+                remote.season2Wave4Operations?.coldWeatherSafety || {
+                  hasWeatherReading: false,
+                  ambientTempF: 32,
+                  windMph: 10,
+                  warmingStationsActiveCount: 0,
+                  hotBrothHydrationReady: false,
+                  buddyCheckIntervalMinutes: 0,
+                  warmingStationLeadAdult: '',
+                  coldWeatherAdvisoryNote: '',
+                },
+              offlineRadioRelay:
+                primary.season2Wave4Operations?.offlineRadioRelay ||
+                local.season2Wave4Operations?.offlineRadioRelay ||
+                remote.season2Wave4Operations?.offlineRadioRelay || {
+                  venuePresetId: 'hmsr',
+                  primaryCommandChannelNote: '',
+                  medicalSafetyChannelNote: '',
+                  parkingGateChannelNote: '',
+                  knownCellDeadZonesNote: '',
+                  scheduledRadioCheckTimesNote: '',
+                  netControlAdult: '',
+                },
+              rtOutdoorPromoTracker:
+                primary.season2Wave4Operations?.rtOutdoorPromoTracker ||
+                local.season2Wave4Operations?.rtOutdoorPromoTracker ||
+                remote.season2Wave4Operations?.rtOutdoorPromoTracker || {
+                  featuredOutdoorEventTitle: '',
+                  earlyBirdCutoffDate: '',
+                  registeredFrontierPacksCount: 0,
+                  registeredFrontierTroopsCount: 0,
+                  promoDisplayAndLeaderGuideAtRt: false,
+                  outdoorPromoLeadAdult: '',
+                },
+              troop377CampsiteDuty:
+                primary.season2Wave4Operations?.troop377CampsiteDuty ||
+                local.season2Wave4Operations?.troop377CampsiteDuty ||
+                remote.season2Wave4Operations?.troop377CampsiteDuty || {
+                  campsiteOrCabinName: '',
+                  activePatrolsCount: 0,
+                  youthTentsCount: 0,
+                  adultSoloTentsCount: 0,
+                  waterAndWoodPatrolNote: '',
+                  cookAndCleanKpPatrolNote: '',
+                  bearBagAndSumpVerified: false,
+                  separateAdultYouthTentingVerified: false,
+                  twoYearAgeGapYouthTentingVerified: false,
+                  campsiteLeadAdult: 'Chad Geist',
+                },
+            };
+          })()
+        : undefined,
     stationJudge: mergedStationJudge,
     updatedAt:
       (remote.updatedAt || '') > (local.updatedAt || '') ? remote.updatedAt : local.updatedAt,

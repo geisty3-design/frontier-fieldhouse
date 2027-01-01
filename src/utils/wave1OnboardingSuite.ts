@@ -519,6 +519,23 @@ export function applySelectiveSectionClear(
         }
       : state.season2Wave3Operations;
 
+    const nextS2W4Unit = state.season2Wave4Operations
+      ? {
+          ...state.season2Wave4Operations,
+          unitOutdoorReadinessByUnit: {
+            ...state.season2Wave4Operations.unitOutdoorReadinessByUnit,
+            [target.unitId]: {
+              unitId: target.unitId,
+              registeredForNextDistrictEvent: false,
+              sledsOrPatrolsEnteredCount: 0,
+              coldOrWetWeatherShakedownDone: false,
+              twoDeepOutdoorAdultsConfirmed: false,
+              outdoorCoachingNote: '',
+            },
+          },
+        }
+      : state.season2Wave4Operations;
+
     return {
       nextState: {
         ...state,
@@ -537,6 +554,7 @@ export function applySelectiveSectionClear(
         season2Wave1Operations: nextS2W1Unit,
         season2Wave2Operations: nextS2W2Unit,
         season2Wave3Operations: nextS2W3Unit,
+        season2Wave4Operations: nextS2W4Unit,
         wave1Onboarding: {
           ...w1,
           deletedContactIds: Array.from(new Set([...w1.deletedContactIds, ...purgedContactIds])),
@@ -729,6 +747,49 @@ export function applySelectiveSectionClear(
               },
             }
           : state.season2Wave3Operations,
+        season2Wave4Operations: state.season2Wave4Operations
+          ? {
+              ...state.season2Wave4Operations,
+              klondikeSledInspection: {
+                eventTitle: '',
+                sledsInspectedCount: 0,
+                sledsPassedFullGearCount: 0,
+                tenEssentialsVerified: false,
+                sledBrakeAndTowRopeSafe: false,
+                patrolFirstAidAndBlanketVerified: false,
+                drySocksAndSpareGlovesVerified: false,
+                chiefInspectorAdult: '',
+                inspectionHighlightsNote: '',
+              },
+              coldWeatherSafety: {
+                hasWeatherReading: false,
+                ambientTempF: 32,
+                windMph: 10,
+                warmingStationsActiveCount: 0,
+                hotBrothHydrationReady: false,
+                buddyCheckIntervalMinutes: 0,
+                warmingStationLeadAdult: '',
+                coldWeatherAdvisoryNote: '',
+              },
+              offlineRadioRelay: {
+                venuePresetId: 'hmsr',
+                primaryCommandChannelNote: '',
+                medicalSafetyChannelNote: '',
+                parkingGateChannelNote: '',
+                knownCellDeadZonesNote: '',
+                scheduledRadioCheckTimesNote: '',
+                netControlAdult: '',
+              },
+              rtOutdoorPromoTracker: {
+                featuredOutdoorEventTitle: '',
+                earlyBirdCutoffDate: '',
+                registeredFrontierPacksCount: 0,
+                registeredFrontierTroopsCount: 0,
+                promoDisplayAndLeaderGuideAtRt: false,
+                outdoorPromoLeadAdult: '',
+              },
+            }
+          : state.season2Wave4Operations,
         updatedAt: nowIso,
       },
       purgedContactIds: [],
@@ -942,6 +1003,23 @@ export function applySelectiveSectionClear(
               },
             }
           : state.season2Wave3Operations,
+        season2Wave4Operations: state.season2Wave4Operations
+          ? {
+              ...state.season2Wave4Operations,
+              troop377CampsiteDuty: {
+                campsiteOrCabinName: '',
+                activePatrolsCount: 0,
+                youthTentsCount: 0,
+                adultSoloTentsCount: 0,
+                waterAndWoodPatrolNote: '',
+                cookAndCleanKpPatrolNote: '',
+                bearBagAndSumpVerified: false,
+                separateAdultYouthTentingVerified: false,
+                twoYearAgeGapYouthTentingVerified: false,
+                campsiteLeadAdult: 'Chad Geist',
+              },
+            }
+          : state.season2Wave4Operations,
         updatedAt: nowIso,
       },
       purgedContactIds: [],

@@ -126,7 +126,12 @@ data class WearFieldhouseSnapshot(
     val troopRunwayFunded: Boolean = false,
     val balooReadyPacksCount: Int = 0,
     val aolCommittedTotalCount: Int = 0,
-    val troopAolHostReady: Boolean = false
+    val troopAolHostReady: Boolean = false,
+    val outdoorReadyUnitsCount: Int = 0,
+    val klondikeSledsPassedCount: Int = 0,
+    val coldWeatherPostureCode: String = "UNSET",
+    val windChillF: Int = 32,
+    val troopCampsitePlanReady: Boolean = false
 )
 
 object WearFieldhouseStore {
@@ -376,6 +381,11 @@ object WearFieldhouseStore {
             put("balooReadyPacksCount", snap.balooReadyPacksCount)
             put("aolCommittedTotalCount", snap.aolCommittedTotalCount)
             put("troopAolHostReady", snap.troopAolHostReady)
+            put("outdoorReadyUnitsCount", snap.outdoorReadyUnitsCount)
+            put("klondikeSledsPassedCount", snap.klondikeSledsPassedCount)
+            put("coldWeatherPostureCode", snap.coldWeatherPostureCode)
+            put("windChillF", snap.windChillF)
+            put("troopCampsitePlanReady", snap.troopCampsitePlanReady)
             put("lastPhoneSyncEpochMs", snap.lastPhoneSyncEpochMs)
             put("connectedPhoneName", snap.connectedPhoneName)
         }.toString()
@@ -551,7 +561,12 @@ object WearFieldhouseStore {
                 troopRunwayFunded = o.optBoolean("troopRunwayFunded", false),
                 balooReadyPacksCount = o.optInt("balooReadyPacksCount", 0).coerceIn(0, 4),
                 aolCommittedTotalCount = maxOf(0, o.optInt("aolCommittedTotalCount", 0)),
-                troopAolHostReady = o.optBoolean("troopAolHostReady", false)
+                troopAolHostReady = o.optBoolean("troopAolHostReady", false),
+                outdoorReadyUnitsCount = o.optInt("outdoorReadyUnitsCount", 0).coerceIn(0, 6),
+                klondikeSledsPassedCount = maxOf(0, o.optInt("klondikeSledsPassedCount", 0)),
+                coldWeatherPostureCode = o.optString("coldWeatherPostureCode", "UNSET").ifBlank { "UNSET" },
+                windChillF = o.optInt("windChillF", 32).coerceIn(-80, 110),
+                troopCampsitePlanReady = o.optBoolean("troopCampsitePlanReady", false)
             )
         } catch (_: Exception) {
             base

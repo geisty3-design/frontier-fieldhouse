@@ -4101,6 +4101,187 @@ class FieldhouseLogicTest {
         assertEquals(0, afterT377Clear.season2Wave3Operations.troop377AolOpenHouse.expectedVisitingAolCount)
         assertEquals(1, afterT377Clear.season2Wave3Operations.unitProgramCoachingByUnit["pack-585"]?.balooOrIolsTrainedAdultsCount)
     }
+
+    @Test
+    fun v5110Season2Wave4KlondikeSledsWindchillRadioRelayRtOutdoorPromoTroopCampsiteAndWinterRefereeWork() {
+        val base = FieldhouseSeedAndCodec.createSeedState()
+
+        // 1. Clean-slate baseline: zero fake counts, weather reading unset, hmsr preset default
+        val cleanOutdoor = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave4Logic.evaluatePortfolioOutdoorReadiness(base)
+        assertEquals(0, cleanOutdoor.registeredUnitsCount)
+        assertEquals(0, cleanOutdoor.fieldReadyUnitsCount)
+        assertEquals(0, cleanOutdoor.totalSledsOrPatrolsCount)
+        val cleanKsi = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave4Logic.evaluateKlondikeSledInspection(base)
+        assertEquals(0, cleanKsi.plan.sledsInspectedCount)
+        assertFalse(cleanKsi.isInspectionStationReady)
+        val cleanCw = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave4Logic.evaluateColdWeatherSafety(base)
+        assertEquals("UNSET", cleanCw.postureCode)
+        val cleanRadio = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave4Logic.evaluateOfflineRadioRelay(base)
+        assertEquals("hmsr", cleanRadio.preset.id)
+        assertFalse(cleanRadio.isCommsPlanComplete)
+        assertEquals(0, com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave4Logic.evaluateRtOutdoorPromoTracker(base).totalRegisteredUnitsCount)
+        assertFalse(com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave4Logic.evaluateTroop377CampsiteDuty(base).isCampsiteReady)
+
+        // 2. Confidentiality guardrails + populated Season 2 Wave 4 state
+        val secretUnitNote = "CONFIDENTIAL_S2W4_TROOP_COACHING_STRUGGLE"
+        val secretRtNote = "PRIVATE_S2W4_RT_COMMISSIONER_NOTE"
+
+        val state = base.copy(
+            units = base.units.map { u ->
+                if (u.id == "troop-358") u.copy(confidentialCoachingNote = secretUnitNote) else u
+            },
+            roundtable = base.roundtable.copy(
+                nextMeetingDate = "2027-01-13",
+                commissionerPrivateNotes = secretRtNote
+            ),
+            season2Wave4Operations = base.season2Wave4Operations.copy(
+                unitOutdoorReadinessByUnit = base.season2Wave4Operations.unitOutdoorReadinessByUnit + mapOf(
+                    "troop-358" to com.chadgeist.frontierfieldhouse.model.UnitOutdoorCamporeeReadinessPlanKt(
+                        unitId = "troop-358",
+                        registeredForNextDistrictEvent = true,
+                        sledsOrPatrolsEnteredCount = 2,
+                        coldOrWetWeatherShakedownDone = true,
+                        twoDeepOutdoorAdultsConfirmed = true,
+                        outdoorCoachingNote = "Two sleds prepped with spare mittens"
+                    ),
+                    "pack-585" to com.chadgeist.frontierfieldhouse.model.UnitOutdoorCamporeeReadinessPlanKt(
+                        unitId = "pack-585",
+                        registeredForNextDistrictEvent = true,
+                        sledsOrPatrolsEnteredCount = 1,
+                        coldOrWetWeatherShakedownDone = false,
+                        twoDeepOutdoorAdultsConfirmed = true
+                    )
+                ),
+                klondikeSledInspection = com.chadgeist.frontierfieldhouse.model.KlondikeSledInspectionPlanKt(
+                    eventTitle = "Frontier District Klondike Derby @ HMSR",
+                    sledsInspectedCount = 16,
+                    sledsPassedFullGearCount = 14,
+                    tenEssentialsVerified = true,
+                    sledBrakeAndTowRopeSafe = true,
+                    patrolFirstAidAndBlanketVerified = true,
+                    drySocksAndSpareGlovesVerified = true,
+                    chiefInspectorAdult = "Chad Geist",
+                    inspectionHighlightsNote = "All patrols carried emergency tarps"
+                ),
+                coldWeatherSafety = com.chadgeist.frontierfieldhouse.model.ColdWeatherSafetyAndWarmingPlanKt(
+                    hasWeatherReading = true,
+                    ambientTempF = 18,
+                    windMph = 15,
+                    warmingStationsActiveCount = 2,
+                    hotBrothHydrationReady = true,
+                    buddyCheckIntervalMinutes = 30,
+                    warmingStationLeadAdult = "Andy Rimby"
+                ),
+                offlineRadioRelay = com.chadgeist.frontierfieldhouse.model.OfflineRadioAndDeadZoneRelayPlanKt(
+                    venuePresetId = "blue-mtn-at",
+                    primaryCommandChannelNote = "GMRS Ch 7 — Ridge Lead",
+                    netControlAdult = "Chad Geist"
+                ),
+                rtOutdoorPromoTracker = com.chadgeist.frontierfieldhouse.model.RtOutdoorPromoAndCamporeePlanKt(
+                    featuredOutdoorEventTitle = "Frontier Winter Klondike",
+                    earlyBirdCutoffDate = "2027-01-20",
+                    registeredFrontierPacksCount = 8,
+                    registeredFrontierTroopsCount = 14,
+                    promoDisplayAndLeaderGuideAtRt = true,
+                    outdoorPromoLeadAdult = "Chad Geist"
+                ),
+                troop377CampsiteDuty = com.chadgeist.frontierfieldhouse.model.Troop377CampsiteAndDutyPlanKt(
+                    campsiteOrCabinName = "HMSR Mohawk Site",
+                    activePatrolsCount = 3,
+                    youthTentsCount = 9,
+                    adultSoloTentsCount = 4,
+                    waterAndWoodPatrolNote = "Raven Patrol",
+                    cookAndCleanKpPatrolNote = "Fox Patrol",
+                    bearBagAndSumpVerified = true,
+                    separateAdultYouthTentingVerified = true,
+                    twoYearAgeGapYouthTentingVerified = true,
+                    campsiteLeadAdult = "Ryan Parsons"
+                )
+            )
+        )
+
+        // 6-Unit Outdoor Readiness
+        val outEval = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave4Logic.evaluatePortfolioOutdoorReadiness(state)
+        assertEquals(2, outEval.registeredUnitsCount)
+        assertEquals(1, outEval.fieldReadyUnitsCount)
+        assertEquals(3, outEval.totalSledsOrPatrolsCount)
+        val outBrief = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave4Logic.buildPortfolioOutdoorReadinessBriefText(state)
+        assertTrue(outBrief.contains("Field-Ready ✓"))
+        assertFalse(outBrief.contains(secretUnitNote))
+
+        // Klondike Sled Inspection (14/16 = 88%) + NWS Windchill (18°F @ 15mph = 4°F -> ORANGE)
+        val ksiEval = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave4Logic.evaluateKlondikeSledInspection(state)
+        assertTrue(ksiEval.isInspectionStationReady)
+        assertEquals(88, ksiEval.passPct)
+        val cwEval = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave4Logic.evaluateColdWeatherSafety(state)
+        assertEquals(4, cwEval.windChillF)
+        assertEquals("ORANGE", cwEval.postureCode)
+        assertTrue(cwEval.isWarmingReady)
+
+        // Offline Radio Relay
+        val radEval = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave4Logic.evaluateOfflineRadioRelay(state)
+        assertTrue(radEval.isCommsPlanComplete)
+        assertEquals("GMRS Ch 7 — Ridge Lead", radEval.effectivePrimaryChannel)
+        assertTrue(com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave4Logic.buildOfflineRadioCommsCardText(state).contains("Blue Mountain"))
+
+        // Oley RT Outdoor Promo (22/44 = 50%)
+        val rtOutEval = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave4Logic.evaluateRtOutdoorPromoTracker(state)
+        assertEquals(22, rtOutEval.totalRegisteredUnitsCount)
+        assertEquals(50, rtOutEval.districtParticipationPct)
+        assertTrue(rtOutEval.isPromoTableReady)
+        val rtPromoText = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave4Logic.buildRtOutdoorPromoAnnouncementText(state)
+        assertTrue(rtPromoText.contains("22/44 units"))
+        assertFalse(rtPromoText.contains(secretRtNote))
+
+        // Troop 377F Campsite Duty & Separate Tenting
+        val campEval = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave4Logic.evaluateTroop377CampsiteDuty(state)
+        assertTrue(campEval.isCampsiteReady)
+        assertTrue(com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave4Logic.buildTroop377CampsiteDutyBriefText(state).contains("HMSR Mohawk Site"))
+
+        // 2027 Winter Camping & Heater Ban Referee
+        val heaterRule = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave4Logic.getWinterCamping2027PolicyRuling("tent-flame-and-heater-ban")
+        assertTrue(heaterRule.verdictBadge.contains("STRICT BAN"))
+        assertTrue(com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave4Logic.formatWinterCamping2027ShareText(heaterRule).contains("COMBUSTION HEATERS"))
+
+        // Watch snapshot serialization check
+        val watchJson = org.json.JSONObject(
+            com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge.buildWatchSnapshotJson(
+                state,
+                LocalDate.of(2027, 1, 23)
+            )
+        )
+        assertEquals(1, watchJson.getInt("outdoorReadyUnitsCount"))
+        assertEquals(14, watchJson.getInt("klondikeSledsPassedCount"))
+        assertEquals("ORANGE", watchJson.getString("coldWeatherPostureCode"))
+        assertEquals(4, watchJson.getInt("windChillF"))
+        assertTrue(watchJson.getBoolean("troopCampsitePlanReady"))
+
+        // Full JSON codec round-trip
+        val decoded = FieldhouseSeedAndCodec.decodeFromJson(FieldhouseSeedAndCodec.encodeToJson(state))
+        assertEquals(2, decoded.season2Wave4Operations.unitOutdoorReadinessByUnit["troop-358"]?.sledsOrPatrolsEnteredCount)
+        assertEquals(14, decoded.season2Wave4Operations.klondikeSledInspection.sledsPassedFullGearCount)
+        assertEquals(18, decoded.season2Wave4Operations.coldWeatherSafety.ambientTempF)
+        assertEquals("blue-mtn-at", decoded.season2Wave4Operations.offlineRadioRelay.venuePresetId)
+        assertEquals(14, decoded.season2Wave4Operations.rtOutdoorPromoTracker.registeredFrontierTroopsCount)
+        assertEquals("HMSR Mohawk Site", decoded.season2Wave4Operations.troop377CampsiteDuty.campsiteOrCabinName)
+
+        // Selective clear isolation across unit:troop-358, frontier-rt, and troop-377
+        val (afterT358Clear, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic.applySelectiveSectionClear(decoded, "unit:troop-358")
+        assertEquals(0, afterT358Clear.season2Wave4Operations.unitOutdoorReadinessByUnit["troop-358"]?.sledsOrPatrolsEnteredCount)
+        assertEquals(1, afterT358Clear.season2Wave4Operations.unitOutdoorReadinessByUnit["pack-585"]?.sledsOrPatrolsEnteredCount)
+        assertEquals(14, afterT358Clear.season2Wave4Operations.klondikeSledInspection.sledsPassedFullGearCount)
+
+        val (afterRtClear, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic.applySelectiveSectionClear(afterT358Clear, "frontier-rt")
+        assertEquals(0, afterRtClear.season2Wave4Operations.klondikeSledInspection.sledsInspectedCount)
+        assertFalse(afterRtClear.season2Wave4Operations.coldWeatherSafety.hasWeatherReading)
+        assertEquals("hmsr", afterRtClear.season2Wave4Operations.offlineRadioRelay.venuePresetId)
+        assertEquals(0, afterRtClear.season2Wave4Operations.rtOutdoorPromoTracker.registeredFrontierTroopsCount)
+        assertEquals("HMSR Mohawk Site", afterRtClear.season2Wave4Operations.troop377CampsiteDuty.campsiteOrCabinName)
+
+        val (afterT377Clear, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic.applySelectiveSectionClear(afterRtClear, "troop-377")
+        assertTrue(afterT377Clear.season2Wave4Operations.troop377CampsiteDuty.campsiteOrCabinName.isBlank())
+        assertEquals(1, afterT377Clear.season2Wave4Operations.unitOutdoorReadinessByUnit["pack-585"]?.sledsOrPatrolsEnteredCount)
+    }
 }
 
 

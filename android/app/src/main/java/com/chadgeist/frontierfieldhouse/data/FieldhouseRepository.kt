@@ -1676,6 +1676,77 @@ object FieldhouseSeedAndCodec {
             })
         })
 
+        val s2w4 = state.season2Wave4Operations
+        root.put("season2Wave4Operations", JSONObject().apply {
+            put("unitOutdoorReadinessByUnit", JSONObject().apply {
+                s2w4.unitOutdoorReadinessByUnit.forEach { (uid, plan) ->
+                    put(uid, JSONObject().apply {
+                        put("unitId", uid)
+                        put("registeredForNextDistrictEvent", plan.registeredForNextDistrictEvent)
+                        put("sledsOrPatrolsEnteredCount", plan.sledsOrPatrolsEnteredCount)
+                        put("coldOrWetWeatherShakedownDone", plan.coldOrWetWeatherShakedownDone)
+                        put("twoDeepOutdoorAdultsConfirmed", plan.twoDeepOutdoorAdultsConfirmed)
+                        put("outdoorCoachingNote", plan.outdoorCoachingNote)
+                    })
+                }
+            })
+            put("klondikeSledInspection", JSONObject().apply {
+                val ksi = s2w4.klondikeSledInspection
+                put("eventTitle", ksi.eventTitle)
+                put("sledsInspectedCount", ksi.sledsInspectedCount)
+                put("sledsPassedFullGearCount", ksi.sledsPassedFullGearCount)
+                put("tenEssentialsVerified", ksi.tenEssentialsVerified)
+                put("sledBrakeAndTowRopeSafe", ksi.sledBrakeAndTowRopeSafe)
+                put("patrolFirstAidAndBlanketVerified", ksi.patrolFirstAidAndBlanketVerified)
+                put("drySocksAndSpareGlovesVerified", ksi.drySocksAndSpareGlovesVerified)
+                put("chiefInspectorAdult", ksi.chiefInspectorAdult)
+                put("inspectionHighlightsNote", ksi.inspectionHighlightsNote)
+            })
+            put("coldWeatherSafety", JSONObject().apply {
+                val cw = s2w4.coldWeatherSafety
+                put("hasWeatherReading", cw.hasWeatherReading)
+                put("ambientTempF", cw.ambientTempF)
+                put("windMph", cw.windMph)
+                put("warmingStationsActiveCount", cw.warmingStationsActiveCount)
+                put("hotBrothHydrationReady", cw.hotBrothHydrationReady)
+                put("buddyCheckIntervalMinutes", cw.buddyCheckIntervalMinutes)
+                put("warmingStationLeadAdult", cw.warmingStationLeadAdult)
+                put("coldWeatherAdvisoryNote", cw.coldWeatherAdvisoryNote)
+            })
+            put("offlineRadioRelay", JSONObject().apply {
+                val rad = s2w4.offlineRadioRelay
+                put("venuePresetId", rad.venuePresetId)
+                put("primaryCommandChannelNote", rad.primaryCommandChannelNote)
+                put("medicalSafetyChannelNote", rad.medicalSafetyChannelNote)
+                put("parkingGateChannelNote", rad.parkingGateChannelNote)
+                put("knownCellDeadZonesNote", rad.knownCellDeadZonesNote)
+                put("scheduledRadioCheckTimesNote", rad.scheduledRadioCheckTimesNote)
+                put("netControlAdult", rad.netControlAdult)
+            })
+            put("rtOutdoorPromoTracker", JSONObject().apply {
+                val rtp = s2w4.rtOutdoorPromoTracker
+                put("featuredOutdoorEventTitle", rtp.featuredOutdoorEventTitle)
+                put("earlyBirdCutoffDate", rtp.earlyBirdCutoffDate)
+                put("registeredFrontierPacksCount", rtp.registeredFrontierPacksCount)
+                put("registeredFrontierTroopsCount", rtp.registeredFrontierTroopsCount)
+                put("promoDisplayAndLeaderGuideAtRt", rtp.promoDisplayAndLeaderGuideAtRt)
+                put("outdoorPromoLeadAdult", rtp.outdoorPromoLeadAdult)
+            })
+            put("troop377CampsiteDuty", JSONObject().apply {
+                val cd = s2w4.troop377CampsiteDuty
+                put("campsiteOrCabinName", cd.campsiteOrCabinName)
+                put("activePatrolsCount", cd.activePatrolsCount)
+                put("youthTentsCount", cd.youthTentsCount)
+                put("adultSoloTentsCount", cd.adultSoloTentsCount)
+                put("waterAndWoodPatrolNote", cd.waterAndWoodPatrolNote)
+                put("cookAndCleanKpPatrolNote", cd.cookAndCleanKpPatrolNote)
+                put("bearBagAndSumpVerified", cd.bearBagAndSumpVerified)
+                put("separateAdultYouthTentingVerified", cd.separateAdultYouthTentingVerified)
+                put("twoYearAgeGapYouthTentingVerified", cd.twoYearAgeGapYouthTentingVerified)
+                put("campsiteLeadAdult", cd.campsiteLeadAdult)
+            })
+        })
+
         return root.toString(2)
     }
 
@@ -3795,6 +3866,114 @@ object FieldhouseSeedAndCodec {
             )
         } else defaultS2W3
 
+        val defaultS2W4 = com.chadgeist.frontierfieldhouse.model.Season2Wave4OperationsStateKt()
+        val s2w4Obj = root.optJSONObject("season2Wave4Operations")
+        val decodedSeason2Wave4 = if (s2w4Obj != null) {
+            val validUnitIds = setOf("pack-307", "pack-333", "pack-358", "troop-358", "pack-585", "troop-585")
+            val validPresets = setOf("hmsr", "oley-rt", "blue-mtn-at", "custom-field")
+
+            val outMap = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.UnitOutdoorCamporeeReadinessPlanKt>()
+            defaultS2W4.unitOutdoorReadinessByUnit.forEach { (k, v) -> outMap[k] = v }
+            val outObj = s2w4Obj.optJSONObject("unitOutdoorReadinessByUnit")
+            if (outObj != null) {
+                validUnitIds.forEach { uid ->
+                    val uObj = outObj.optJSONObject(uid)
+                    if (uObj != null) {
+                        outMap[uid] = com.chadgeist.frontierfieldhouse.model.UnitOutdoorCamporeeReadinessPlanKt(
+                            unitId = uid,
+                            registeredForNextDistrictEvent = uObj.optBoolean("registeredForNextDistrictEvent", false),
+                            sledsOrPatrolsEnteredCount = uObj.optInt("sledsOrPatrolsEnteredCount", 0).coerceIn(0, 20),
+                            coldOrWetWeatherShakedownDone = uObj.optBoolean("coldOrWetWeatherShakedownDone", false),
+                            twoDeepOutdoorAdultsConfirmed = uObj.optBoolean("twoDeepOutdoorAdultsConfirmed", false),
+                            outdoorCoachingNote = uObj.optString("outdoorCoachingNote", "").trim()
+                        )
+                    }
+                }
+            }
+
+            val ksiObj = s2w4Obj.optJSONObject("klondikeSledInspection")
+            val decodedKsi = if (ksiObj != null) {
+                val insp = maxOf(0, ksiObj.optInt("sledsInspectedCount", 0))
+                val pass = ksiObj.optInt("sledsPassedFullGearCount", 0).coerceIn(0, insp)
+                com.chadgeist.frontierfieldhouse.model.KlondikeSledInspectionPlanKt(
+                    eventTitle = ksiObj.optString("eventTitle", "").trim(),
+                    sledsInspectedCount = insp,
+                    sledsPassedFullGearCount = pass,
+                    tenEssentialsVerified = ksiObj.optBoolean("tenEssentialsVerified", false),
+                    sledBrakeAndTowRopeSafe = ksiObj.optBoolean("sledBrakeAndTowRopeSafe", false),
+                    patrolFirstAidAndBlanketVerified = ksiObj.optBoolean("patrolFirstAidAndBlanketVerified", false),
+                    drySocksAndSpareGlovesVerified = ksiObj.optBoolean("drySocksAndSpareGlovesVerified", false),
+                    chiefInspectorAdult = ksiObj.optString("chiefInspectorAdult", "").trim(),
+                    inspectionHighlightsNote = ksiObj.optString("inspectionHighlightsNote", "").trim()
+                )
+            } else com.chadgeist.frontierfieldhouse.model.KlondikeSledInspectionPlanKt()
+
+            val cwObj = s2w4Obj.optJSONObject("coldWeatherSafety")
+            val decodedCw = if (cwObj != null) {
+                com.chadgeist.frontierfieldhouse.model.ColdWeatherSafetyAndWarmingPlanKt(
+                    hasWeatherReading = cwObj.optBoolean("hasWeatherReading", false),
+                    ambientTempF = cwObj.optInt("ambientTempF", 32).coerceIn(-40, 110),
+                    windMph = cwObj.optInt("windMph", 10).coerceIn(0, 80),
+                    warmingStationsActiveCount = cwObj.optInt("warmingStationsActiveCount", 0).coerceIn(0, 20),
+                    hotBrothHydrationReady = cwObj.optBoolean("hotBrothHydrationReady", false),
+                    buddyCheckIntervalMinutes = cwObj.optInt("buddyCheckIntervalMinutes", 0).coerceIn(0, 120),
+                    warmingStationLeadAdult = cwObj.optString("warmingStationLeadAdult", "").trim(),
+                    coldWeatherAdvisoryNote = cwObj.optString("coldWeatherAdvisoryNote", "").trim()
+                )
+            } else com.chadgeist.frontierfieldhouse.model.ColdWeatherSafetyAndWarmingPlanKt()
+
+            val radObj = s2w4Obj.optJSONObject("offlineRadioRelay")
+            val decodedRad = if (radObj != null) {
+                val rawPreset = radObj.optString("venuePresetId", "hmsr").trim()
+                com.chadgeist.frontierfieldhouse.model.OfflineRadioAndDeadZoneRelayPlanKt(
+                    venuePresetId = if (validPresets.contains(rawPreset)) rawPreset else "hmsr",
+                    primaryCommandChannelNote = radObj.optString("primaryCommandChannelNote", "").trim(),
+                    medicalSafetyChannelNote = radObj.optString("medicalSafetyChannelNote", "").trim(),
+                    parkingGateChannelNote = radObj.optString("parkingGateChannelNote", "").trim(),
+                    knownCellDeadZonesNote = radObj.optString("knownCellDeadZonesNote", "").trim(),
+                    scheduledRadioCheckTimesNote = radObj.optString("scheduledRadioCheckTimesNote", "").trim(),
+                    netControlAdult = radObj.optString("netControlAdult", "").trim()
+                )
+            } else com.chadgeist.frontierfieldhouse.model.OfflineRadioAndDeadZoneRelayPlanKt()
+
+            val rtpObj = s2w4Obj.optJSONObject("rtOutdoorPromoTracker")
+            val decodedRtp = if (rtpObj != null) {
+                com.chadgeist.frontierfieldhouse.model.RtOutdoorPromoAndCamporeePlanKt(
+                    featuredOutdoorEventTitle = rtpObj.optString("featuredOutdoorEventTitle", "").trim(),
+                    earlyBirdCutoffDate = rtpObj.optString("earlyBirdCutoffDate", "").trim(),
+                    registeredFrontierPacksCount = rtpObj.optInt("registeredFrontierPacksCount", 0).coerceIn(0, 18),
+                    registeredFrontierTroopsCount = rtpObj.optInt("registeredFrontierTroopsCount", 0).coerceIn(0, 26),
+                    promoDisplayAndLeaderGuideAtRt = rtpObj.optBoolean("promoDisplayAndLeaderGuideAtRt", false),
+                    outdoorPromoLeadAdult = rtpObj.optString("outdoorPromoLeadAdult", "").trim()
+                )
+            } else com.chadgeist.frontierfieldhouse.model.RtOutdoorPromoAndCamporeePlanKt()
+
+            val cdObj = s2w4Obj.optJSONObject("troop377CampsiteDuty")
+            val decodedCd = if (cdObj != null) {
+                com.chadgeist.frontierfieldhouse.model.Troop377CampsiteAndDutyPlanKt(
+                    campsiteOrCabinName = cdObj.optString("campsiteOrCabinName", "").trim(),
+                    activePatrolsCount = cdObj.optInt("activePatrolsCount", 0).coerceIn(0, 15),
+                    youthTentsCount = cdObj.optInt("youthTentsCount", 0).coerceIn(0, 50),
+                    adultSoloTentsCount = cdObj.optInt("adultSoloTentsCount", 0).coerceIn(0, 30),
+                    waterAndWoodPatrolNote = cdObj.optString("waterAndWoodPatrolNote", "").trim(),
+                    cookAndCleanKpPatrolNote = cdObj.optString("cookAndCleanKpPatrolNote", "").trim(),
+                    bearBagAndSumpVerified = cdObj.optBoolean("bearBagAndSumpVerified", false),
+                    separateAdultYouthTentingVerified = cdObj.optBoolean("separateAdultYouthTentingVerified", false),
+                    twoYearAgeGapYouthTentingVerified = cdObj.optBoolean("twoYearAgeGapYouthTentingVerified", false),
+                    campsiteLeadAdult = cdObj.optString("campsiteLeadAdult", "Chad Geist").trim().ifBlank { "Chad Geist" }
+                )
+            } else com.chadgeist.frontierfieldhouse.model.Troop377CampsiteAndDutyPlanKt()
+
+            com.chadgeist.frontierfieldhouse.model.Season2Wave4OperationsStateKt(
+                unitOutdoorReadinessByUnit = outMap,
+                klondikeSledInspection = decodedKsi,
+                coldWeatherSafety = decodedCw,
+                offlineRadioRelay = decodedRad,
+                rtOutdoorPromoTracker = decodedRtp,
+                troop377CampsiteDuty = decodedCd
+            )
+        } else defaultS2W4
+
         return normalizeLegacyBoilerplate(
             FieldhouseState(
                 schemaVersion = root.optInt("schemaVersion", 1),
@@ -3839,7 +4018,8 @@ object FieldhouseSeedAndCodec {
                 wave10Operations = decodedWave10,
                 season2Wave1Operations = decodedSeason2Wave1,
                 season2Wave2Operations = decodedSeason2Wave2,
-                season2Wave3Operations = decodedSeason2Wave3
+                season2Wave3Operations = decodedSeason2Wave3,
+                season2Wave4Operations = decodedSeason2Wave4
             )
         )
     }
@@ -4332,6 +4512,11 @@ object FieldhouseSeedAndCodec {
                     packAolRetentionByPack = local.season2Wave3Operations.packAolRetentionByPack +
                         remote.season2Wave3Operations.packAolRetentionByPack +
                         primary.season2Wave3Operations.packAolRetentionByPack
+                ),
+                season2Wave4Operations = primary.season2Wave4Operations.copy(
+                    unitOutdoorReadinessByUnit = local.season2Wave4Operations.unitOutdoorReadinessByUnit +
+                        remote.season2Wave4Operations.unitOutdoorReadinessByUnit +
+                        primary.season2Wave4Operations.unitOutdoorReadinessByUnit
                 ),
                 updatedAt = maxOf(local.updatedAt, remote.updatedAt)
             )
