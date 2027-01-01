@@ -535,7 +535,7 @@ export function searchFieldhouseGlobalIndex(
       .filter((l) => l.name.trim().length > 0)
       .map((l) => `${l.role}: ${l.name}`)
       .join(', ');
-    const metricsSummary = formatCompactUnitMetricsSummary(unit.unitMetrics);
+    const metricsSummary = formatCompactUnitMetricsSummary(unit);
     const body = [
       unit.name,
       spec.badgeLabel,

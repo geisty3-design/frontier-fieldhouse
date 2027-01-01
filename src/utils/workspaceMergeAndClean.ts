@@ -1043,7 +1043,7 @@ export function mergeFieldhouseStates(
             pinnedPriorities: mergeByIdWithTimestamp(
               local.season2Wave5Operations?.pinnedPriorities || [],
               remote.season2Wave5Operations?.pinnedPriorities || [],
-              remoteNewer
+              remoteIsNewer
             ),
             dismissedAutoPriorityIds: Array.from(
               new Set([
