@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import {
   FieldhouseState,
-  MissionModeId,
+  CommandMissionModeId,
   PinnedMissionPriorityItem,
   Season2Wave5OperationsState,
   TabId,
@@ -119,7 +119,7 @@ export const TonightsMissionCommandBar: React.FC<{
                   onClick={() => {
                     onUpdateSeason2Wave5({
                       ...s2w5,
-                      activeMissionMode: m.id as MissionModeId,
+                      activeMissionMode: m.id as CommandMissionModeId,
                     });
                     if (m.id !== 'auto') {
                       onNavigateTarget(m.targetTab);

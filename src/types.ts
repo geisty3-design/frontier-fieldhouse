@@ -1417,7 +1417,7 @@ export interface Season2Wave4OperationsState {
   troop377CampsiteDuty: Troop377CampsiteAndDutyPlan;
 }
 
-export type MissionModeId =
+export type CommandMissionModeId =
   | 'auto'
   | 'unit-visit'
   | 'oley-rt'
@@ -1434,7 +1434,7 @@ export interface PinnedMissionPriorityItem {
 }
 
 export interface Season2Wave5OperationsState {
-  activeMissionMode: MissionModeId;
+  activeMissionMode: CommandMissionModeId;
   commandCenterExpanded: boolean;
   pinnedPriorities: PinnedMissionPriorityItem[];
   dismissedAutoPriorityIds: string[];

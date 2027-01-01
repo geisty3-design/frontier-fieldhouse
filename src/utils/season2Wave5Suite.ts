@@ -1,6 +1,6 @@
 import {
   FieldhouseState,
-  MissionModeId,
+  CommandMissionModeId,
   PinnedMissionPriorityItem,
   Season2Wave5OperationsState,
   TabId,
@@ -27,7 +27,7 @@ import { FRONTIER_44_UNIT_CODES } from './wave9FieldSuite';
 // ============================================================================
 
 export const MISSION_MODES: readonly {
-  id: MissionModeId;
+  id: CommandMissionModeId;
   label: string;
   shortLabel: string;
   targetTab: TabId;
@@ -70,7 +70,7 @@ export const MISSION_MODES: readonly {
   },
 ] as const;
 
-const VALID_MISSION_MODES = new Set<MissionModeId>([
+const VALID_MISSION_MODES = new Set<CommandMissionModeId>([
   'auto',
   'unit-visit',
   'oley-rt',
@@ -96,7 +96,7 @@ export function resolveSeason2Wave5Operations(
   if (!raw) return base;
 
   const validUnitIds = new Set(MY_SIX_PORTFOLIO_SPECS.map((s) => s.unitId));
-  const mode: MissionModeId = VALID_MISSION_MODES.has(raw.activeMissionMode)
+  const mode: CommandMissionModeId = VALID_MISSION_MODES.has(raw.activeMissionMode)
     ? raw.activeMissionMode
     : 'auto';
 
@@ -196,8 +196,8 @@ export interface CrossRolePriorityInboxItem {
 }
 
 export interface CrossRolePriorityInboxEvaluation {
-  activeMissionMode: MissionModeId;
-  effectiveMissionMode: Exclude<MissionModeId, 'auto'>;
+  activeMissionMode: CommandMissionModeId;
+  effectiveMissionMode: Exclude<CommandMissionModeId, 'auto'>;
   effectiveMissionHeadline: string;
   items: CrossRolePriorityInboxItem[];
   urgentCount: number;
@@ -407,7 +407,7 @@ export function evaluateCrossRolePriorityInbox(
   items.sort((a, b) => a.urgencyRank - b.urgencyRank || a.title.localeCompare(b.title));
 
   // Resolve effective mission mode when activeMissionMode === 'auto'
-  let effectiveMissionMode: Exclude<MissionModeId, 'auto'> = 'unit-visit';
+  let effectiveMissionMode: Exclude<CommandMissionModeId, 'auto'> = 'unit-visit';
   if (s2w5.activeMissionMode !== 'auto') {
     effectiveMissionMode = s2w5.activeMissionMode;
   } else {
