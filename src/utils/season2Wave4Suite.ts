@@ -385,7 +385,7 @@ export function buildPortfolioOutdoorReadinessBriefText(
 
   const lines = [
     'FRONTIER DISTRICT (05) — 6-UNIT CAMPOREE / KLONDIKE OUTDOOR READINESS',
-    `Prepared by: ${profile.fullName} (Unit Commissioner)`,
+    `Prepared by: ${profile.name} (Unit Commissioner, ${profile.district})`,
     `Summary: ${summary.registeredUnitsCount}/6 units registered • ${summary.fieldReadyUnitsCount}/6 field-ready • ${summary.totalSledsOrPatrolsCount} patrols/dens entered`,
     '',
   ];
