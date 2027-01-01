@@ -734,6 +734,20 @@ private fun WearHomeHubScreen(
                     )
                 }
                 Text(
+                    text = "Charter ${snapshot.charterAgreementsSignedCount}/6 · Camp ${snapshot.summerCampUnitsBookedCount}/6 · Dist ${snapshot.frontierCoveredUnitsCount}/44",
+                    color = TextCream,
+                    fontSize = 10.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "HMSR 2-Deep ${if (snapshot.hmsrRotationVerified) "OK ✓" else "Check"} · Firewall ${if (snapshot.firewallAuditPassed) "0 Leaks" else "Alert"}",
+                    color = if (snapshot.firewallAuditPassed && snapshot.hmsrRotationVerified) SageMint else AmberGold,
+                    fontSize = 10.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
                     text = "Events: ${snapshot.eventSafetyReadyLabel}",
                     color = TextMuted,
                     fontSize = 10.sp,

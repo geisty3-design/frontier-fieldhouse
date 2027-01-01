@@ -1058,6 +1058,149 @@ export function mergeFieldhouseStates(
               'pack-307',
           }
         : undefined,
+    season2Wave6Operations:
+      local.season2Wave6Operations || remote.season2Wave6Operations
+        ? {
+            charterAndVisibilityByUnit: {
+              ...(local.season2Wave6Operations?.charterAndVisibilityByUnit || {}),
+              ...(remote.season2Wave6Operations?.charterAndVisibilityByUnit || {}),
+              ...(primary.season2Wave6Operations?.charterAndVisibilityByUnit || {}),
+            },
+            districtFlyerChannels: mergeByIdWithTimestamp(
+              local.season2Wave6Operations?.districtFlyerChannels || [],
+              remote.season2Wave6Operations?.districtFlyerChannels || [],
+              remoteIsNewer
+            ),
+            troop377ScoutSundayPlan:
+              primary.season2Wave6Operations?.troop377ScoutSundayPlan ||
+              local.season2Wave6Operations?.troop377ScoutSundayPlan ||
+              remote.season2Wave6Operations?.troop377ScoutSundayPlan || {
+                eventMode: 'Scout Sunday / Sabbath',
+                eventDate: '',
+                youthColorGuardAndGreetersCount: 0,
+                youthImpactReportReady: false,
+                pastorOrIhRecognitionReady: false,
+                coordinatorAdult: 'Chad Geist',
+                programNotes: '',
+              },
+          }
+        : undefined,
+    season2Wave7Operations:
+      local.season2Wave7Operations || remote.season2Wave7Operations
+        ? {
+            unitSummerCampByUnit: {
+              ...(local.season2Wave7Operations?.unitSummerCampByUnit || {}),
+              ...(remote.season2Wave7Operations?.unitSummerCampByUnit || {}),
+              ...(primary.season2Wave7Operations?.unitSummerCampByUnit || {}),
+            },
+            hmsrDailyCheckIns: {
+              ...(local.season2Wave7Operations?.hmsrDailyCheckIns || {}),
+              ...(remote.season2Wave7Operations?.hmsrDailyCheckIns || {}),
+              ...(primary.season2Wave7Operations?.hmsrDailyCheckIns || {}),
+            },
+            hmsrAdultRotationShifts: mergeByIdWithTimestamp(
+              local.season2Wave7Operations?.hmsrAdultRotationShifts || [],
+              remote.season2Wave7Operations?.hmsrAdultRotationShifts || [],
+              remoteIsNewer
+            ),
+            hmsrMedicalAndHeatAudit:
+              primary.season2Wave7Operations?.hmsrMedicalAndHeatAudit ||
+              local.season2Wave7Operations?.hmsrMedicalAndHeatAudit ||
+              remote.season2Wave7Operations?.hmsrMedicalAndHeatAudit || {
+                femaleYouthOvernightAttending: false,
+                sundayMedicalRecheckCount: 0,
+                doubleLockedMedBoxVerified: false,
+                dailyHydrationAndHeatIndexChecked: false,
+                buddyBoardAndSiteFirstAidVerified: false,
+                trailblazerFirstYearCount: 0,
+                trailblazerMentorAdult: '',
+                olderHighAdventureCount: 0,
+                highAdventureMentorAdult: '',
+                afternoonPatrolProjectNote: '',
+              },
+          }
+        : undefined,
+    season2Wave8Operations:
+      local.season2Wave8Operations || remote.season2Wave8Operations
+        ? {
+            peerUcAssignedUnitCodes: Array.from(
+              new Set([
+                ...(local.season2Wave8Operations?.peerUcAssignedUnitCodes || []),
+                ...(remote.season2Wave8Operations?.peerUcAssignedUnitCodes || []),
+              ])
+            ),
+            peerHandoffSelectedUnitId:
+              primary.season2Wave8Operations?.peerHandoffSelectedUnitId ||
+              local.season2Wave8Operations?.peerHandoffSelectedUnitId ||
+              remote.season2Wave8Operations?.peerHandoffSelectedUnitId ||
+              'pack-307',
+            peerCoVisitCommissionerName:
+              primary.season2Wave8Operations?.peerCoVisitCommissionerName ||
+              local.season2Wave8Operations?.peerCoVisitCommissionerName ||
+              remote.season2Wave8Operations?.peerCoVisitCommissionerName ||
+              '',
+            commissionerDegreePlan:
+              primary.season2Wave8Operations?.commissionerDegreePlan ||
+              local.season2Wave8Operations?.commissionerDegreePlan ||
+              remote.season2Wave8Operations?.commissionerDegreePlan || {
+                serviceStartDate: '',
+                mastersTrackCompleted: false,
+                doctorateProjectOrThesisTopic: '',
+                doctorateAdvisorAdult: 'Andy Rimby',
+                knotsAwardedCount: 0,
+              },
+            districtMeritNomination:
+              primary.season2Wave8Operations?.districtMeritNomination ||
+              local.season2Wave8Operations?.districtMeritNomination ||
+              remote.season2Wave8Operations?.districtMeritNomination || {
+                nomineeAdultName: '',
+                nomineeRoleAndUnitCode: '',
+                scoutingTenureYears: 0,
+                noteworthyDistrictServiceNote: '',
+                communityServiceNote: '',
+                secondingEndorsementsReady: false,
+              },
+            troop377AdultRecognitionRoster: mergeByIdWithTimestamp(
+              local.season2Wave8Operations?.troop377AdultRecognitionRoster || [],
+              remote.season2Wave8Operations?.troop377AdultRecognitionRoster || [],
+              remoteIsNewer
+            ),
+          }
+        : undefined,
+    season2Wave9Operations:
+      local.season2Wave9Operations || remote.season2Wave9Operations
+        ? {
+            qrRelayPacketMode:
+              primary.season2Wave9Operations?.qrRelayPacketMode ||
+              local.season2Wave9Operations?.qrRelayPacketMode ||
+              remote.season2Wave9Operations?.qrRelayPacketMode ||
+              'rt-rollcall',
+            lastSelfHealIso:
+              (remote.season2Wave9Operations?.lastSelfHealIso || '') >
+              (local.season2Wave9Operations?.lastSelfHealIso || '')
+                ? remote.season2Wave9Operations?.lastSelfHealIso || ''
+                : local.season2Wave9Operations?.lastSelfHealIso || '',
+            lastFirewallAuditIso:
+              (remote.season2Wave9Operations?.lastFirewallAuditIso || '') >
+              (local.season2Wave9Operations?.lastFirewallAuditIso || '')
+                ? remote.season2Wave9Operations?.lastFirewallAuditIso || ''
+                : local.season2Wave9Operations?.lastFirewallAuditIso || '',
+            recentEditHistory: [
+              ...(primary.season2Wave9Operations?.recentEditHistory || []),
+              ...(local.season2Wave9Operations?.recentEditHistory || []),
+              ...(remote.season2Wave9Operations?.recentEditHistory || []),
+            ]
+              .filter(
+                (item, idx, arr) => arr.findIndex((x) => x.id === item.id) === idx
+              )
+              .slice(0, 5),
+            selectedRoleExportScope:
+              primary.season2Wave9Operations?.selectedRoleExportScope ||
+              local.season2Wave9Operations?.selectedRoleExportScope ||
+              remote.season2Wave9Operations?.selectedRoleExportScope ||
+              'units',
+          }
+        : undefined,
     stationJudge: mergedStationJudge,
     updatedAt:
       (remote.updatedAt || '') > (local.updatedAt || '') ? remote.updatedAt : local.updatedAt,

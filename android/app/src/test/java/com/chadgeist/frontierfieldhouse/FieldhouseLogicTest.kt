@@ -4512,4 +4512,314 @@ class FieldhouseLogicTest {
             .applySelectiveSectionClear(afterRtClear, "troop-377")
         assertTrue(afterT377Clear.season2Wave5Operations.pinnedPriorities.isEmpty())
     }
+
+    @Test
+    fun v640Waves6To9CharterVisibilityHmsrWeeklongCommissionerCoverageQrRelaySelfHealerAndFirewallWork() {
+        val refToday = java.time.LocalDate.of(2027, 7, 14)
+        val secretUnitNote = "CONFIDENTIAL_V640_PACK307_STRUGGLE_DO_NOT_LEAK"
+        val secretRtNote = "PRIVATE_V640_DC_HUDDLE_STRUGGLE_DO_NOT_LEAK"
+
+        val baseSeed = FieldhouseSeedAndCodec.createSeedState()
+        // Verify clean-slate baseline on Waves 6-9
+        assertEquals(0, com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves6To9Logic.evaluatePortfolioCharterAndVisibility(baseSeed).charterAgreementsSignedCount)
+        assertEquals(0, com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves6To9Logic.evaluateSixUnitSummerCampReadiness(baseSeed).bookedUnitsCount)
+        assertEquals(6, com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves6To9Logic.evaluateFrontier44CommissionerCoverage(baseSeed).coveredTotalCount)
+
+        val all7Days = listOf("sun", "mon", "tue", "wed", "thu", "fri", "sat")
+        val sunToFriOnly = listOf("sun", "mon", "tue", "wed", "thu", "fri") // Missing Saturday female coverage initially!
+
+        val stateWithGap = baseSeed.copy(
+            units = baseSeed.units.map { u ->
+                if (u.id == "pack-307") {
+                    u.copy(
+                        charteredOrg = "Oley Lutheran Partner",
+                        meetingNight = "Tuesdays 6:30 PM",
+                        meetingLocation = "Parish Fellowship Hall",
+                        confidentialCoachingNote = secretUnitNote
+                    )
+                } else u
+            },
+            roundtable = baseSeed.roundtable.copy(
+                nextMeetingDate = "2027-08-11",
+                workshopMonthTheme = "Fall Recruitment & Popcorn Kickoff",
+                commissionerPrivateNotes = secretRtNote
+            ),
+            districtOpsV410 = baseSeed.districtOpsV410.copy(
+                rtPresentUnitCodes = listOf("P-307F", "P-333F", "T-377F", "P-503F", "T-503G", "T-0022")
+            ),
+            commissionerRecognition = baseSeed.commissionerRecognition.copy(
+                basicTrainingCompletedDate = "2026-04-10",
+                yptExpirationDate = "2028-04-10",
+                continuingEdDate = "2027-03-15",
+                roundtablesAttendedThisYear = 8
+            ),
+            season2Wave6Operations = baseSeed.season2Wave6Operations.copy(
+                charterAndVisibilityByUnit = baseSeed.season2Wave6Operations.charterAndVisibilityByUnit + (
+                    "pack-307" to UnitCharterAndVisibilityPlanKt(
+                        unitId = "pack-307",
+                        institutionalHeadName = "Pastor E. Miller",
+                        corContactVerified = true,
+                        charterAgreementSignedDate = "2027-01-20",
+                        executiveVisitCompleted = true,
+                        primaryKeyholderAdult = "Cubmaster",
+                        backupKeyholderAdult = "Committee Chair",
+                        postMeetingRoomResetStandard = true,
+                        annualFacilityWalkthroughDone = true,
+                        beAScoutPinCoordinatesVerified = true,
+                        leadResponseOwnerAdult = "Membership Chair",
+                        googleMapsAndBulletinListed = true,
+                        localSocialVisibilityActive = true
+                    )
+                    ),
+                districtFlyerChannels = baseSeed.season2Wave6Operations.districtFlyerChannels.mapIndexed { idx, ch ->
+                    if (idx < 3) ch.copy(eflyerApproved = true, flyersDistributed = true, civicBoardPosted = true, leadVolunteer = "Abby Wertman")
+                    else ch
+                },
+                troop377ScoutSundayPlan = Troop377ScoutSundayAndCharterPlanKt(
+                    eventMode = "Scout Sunday / Sabbath",
+                    eventDate = "2027-02-07",
+                    youthColorGuardAndGreetersCount = 6,
+                    youthImpactReportReady = true,
+                    pastorOrIhRecognitionReady = true,
+                    coordinatorAdult = "Chad Geist",
+                    programNotes = "8:45 AM uniform inspection in narthex"
+                )
+            ),
+            season2Wave7Operations = baseSeed.season2Wave7Operations.copy(
+                unitSummerCampByUnit = baseSeed.season2Wave7Operations.unitSummerCampByUnit + (
+                    "pack-307" to UnitSummerAndDayCampPlanKt(
+                        unitId = "pack-307",
+                        campDestination = "HMSR Cub Day Camp",
+                        campWeekDates = "July 19-23, 2027",
+                        estimatedYouthCount = 14,
+                        depositSubmitted = true,
+                        campLeaderAdult = "Pack 307 Camp Lead",
+                        campershipsReviewed = true
+                    )
+                    ) + (
+                    "troop-358" to UnitSummerAndDayCampPlanKt(
+                        unitId = "troop-358",
+                        campDestination = "Hawk Mountain Scout Reservation (HMSR)",
+                        campWeekDates = "July 11-17, 2027",
+                        estimatedYouthCount = 18,
+                        depositSubmitted = true,
+                        campLeaderAdult = "Terence Wade",
+                        campershipsReviewed = true
+                    )
+                    ),
+                hmsrDailyCheckIns = baseSeed.season2Wave7Operations.hmsrDailyCheckIns + (
+                    "sun" to HmsrDailyLeaderCheckInItemKt("sun", checkedIn = true, highlightOrActionNote = "All swim checks & med re-checks complete")
+                    ) + (
+                    "mon" to HmsrDailyLeaderCheckInItemKt("mon", checkedIn = true, highlightOrActionNote = "Trailblazer cohort launched smoothly")
+                    ),
+                hmsrAdultRotationShifts = listOf(
+                    HmsrPartialWeekAdultShiftKt("sh-chad", "Chad Geist", isRegistered21PlusYpt = true, isFemale21Plus = false, coveredDays = all7Days),
+                    HmsrPartialWeekAdultShiftKt("sh-ryan", "Ryan Parsons", isRegistered21PlusYpt = true, isFemale21Plus = false, coveredDays = all7Days),
+                    HmsrPartialWeekAdultShiftKt("sh-jenna", "Jenna Savitsky", isRegistered21PlusYpt = true, isFemale21Plus = true, coveredDays = sunToFriOnly)
+                ),
+                hmsrMedicalAndHeatAudit = HmsrMedicalAndHeatSafetyAuditKt(
+                    femaleYouthOvernightAttending = true,
+                    sundayMedicalRecheckCount = 19,
+                    doubleLockedMedBoxVerified = true,
+                    dailyHydrationAndHeatIndexChecked = true,
+                    buddyBoardAndSiteFirstAidVerified = true,
+                    trailblazerFirstYearCount = 7,
+                    trailblazerMentorAdult = "Lauren Brensinger",
+                    olderHighAdventureCount = 12,
+                    highAdventureMentorAdult = "Chad Geist",
+                    afternoonPatrolProjectNote = "Pioneering monkey bridge"
+                )
+            ),
+            season2Wave8Operations = baseSeed.season2Wave8Operations.copy(
+                peerUcAssignedUnitCodes = listOf("P-101F", "T-101B", "T-101G", "T-377F", "P-307F"), // P-307F is Chad's unit so deduplicated!
+                peerHandoffSelectedUnitId = "pack-307",
+                peerCoVisitCommissionerName = "Andy Rimby",
+                commissionerDegreePlan = CommissionerDegreeProgressPlanKt(
+                    serviceStartDate = "2024-09-01",
+                    mastersTrackCompleted = true,
+                    doctorateProjectOrThesisTopic = "Paired Pack-to-Troop AOL Retention Playbook",
+                    doctorateAdvisorAdult = "Andy Rimby",
+                    knotsAwardedCount = 2
+                ),
+                districtMeritNomination = DistrictAwardOfMeritWorksheetKt(
+                    nomineeAdultName = "Frontier Volunteer Lead",
+                    nomineeRoleAndUnitCode = "District Activities Committee",
+                    scoutingTenureYears = 9,
+                    noteworthyDistrictServiceNote = "Coordinated First Aid Meet & Klondike logistics",
+                    communityServiceNote = "Local volunteer fire & youth athletics",
+                    secondingEndorsementsReady = true
+                ),
+                troop377AdultRecognitionRoster = baseSeed.season2Wave8Operations.troop377AdultRecognitionRoster.mapIndexed { idx, r ->
+                    if (idx < 3) r.copy(safeguardingCurrent = true, positionSpecificTrained = true, iolsOutdoorTrained = true, woodBadgeOrKnotEligible = true)
+                    else r.copy(safeguardingCurrent = true)
+                }
+            )
+        )
+
+        // 1. Wave 6 assertions (Charter, Facility, Visibility, Flyers, Scout Sunday)
+        val charterSummary = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves6To9Logic
+            .evaluatePortfolioCharterAndVisibility(stateWithGap)
+        assertEquals(1, charterSummary.charterAgreementsSignedCount)
+        assertEquals(1, charterSummary.facilityReadyUnitsCount)
+        assertEquals(1, charterSummary.visibilityReadyUnitsCount)
+        assertTrue(charterSummary.rows.first { it.unitId == "pack-307" }.isFullyPartnerReady)
+
+        val charterBrief = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves6To9Logic
+            .buildCharterPartnerAndVisibilityBriefText(stateWithGap)
+        assertTrue(charterBrief.contains("Pastor E. Miller"))
+        assertFalse(charterBrief.contains(secretUnitNote))
+
+        val flyerEval = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves6To9Logic
+            .evaluateDistrictFlyerDistribution(stateWithGap)
+        assertEquals(7, flyerEval.channels.size)
+        assertEquals(3, flyerEval.approvedCount)
+        assertEquals(3, flyerEval.distributedCount)
+
+        val (_, scoutSundayReady) = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves6To9Logic
+            .evaluateTroop377ScoutSundayPlan(stateWithGap)
+        assertTrue(scoutSundayReady)
+
+        // 2. Wave 7 assertions (6-Unit Summer Camp + HMSR 7-day unbroken two-deep & female-overnight detector)
+        val campSummary = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves6To9Logic
+            .evaluateSixUnitSummerCampReadiness(stateWithGap)
+        assertEquals(2, campSummary.bookedUnitsCount)
+        assertEquals(32, campSummary.totalEstimatedYouthCount)
+
+        val hmsrGapEval = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves6To9Logic
+            .evaluateTroop377HmsrWeeklongOps(stateWithGap)
+        assertEquals(2, hmsrGapEval.checkedInDaysCount)
+        assertTrue(hmsrGapEval.unbrokenTwoDeepAll7Days)
+        assertFalse(hmsrGapEval.unbrokenFemaleOvernightAll7Days) // Saturday female gap caught!
+        assertFalse(hmsrGapEval.rotationFullyCompliant)
+        assertTrue(hmsrGapEval.medicalAndHeatReady)
+
+        // Add Lauren Brensinger covering Fri-Sat -> unbroken 7-day female-overnight & two-deep passes!
+        val stateCompliant = stateWithGap.copy(
+            season2Wave7Operations = stateWithGap.season2Wave7Operations.copy(
+                hmsrAdultRotationShifts = stateWithGap.season2Wave7Operations.hmsrAdultRotationShifts +
+                    HmsrPartialWeekAdultShiftKt("sh-lauren", "Lauren Brensinger", isRegistered21PlusYpt = true, isFemale21Plus = true, coveredDays = listOf("fri", "sat"))
+            )
+        )
+        val hmsrOkEval = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves6To9Logic
+            .evaluateTroop377HmsrWeeklongOps(stateCompliant)
+        assertTrue(hmsrOkEval.unbrokenFemaleOvernightAll7Days)
+        assertTrue(hmsrOkEval.rotationFullyCompliant)
+
+        // 3. Wave 8 assertions (44-Unit Coverage Heatmap, Sanitized Peer-UC Handoff, Doctorate %, Troop 377F Adult Training)
+        val covEval = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves6To9Logic
+            .evaluateFrontier44CommissionerCoverage(stateCompliant)
+        assertEquals(6, covEval.chadAssignedCodes.size)
+        assertEquals(4, covEval.peerAssignedCodes.size) // P-101F, T-101B, T-101G, T-377F
+        assertEquals(10, covEval.coveredTotalCount)
+        assertEquals(34, covEval.openUnassignedCodes.size)
+
+        val handoffBrief = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves6To9Logic
+            .buildSanitizedPeerUcHandoffBriefText(stateCompliant, "pack-307")
+        assertTrue(handoffBrief.contains("Andy Rimby"))
+        assertTrue(handoffBrief.contains("Oley Lutheran Partner"))
+        assertFalse(handoffBrief.contains(secretUnitNote))
+
+        val degEval = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves6To9Logic
+            .evaluateCommissionerDegreeAndExcellence(stateCompliant, "2027-07-14")
+        assertEquals(100, degEval.doctoratePct)
+
+        val t377AdultEval = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves6To9Logic
+            .evaluateTroop377AdultRecognition(stateCompliant)
+        assertEquals(5, t377AdultEval.safeguardingCurrentCount)
+        assertEquals(3, t377AdultEval.fullyTrainedOutdoorCount)
+        assertEquals(3, t377AdultEval.knotEligibleCount)
+
+        // 4. Wave 9 assertions (Multi-Frame FFH2| QR Relay, Storage Self-Healer, Live Confidentiality Firewall, Role Export, 2027 Rulings)
+        val qrBundle = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves6To9Logic
+            .buildMultiFrameOfflineQrRelay(stateCompliant, mode = "six-unit-matrix", maxChunkChars = 90)
+        assertTrue(qrBundle.frames.size >= 2)
+        assertTrue(qrBundle.frames.first().startsWith("FFH2|1/${qrBundle.frames.size}|${qrBundle.checksum}|"))
+
+        // Partial scan -> incomplete; reversed out-of-order full scan -> 100% checksum-verified payload!
+        val partialReassembly = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves6To9Logic
+            .reassembleMultiFrameOfflineQrRelay(qrBundle.frames.first())
+        assertFalse(partialReassembly.complete)
+
+        val reversedInput = qrBundle.frames.reversed().joinToString("\n")
+        val fullReassembly = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves6To9Logic
+            .reassembleMultiFrameOfflineQrRelay(reversedInput)
+        assertTrue(fullReassembly.complete)
+        assertTrue(fullReassembly.checksumVerified)
+        assertEquals(qrBundle.rawPayloadJson, fullReassembly.payloadJson)
+
+        // Corrupt negative counters -> Self-Healer detects and repairs cleanly
+        val corrupted = stateCompliant.copy(
+            schemaVersion = 2,
+            units = stateCompliant.units.map { u -> if (u.id == "pack-307") u.copy(youthMemberCount = -5) else u },
+            droppedYouthOutreach = stateCompliant.droppedYouthOutreach.copy(awaitingReply = -3)
+        )
+        val badHealth = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves6To9Logic
+            .evaluateStorageHealthAndIntegrity(corrupted)
+        assertFalse(badHealth.isHealthy)
+        val (healedState, repairCount) = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves6To9Logic
+            .runAutomaticWorkspaceSelfHealer(corrupted)
+        assertTrue(repairCount >= 3)
+        assertTrue(
+            com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves6To9Logic
+                .evaluateStorageHealthAndIntegrity(healedState)
+                .isHealthy
+        )
+
+        // Live Confidentiality Firewall Auditor checks all 6 shareable surfaces against live secrets + synthetic canaries
+        val firewall = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves6To9Logic
+            .runConfidentialityFirewallLiveAudit(healedState, refToday)
+        assertTrue(firewall.passed)
+        assertEquals(6, firewall.surfacesCheckedCount)
+        assertTrue(firewall.leaksDetected.isEmpty())
+
+        // Selective Role Export strips confidential notes by default
+        val sanitizedUnitsExport = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves6To9Logic
+            .buildSelectiveRoleExportJson(healedState, "units", includeConfidentialNotes = false)
+        assertFalse(sanitizedUnitsExport.contains(secretUnitNote))
+
+        // Global Search indexes Waves 6-9 2027 rulings (COI, Part C, 91U, Digital 1-on-1)
+        assertTrue(
+            com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave5Logic
+                .searchFieldhouseGlobalIndex(healedState, "91U")
+                .any { it.targetTabKey == "policy2027" }
+        )
+        assertTrue(
+            com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave5Logic
+                .searchFieldhouseGlobalIndex(healedState, "Part C")
+                .any { it.targetTabKey == "policy2027" }
+        )
+
+        // 5. Pixel Watch 4 snapshot + JSON encode/decode round-trip + Selective Clear isolation
+        val watchJson = com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge
+            .buildWatchSnapshotJson(healedState, refToday)
+        val watchObj = org.json.JSONObject(watchJson)
+        assertEquals(1, watchObj.getInt("charterAgreementsSignedCount"))
+        assertEquals(2, watchObj.getInt("summerCampUnitsBookedCount"))
+        assertTrue(watchObj.getBoolean("hmsrRotationVerified"))
+        assertEquals(10, watchObj.getInt("frontierCoveredUnitsCount"))
+        assertEquals(3, watchObj.getInt("troop377TrainedAdultsCount"))
+        assertTrue(watchObj.getBoolean("firewallAuditPassed"))
+
+        val roundTripped = FieldhouseSeedAndCodec.decodeFromJson(FieldhouseSeedAndCodec.encodeToJson(healedState))
+        assertEquals("Pastor E. Miller", roundTripped.season2Wave6Operations.charterAndVisibilityByUnit["pack-307"]?.institutionalHeadName)
+        assertEquals(4, roundTripped.season2Wave7Operations.hmsrAdultRotationShifts.size)
+        assertEquals(4, roundTripped.season2Wave8Operations.peerUcAssignedUnitCodes.filter { it != "P-307F" }.size)
+
+        val (afterP307Clear, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic
+            .applySelectiveSectionClear(roundTripped, "unit:pack-307")
+        assertEquals("", afterP307Clear.season2Wave6Operations.charterAndVisibilityByUnit["pack-307"]?.institutionalHeadName)
+        // Troop 358 summer camp & Frontier RT peer UCs remain untouched!
+        assertEquals("Terence Wade", afterP307Clear.season2Wave7Operations.unitSummerCampByUnit["troop-358"]?.campLeaderAdult)
+        assertTrue(afterP307Clear.season2Wave8Operations.peerUcAssignedUnitCodes.contains("P-101F"))
+
+        val (afterRtClear, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic
+            .applySelectiveSectionClear(afterP307Clear, "frontier-rt")
+        assertTrue(afterRtClear.season2Wave8Operations.peerUcAssignedUnitCodes.isEmpty())
+        assertEquals(0, com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves6To9Logic.evaluateDistrictFlyerDistribution(afterRtClear).approvedCount)
+
+        val (afterT377Clear, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic
+            .applySelectiveSectionClear(afterRtClear, "troop-377")
+        assertTrue(afterT377Clear.season2Wave7Operations.hmsrAdultRotationShifts.isEmpty())
+        assertEquals("", afterT377Clear.season2Wave6Operations.troop377ScoutSundayPlan.eventDate)
+    }
 }

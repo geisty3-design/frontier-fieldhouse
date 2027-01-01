@@ -1494,6 +1494,164 @@ data class Season2Wave5OperationsStateKt(
     val coachingFocusUnitId: String = "pack-307"
 )
 
+data class UnitCharterAndVisibilityPlanKt(
+    val unitId: String,
+    val institutionalHeadName: String = "",
+    val corContactVerified: Boolean = false,
+    val charterAgreementSignedDate: String = "",
+    val executiveVisitCompleted: Boolean = false,
+    val primaryKeyholderAdult: String = "",
+    val backupKeyholderAdult: String = "",
+    val postMeetingRoomResetStandard: Boolean = false,
+    val annualFacilityWalkthroughDone: Boolean = false,
+    val beAScoutPinCoordinatesVerified: Boolean = false,
+    val leadResponseOwnerAdult: String = "",
+    val googleMapsAndBulletinListed: Boolean = false,
+    val localSocialVisibilityActive: Boolean = false
+)
+
+data class DistrictFlyerChannelItemKt(
+    val id: String,
+    val schoolOrCommunityName: String,
+    val eflyerApproved: Boolean = false,
+    val flyersDistributed: Boolean = false,
+    val civicBoardPosted: Boolean = false,
+    val leadVolunteer: String = "",
+    val updatedAt: String = ""
+)
+
+data class Troop377ScoutSundayAndCharterPlanKt(
+    val eventMode: String = "Scout Sunday / Sabbath",
+    val eventDate: String = "",
+    val youthColorGuardAndGreetersCount: Int = 0,
+    val youthImpactReportReady: Boolean = false,
+    val pastorOrIhRecognitionReady: Boolean = false,
+    val coordinatorAdult: String = "Chad Geist",
+    val programNotes: String = ""
+)
+
+data class Season2Wave6OperationsStateKt(
+    val charterAndVisibilityByUnit: Map<String, UnitCharterAndVisibilityPlanKt> = listOf(
+        "pack-307", "pack-333", "pack-358", "troop-358", "pack-585", "troop-585"
+    ).associateWith { uid -> UnitCharterAndVisibilityPlanKt(unitId = uid) },
+    val districtFlyerChannels: List<DistrictFlyerChannelItemKt> = listOf(
+        DistrictFlyerChannelItemKt("fc-oley", "Oley Valley School District & Community Boards"),
+        DistrictFlyerChannelItemKt("fc-daniel-boone", "Daniel Boone Area School District"),
+        DistrictFlyerChannelItemKt("fc-twin-valley", "Twin Valley School District"),
+        DistrictFlyerChannelItemKt("fc-boyertown", "Boyertown Area School District"),
+        DistrictFlyerChannelItemKt("fc-exeter", "Exeter Township School District"),
+        DistrictFlyerChannelItemKt("fc-brandywine", "Brandywine Heights Area School District"),
+        DistrictFlyerChannelItemKt("fc-kutztown", "Kutztown Area School District & Libraries")
+    ),
+    val troop377ScoutSundayPlan: Troop377ScoutSundayAndCharterPlanKt = Troop377ScoutSundayAndCharterPlanKt()
+)
+
+data class UnitSummerAndDayCampPlanKt(
+    val unitId: String,
+    val campDestination: String = "",
+    val campWeekDates: String = "",
+    val estimatedYouthCount: Int = 0,
+    val depositSubmitted: Boolean = false,
+    val campLeaderAdult: String = "",
+    val campershipsReviewed: Boolean = false
+)
+
+data class HmsrDailyLeaderCheckInItemKt(
+    val dayKey: String,
+    val checkedIn: Boolean = false,
+    val highlightOrActionNote: String = ""
+)
+
+data class HmsrPartialWeekAdultShiftKt(
+    val id: String,
+    val adultName: String,
+    val isRegistered21PlusYpt: Boolean = true,
+    val isFemale21Plus: Boolean = false,
+    val coveredDays: List<String> = emptyList(),
+    val updatedAt: String = ""
+)
+
+data class HmsrMedicalAndHeatSafetyAuditKt(
+    val femaleYouthOvernightAttending: Boolean = false,
+    val sundayMedicalRecheckCount: Int = 0,
+    val doubleLockedMedBoxVerified: Boolean = false,
+    val dailyHydrationAndHeatIndexChecked: Boolean = false,
+    val buddyBoardAndSiteFirstAidVerified: Boolean = false,
+    val trailblazerFirstYearCount: Int = 0,
+    val trailblazerMentorAdult: String = "",
+    val olderHighAdventureCount: Int = 0,
+    val highAdventureMentorAdult: String = "",
+    val afternoonPatrolProjectNote: String = ""
+)
+
+data class Season2Wave7OperationsStateKt(
+    val unitSummerCampByUnit: Map<String, UnitSummerAndDayCampPlanKt> = listOf(
+        "pack-307", "pack-333", "pack-358", "troop-358", "pack-585", "troop-585"
+    ).associateWith { uid -> UnitSummerAndDayCampPlanKt(unitId = uid) },
+    val hmsrDailyCheckIns: Map<String, HmsrDailyLeaderCheckInItemKt> = listOf(
+        "sun", "mon", "tue", "wed", "thu", "fri", "sat"
+    ).associateWith { dk -> HmsrDailyLeaderCheckInItemKt(dayKey = dk) },
+    val hmsrAdultRotationShifts: List<HmsrPartialWeekAdultShiftKt> = emptyList(),
+    val hmsrMedicalAndHeatAudit: HmsrMedicalAndHeatSafetyAuditKt = HmsrMedicalAndHeatSafetyAuditKt()
+)
+
+data class CommissionerDegreeProgressPlanKt(
+    val serviceStartDate: String = "",
+    val mastersTrackCompleted: Boolean = false,
+    val doctorateProjectOrThesisTopic: String = "",
+    val doctorateAdvisorAdult: String = "Andy Rimby",
+    val knotsAwardedCount: Int = 0
+)
+
+data class DistrictAwardOfMeritWorksheetKt(
+    val nomineeAdultName: String = "",
+    val nomineeRoleAndUnitCode: String = "",
+    val scoutingTenureYears: Int = 0,
+    val noteworthyDistrictServiceNote: String = "",
+    val communityServiceNote: String = "",
+    val secondingEndorsementsReady: Boolean = false
+)
+
+data class Troop377AdultTrainingRecordKt(
+    val id: String,
+    val adultName: String,
+    val roleLabel: String = "Troop 377F Adult Leader",
+    val safeguardingCurrent: Boolean = false,
+    val positionSpecificTrained: Boolean = false,
+    val iolsOutdoorTrained: Boolean = false,
+    val woodBadgeOrKnotEligible: Boolean = false,
+    val updatedAt: String = ""
+)
+
+data class Season2Wave8OperationsStateKt(
+    val peerUcAssignedUnitCodes: List<String> = emptyList(),
+    val peerHandoffSelectedUnitId: String = "pack-307",
+    val peerCoVisitCommissionerName: String = "",
+    val commissionerDegreePlan: CommissionerDegreeProgressPlanKt = CommissionerDegreeProgressPlanKt(),
+    val districtMeritNomination: DistrictAwardOfMeritWorksheetKt = DistrictAwardOfMeritWorksheetKt(),
+    val troop377AdultRecognitionRoster: List<Troop377AdultTrainingRecordKt> = listOf(
+        Troop377AdultTrainingRecordKt("t377-ldr-chad", "Chad Geist", "ASM & Special Events Chair"),
+        Troop377AdultTrainingRecordKt("t377-ldr-jenna", "Jenna Savitsky", "Troop 377F Adult Leader"),
+        Troop377AdultTrainingRecordKt("t377-ldr-caryn", "Caryn", "Troop 377F Adult Leader"),
+        Troop377AdultTrainingRecordKt("t377-ldr-lauren", "Lauren Brensinger", "Troop 377F Adult Leader"),
+        Troop377AdultTrainingRecordKt("t377-ldr-ryan", "Ryan Parsons", "Troop 377F Adult Leader")
+    )
+)
+
+data class RecentFieldEditLogEntryKt(
+    val id: String,
+    val timestampIso: String,
+    val summaryLabel: String
+)
+
+data class Season2Wave9OperationsStateKt(
+    val qrRelayPacketMode: String = "rt-rollcall", // "rt-rollcall" | "klondike-scores" | "six-unit-matrix"
+    val lastSelfHealIso: String = "",
+    val lastFirewallAuditIso: String = "",
+    val recentEditHistory: List<RecentFieldEditLogEntryKt> = emptyList(),
+    val selectedRoleExportScope: String = "units" // "units" | "roundtable" | "troop377"
+)
+
 data class FieldhouseState(
     val schemaVersion: Int,
     val frontierOnlyFilter: Boolean,
@@ -1539,7 +1697,11 @@ data class FieldhouseState(
     val season2Wave2Operations: Season2Wave2OperationsStateKt = Season2Wave2OperationsStateKt(),
     val season2Wave3Operations: Season2Wave3OperationsStateKt = Season2Wave3OperationsStateKt(),
     val season2Wave4Operations: Season2Wave4OperationsStateKt = Season2Wave4OperationsStateKt(),
-    val season2Wave5Operations: Season2Wave5OperationsStateKt = Season2Wave5OperationsStateKt()
+    val season2Wave5Operations: Season2Wave5OperationsStateKt = Season2Wave5OperationsStateKt(),
+    val season2Wave6Operations: Season2Wave6OperationsStateKt = Season2Wave6OperationsStateKt(),
+    val season2Wave7Operations: Season2Wave7OperationsStateKt = Season2Wave7OperationsStateKt(),
+    val season2Wave8Operations: Season2Wave8OperationsStateKt = Season2Wave8OperationsStateKt(),
+    val season2Wave9Operations: Season2Wave9OperationsStateKt = Season2Wave9OperationsStateKt()
 )
 
 object FieldhouseDomainLogic {

@@ -517,6 +517,14 @@ object FieldhouseWave1Logic {
                 unitOutdoorReadinessByUnit = state.season2Wave4Operations.unitOutdoorReadinessByUnit +
                     (unitId to UnitOutdoorCamporeeReadinessPlanKt(unitId = unitId))
             )
+            val nextS2W6 = state.season2Wave6Operations.copy(
+                charterAndVisibilityByUnit = state.season2Wave6Operations.charterAndVisibilityByUnit +
+                    (unitId to UnitCharterAndVisibilityPlanKt(unitId = unitId))
+            )
+            val nextS2W7 = state.season2Wave7Operations.copy(
+                unitSummerCampByUnit = state.season2Wave7Operations.unitSummerCampByUnit +
+                    (unitId to UnitSummerAndDayCampPlanKt(unitId = unitId))
+            )
 
             val nextState = state.copy(
                 units = nextUnits,
@@ -535,6 +543,8 @@ object FieldhouseWave1Logic {
                 season2Wave2Operations = nextS2W2,
                 season2Wave3Operations = nextS2W3,
                 season2Wave4Operations = nextS2W4,
+                season2Wave6Operations = nextS2W6,
+                season2Wave7Operations = nextS2W7,
                 wave1Onboarding = w1.copy(
                     deletedContactIds = (w1.deletedContactIds + purgedIds).distinct().takeLast(500)
                 ),
@@ -623,6 +633,13 @@ object FieldhouseWave1Logic {
                 season2Wave5Operations = state.season2Wave5Operations.copy(
                     pinnedPriorities = state.season2Wave5Operations.pinnedPriorities.filterNot { it.roleScope == "roundtable" }
                 ),
+                season2Wave6Operations = state.season2Wave6Operations.copy(
+                    districtFlyerChannels = Season2Wave6OperationsStateKt().districtFlyerChannels
+                ),
+                season2Wave8Operations = state.season2Wave8Operations.copy(
+                    peerUcAssignedUnitCodes = emptyList(),
+                    districtMeritNomination = DistrictAwardOfMeritWorksheetKt()
+                ),
                 updatedAt = nowIso
             )
             return Triple(
@@ -702,6 +719,17 @@ object FieldhouseWave1Logic {
                 ),
                 season2Wave5Operations = state.season2Wave5Operations.copy(
                     pinnedPriorities = state.season2Wave5Operations.pinnedPriorities.filterNot { it.roleScope == "troop377" }
+                ),
+                season2Wave6Operations = state.season2Wave6Operations.copy(
+                    troop377ScoutSundayPlan = Troop377ScoutSundayAndCharterPlanKt()
+                ),
+                season2Wave7Operations = state.season2Wave7Operations.copy(
+                    hmsrDailyCheckIns = Season2Wave7OperationsStateKt().hmsrDailyCheckIns,
+                    hmsrAdultRotationShifts = emptyList(),
+                    hmsrMedicalAndHeatAudit = HmsrMedicalAndHeatSafetyAuditKt()
+                ),
+                season2Wave8Operations = state.season2Wave8Operations.copy(
+                    troop377AdultRecognitionRoster = Season2Wave8OperationsStateKt().troop377AdultRecognitionRoster
                 ),
                 updatedAt = nowIso
             )

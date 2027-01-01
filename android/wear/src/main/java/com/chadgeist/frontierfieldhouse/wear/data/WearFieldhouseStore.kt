@@ -136,7 +136,14 @@ data class WearFieldhouseSnapshot(
     val priorityInboxTotalCount: Int = 0,
     val priorityInboxUrgentCount: Int = 0,
     val topPriorityHeadline: String = "",
-    val smartCoachHeadline: String = ""
+    val smartCoachHeadline: String = "",
+    val charterAgreementsSignedCount: Int = 0,
+    val summerCampUnitsBookedCount: Int = 0,
+    val hmsrRotationVerified: Boolean = false,
+    val frontierCoveredUnitsCount: Int = 6,
+    val troop377TrainedAdultsCount: Int = 0,
+    val firewallAuditPassed: Boolean = true,
+    val qrRelayFrameCount: Int = 1
 )
 
 object WearFieldhouseStore {
@@ -396,6 +403,13 @@ object WearFieldhouseStore {
             put("priorityInboxUrgentCount", snap.priorityInboxUrgentCount)
             put("topPriorityHeadline", snap.topPriorityHeadline)
             put("smartCoachHeadline", snap.smartCoachHeadline)
+            put("charterAgreementsSignedCount", snap.charterAgreementsSignedCount)
+            put("summerCampUnitsBookedCount", snap.summerCampUnitsBookedCount)
+            put("hmsrRotationVerified", snap.hmsrRotationVerified)
+            put("frontierCoveredUnitsCount", snap.frontierCoveredUnitsCount)
+            put("troop377TrainedAdultsCount", snap.troop377TrainedAdultsCount)
+            put("firewallAuditPassed", snap.firewallAuditPassed)
+            put("qrRelayFrameCount", snap.qrRelayFrameCount)
             put("lastPhoneSyncEpochMs", snap.lastPhoneSyncEpochMs)
             put("connectedPhoneName", snap.connectedPhoneName)
         }.toString()
@@ -581,7 +595,14 @@ object WearFieldhouseStore {
                 priorityInboxTotalCount = maxOf(0, o.optInt("priorityInboxTotalCount", 0)),
                 priorityInboxUrgentCount = maxOf(0, o.optInt("priorityInboxUrgentCount", 0)),
                 topPriorityHeadline = o.optString("topPriorityHeadline", ""),
-                smartCoachHeadline = o.optString("smartCoachHeadline", "")
+                smartCoachHeadline = o.optString("smartCoachHeadline", ""),
+                charterAgreementsSignedCount = o.optInt("charterAgreementsSignedCount", 0).coerceIn(0, 6),
+                summerCampUnitsBookedCount = o.optInt("summerCampUnitsBookedCount", 0).coerceIn(0, 6),
+                hmsrRotationVerified = o.optBoolean("hmsrRotationVerified", false),
+                frontierCoveredUnitsCount = o.optInt("frontierCoveredUnitsCount", 6).coerceIn(0, 44),
+                troop377TrainedAdultsCount = maxOf(0, o.optInt("troop377TrainedAdultsCount", 0)),
+                firewallAuditPassed = o.optBoolean("firewallAuditPassed", true),
+                qrRelayFrameCount = maxOf(1, o.optInt("qrRelayFrameCount", 1))
             )
         } catch (_: Exception) {
             base

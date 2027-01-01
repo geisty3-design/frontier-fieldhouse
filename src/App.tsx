@@ -259,6 +259,19 @@ import {
   SmartCoachingSuggestionEngineCard,
   TonightsMissionCommandBar,
 } from './components/Season2Wave5Cards';
+import {
+  CharterCampAdultDigital2027RefereeCard,
+  CharterPartnerAndVisibilityCard,
+  DistrictCommissionerCoverageAndAwardsCard,
+  DistrictCommunityFlyerMatrixCard,
+  OfflineResilienceAndFirewallSuiteCard,
+  PeerUcHandoffAndDoctorateCalculatorCard,
+  SixUnitSummerAndDayCampTrackerCard,
+  Troop377AdultTrainingAndRecognitionCard,
+  Troop377CharterAppreciationAndScoutSundayCard,
+  Troop377HmsrWeeklongOpsCard,
+} from './components/Season2Waves6To9Cards';
+import { appendRecentFieldEditLog } from './utils/season2Waves6To9Suite';
 
 const STORAGE_KEY = 'frontier_fieldhouse_state_v1';
 
@@ -350,6 +363,7 @@ export const App: React.FC = () => {
   const [jumpTargetId, setJumpTargetId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [canUndo, setCanUndo] = useState(false);
+  const [undoDepth, setUndoDepth] = useState(0);
   const [isOnline, setIsOnline] = useState<boolean>(
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
@@ -510,10 +524,20 @@ export const App: React.FC = () => {
         if (recordUndo) {
           undoStackRef.current = [prev, ...undoStackRef.current].slice(0, 8);
           setCanUndo(true);
+          setUndoDepth(undoStackRef.current.length);
         }
+        const nowIso = new Date().toISOString();
+        const computed = updater(prev);
         const next: FieldhouseState = {
-          ...updater(prev),
-          updatedAt: new Date().toISOString(),
+          ...computed,
+          season2Wave9Operations: recordUndo
+            ? appendRecentFieldEditLog(
+                computed.season2Wave9Operations,
+                'Fieldhouse workspace updated',
+                nowIso
+              )
+            : computed.season2Wave9Operations,
+          updatedAt: nowIso,
         };
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
@@ -580,13 +604,26 @@ export const App: React.FC = () => {
     }
   }, [commitState, showToast]);
 
+  const handleUndoSteps = useCallback(
+    (steps: number) => {
+      const count = Math.max(1, Math.min(steps, undoStackRef.current.length));
+      if (count === 0) return;
+      let target: FieldhouseState | undefined;
+      for (let i = 0; i < count; i += 1) {
+        target = undoStackRef.current.shift();
+      }
+      if (!target) return;
+      setCanUndo(undoStackRef.current.length > 0);
+      setUndoDepth(undoStackRef.current.length);
+      commitState(() => target!, false);
+      showToast(count === 1 ? 'Undid last change' : `Rolled back ${count} recent edits`);
+    },
+    [commitState, showToast]
+  );
+
   const handleUndo = useCallback(() => {
-    const previous = undoStackRef.current.shift();
-    if (!previous) return;
-    setCanUndo(undoStackRef.current.length > 0);
-    commitState(() => previous, false);
-    showToast('Undid last change');
-  }, [commitState, showToast]);
+    handleUndoSteps(1);
+  }, [handleUndoSteps]);
 
   // Global Keyboard Shortcuts: Cmd/Ctrl+K (Instant Fieldhouse Search), Cmd/Ctrl+Shift+K (Command Palette) & Cmd/Ctrl+Z (Undo)
   useEffect(() => {
@@ -1570,24 +1607,24 @@ export const App: React.FC = () => {
                     />
 
                     <CollapsibleToolsSection
-                      title="Smart Coaching Advisor, Outdoor & BALOO, Metrics Trends & Unit Matrix"
-                      subtitle="Grouped into 3 focused tabs: Smart Coach & Metrics, Outdoor/BALOO & Growth, and Key-3 & Matrix"
-                      toolCount={14}
+                      title="Smart Coaching Advisor, Charter & Visibility, Summer Camp, Peer-UC & Firewall"
+                      subtitle="Grouped into 3 focused tabs: Smart Coach & Resilience, Outdoor/Camp & BALOO, and Charter/Key-3 & Matrix"
+                      toolCount={18}
                       categories={[
                         {
                           id: 'coaching',
-                          label: 'Smart Coach & Metrics',
-                          childIndices: [0, 3, 4, 11, 12],
+                          label: 'Smart Coach, Metrics & Resilience',
+                          childIndices: [0, 3, 4, 11, 12, 17],
                         },
                         {
                           id: 'program',
-                          label: 'Outdoor, BALOO & Growth',
-                          childIndices: [1, 2, 5, 8, 9],
+                          label: 'Outdoor, Camp, BALOO & Growth',
+                          childIndices: [1, 2, 5, 8, 9, 15],
                         },
                         {
                           id: 'leadership',
-                          label: 'Key-3, Retention & Matrix',
-                          childIndices: [6, 7, 10, 13],
+                          label: 'Charter, Key-3, Peer-UC & Matrix',
+                          childIndices: [6, 7, 10, 13, 14, 16],
                         },
                       ]}
                     >
@@ -1803,6 +1840,61 @@ export const App: React.FC = () => {
                         onAddRenewalItem={() => {}}
                         onOpenQrSheet={(payload) => setQrModalPayload(payload)}
                         onOpenMonthlyReport={openMonthlyDistrictReport}
+                        onToast={showToast}
+                      />
+
+                      <CharterPartnerAndVisibilityCard
+                        state={state}
+                        onUpdateSeason2Wave6={(updatedS2W6) =>
+                          commitState((prev) => ({
+                            ...prev,
+                            season2Wave6Operations: updatedS2W6,
+                          }))
+                        }
+                        onToast={showToast}
+                      />
+
+                      <SixUnitSummerAndDayCampTrackerCard
+                        state={state}
+                        onUpdateSeason2Wave7={(updatedS2W7) =>
+                          commitState((prev) => ({
+                            ...prev,
+                            season2Wave7Operations: updatedS2W7,
+                          }))
+                        }
+                        onToast={showToast}
+                      />
+
+                      <PeerUcHandoffAndDoctorateCalculatorCard
+                        state={state}
+                        onUpdateSeason2Wave8={(updatedS2W8) =>
+                          commitState((prev) => ({
+                            ...prev,
+                            season2Wave8Operations: updatedS2W8,
+                          }))
+                        }
+                        onToast={showToast}
+                      />
+
+                      <OfflineResilienceAndFirewallSuiteCard
+                        state={state}
+                        undoDepthCount={undoDepth}
+                        onUndoSteps={handleUndoSteps}
+                        onApplyHealedState={(healed, repairs) => {
+                          commitState(() => healed);
+                          showToast(
+                            repairs > 0
+                              ? `Self-Healer repaired ${repairs} anomaly(s)`
+                              : 'Storage verified 100% healthy — 0 anomalies found'
+                          );
+                        }}
+                        onUpdateSeason2Wave9={(updatedS2W9) =>
+                          commitState((prev) => ({
+                            ...prev,
+                            season2Wave9Operations: updatedS2W9,
+                          }))
+                        }
+                        onOpenQrSheet={(payload) => setQrModalPayload(payload)}
                         onToast={showToast}
                       />
                     </CollapsibleToolsSection>
@@ -2310,14 +2402,14 @@ export const App: React.FC = () => {
                   />
 
                   <CollapsibleToolsSection
-                    title="44-Unit Outdoor Promo, Cub Clinic, Momentum, Sign-In QR & Packet"
-                    subtitle="Grouped into 3 focused tabs: Clinics & Promo, 44-Unit Streaks & Themes, and DC Huddle & QR"
-                    toolCount={13}
+                    title="44-Unit UC Coverage Heatmap, School Flyer Matrix, Outdoor Promo, Clinics & QR"
+                    subtitle="Grouped into 3 focused tabs: Clinics/Promo & Flyers, 44-Unit Streaks & Themes, and DC Huddle, Coverage & QR"
+                    toolCount={15}
                     categories={[
                       {
                         id: 'clinics',
-                        label: 'Clinics, Promo & Run-of-Show',
-                        childIndices: [0, 1, 6, 7, 8],
+                        label: 'Clinics, Promo & School Flyers',
+                        childIndices: [0, 1, 6, 7, 8, 13],
                       },
                       {
                         id: 'attendance',
@@ -2326,8 +2418,8 @@ export const App: React.FC = () => {
                       },
                       {
                         id: 'huddle',
-                        label: 'DC Huddle, Hybrid & QR',
-                        childIndices: [5, 10, 11, 12],
+                        label: 'DC Huddle, 44-Unit UC Map & QR',
+                        childIndices: [5, 10, 11, 12, 14],
                       },
                     ]}
                   >
@@ -2440,6 +2532,28 @@ export const App: React.FC = () => {
                     <OfflineQrFieldhouseBeamCard
                       state={state}
                       onImportStationPacket={handleImportScannedStation}
+                      onToast={showToast}
+                    />
+
+                    <DistrictCommunityFlyerMatrixCard
+                      state={state}
+                      onUpdateSeason2Wave6={(updatedS2W6) =>
+                        commitState((prev) => ({
+                          ...prev,
+                          season2Wave6Operations: updatedS2W6,
+                        }))
+                      }
+                      onToast={showToast}
+                    />
+
+                    <DistrictCommissionerCoverageAndAwardsCard
+                      state={state}
+                      onUpdateSeason2Wave8={(updatedS2W8) =>
+                        commitState((prev) => ({
+                          ...prev,
+                          season2Wave8Operations: updatedS2W8,
+                        }))
+                      }
                       onToast={showToast}
                     />
                   </CollapsibleToolsSection>
@@ -3054,9 +3168,21 @@ export const App: React.FC = () => {
                   />
 
                   <CollapsibleToolsSection
-                    title="6-Mo Fundraising Runway, Court of Honor, Booth Safety, Settlement & Shifts"
-                    subtitle="6-mo campout/HMSR budget runway, Court of Honor, storefront 2-deep & cash bank, net settlement, bays & shifts"
-                    toolCount={8}
+                    title="Scout Sunday & Partner Gratitude, Adult Training Knots, 6-Mo Runway, CoH & Shifts"
+                    subtitle="Grouped into 2 focused tabs: Budget/Settlement & Shifts, and Scout Sunday, Adult Knots, CoH & Booth"
+                    toolCount={10}
+                    categories={[
+                      {
+                        id: 'budget',
+                        label: 'Budget, Settlement & Shifts',
+                        childIndices: [0, 4, 5, 6, 7],
+                      },
+                      {
+                        id: 'recognition',
+                        label: 'Scout Sunday, Adult Knots, CoH & Booth',
+                        childIndices: [1, 2, 3, 8, 9],
+                      },
+                    ]}
                   >
                     <Troop377SeasonalRunwayForecasterCard
                       state={state}
@@ -3128,6 +3254,28 @@ export const App: React.FC = () => {
                       }
                       onToast={showToast}
                     />
+
+                    <Troop377CharterAppreciationAndScoutSundayCard
+                      state={state}
+                      onUpdateSeason2Wave6={(updatedS2W6) =>
+                        commitState((prev) => ({
+                          ...prev,
+                          season2Wave6Operations: updatedS2W6,
+                        }))
+                      }
+                      onToast={showToast}
+                    />
+
+                    <Troop377AdultTrainingAndRecognitionCard
+                      state={state}
+                      onUpdateSeason2Wave8={(updatedS2W8) =>
+                        commitState((prev) => ({
+                          ...prev,
+                          season2Wave8Operations: updatedS2W8,
+                        }))
+                      }
+                      onToast={showToast}
+                    />
                   </CollapsibleToolsSection>
                 </div>
               )}
@@ -3146,9 +3294,9 @@ export const App: React.FC = () => {
                   />
 
                   <CollapsibleToolsSection
-                    title="Campsite Duty & Tenting, AOL Open House, Eagle Workdays, Swim/Dietary & Map"
-                    subtitle="Grouped into 2 focused tabs: Campsite, AOL & Eagle and HMSR Swim, Camp & Map"
-                    toolCount={8}
+                    title="HMSR Weeklong Log & 2-Deep Rotation, Campsite Duty, AOL Open House & Map"
+                    subtitle="Grouped into 2 focused tabs: Campsite, AOL & Eagle and HMSR Weeklong, Rotation, Swim & Map"
+                    toolCount={9}
                     categories={[
                       {
                         id: 'campsite',
@@ -3157,8 +3305,8 @@ export const App: React.FC = () => {
                       },
                       {
                         id: 'hmsr',
-                        label: 'HMSR Swim, Camp & Map',
-                        childIndices: [3, 5, 6, 7],
+                        label: 'HMSR Weeklong, Rotation, Swim & Map',
+                        childIndices: [3, 5, 6, 7, 8],
                       },
                     ]}
                   >
@@ -3251,6 +3399,17 @@ export const App: React.FC = () => {
                         commitState((prev) => ({ ...prev, flagshipV390: updatedV390 }))
                       }
                       onOpenQrSheet={(payload) => setQrModalPayload(payload)}
+                      onToast={showToast}
+                    />
+
+                    <Troop377HmsrWeeklongOpsCard
+                      state={state}
+                      onUpdateSeason2Wave7={(updatedS2W7) =>
+                        commitState((prev) => ({
+                          ...prev,
+                          season2Wave7Operations: updatedS2W7,
+                        }))
+                      }
                       onToast={showToast}
                     />
                   </CollapsibleToolsSection>
@@ -3413,9 +3572,9 @@ export const App: React.FC = () => {
                   <Wave4Jan2027AdvancementRefereeCard onToast={showToast} />
                   <Interactive2027PolicySimulatorCard onToast={showToast} />
                   <CollapsibleToolsSection
-                    title="Winter & Heater Ban, Cub/BALOO/AOL, 2027 Timeline, Age Matrix & Fiscal"
-                    subtitle="Grouped into 3 focused tabs: Winter/Cub & Timeline, Overnights/Travel & Hazards, and Renewal & Fiscal"
-                    toolCount={11}
+                    title="Charter & COI, Resident Camp >72h Part C, Adult 91U, Digital Two-Deep & Winter GTSS"
+                    subtitle="Grouped into 3 focused tabs: Winter/Cub & Timeline, Overnights/Travel & Hazards, and Charter, Camp Part C, 91U & Digital"
+                    toolCount={12}
                     categories={[
                       {
                         id: 'winter-cub',
@@ -3429,8 +3588,8 @@ export const App: React.FC = () => {
                       },
                       {
                         id: 'governance',
-                        label: 'Renewal, Governance & Fiscal',
-                        childIndices: [4, 8, 9],
+                        label: 'Charter, Camp Part C, 91U & Digital',
+                        childIndices: [4, 8, 9, 11],
                       },
                     ]}
                   >
@@ -3445,6 +3604,7 @@ export const App: React.FC = () => {
                     <GovernanceAndCeremonies2027RefereeCard onToast={showToast} />
                     <FiscalAndSafeguarding2027RefereeCard onToast={showToast} />
                     <Policy2027FieldRefereeSuite onToast={showToast} />
+                    <CharterCampAdultDigital2027RefereeCard onToast={showToast} />
                   </CollapsibleToolsSection>
                 </div>
               )}

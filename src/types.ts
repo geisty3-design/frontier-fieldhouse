@@ -1441,6 +1441,144 @@ export interface Season2Wave5OperationsState {
   coachingFocusUnitId: string;
 }
 
+export interface UnitCharterAndVisibilityPlan {
+  unitId: string;
+  institutionalHeadName: string;
+  corContactVerified: boolean;
+  charterAgreementSignedDate: string;
+  executiveVisitCompleted: boolean;
+  primaryKeyholderAdult: string;
+  backupKeyholderAdult: string;
+  postMeetingRoomResetStandard: boolean;
+  annualFacilityWalkthroughDone: boolean;
+  beAScoutPinCoordinatesVerified: boolean;
+  leadResponseOwnerAdult: string;
+  googleMapsAndBulletinListed: boolean;
+  localSocialVisibilityActive: boolean;
+}
+
+export interface DistrictFlyerChannelItem {
+  id: string;
+  schoolOrCommunityName: string;
+  eflyerApproved: boolean;
+  flyersDistributed: boolean;
+  civicBoardPosted: boolean;
+  leadVolunteer: string;
+  updatedAt: string;
+}
+
+export interface Troop377ScoutSundayAndCharterPlan {
+  eventMode: 'Scout Sunday / Sabbath' | 'Chartered Org Appreciation Dinner';
+  eventDate: string;
+  youthColorGuardAndGreetersCount: number;
+  youthImpactReportReady: boolean;
+  pastorOrIhRecognitionReady: boolean;
+  coordinatorAdult: string;
+  programNotes: string;
+}
+
+export interface Season2Wave6OperationsState {
+  charterAndVisibilityByUnit: Record<string, UnitCharterAndVisibilityPlan>;
+  districtFlyerChannels: DistrictFlyerChannelItem[];
+  troop377ScoutSundayPlan: Troop377ScoutSundayAndCharterPlan;
+}
+
+export interface UnitSummerAndDayCampPlan {
+  unitId: string;
+  campDestination: string;
+  campWeekDates: string;
+  estimatedYouthCount: number;
+  depositSubmitted: boolean;
+  campLeaderAdult: string;
+  campershipsReviewed: boolean;
+}
+
+export interface HmsrDailyLeaderCheckInItem {
+  dayKey: string;
+  checkedIn: boolean;
+  highlightOrActionNote: string;
+}
+
+export interface HmsrPartialWeekAdultShift {
+  id: string;
+  adultName: string;
+  isRegistered21PlusYpt: boolean;
+  isFemale21Plus: boolean;
+  coveredDays: string[];
+  updatedAt: string;
+}
+
+export interface HmsrMedicalAndHeatSafetyAudit {
+  femaleYouthOvernightAttending: boolean;
+  sundayMedicalRecheckCount: number;
+  doubleLockedMedBoxVerified: boolean;
+  dailyHydrationAndHeatIndexChecked: boolean;
+  buddyBoardAndSiteFirstAidVerified: boolean;
+  trailblazerFirstYearCount: number;
+  trailblazerMentorAdult: string;
+  olderHighAdventureCount: number;
+  highAdventureMentorAdult: string;
+  afternoonPatrolProjectNote: string;
+}
+
+export interface Season2Wave7OperationsState {
+  unitSummerCampByUnit: Record<string, UnitSummerAndDayCampPlan>;
+  hmsrDailyCheckIns: Record<string, HmsrDailyLeaderCheckInItem>;
+  hmsrAdultRotationShifts: HmsrPartialWeekAdultShift[];
+  hmsrMedicalAndHeatAudit: HmsrMedicalAndHeatSafetyAudit;
+}
+
+export interface CommissionerDegreeProgressPlan {
+  serviceStartDate: string;
+  mastersTrackCompleted: boolean;
+  doctorateProjectOrThesisTopic: string;
+  doctorateAdvisorAdult: string;
+  knotsAwardedCount: number;
+}
+
+export interface DistrictAwardOfMeritWorksheet {
+  nomineeAdultName: string;
+  nomineeRoleAndUnitCode: string;
+  scoutingTenureYears: number;
+  noteworthyDistrictServiceNote: string;
+  communityServiceNote: string;
+  secondingEndorsementsReady: boolean;
+}
+
+export interface Troop377AdultTrainingRecord {
+  id: string;
+  adultName: string;
+  roleLabel: string;
+  safeguardingCurrent: boolean;
+  positionSpecificTrained: boolean;
+  iolsOutdoorTrained: boolean;
+  woodBadgeOrKnotEligible: boolean;
+  updatedAt: string;
+}
+
+export interface Season2Wave8OperationsState {
+  peerUcAssignedUnitCodes: string[];
+  peerHandoffSelectedUnitId: string;
+  peerCoVisitCommissionerName: string;
+  commissionerDegreePlan: CommissionerDegreeProgressPlan;
+  districtMeritNomination: DistrictAwardOfMeritWorksheet;
+  troop377AdultRecognitionRoster: Troop377AdultTrainingRecord[];
+}
+
+export interface RecentFieldEditLogEntry {
+  id: string;
+  timestampIso: string;
+  summaryLabel: string;
+}
+
+export interface Season2Wave9OperationsState {
+  qrRelayPacketMode: 'rt-rollcall' | 'klondike-scores' | 'six-unit-matrix';
+  lastSelfHealIso: string;
+  lastFirewallAuditIso: string;
+  recentEditHistory: RecentFieldEditLogEntry[];
+  selectedRoleExportScope: 'units' | 'roundtable' | 'troop377';
+}
+
 export interface FieldhouseState {
   schemaVersion: number;
   themeMode?: FieldhouseThemeMode;
@@ -1484,11 +1622,12 @@ export interface FieldhouseState {
   season2Wave3Operations?: Season2Wave3OperationsState;
   season2Wave4Operations?: Season2Wave4OperationsState;
   season2Wave5Operations?: Season2Wave5OperationsState;
+  season2Wave6Operations?: Season2Wave6OperationsState;
+  season2Wave7Operations?: Season2Wave7OperationsState;
+  season2Wave8Operations?: Season2Wave8OperationsState;
+  season2Wave9Operations?: Season2Wave9OperationsState;
   hmsrCamp: HmsrSummerCampState;
   outingCalculator: OutingCalculatorState;
   policies: PolicyReferenceCard[];
   updatedAt: string;
 }
-
-
-

@@ -536,6 +536,48 @@ export function applySelectiveSectionClear(
         }
       : state.season2Wave4Operations;
 
+    const nextS2W6Unit = state.season2Wave6Operations
+      ? {
+          ...state.season2Wave6Operations,
+          charterAndVisibilityByUnit: {
+            ...state.season2Wave6Operations.charterAndVisibilityByUnit,
+            [target.unitId]: {
+              unitId: target.unitId,
+              institutionalHeadName: '',
+              corContactVerified: false,
+              charterAgreementSignedDate: '',
+              executiveVisitCompleted: false,
+              primaryKeyholderAdult: '',
+              backupKeyholderAdult: '',
+              postMeetingRoomResetStandard: false,
+              annualFacilityWalkthroughDone: false,
+              beAScoutPinCoordinatesVerified: false,
+              leadResponseOwnerAdult: '',
+              googleMapsAndBulletinListed: false,
+              localSocialVisibilityActive: false,
+            },
+          },
+        }
+      : state.season2Wave6Operations;
+
+    const nextS2W7Unit = state.season2Wave7Operations
+      ? {
+          ...state.season2Wave7Operations,
+          unitSummerCampByUnit: {
+            ...state.season2Wave7Operations.unitSummerCampByUnit,
+            [target.unitId]: {
+              unitId: target.unitId,
+              campDestination: '',
+              campWeekDates: '',
+              estimatedYouthCount: 0,
+              depositSubmitted: false,
+              campLeaderAdult: '',
+              campershipsReviewed: false,
+            },
+          },
+        }
+      : state.season2Wave7Operations;
+
     return {
       nextState: {
         ...state,
@@ -555,6 +597,8 @@ export function applySelectiveSectionClear(
         season2Wave2Operations: nextS2W2Unit,
         season2Wave3Operations: nextS2W3Unit,
         season2Wave4Operations: nextS2W4Unit,
+        season2Wave6Operations: nextS2W6Unit,
+        season2Wave7Operations: nextS2W7Unit,
         wave1Onboarding: {
           ...w1,
           deletedContactIds: Array.from(new Set([...w1.deletedContactIds, ...purgedContactIds])),
@@ -798,6 +842,35 @@ export function applySelectiveSectionClear(
               ),
             }
           : state.season2Wave5Operations,
+        season2Wave6Operations: state.season2Wave6Operations
+          ? {
+              ...state.season2Wave6Operations,
+              districtFlyerChannels: state.season2Wave6Operations.districtFlyerChannels.map(
+                (ch) => ({
+                  ...ch,
+                  eflyerApproved: false,
+                  flyersDistributed: false,
+                  civicBoardPosted: false,
+                  leadVolunteer: '',
+                  updatedAt: nowIso,
+                })
+              ),
+            }
+          : state.season2Wave6Operations,
+        season2Wave8Operations: state.season2Wave8Operations
+          ? {
+              ...state.season2Wave8Operations,
+              peerUcAssignedUnitCodes: [],
+              districtMeritNomination: {
+                nomineeAdultName: '',
+                nomineeRoleAndUnitCode: '',
+                scoutingTenureYears: 0,
+                noteworthyDistrictServiceNote: '',
+                communityServiceNote: '',
+                secondingEndorsementsReady: false,
+              },
+            }
+          : state.season2Wave8Operations,
         updatedAt: nowIso,
       },
       purgedContactIds: [],
@@ -1036,6 +1109,53 @@ export function applySelectiveSectionClear(
               ),
             }
           : state.season2Wave5Operations,
+        season2Wave6Operations: state.season2Wave6Operations
+          ? {
+              ...state.season2Wave6Operations,
+              troop377ScoutSundayPlan: {
+                eventMode: 'Scout Sunday / Sabbath',
+                eventDate: '',
+                youthColorGuardAndGreetersCount: 0,
+                youthImpactReportReady: false,
+                pastorOrIhRecognitionReady: false,
+                coordinatorAdult: 'Chad Geist',
+                programNotes: '',
+              },
+            }
+          : state.season2Wave6Operations,
+        season2Wave7Operations: state.season2Wave7Operations
+          ? {
+              ...state.season2Wave7Operations,
+              hmsrDailyCheckIns: {},
+              hmsrAdultRotationShifts: [],
+              hmsrMedicalAndHeatAudit: {
+                femaleYouthOvernightAttending: false,
+                sundayMedicalRecheckCount: 0,
+                doubleLockedMedBoxVerified: false,
+                dailyHydrationAndHeatIndexChecked: false,
+                buddyBoardAndSiteFirstAidVerified: false,
+                trailblazerFirstYearCount: 0,
+                trailblazerMentorAdult: '',
+                olderHighAdventureCount: 0,
+                highAdventureMentorAdult: '',
+                afternoonPatrolProjectNote: '',
+              },
+            }
+          : state.season2Wave7Operations,
+        season2Wave8Operations: state.season2Wave8Operations
+          ? {
+              ...state.season2Wave8Operations,
+              troop377AdultRecognitionRoster:
+                state.season2Wave8Operations.troop377AdultRecognitionRoster.map((r) => ({
+                  ...r,
+                  safeguardingCurrent: false,
+                  positionSpecificTrained: false,
+                  iolsOutdoorTrained: false,
+                  woodBadgeOrKnotEligible: false,
+                  updatedAt: nowIso,
+                })),
+            }
+          : state.season2Wave8Operations,
         updatedAt: nowIso,
       },
       purgedContactIds: [],

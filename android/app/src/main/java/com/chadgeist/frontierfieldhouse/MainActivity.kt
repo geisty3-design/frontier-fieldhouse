@@ -256,12 +256,33 @@ class MainActivity : ComponentActivity() {
                     cloudAccount = cloudAccount,
                     cloudSyncBusy = cloudSyncBusy,
                     canUndo = undoStack.isNotEmpty(),
+                    undoDepthCount = undoStack.size,
                     onUndo = {
                         if (undoStack.isNotEmpty()) {
                             val previous = undoStack.removeAt(0)
                             appState = repository.saveState(previous)
                             FieldhouseWidgetProvider.refreshAllWidgets(applicationContext)
+                            com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge.pushStateToWatch(
+                                applicationContext,
+                                appState
+                            )
                             statusBanner = "Undid last change"
+                        }
+                    },
+                    onUndoSteps = { rawSteps ->
+                        val count = rawSteps.coerceIn(1, undoStack.size.coerceAtLeast(1))
+                        if (undoStack.isNotEmpty()) {
+                            var restored = appState
+                            repeat(minOf(count, undoStack.size)) {
+                                restored = undoStack.removeAt(0)
+                            }
+                            appState = repository.saveState(restored)
+                            FieldhouseWidgetProvider.refreshAllWidgets(applicationContext)
+                            com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge.pushStateToWatch(
+                                applicationContext,
+                                appState
+                            )
+                            statusBanner = "Rolled back $count edit(s)"
                         }
                     },
                     onConnectCloudSync = {
@@ -307,7 +328,14 @@ class MainActivity : ComponentActivity() {
                     onUpdateState = { updated ->
                         undoStack.add(0, appState)
                         if (undoStack.size > 8) undoStack.removeAt(undoStack.lastIndex)
-                        val saved = repository.saveState(updated)
+                        val logged = updated.copy(
+                            season2Wave9Operations = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves6To9Logic
+                                .appendRecentFieldEditLog(
+                                    prev = updated.season2Wave9Operations,
+                                    summaryLabel = "Field workspace saved (${java.time.LocalTime.now().withNano(0)})"
+                                )
+                        )
+                        val saved = repository.saveState(logged)
                         appState = saved
                         com.chadgeist.frontierfieldhouse.util.FieldhouseV310Logic.saveSnapshotToVault(
                             context = applicationContext,

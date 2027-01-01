@@ -673,6 +673,26 @@ object FieldhouseSeason2Wave5Logic {
             }
         }
 
+        for (w69Rule in FieldhouseSeason2Waves6To9Logic.GOVERNANCE_CAMP_ADULT_DIGITAL_2027_RULINGS) {
+            val sc = scoreHaystack(
+                w69Rule.topicTitle,
+                "${w69Rule.domainBadge} ${w69Rule.verdictBadge} ${w69Rule.ruleSummary} ${w69Rule.fieldChecklist.joinToString(" ")} ${w69Rule.citation}"
+            )
+            if (sc > 0) {
+                results.add(
+                    GlobalFieldhouseSearchResultKt(
+                        id = "search-w69-2027-${w69Rule.id}",
+                        category = "2027 Policy & GTSS",
+                        title = "${w69Rule.topicTitle} — ${w69Rule.verdictBadge}",
+                        subtitle = w69Rule.ruleSummary,
+                        badge = w69Rule.domainBadge,
+                        targetTabKey = "policy2027",
+                        score = sc + 2
+                    )
+                )
+            }
+        }
+
         return results
             .sortedWith(compareByDescending<GlobalFieldhouseSearchResultKt> { it.score }.thenBy { it.title })
             .take(maxOf(1, limit))

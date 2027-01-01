@@ -190,7 +190,9 @@ fun FrontierFieldhouseScreen(
     cloudAccount: CloudSyncAccount?,
     cloudSyncBusy: Boolean,
     canUndo: Boolean = false,
+    undoDepthCount: Int = 0,
     onUndo: () -> Unit = {},
+    onUndoSteps: (Int) -> Unit = {},
     onConnectCloudSync: () -> Unit,
     onSyncCloudNow: () -> Unit,
     onPullCloudToDevice: () -> Unit = {},
@@ -785,6 +787,8 @@ fun FrontierFieldhouseScreen(
                         onOpenSelectiveClear = { scopeKey -> selectiveClearScopeKey = scopeKey },
                         onOpenBatchMetrics = { showBatchMetricsDialog = true },
                         onOpenParkingLotPrep = { uid -> parkingLotPrepUnitId = uid },
+                        undoDepthCount = undoDepthCount,
+                        onUndoSteps = onUndoSteps,
                         onToast = ::toast
                     )
                     FieldhouseTab.ROUNDTABLE -> RoundtableHubContent(
@@ -2012,6 +2016,8 @@ private fun UnitsHubContent(
     onOpenSelectiveClear: (String) -> Unit = {},
     onOpenBatchMetrics: () -> Unit = {},
     onOpenParkingLotPrep: (String) -> Unit = {},
+    undoDepthCount: Int = 0,
+    onUndoSteps: (Int) -> Unit = {},
     onToast: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -2324,11 +2330,11 @@ private fun UnitsHubContent(
 
                                 item {
                                     CollapsibleToolsBentoCard(
-                                        title = "Smart Coaching Advisor, Outdoor & BALOO, Metrics Trends & Matrix",
-                                        subtitle = "Categorized tools: Smart Coach & Metrics · Outdoor, BALOO & Growth · Key-3, Retention & Matrix",
-                                        toolCount = 14,
+                                        title = "Charter Partners, Camp Readiness, Peer Handoff, QR Relay & Smart Coach",
+                                        subtitle = "Categorized tools: Smart Coach & Resilience · Outdoor, Camp & BALOO · Charter, Key-3 & Matrix",
+                                        toolCount = 18,
                                         categories = listOf(
-                                            "Smart Coach & Metrics" to {
+                                            "Smart Coach & Resilience" to {
                                                 SmartCoachingSuggestionEngineBentoCard(
                                                     state = state,
                                                     onStartCoachingContact = { uid, goal, followUp ->
@@ -2341,6 +2347,27 @@ private fun UnitsHubContent(
                                                             )
                                                         )
                                                     },
+                                                    onToast = onToast
+                                                )
+                                                PeerUcHandoffAndDoctorateCalculatorBentoCard(
+                                                    state = state,
+                                                    onUpdateSeason2Wave8 = { nextS2W8 ->
+                                                        onUpdateState(state.copy(season2Wave8Operations = nextS2W8))
+                                                    },
+                                                    onToast = onToast
+                                                )
+                                                OfflineResilienceAndFirewallSuiteBentoCard(
+                                                    state = state,
+                                                    undoDepthCount = undoDepthCount,
+                                                    onUndoSteps = onUndoSteps,
+                                                    onApplyHealedState = { healed, repairs ->
+                                                        onUpdateState(healed)
+                                                        onToast("Self-Healer verified workspace ($repairs repair(s) applied)")
+                                                    },
+                                                    onUpdateSeason2Wave9 = { nextS2W9 ->
+                                                        onUpdateState(state.copy(season2Wave9Operations = nextS2W9))
+                                                    },
+                                                    onOpenQrSheet = onOpenQrSheet,
                                                     onToast = onToast
                                                 )
                                                 UnitMetricsTrendAndSparklineBentoCard(
@@ -2374,7 +2401,14 @@ private fun UnitsHubContent(
                                                     onToast = onToast
                                                 )
                                             },
-                                            "Outdoor, BALOO & Growth" to {
+                                            "Outdoor, Camp & BALOO" to {
+                                                SixUnitSummerAndDayCampTrackerBentoCard(
+                                                    state = state,
+                                                    onUpdateSeason2Wave7 = { nextS2W7 ->
+                                                        onUpdateState(state.copy(season2Wave7Operations = nextS2W7))
+                                                    },
+                                                    onToast = onToast
+                                                )
                                                 UnitOutdoorCamporeeReadinessBentoCard(
                                                     state = state,
                                                     onUpdateSeason2Wave4 = { nextS2W4 ->
@@ -2411,7 +2445,14 @@ private fun UnitsHubContent(
                                                     onToast = onToast
                                                 )
                                             },
-                                            "Key-3, Retention & Matrix" to {
+                                            "Charter, Key-3 & Matrix" to {
+                                                CharterPartnerAndVisibilityBentoCard(
+                                                    state = state,
+                                                    onUpdateSeason2Wave6 = { nextS2W6 ->
+                                                        onUpdateState(state.copy(season2Wave6Operations = nextS2W6))
+                                                    },
+                                                    onToast = onToast
+                                                )
                                                 Key3SuccessionAndTrainingBentoCard(
                                                     state = state,
                                                     onUpdateWave5 = { nextW5 ->
@@ -2630,11 +2671,11 @@ private fun UnitsHubContent(
 
                             item {
                                 CollapsibleToolsBentoCard(
-                                    title = "Smart Coaching Advisor, Outdoor & BALOO, Metrics Trends & Matrix",
-                                    subtitle = "Categorized tools: Smart Coach & Metrics · Outdoor, BALOO & Growth · Key-3, Retention & Matrix",
-                                    toolCount = 14,
+                                    title = "Charter Partners, Camp Readiness, Peer Handoff, QR Relay & Smart Coach",
+                                    subtitle = "Categorized tools: Smart Coach & Resilience · Outdoor, Camp & BALOO · Charter, Key-3 & Matrix",
+                                    toolCount = 18,
                                     categories = listOf(
-                                        "Smart Coach & Metrics" to {
+                                        "Smart Coach & Resilience" to {
                                             SmartCoachingSuggestionEngineBentoCard(
                                                 state = state,
                                                 onStartCoachingContact = { uid, goal, followUp ->
@@ -2647,6 +2688,27 @@ private fun UnitsHubContent(
                                                         )
                                                     )
                                                 },
+                                                onToast = onToast
+                                            )
+                                            PeerUcHandoffAndDoctorateCalculatorBentoCard(
+                                                state = state,
+                                                onUpdateSeason2Wave8 = { nextS2W8 ->
+                                                    onUpdateState(state.copy(season2Wave8Operations = nextS2W8))
+                                                },
+                                                onToast = onToast
+                                            )
+                                            OfflineResilienceAndFirewallSuiteBentoCard(
+                                                state = state,
+                                                undoDepthCount = undoDepthCount,
+                                                onUndoSteps = onUndoSteps,
+                                                onApplyHealedState = { healed, repairs ->
+                                                    onUpdateState(healed)
+                                                    onToast("Self-Healer verified workspace ($repairs repair(s) applied)")
+                                                },
+                                                onUpdateSeason2Wave9 = { nextS2W9 ->
+                                                    onUpdateState(state.copy(season2Wave9Operations = nextS2W9))
+                                                },
+                                                onOpenQrSheet = onOpenQrSheet,
                                                 onToast = onToast
                                             )
                                             UnitMetricsTrendAndSparklineBentoCard(
@@ -2683,7 +2745,14 @@ private fun UnitsHubContent(
                                                 onToast = onToast
                                             )
                                         },
-                                        "Outdoor, BALOO & Growth" to {
+                                        "Outdoor, Camp & BALOO" to {
+                                            SixUnitSummerAndDayCampTrackerBentoCard(
+                                                state = state,
+                                                onUpdateSeason2Wave7 = { nextS2W7 ->
+                                                    onUpdateState(state.copy(season2Wave7Operations = nextS2W7))
+                                                },
+                                                onToast = onToast
+                                            )
                                             UnitOutdoorCamporeeReadinessBentoCard(
                                                 state = state,
                                                 onUpdateSeason2Wave4 = { nextS2W4 ->
@@ -2720,7 +2789,14 @@ private fun UnitsHubContent(
                                                 onToast = onToast
                                             )
                                         },
-                                        "Key-3, Retention & Matrix" to {
+                                        "Charter, Key-3 & Matrix" to {
+                                            CharterPartnerAndVisibilityBentoCard(
+                                                state = state,
+                                                onUpdateSeason2Wave6 = { nextS2W6 ->
+                                                    onUpdateState(state.copy(season2Wave6Operations = nextS2W6))
+                                                },
+                                                onToast = onToast
+                                            )
                                             Key3SuccessionAndTrainingBentoCard(
                                                 state = state,
                                                 onUpdateWave5 = { nextW5 ->
@@ -3606,11 +3682,18 @@ private fun RoundtableHubContent(
 
                 item {
                     CollapsibleToolsBentoCard(
-                        title = "44-Unit Outdoor Promo, Cub Clinic, Momentum, Sign-In QR & Stream",
-                        subtitle = "Categorized tools: Promo, Clinic & Momentum · DC Huddle & Floor Run · Sign-In, Hybrid & QR",
-                        toolCount = 13,
+                        title = "44-Unit UC Coverage, School Flyers, Outdoor Promo, Cub Clinic & QR",
+                        subtitle = "Categorized tools: Flyers, Promo & Momentum · 44-Unit UC Coverage & DC Huddle · Sign-In, Hybrid & QR",
+                        toolCount = 15,
                         categories = listOf(
-                            "Promo, Clinic & Momentum" to {
+                            "Flyers, Promo & Momentum" to {
+                                DistrictCommunityFlyerMatrixBentoCard(
+                                    state = state,
+                                    onUpdateSeason2Wave6 = { nextS2W6 ->
+                                        onUpdateState(state.copy(season2Wave6Operations = nextS2W6))
+                                    },
+                                    onToast = onToast
+                                )
                                 RtOutdoorPromoAndCamporeeBentoCard(
                                     state = state,
                                     onUpdateSeason2Wave4 = { nextS2W4 ->
@@ -3640,7 +3723,14 @@ private fun RoundtableHubContent(
                                     onToast = onToast
                                 )
                             },
-                            "DC Huddle & Floor Run" to {
+                            "44-Unit UC Coverage & DC Huddle" to {
+                                DistrictCommissionerCoverageAndAwardsBentoCard(
+                                    state = state,
+                                    onUpdateSeason2Wave8 = { nextS2W8 ->
+                                        onUpdateState(state.copy(season2Wave8Operations = nextS2W8))
+                                    },
+                                    onToast = onToast
+                                )
                                 DcHuddleActionTrackerBentoCard(
                                     state = state,
                                     onUpdateWave7 = { nextW7 ->
@@ -4754,9 +4844,9 @@ private fun Troop377Content(
 
             item {
                 CollapsibleToolsBentoCard(
-                    title = "6-Mo Budget Runway, Court of Honor, Booth Safety, Hospitality, Settlement & Shifts",
-                    subtitle = "Categorized tools: Budget, Settlement & Shifts · Court of Honor, Booth & Hospitality",
-                    toolCount = 8,
+                    title = "Scout Sunday, Adult Training, Budget Runway, Court of Honor & Shifts",
+                    subtitle = "Categorized tools: Budget, Settlement & Shifts · Scout Sunday, Adult Training & CoH",
+                    toolCount = 10,
                     categories = listOf(
                         "Budget, Settlement & Shifts" to {
                             Troop377SeasonalRunwayForecasterBentoCard(
@@ -4788,7 +4878,21 @@ private fun Troop377Content(
                                 onToast = onToast
                             )
                         },
-                        "Court of Honor, Booth & Hospitality" to {
+                        "Scout Sunday, Adult Training & CoH" to {
+                            Troop377CharterAppreciationAndScoutSundayBentoCard(
+                                state = state,
+                                onUpdateSeason2Wave6 = { nextS2W6 ->
+                                    onUpdateState(state.copy(season2Wave6Operations = nextS2W6))
+                                },
+                                onToast = onToast
+                            )
+                            Troop377AdultTrainingAndRecognitionBentoCard(
+                                state = state,
+                                onUpdateSeason2Wave8 = { nextS2W8 ->
+                                    onUpdateState(state.copy(season2Wave8Operations = nextS2W8))
+                                },
+                                onToast = onToast
+                            )
                             Troop377CourtOfHonorPlannerBentoCard(
                                 state = state,
                                 onUpdateWave10 = { nextW10 ->
@@ -4954,11 +5058,18 @@ private fun Troop377Content(
 
             item {
                 CollapsibleToolsBentoCard(
-                    title = "Campsite Duty & Tenting, AOL Open House, Eagle Workdays, Swim/Dietary & Map",
-                    subtitle = "Categorized tools: Campsite, Swim & HMSR Map · AOL Bridging, Eagle & New Scouts",
-                    toolCount = 8,
+                    title = "HMSR 7-Day Rotation & Meds, Campsite Duty, AOL Open House & Map",
+                    subtitle = "Categorized tools: HMSR 7-Day Ops, Campsite & Map · AOL Bridging, Eagle & New Scouts",
+                    toolCount = 9,
                     categories = listOf(
-                        "Campsite, Swim & HMSR Map" to {
+                        "HMSR 7-Day Ops, Campsite & Map" to {
+                            Troop377HmsrWeeklongOpsBentoCard(
+                                state = state,
+                                onUpdateSeason2Wave7 = { nextS2W7 ->
+                                    onUpdateState(state.copy(season2Wave7Operations = nextS2W7))
+                                },
+                                onToast = onToast
+                            )
                             Troop377CampsiteDutyAndTentingBentoCard(
                                 state = state,
                                 onUpdateSeason2Wave4 = { nextS2W4 ->
@@ -5206,9 +5317,9 @@ private fun Policy2027Content(
             }
             item {
                 CollapsibleToolsBentoCard(
-                    title = "Winter & Heater Ban, Cub/BALOO/AOL, 2027 Timeline, Age Matrix & Fiscal",
-                    subtitle = "Categorized tools: Winter, Camping & Hazards · Cub, AOL & Age Matrix · 2027 Timeline, Fiscal & Wizard",
-                    toolCount = 12,
+                    title = "Charter/COI, Part C & 91U, Digital Two-Deep, Winter/Heater & Cub/BALOO",
+                    subtitle = "Categorized tools: Winter, Camping & Hazards · Cub, AOL & Age Matrix · Charter, Part C, 91U & Digital",
+                    toolCount = 13,
                     categories = listOf(
                         "Winter, Camping & Hazards" to {
                             WinterCampingAndHeaterBan2027RefereeBentoCard(onToast = onToast)
@@ -5222,7 +5333,8 @@ private fun Policy2027Content(
                             InclusionAndRenewal2027RefereeBentoCard(onToast = onToast)
                             GovernanceAndCeremonies2027RefereeBentoCard(onToast = onToast)
                         },
-                        "2027 Timeline, Fiscal & Wizard" to {
+                        "Charter, Part C, 91U & Digital" to {
+                            CharterCampAdultDigital2027RefereeBentoCard(onToast = onToast)
                             Transition2027TimelineCalculatorBentoCard(onToast = onToast)
                             FiscalAndSafeguarding2027RefereeBentoCard(onToast = onToast)
                             Policy2027FieldRefereeBentoSuite(onToast = onToast)

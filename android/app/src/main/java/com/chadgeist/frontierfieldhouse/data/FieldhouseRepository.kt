@@ -1769,6 +1769,158 @@ object FieldhouseSeedAndCodec {
             })
         })
 
+        val s2w6 = state.season2Wave6Operations
+        root.put("season2Wave6Operations", JSONObject().apply {
+            put("charterAndVisibilityByUnit", JSONObject().apply {
+                s2w6.charterAndVisibilityByUnit.forEach { (uid, p) ->
+                    put(uid, JSONObject().apply {
+                        put("unitId", p.unitId)
+                        put("institutionalHeadName", p.institutionalHeadName)
+                        put("corContactVerified", p.corContactVerified)
+                        put("charterAgreementSignedDate", p.charterAgreementSignedDate)
+                        put("executiveVisitCompleted", p.executiveVisitCompleted)
+                        put("primaryKeyholderAdult", p.primaryKeyholderAdult)
+                        put("backupKeyholderAdult", p.backupKeyholderAdult)
+                        put("postMeetingRoomResetStandard", p.postMeetingRoomResetStandard)
+                        put("annualFacilityWalkthroughDone", p.annualFacilityWalkthroughDone)
+                        put("beAScoutPinCoordinatesVerified", p.beAScoutPinCoordinatesVerified)
+                        put("leadResponseOwnerAdult", p.leadResponseOwnerAdult)
+                        put("googleMapsAndBulletinListed", p.googleMapsAndBulletinListed)
+                        put("localSocialVisibilityActive", p.localSocialVisibilityActive)
+                    })
+                }
+            })
+            put("districtFlyerChannels", JSONArray().apply {
+                s2w6.districtFlyerChannels.forEach { ch ->
+                    put(JSONObject().apply {
+                        put("id", ch.id)
+                        put("schoolOrCommunityName", ch.schoolOrCommunityName)
+                        put("eflyerApproved", ch.eflyerApproved)
+                        put("flyersDistributed", ch.flyersDistributed)
+                        put("civicBoardPosted", ch.civicBoardPosted)
+                        put("leadVolunteer", ch.leadVolunteer)
+                        put("updatedAt", ch.updatedAt)
+                    })
+                }
+            })
+            val ss = s2w6.troop377ScoutSundayPlan
+            put("troop377ScoutSundayPlan", JSONObject().apply {
+                put("eventMode", ss.eventMode)
+                put("eventDate", ss.eventDate)
+                put("youthColorGuardAndGreetersCount", ss.youthColorGuardAndGreetersCount)
+                put("youthImpactReportReady", ss.youthImpactReportReady)
+                put("pastorOrIhRecognitionReady", ss.pastorOrIhRecognitionReady)
+                put("coordinatorAdult", ss.coordinatorAdult)
+                put("programNotes", ss.programNotes)
+            })
+        })
+
+        val s2w7 = state.season2Wave7Operations
+        root.put("season2Wave7Operations", JSONObject().apply {
+            put("unitSummerCampByUnit", JSONObject().apply {
+                s2w7.unitSummerCampByUnit.forEach { (uid, p) ->
+                    put(uid, JSONObject().apply {
+                        put("unitId", p.unitId)
+                        put("campDestination", p.campDestination)
+                        put("campWeekDates", p.campWeekDates)
+                        put("estimatedYouthCount", p.estimatedYouthCount)
+                        put("depositSubmitted", p.depositSubmitted)
+                        put("campLeaderAdult", p.campLeaderAdult)
+                        put("campershipsReviewed", p.campershipsReviewed)
+                    })
+                }
+            })
+            put("hmsrDailyCheckIns", JSONObject().apply {
+                s2w7.hmsrDailyCheckIns.forEach { (dk, item) ->
+                    put(dk, JSONObject().apply {
+                        put("dayKey", item.dayKey)
+                        put("checkedIn", item.checkedIn)
+                        put("highlightOrActionNote", item.highlightOrActionNote)
+                    })
+                }
+            })
+            put("hmsrAdultRotationShifts", JSONArray().apply {
+                s2w7.hmsrAdultRotationShifts.forEach { sh ->
+                    put(JSONObject().apply {
+                        put("id", sh.id)
+                        put("adultName", sh.adultName)
+                        put("isRegistered21PlusYpt", sh.isRegistered21PlusYpt)
+                        put("isFemale21Plus", sh.isFemale21Plus)
+                        put("coveredDays", JSONArray(sh.coveredDays))
+                        put("updatedAt", sh.updatedAt)
+                    })
+                }
+            })
+            val med = s2w7.hmsrMedicalAndHeatAudit
+            put("hmsrMedicalAndHeatAudit", JSONObject().apply {
+                put("femaleYouthOvernightAttending", med.femaleYouthOvernightAttending)
+                put("sundayMedicalRecheckCount", med.sundayMedicalRecheckCount)
+                put("doubleLockedMedBoxVerified", med.doubleLockedMedBoxVerified)
+                put("dailyHydrationAndHeatIndexChecked", med.dailyHydrationAndHeatIndexChecked)
+                put("buddyBoardAndSiteFirstAidVerified", med.buddyBoardAndSiteFirstAidVerified)
+                put("trailblazerFirstYearCount", med.trailblazerFirstYearCount)
+                put("trailblazerMentorAdult", med.trailblazerMentorAdult)
+                put("olderHighAdventureCount", med.olderHighAdventureCount)
+                put("highAdventureMentorAdult", med.highAdventureMentorAdult)
+                put("afternoonPatrolProjectNote", med.afternoonPatrolProjectNote)
+            })
+        })
+
+        val s2w8 = state.season2Wave8Operations
+        root.put("season2Wave8Operations", JSONObject().apply {
+            put("peerUcAssignedUnitCodes", JSONArray(s2w8.peerUcAssignedUnitCodes))
+            put("peerHandoffSelectedUnitId", s2w8.peerHandoffSelectedUnitId)
+            put("peerCoVisitCommissionerName", s2w8.peerCoVisitCommissionerName)
+            val deg = s2w8.commissionerDegreePlan
+            put("commissionerDegreePlan", JSONObject().apply {
+                put("serviceStartDate", deg.serviceStartDate)
+                put("mastersTrackCompleted", deg.mastersTrackCompleted)
+                put("doctorateProjectOrThesisTopic", deg.doctorateProjectOrThesisTopic)
+                put("doctorateAdvisorAdult", deg.doctorateAdvisorAdult)
+                put("knotsAwardedCount", deg.knotsAwardedCount)
+            })
+            val nom = s2w8.districtMeritNomination
+            put("districtMeritNomination", JSONObject().apply {
+                put("nomineeAdultName", nom.nomineeAdultName)
+                put("nomineeRoleAndUnitCode", nom.nomineeRoleAndUnitCode)
+                put("scoutingTenureYears", nom.scoutingTenureYears)
+                put("noteworthyDistrictServiceNote", nom.noteworthyDistrictServiceNote)
+                put("communityServiceNote", nom.communityServiceNote)
+                put("secondingEndorsementsReady", nom.secondingEndorsementsReady)
+            })
+            put("troop377AdultRecognitionRoster", JSONArray().apply {
+                s2w8.troop377AdultRecognitionRoster.forEach { r ->
+                    put(JSONObject().apply {
+                        put("id", r.id)
+                        put("adultName", r.adultName)
+                        put("roleLabel", r.roleLabel)
+                        put("safeguardingCurrent", r.safeguardingCurrent)
+                        put("positionSpecificTrained", r.positionSpecificTrained)
+                        put("iolsOutdoorTrained", r.iolsOutdoorTrained)
+                        put("woodBadgeOrKnotEligible", r.woodBadgeOrKnotEligible)
+                        put("updatedAt", r.updatedAt)
+                    })
+                }
+            })
+        })
+
+        val s2w9 = state.season2Wave9Operations
+        root.put("season2Wave9Operations", JSONObject().apply {
+            put("qrRelayPacketMode", s2w9.qrRelayPacketMode)
+            put("lastSelfHealIso", s2w9.lastSelfHealIso)
+            put("lastFirewallAuditIso", s2w9.lastFirewallAuditIso)
+            put("selectedRoleExportScope", s2w9.selectedRoleExportScope)
+            put("recentEditHistory", JSONArray().apply {
+                s2w9.recentEditHistory.forEach { e ->
+                    put(JSONObject().apply {
+                        put("id", e.id)
+                        put("timestampIso", e.timestampIso)
+                        put("summaryLabel", e.summaryLabel)
+                    })
+                }
+            })
+        })
+
         return root.toString(2)
     }
 
@@ -4036,6 +4188,242 @@ object FieldhouseSeedAndCodec {
             )
         } else defaultS2W5
 
+        val defaultS2W6 = com.chadgeist.frontierfieldhouse.model.Season2Wave6OperationsStateKt()
+        val s2w6Obj = root.optJSONObject("season2Wave6Operations")
+        val decodedSeason2Wave6 = if (s2w6Obj != null) {
+            val cvMap = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.UnitCharterAndVisibilityPlanKt>()
+            defaultS2W6.charterAndVisibilityByUnit.forEach { (k, v) -> cvMap[k] = v }
+            val cvObj = s2w6Obj.optJSONObject("charterAndVisibilityByUnit")
+            if (cvObj != null) {
+                listOf("pack-307", "pack-333", "pack-358", "troop-358", "pack-585", "troop-585").forEach { uid ->
+                    val pObj = cvObj.optJSONObject(uid)
+                    if (pObj != null) {
+                        cvMap[uid] = com.chadgeist.frontierfieldhouse.model.UnitCharterAndVisibilityPlanKt(
+                            unitId = uid,
+                            institutionalHeadName = pObj.optString("institutionalHeadName", "").trim(),
+                            corContactVerified = pObj.optBoolean("corContactVerified", false),
+                            charterAgreementSignedDate = pObj.optString("charterAgreementSignedDate", "").trim(),
+                            executiveVisitCompleted = pObj.optBoolean("executiveVisitCompleted", false),
+                            primaryKeyholderAdult = pObj.optString("primaryKeyholderAdult", "").trim(),
+                            backupKeyholderAdult = pObj.optString("backupKeyholderAdult", "").trim(),
+                            postMeetingRoomResetStandard = pObj.optBoolean("postMeetingRoomResetStandard", false),
+                            annualFacilityWalkthroughDone = pObj.optBoolean("annualFacilityWalkthroughDone", false),
+                            beAScoutPinCoordinatesVerified = pObj.optBoolean("beAScoutPinCoordinatesVerified", false),
+                            leadResponseOwnerAdult = pObj.optString("leadResponseOwnerAdult", "").trim(),
+                            googleMapsAndBulletinListed = pObj.optBoolean("googleMapsAndBulletinListed", false),
+                            localSocialVisibilityActive = pObj.optBoolean("localSocialVisibilityActive", false)
+                        )
+                    }
+                }
+            }
+            val chArr = s2w6Obj.optJSONArray("districtFlyerChannels")
+            val chList = if (chArr != null && chArr.length() > 0) {
+                (0 until chArr.length()).mapNotNull { idx ->
+                    val co = chArr.optJSONObject(idx) ?: return@mapNotNull null
+                    com.chadgeist.frontierfieldhouse.model.DistrictFlyerChannelItemKt(
+                        id = co.optString("id", "fc-$idx"),
+                        schoolOrCommunityName = co.optString("schoolOrCommunityName", "Frontier Channel ${idx + 1}").trim(),
+                        eflyerApproved = co.optBoolean("eflyerApproved", false),
+                        flyersDistributed = co.optBoolean("flyersDistributed", false),
+                        civicBoardPosted = co.optBoolean("civicBoardPosted", false),
+                        leadVolunteer = co.optString("leadVolunteer", "").trim(),
+                        updatedAt = co.optString("updatedAt", "")
+                    )
+                }
+            } else defaultS2W6.districtFlyerChannels
+
+            val ssObj = s2w6Obj.optJSONObject("troop377ScoutSundayPlan")
+            val decodedSs = if (ssObj != null) {
+                com.chadgeist.frontierfieldhouse.model.Troop377ScoutSundayAndCharterPlanKt(
+                    eventMode = if (ssObj.optString("eventMode") == "Chartered Org Appreciation Dinner") {
+                        "Chartered Org Appreciation Dinner"
+                    } else "Scout Sunday / Sabbath",
+                    eventDate = ssObj.optString("eventDate", "").trim(),
+                    youthColorGuardAndGreetersCount = maxOf(0, ssObj.optInt("youthColorGuardAndGreetersCount", 0)),
+                    youthImpactReportReady = ssObj.optBoolean("youthImpactReportReady", false),
+                    pastorOrIhRecognitionReady = ssObj.optBoolean("pastorOrIhRecognitionReady", false),
+                    coordinatorAdult = ssObj.optString("coordinatorAdult", "Chad Geist").ifBlank { "Chad Geist" },
+                    programNotes = ssObj.optString("programNotes", "").trim()
+                )
+            } else defaultS2W6.troop377ScoutSundayPlan
+
+            com.chadgeist.frontierfieldhouse.model.Season2Wave6OperationsStateKt(
+                charterAndVisibilityByUnit = cvMap,
+                districtFlyerChannels = chList,
+                troop377ScoutSundayPlan = decodedSs
+            )
+        } else defaultS2W6
+
+        val defaultS2W7 = com.chadgeist.frontierfieldhouse.model.Season2Wave7OperationsStateKt()
+        val s2w7Obj = root.optJSONObject("season2Wave7Operations")
+        val decodedSeason2Wave7 = if (s2w7Obj != null) {
+            val scMap = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.UnitSummerAndDayCampPlanKt>()
+            defaultS2W7.unitSummerCampByUnit.forEach { (k, v) -> scMap[k] = v }
+            val scObj = s2w7Obj.optJSONObject("unitSummerCampByUnit")
+            if (scObj != null) {
+                listOf("pack-307", "pack-333", "pack-358", "troop-358", "pack-585", "troop-585").forEach { uid ->
+                    val po = scObj.optJSONObject(uid)
+                    if (po != null) {
+                        scMap[uid] = com.chadgeist.frontierfieldhouse.model.UnitSummerAndDayCampPlanKt(
+                            unitId = uid,
+                            campDestination = po.optString("campDestination", "").trim(),
+                            campWeekDates = po.optString("campWeekDates", "").trim(),
+                            estimatedYouthCount = maxOf(0, po.optInt("estimatedYouthCount", 0)),
+                            depositSubmitted = po.optBoolean("depositSubmitted", false),
+                            campLeaderAdult = po.optString("campLeaderAdult", "").trim(),
+                            campershipsReviewed = po.optBoolean("campershipsReviewed", false)
+                        )
+                    }
+                }
+            }
+            val dcMap = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.HmsrDailyLeaderCheckInItemKt>()
+            defaultS2W7.hmsrDailyCheckIns.forEach { (k, v) -> dcMap[k] = v }
+            val dcObj = s2w7Obj.optJSONObject("hmsrDailyCheckIns")
+            if (dcObj != null) {
+                listOf("sun", "mon", "tue", "wed", "thu", "fri", "sat").forEach { dk ->
+                    val io = dcObj.optJSONObject(dk)
+                    if (io != null) {
+                        dcMap[dk] = com.chadgeist.frontierfieldhouse.model.HmsrDailyLeaderCheckInItemKt(
+                            dayKey = dk,
+                            checkedIn = io.optBoolean("checkedIn", false),
+                            highlightOrActionNote = io.optString("highlightOrActionNote", "").trim()
+                        )
+                    }
+                }
+            }
+            val shArr = s2w7Obj.optJSONArray("hmsrAdultRotationShifts")
+            val shList = if (shArr != null) {
+                (0 until shArr.length()).mapNotNull { idx ->
+                    val so = shArr.optJSONObject(idx) ?: return@mapNotNull null
+                    val nm = so.optString("adultName", "").trim()
+                    if (nm.isEmpty()) return@mapNotNull null
+                    val cdArr = so.optJSONArray("coveredDays")
+                    val days = if (cdArr != null) {
+                        (0 until cdArr.length()).map { cdArr.optString(it).trim() }.filter { it.isNotBlank() }.distinct()
+                    } else emptyList()
+                    com.chadgeist.frontierfieldhouse.model.HmsrPartialWeekAdultShiftKt(
+                        id = so.optString("id", "hmsr-rot-$idx"),
+                        adultName = nm,
+                        isRegistered21PlusYpt = so.optBoolean("isRegistered21PlusYpt", true),
+                        isFemale21Plus = so.optBoolean("isFemale21Plus", false),
+                        coveredDays = days,
+                        updatedAt = so.optString("updatedAt", "")
+                    )
+                }
+            } else emptyList()
+
+            val mo = s2w7Obj.optJSONObject("hmsrMedicalAndHeatAudit")
+            val decodedMed = if (mo != null) {
+                com.chadgeist.frontierfieldhouse.model.HmsrMedicalAndHeatSafetyAuditKt(
+                    femaleYouthOvernightAttending = mo.optBoolean("femaleYouthOvernightAttending", false),
+                    sundayMedicalRecheckCount = maxOf(0, mo.optInt("sundayMedicalRecheckCount", 0)),
+                    doubleLockedMedBoxVerified = mo.optBoolean("doubleLockedMedBoxVerified", false),
+                    dailyHydrationAndHeatIndexChecked = mo.optBoolean("dailyHydrationAndHeatIndexChecked", false),
+                    buddyBoardAndSiteFirstAidVerified = mo.optBoolean("buddyBoardAndSiteFirstAidVerified", false),
+                    trailblazerFirstYearCount = maxOf(0, mo.optInt("trailblazerFirstYearCount", 0)),
+                    trailblazerMentorAdult = mo.optString("trailblazerMentorAdult", "").trim(),
+                    olderHighAdventureCount = maxOf(0, mo.optInt("olderHighAdventureCount", 0)),
+                    highAdventureMentorAdult = mo.optString("highAdventureMentorAdult", "").trim(),
+                    afternoonPatrolProjectNote = mo.optString("afternoonPatrolProjectNote", "").trim()
+                )
+            } else defaultS2W7.hmsrMedicalAndHeatAudit
+
+            com.chadgeist.frontierfieldhouse.model.Season2Wave7OperationsStateKt(
+                unitSummerCampByUnit = scMap,
+                hmsrDailyCheckIns = dcMap,
+                hmsrAdultRotationShifts = shList,
+                hmsrMedicalAndHeatAudit = decodedMed
+            )
+        } else defaultS2W7
+
+        val defaultS2W8 = com.chadgeist.frontierfieldhouse.model.Season2Wave8OperationsStateKt()
+        val s2w8Obj = root.optJSONObject("season2Wave8Operations")
+        val decodedSeason2Wave8 = if (s2w8Obj != null) {
+            val pcArr = s2w8Obj.optJSONArray("peerUcAssignedUnitCodes")
+            val pcList = if (pcArr != null) {
+                (0 until pcArr.length()).map { pcArr.optString(it).trim().uppercase() }.filter { it.isNotBlank() }.distinct()
+            } else emptyList()
+
+            val degObj = s2w8Obj.optJSONObject("commissionerDegreePlan")
+            val decodedDeg = if (degObj != null) {
+                com.chadgeist.frontierfieldhouse.model.CommissionerDegreeProgressPlanKt(
+                    serviceStartDate = degObj.optString("serviceStartDate", "").trim(),
+                    mastersTrackCompleted = degObj.optBoolean("mastersTrackCompleted", false),
+                    doctorateProjectOrThesisTopic = degObj.optString("doctorateProjectOrThesisTopic", "").trim(),
+                    doctorateAdvisorAdult = degObj.optString("doctorateAdvisorAdult", "Andy Rimby").ifBlank { "Andy Rimby" },
+                    knotsAwardedCount = maxOf(0, degObj.optInt("knotsAwardedCount", 0))
+                )
+            } else defaultS2W8.commissionerDegreePlan
+
+            val nomObj = s2w8Obj.optJSONObject("districtMeritNomination")
+            val decodedNom = if (nomObj != null) {
+                com.chadgeist.frontierfieldhouse.model.DistrictAwardOfMeritWorksheetKt(
+                    nomineeAdultName = nomObj.optString("nomineeAdultName", "").trim(),
+                    nomineeRoleAndUnitCode = nomObj.optString("nomineeRoleAndUnitCode", "").trim(),
+                    scoutingTenureYears = maxOf(0, nomObj.optInt("scoutingTenureYears", 0)),
+                    noteworthyDistrictServiceNote = nomObj.optString("noteworthyDistrictServiceNote", "").trim(),
+                    communityServiceNote = nomObj.optString("communityServiceNote", "").trim(),
+                    secondingEndorsementsReady = nomObj.optBoolean("secondingEndorsementsReady", false)
+                )
+            } else defaultS2W8.districtMeritNomination
+
+            val trArr = s2w8Obj.optJSONArray("troop377AdultRecognitionRoster")
+            val trList = if (trArr != null && trArr.length() > 0) {
+                (0 until trArr.length()).mapNotNull { idx ->
+                    val ro = trArr.optJSONObject(idx) ?: return@mapNotNull null
+                    val nm = ro.optString("adultName", "").trim()
+                    if (nm.isEmpty()) return@mapNotNull null
+                    com.chadgeist.frontierfieldhouse.model.Troop377AdultTrainingRecordKt(
+                        id = ro.optString("id", "t377-ldr-$idx"),
+                        adultName = nm,
+                        roleLabel = ro.optString("roleLabel", "Troop 377F Adult Leader").ifBlank { "Troop 377F Adult Leader" },
+                        safeguardingCurrent = ro.optBoolean("safeguardingCurrent", false),
+                        positionSpecificTrained = ro.optBoolean("positionSpecificTrained", false),
+                        iolsOutdoorTrained = ro.optBoolean("iolsOutdoorTrained", false),
+                        woodBadgeOrKnotEligible = ro.optBoolean("woodBadgeOrKnotEligible", false),
+                        updatedAt = ro.optString("updatedAt", "")
+                    )
+                }
+            } else defaultS2W8.troop377AdultRecognitionRoster
+
+            com.chadgeist.frontierfieldhouse.model.Season2Wave8OperationsStateKt(
+                peerUcAssignedUnitCodes = pcList,
+                peerHandoffSelectedUnitId = s2w8Obj.optString("peerHandoffSelectedUnitId", "pack-307").ifBlank { "pack-307" },
+                peerCoVisitCommissionerName = s2w8Obj.optString("peerCoVisitCommissionerName", "").trim(),
+                commissionerDegreePlan = decodedDeg,
+                districtMeritNomination = decodedNom,
+                troop377AdultRecognitionRoster = trList
+            )
+        } else defaultS2W8
+
+        val defaultS2W9 = com.chadgeist.frontierfieldhouse.model.Season2Wave9OperationsStateKt()
+        val s2w9Obj = root.optJSONObject("season2Wave9Operations")
+        val decodedSeason2Wave9 = if (s2w9Obj != null) {
+            val histArr = s2w9Obj.optJSONArray("recentEditHistory")
+            val histList = if (histArr != null) {
+                (0 until histArr.length()).mapNotNull { idx ->
+                    val ho = histArr.optJSONObject(idx) ?: return@mapNotNull null
+                    val lbl = ho.optString("summaryLabel", "").trim()
+                    if (lbl.isEmpty()) return@mapNotNull null
+                    com.chadgeist.frontierfieldhouse.model.RecentFieldEditLogEntryKt(
+                        id = ho.optString("id", "edit-$idx"),
+                        timestampIso = ho.optString("timestampIso", ""),
+                        summaryLabel = lbl
+                    )
+                }.take(5)
+            } else emptyList()
+
+            val rawMode = s2w9Obj.optString("qrRelayPacketMode", "rt-rollcall")
+            val rawScope = s2w9Obj.optString("selectedRoleExportScope", "units")
+            com.chadgeist.frontierfieldhouse.model.Season2Wave9OperationsStateKt(
+                qrRelayPacketMode = if (rawMode == "klondike-scores" || rawMode == "six-unit-matrix") rawMode else "rt-rollcall",
+                lastSelfHealIso = s2w9Obj.optString("lastSelfHealIso", ""),
+                lastFirewallAuditIso = s2w9Obj.optString("lastFirewallAuditIso", ""),
+                recentEditHistory = histList,
+                selectedRoleExportScope = if (rawScope == "roundtable" || rawScope == "troop377") rawScope else "units"
+            )
+        } else defaultS2W9
+
         return normalizeLegacyBoilerplate(
             FieldhouseState(
                 schemaVersion = root.optInt("schemaVersion", 1),
@@ -4082,7 +4470,11 @@ object FieldhouseSeedAndCodec {
                 season2Wave2Operations = decodedSeason2Wave2,
                 season2Wave3Operations = decodedSeason2Wave3,
                 season2Wave4Operations = decodedSeason2Wave4,
-                season2Wave5Operations = decodedSeason2Wave5
+                season2Wave5Operations = decodedSeason2Wave5,
+                season2Wave6Operations = decodedSeason2Wave6,
+                season2Wave7Operations = decodedSeason2Wave7,
+                season2Wave8Operations = decodedSeason2Wave8,
+                season2Wave9Operations = decodedSeason2Wave9
             )
         )
     }
@@ -4597,6 +4989,76 @@ object FieldhouseSeedAndCodec {
                     primary.season2Wave5Operations.copy(
                         pinnedPriorities = pinMap.values.toList(),
                         dismissedAutoPriorityIds = unionDismissed
+                    )
+                },
+                season2Wave6Operations = run {
+                    val chMap = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.DistrictFlyerChannelItemKt>()
+                    for (c in local.season2Wave6Operations.districtFlyerChannels) chMap[c.id] = c
+                    for (rc in remote.season2Wave6Operations.districtFlyerChannels) {
+                        val existing = chMap[rc.id]
+                        if (existing == null || rc.updatedAt > existing.updatedAt || (rc.updatedAt == existing.updatedAt && remoteNewer)) {
+                            chMap[rc.id] = rc
+                        }
+                    }
+                    primary.season2Wave6Operations.copy(
+                        charterAndVisibilityByUnit = local.season2Wave6Operations.charterAndVisibilityByUnit +
+                            remote.season2Wave6Operations.charterAndVisibilityByUnit +
+                            primary.season2Wave6Operations.charterAndVisibilityByUnit,
+                        districtFlyerChannels = chMap.values.toList()
+                    )
+                },
+                season2Wave7Operations = run {
+                    val shMap = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.HmsrPartialWeekAdultShiftKt>()
+                    for (s in local.season2Wave7Operations.hmsrAdultRotationShifts) shMap[s.id] = s
+                    for (rs in remote.season2Wave7Operations.hmsrAdultRotationShifts) {
+                        val existing = shMap[rs.id]
+                        if (existing == null || rs.updatedAt > existing.updatedAt || (rs.updatedAt == existing.updatedAt && remoteNewer)) {
+                            shMap[rs.id] = rs
+                        }
+                    }
+                    primary.season2Wave7Operations.copy(
+                        unitSummerCampByUnit = local.season2Wave7Operations.unitSummerCampByUnit +
+                            remote.season2Wave7Operations.unitSummerCampByUnit +
+                            primary.season2Wave7Operations.unitSummerCampByUnit,
+                        hmsrDailyCheckIns = local.season2Wave7Operations.hmsrDailyCheckIns +
+                            remote.season2Wave7Operations.hmsrDailyCheckIns +
+                            primary.season2Wave7Operations.hmsrDailyCheckIns,
+                        hmsrAdultRotationShifts = shMap.values.toList()
+                    )
+                },
+                season2Wave8Operations = run {
+                    val unionPeers = (
+                        local.season2Wave8Operations.peerUcAssignedUnitCodes +
+                            remote.season2Wave8Operations.peerUcAssignedUnitCodes
+                        ).map { it.trim().uppercase() }.filter { it.isNotBlank() }.distinct()
+                    val trMap = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.Troop377AdultTrainingRecordKt>()
+                    for (r in local.season2Wave8Operations.troop377AdultRecognitionRoster) trMap[r.id] = r
+                    for (rr in remote.season2Wave8Operations.troop377AdultRecognitionRoster) {
+                        val existing = trMap[rr.id]
+                        if (existing == null || rr.updatedAt > existing.updatedAt || (rr.updatedAt == existing.updatedAt && remoteNewer)) {
+                            trMap[rr.id] = rr
+                        }
+                    }
+                    primary.season2Wave8Operations.copy(
+                        peerUcAssignedUnitCodes = unionPeers,
+                        troop377AdultRecognitionRoster = trMap.values.toList()
+                    )
+                },
+                season2Wave9Operations = run {
+                    val histMap = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.RecentFieldEditLogEntryKt>()
+                    for (e in primary.season2Wave9Operations.recentEditHistory) histMap[e.id] = e
+                    for (e in local.season2Wave9Operations.recentEditHistory) if (!histMap.containsKey(e.id)) histMap[e.id] = e
+                    for (e in remote.season2Wave9Operations.recentEditHistory) if (!histMap.containsKey(e.id)) histMap[e.id] = e
+                    primary.season2Wave9Operations.copy(
+                        lastSelfHealIso = maxOf(
+                            local.season2Wave9Operations.lastSelfHealIso,
+                            remote.season2Wave9Operations.lastSelfHealIso
+                        ),
+                        lastFirewallAuditIso = maxOf(
+                            local.season2Wave9Operations.lastFirewallAuditIso,
+                            remote.season2Wave9Operations.lastFirewallAuditIso
+                        ),
+                        recentEditHistory = histMap.values.take(5)
                     )
                 },
                 updatedAt = maxOf(local.updatedAt, remote.updatedAt)

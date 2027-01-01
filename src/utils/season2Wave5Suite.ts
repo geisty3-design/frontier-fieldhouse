@@ -17,6 +17,7 @@ import {
   resolveSeason2Wave4Operations,
   WINTER_CAMPING_2027_POLICY_RULINGS,
 } from './season2Wave4Suite';
+import { GOVERNANCE_CAMP_ADULT_DIGITAL_2027_RULINGS } from './season2Waves6To9Suite';
 import { resolveActiveProfile } from './v220DefaultsAndHelpers';
 import { DEFAULT_ROUNDTABLE_LOCATION } from './wave1OnboardingSuite';
 import { MY_SIX_PORTFOLIO_SPECS } from './wave5FieldSuite';
@@ -760,6 +761,24 @@ export function searchFieldhouseGlobalIndex(
         title: `${winRule.topicLabel} — ${winRule.verdictBadge}`,
         subtitle: winRule.coreRuleSummary,
         badge: '2027 Winter GTSS',
+        targetTab: 'policy2027',
+        score: sc + 2,
+      });
+    }
+  }
+
+  for (const w69Rule of GOVERNANCE_CAMP_ADULT_DIGITAL_2027_RULINGS) {
+    const sc = scoreHaystack(
+      w69Rule.topicTitle,
+      `${w69Rule.domainBadge} ${w69Rule.verdictBadge} ${w69Rule.ruleSummary} ${w69Rule.fieldChecklist.join(' ')} ${w69Rule.citation}`
+    );
+    if (sc > 0) {
+      results.push({
+        id: `search-w69-2027-${w69Rule.id}`,
+        category: '2027 Policy & GTSS',
+        title: `${w69Rule.topicTitle} — ${w69Rule.verdictBadge}`,
+        subtitle: w69Rule.ruleSummary,
+        badge: w69Rule.domainBadge,
         targetTab: 'policy2027',
         score: sc + 2,
       });
