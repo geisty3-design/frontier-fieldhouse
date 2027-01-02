@@ -4498,6 +4498,7 @@ class FieldhouseLogicTest {
         assertTrue(watchObj.getString("smartCoachHeadline").isNotBlank())
 
         val decoded = FieldhouseSeedAndCodec.decodeFromJson(FieldhouseSeedAndCodec.encodeToJson(state))
+        assertFalse(decoded.season2Wave5Operations.commandCenterExpanded)
         assertEquals(2, decoded.season2Wave5Operations.pinnedPriorities.size)
         assertEquals("Print Oley RT Table-Tent QR Sheets", decoded.season2Wave5Operations.pinnedPriorities[0].title)
 

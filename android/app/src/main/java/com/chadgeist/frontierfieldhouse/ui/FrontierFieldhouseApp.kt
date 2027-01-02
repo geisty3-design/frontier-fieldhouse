@@ -485,10 +485,14 @@ fun FrontierFieldhouseScreen(
         otaDownloadProgress = 0
         otaStatusMessage = "Downloading $tagName APK..."
         scope.launch {
+            var lastUiPct = -1
             val result = withContext(Dispatchers.IO) {
                 AppUpdater.downloadApkToCache(context, downloadUrl) { pct ->
-                    scope.launch(Dispatchers.Main) {
-                        otaDownloadProgress = pct
+                    if (pct != lastUiPct) {
+                        lastUiPct = pct
+                        scope.launch(Dispatchers.Main) {
+                            otaDownloadProgress = pct
+                        }
                     }
                 }
             }
@@ -625,6 +629,7 @@ fun FrontierFieldhouseScreen(
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             SpatialTopHeader(
+                activeTab = activeTab,
                 milestones = state.milestones,
                 units = state.units,
                 profile = state.profileOverride,
@@ -642,9 +647,12 @@ fun FrontierFieldhouseScreen(
                 onSelectFocusLens = { lens ->
                     onUpdateState(state.copy(focusLens = lens))
                     when (lens) {
-                        "commissioner" -> activeTab = FieldhouseTab.UNITS
-                        "roundtable" -> activeTab = FieldhouseTab.ROUNDTABLE
-                        "campout" -> activeTab = FieldhouseTab.TROOP_377
+                        "commissioner" -> {
+                            activeTab = FieldhouseTab.UNITS
+                            activeOrgId = "uc-portfolio"
+                        }
+                        "roundtable" -> syncTabAndOrg(FieldhouseTab.ROUNDTABLE)
+                        "campout" -> syncTabAndOrg(FieldhouseTab.TROOP_377)
                     }
                 },
                 onTogglePrivacyBlur = {
@@ -693,20 +701,7 @@ fun FrontierFieldhouseScreen(
                 }
             )
 
-            AnimatedVisibility(visible = showScheduleManager) {
-                Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
-                    Wave4MilestoneRadarCrudBentoCard(
-                        milestones = state.milestones,
-                        frontierOnly = state.frontierOnlyFilter,
-                        onReplaceMilestones = { next ->
-                            onUpdateState(state.copy(milestones = next))
-                        },
-                        onToast = ::toast
-                    )
-                }
-            }
-
-            Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+            Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)) {
                 TonightsMissionCommandBentoBar(
                     state = state,
                     onUpdateSeason2Wave5 = { nextS2W5 ->
@@ -904,7 +899,10 @@ fun FrontierFieldhouseScreen(
                                 .background(pillBg)
                                 .clickable {
                                     tap()
-                                    if (meta.tab == FieldhouseTab.UNITS && activeTab == FieldhouseTab.UNITS) {
+                                    showScheduleManager = false
+                                    openDossierOnPhone = false
+                                    if (meta.tab == FieldhouseTab.UNITS) {
+                                        activeTab = FieldhouseTab.UNITS
                                         activeOrgId = "uc-portfolio"
                                     } else {
                                         syncTabAndOrg(meta.tab)
@@ -1303,10 +1301,46 @@ fun FrontierFieldhouseScreen(
             onDismiss = { showOtaUpdateDialog = false }
         )
     }
+
+    if (showScheduleManager) {
+        AlertDialog(
+            onDismissRequest = { showScheduleManager = false },
+            title = {
+                Text(
+                    text = "My Scouting Schedule",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 460.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    Wave4MilestoneRadarCrudBentoCard(
+                        milestones = state.milestones,
+                        frontierOnly = state.frontierOnlyFilter,
+                        onReplaceMilestones = { next ->
+                            onUpdateState(state.copy(milestones = next))
+                        },
+                        onToast = ::toast
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showScheduleManager = false }) {
+                    Text("Done")
+                }
+            }
+        )
+    }
 }
 
 @Composable
 private fun SpatialTopHeader(
+    activeTab: FieldhouseTab = FieldhouseTab.UNITS,
     milestones: List<DistrictMilestone>,
     units: List<FrontierUnit>,
     profile: ScouterProfileOverride,
@@ -1349,6 +1383,11 @@ private fun SpatialTopHeader(
     var draftMsFrontier by remember { mutableStateOf(true) }
     var toolsMenuOpen by remember { mutableStateOf(false) }
 
+    LaunchedEffect(activeTab) {
+        expanded = false
+        addingMilestone = false
+    }
+
     val todayIsoDow = LocalDate.now().dayOfWeek.value
     val tonightUnits = remember(units, todayIsoDow) {
         units.filter { FieldhouseCoachingAndReport.inferIsoDayOfWeek(it.meetingNight) == todayIsoDow }
@@ -1371,8 +1410,8 @@ private fun SpatialTopHeader(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -2198,8 +2237,8 @@ private fun UnitsHubContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             // Clean 4-Tab Sub-View Bar + `⋯` Overflow
             Row(

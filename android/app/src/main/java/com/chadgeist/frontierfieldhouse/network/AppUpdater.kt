@@ -234,6 +234,7 @@ object AppUpdater {
             }
             val total = conn.contentLengthLong
             var downloaded = 0L
+            var lastReportedPct = -1
             conn.inputStream.use { input ->
                 FileOutputStream(targetFile).use { output ->
                     val buf = ByteArray(8 * 1024)
@@ -243,12 +244,18 @@ object AppUpdater {
                         output.write(buf, 0, read)
                         downloaded += read
                         if (total > 0) {
-                            onProgress(((downloaded * 100) / total).toInt().coerceIn(0, 100))
+                            val pct = ((downloaded * 100) / total).toInt().coerceIn(0, 100)
+                            if (pct != lastReportedPct) {
+                                lastReportedPct = pct
+                                onProgress(pct)
+                            }
                         }
                     }
                 }
             }
-            onProgress(100)
+            if (lastReportedPct != 100) {
+                onProgress(100)
+            }
             targetFile
         } finally {
             conn.disconnect()

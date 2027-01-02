@@ -78,6 +78,7 @@ export const TonightsMissionCommandBar: React.FC<{
     [state]
   );
 
+  const [inboxOpen, setInboxOpen] = useState(false);
   const [newPinTitle, setNewPinTitle] = useState('');
   const [newPinScope, setNewPinScope] = useState<
     'units' | 'roundtable' | 'troop377'
@@ -222,13 +223,8 @@ export const TonightsMissionCommandBar: React.FC<{
 
           <button
             type="button"
-            onClick={() =>
-              onUpdateSeason2Wave5({
-                ...s2w5,
-                commandCenterExpanded: !s2w5.commandCenterExpanded,
-              })
-            }
-            aria-expanded={s2w5.commandCenterExpanded}
+            onClick={() => setInboxOpen((prev) => !prev)}
+            aria-expanded={inboxOpen}
             className="fh-btn-tonal inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-extrabold"
           >
             <Inbox className="h-3.5 w-3.5 text-emerald-300" />
@@ -242,7 +238,7 @@ export const TonightsMissionCommandBar: React.FC<{
             >
               {inboxEval.items.length}
             </span>
-            {s2w5.commandCenterExpanded ? (
+            {inboxOpen ? (
               <ChevronUp className="h-3.5 w-3.5" />
             ) : (
               <ChevronDown className="h-3.5 w-3.5" />
@@ -294,7 +290,7 @@ export const TonightsMissionCommandBar: React.FC<{
       )}
 
       {/* Subtle 1-Line Active Mission Headline when collapsed */}
-      {!s2w5.commandCenterExpanded && (
+      {!inboxOpen && (
         <div
           className="flex flex-wrap items-center justify-between gap-2 text-[11px] pt-0.5"
           style={{ color: 'var(--fh-ink-muted)' }}
@@ -316,7 +312,7 @@ export const TonightsMissionCommandBar: React.FC<{
       )}
 
       {/* Expanded Cross-Role 14-Day Priority Inbox */}
-      {s2w5.commandCenterExpanded && (
+      {inboxOpen && (
         <div className="fieldhouse-subcard p-3.5 space-y-3 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>

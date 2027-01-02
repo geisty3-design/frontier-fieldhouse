@@ -4372,7 +4372,7 @@ object FieldhouseSeedAndCodec {
 
             com.chadgeist.frontierfieldhouse.model.Season2Wave5OperationsStateKt(
                 activeMissionMode = if (validModes.contains(rawMode)) rawMode else "auto",
-                commandCenterExpanded = s2w5Obj.optBoolean("commandCenterExpanded", false),
+                commandCenterExpanded = false,
                 pinnedPriorities = pinList,
                 dismissedAutoPriorityIds = disList,
                 coachingFocusUnitId = if (validUnits.contains(rawFocusUnit)) rawFocusUnit else "pack-307"

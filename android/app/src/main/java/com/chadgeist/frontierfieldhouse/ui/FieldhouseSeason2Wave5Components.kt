@@ -56,6 +56,15 @@ fun TonightsMissionCommandBentoBar(
     val context = LocalContext.current
     val s2w5 = state.season2Wave5Operations
     val s2w10 = state.season2Wave10Operations
+    var showInboxDialog by remember { mutableStateOf(false) }
+
+    // Auto-heal persisted commandCenterExpanded=true so saved state or Firestore sync can never trap viewport height
+    LaunchedEffect(s2w5.commandCenterExpanded) {
+        if (s2w5.commandCenterExpanded) {
+            onUpdateSeason2Wave5(s2w5.copy(commandCenterExpanded = false))
+        }
+    }
+
     val seasonalEval = remember(s2w10) {
         com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic.evaluateActiveSeasonalLens(state)
     }
@@ -78,83 +87,74 @@ fun TonightsMissionCommandBentoBar(
         .firstOrNull { it.id == inboxEval.effectiveMissionMode }
         ?: FieldhouseSeason2Wave5Logic.MISSION_MODES[1]
 
-    BentoCard {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "TONIGHT'S MISSION • ${seasonalEval.meta.wristBadge}",
-                style = MaterialTheme.typography.labelSmall,
-                color = Gold400,
-                fontWeight = FontWeight.ExtraBold
-            )
-
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                SmallActionPill(
-                    text = "Search",
-                    icon = Icons.Rounded.Search,
-                    onClick = onOpenGlobalSearch
-                )
-                when (inboxEval.effectiveMissionMode) {
-                    "unit-visit" -> SmallActionPill(
-                        text = "+ Log Visit",
-                        containerColor = Gold400,
-                        contentColor = Pine950,
-                        onClick = { onOpenContactLogger(null, null) }
-                    )
-                    "oley-rt" -> SmallActionPill(
-                        text = "RT Agenda",
-                        containerColor = Gold400,
-                        contentColor = Pine950,
-                        onClick = { onNavigateTarget("roundtable", null) }
-                    )
-                    "district-field" -> SmallActionPill(
-                        text = "Field HQ",
-                        containerColor = Gold400,
-                        contentColor = Pine950,
-                        onClick = { onNavigateTarget("roundtable", null) }
-                    )
-                    "troop-377" -> SmallActionPill(
-                        text = "T377 Gate",
-                        containerColor = Gold400,
-                        contentColor = Pine950,
-                        onClick = { onNavigateTarget("troop377", null) }
-                    )
-                }
-                SmallActionPill(
-                    text = "Inbox (${inboxEval.items.size})",
-                    onClick = {
-                        onUpdateSeason2Wave5(
-                            s2w5.copy(commandCenterExpanded = !s2w5.commandCenterExpanded)
-                        )
-                    }
-                )
-            }
-        }
-
-        Row(
+    Surface(
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        tonalElevation = 2.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            FieldhouseSeason2Wave5Logic.MISSION_MODES.forEach { m ->
-                FilterChip(
-                    selected = s2w5.activeMissionMode == m.id,
-                    onClick = {
-                        onUpdateSeason2Wave5(s2w5.copy(activeMissionMode = m.id))
-                        if (m.id != "auto") {
-                            onNavigateTarget(m.targetTabKey, null)
-                        }
-                    },
-                    label = { Text(m.shortLabel, style = MaterialTheme.typography.labelSmall) }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "MISSION • ${seasonalEval.meta.wristBadge}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Gold400,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
-            }
-        }
 
-        if (onUpdateSeason2Wave10 != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SmallActionPill(
+                        text = "Search",
+                        icon = Icons.Rounded.Search,
+                        onClick = onOpenGlobalSearch
+                    )
+                    when (inboxEval.effectiveMissionMode) {
+                        "unit-visit" -> SmallActionPill(
+                            text = "+ Log Visit",
+                            containerColor = Gold400,
+                            contentColor = Pine950,
+                            onClick = { onOpenContactLogger(null, null) }
+                        )
+                        "oley-rt" -> SmallActionPill(
+                            text = "RT Agenda",
+                            containerColor = Gold400,
+                            contentColor = Pine950,
+                            onClick = { onNavigateTarget("roundtable", null) }
+                        )
+                        "district-field" -> SmallActionPill(
+                            text = "Field HQ",
+                            containerColor = Gold400,
+                            contentColor = Pine950,
+                            onClick = { onNavigateTarget("roundtable", null) }
+                        )
+                        "troop-377" -> SmallActionPill(
+                            text = "T377 Gate",
+                            containerColor = Gold400,
+                            contentColor = Pine950,
+                            onClick = { onNavigateTarget("troop377", null) }
+                        )
+                    }
+                    SmallActionPill(
+                        text = "Inbox (${inboxEval.items.size})",
+                        containerColor = if (inboxEval.items.isNotEmpty()) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = if (inboxEval.items.isNotEmpty()) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
+                        onClick = { showInboxDialog = true }
+                    )
+                }
+            }
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -162,62 +162,81 @@ fun TonightsMissionCommandBentoBar(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "SEASON:",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.ExtraBold
-                )
-                val isAuto = s2w10.seasonalLensMode == "auto"
-                SmallActionPill(
-                    text = "Auto (${seasonalEval.meta.wristBadge})",
-                    containerColor = if (isAuto) Gold400 else MaterialTheme.colorScheme.surfaceContainer,
-                    contentColor = if (isAuto) Pine950 else MaterialTheme.colorScheme.onSurface,
-                    onClick = {
-                        onUpdateSeason2Wave10(s2w10.copy(seasonalLensMode = "auto"))
-                        onToast("Auto Seasonal Lens (${seasonalEval.meta.shortLabel})")
-                    }
-                )
-                com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic.SEASONAL_LENS_CATALOG.forEach { lens ->
-                    val sel = s2w10.seasonalLensMode == lens.id
+                FieldhouseSeason2Wave5Logic.MISSION_MODES.forEach { m ->
+                    val isSel = s2w5.activeMissionMode == m.id
                     SmallActionPill(
-                        text = lens.wristBadge,
-                        containerColor = if (sel) Gold400 else MaterialTheme.colorScheme.surfaceContainer,
-                        contentColor = if (sel) Pine950 else MaterialTheme.colorScheme.onSurface,
+                        text = m.shortLabel,
+                        containerColor = if (isSel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
+                        contentColor = if (isSel) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
                         onClick = {
-                            onUpdateSeason2Wave10(s2w10.copy(seasonalLensMode = lens.id))
-                            onToast("Seasonal Lens: ${lens.shortLabel}")
+                            onUpdateSeason2Wave5(s2w5.copy(activeMissionMode = m.id, commandCenterExpanded = false))
+                            if (m.id != "auto") {
+                                onNavigateTarget(m.targetTabKey, null)
+                            }
                         }
                     )
                 }
-            }
-        }
 
-        if (!s2w5.commandCenterExpanded) {
+                if (onUpdateSeason2Wave10 != null) {
+                    Text(
+                        text = "• SEASON:",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    val isAuto = s2w10.seasonalLensMode == "auto"
+                    SmallActionPill(
+                        text = "Auto (${seasonalEval.meta.wristBadge})",
+                        containerColor = if (isAuto) Gold400 else MaterialTheme.colorScheme.surfaceContainer,
+                        contentColor = if (isAuto) Pine950 else MaterialTheme.colorScheme.onSurface,
+                        onClick = {
+                            onUpdateSeason2Wave10(s2w10.copy(seasonalLensMode = "auto"))
+                            onToast("Auto Seasonal Lens (${seasonalEval.meta.shortLabel})")
+                        }
+                    )
+                    com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic.SEASONAL_LENS_CATALOG.forEach { lens ->
+                        val sel = s2w10.seasonalLensMode == lens.id
+                        SmallActionPill(
+                            text = lens.wristBadge,
+                            containerColor = if (sel) Gold400 else MaterialTheme.colorScheme.surfaceContainer,
+                            contentColor = if (sel) Pine950 else MaterialTheme.colorScheme.onSurface,
+                            onClick = {
+                                onUpdateSeason2Wave10(s2w10.copy(seasonalLensMode = lens.id))
+                                onToast("Seasonal Lens: ${lens.shortLabel}")
+                            }
+                        )
+                    }
+                }
+            }
+
             Text(
                 text = "${effectiveMeta.shortLabel}: ${inboxEval.effectiveMissionHeadline}",
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
+    }
 
-        AnimatedVisibility(visible = s2w5.commandCenterExpanded) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    if (showInboxDialog) {
+        AlertDialog(
+            onDismissRequest = { showInboxDialog = false },
+            title = {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Cross-Role 14-Day Priority Inbox (${inboxEval.items.size})",
-                        style = MaterialTheme.typography.titleSmall,
+                        text = "14-Day Priority Inbox (${inboxEval.items.size})",
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.ExtraBold,
-                        color = Gold400
+                        color = Gold400,
+                        modifier = Modifier.weight(1f)
                     )
                     SmallActionPill(
-                        text = "Copy 14-Day Plan",
+                        text = "Copy Plan",
                         icon = Icons.Rounded.ContentCopy,
                         onClick = {
                             val txt = FieldhouseSeason2Wave5Logic.buildPriorityInboxGameplanText(state)
@@ -226,121 +245,141 @@ fun TonightsMissionCommandBentoBar(
                         }
                     )
                 }
-
-                OutlinedTextField(
-                    value = newPinTitle,
-                    onValueChange = { newPinTitle = it },
-                    label = { Text("Pin Tonight's Priority") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Row(
+            },
+            text = {
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .heightIn(max = 440.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    listOf(
-                        "units" to "My 6 Units",
-                        "roundtable" to "Frontier RT",
-                        "troop377" to "Troop 377F"
-                    ).forEach { (k, lbl) ->
-                        FilterChip(
-                            selected = newPinScope == k,
-                            onClick = { newPinScope = k },
-                            label = { Text(lbl) }
-                        )
-                    }
-                    SmallActionPill(
-                        text = "+ Pin Item",
-                        containerColor = Gold400,
-                        contentColor = Pine950,
-                        onClick = {
-                            val clean = newPinTitle.trim()
-                            if (clean.isNotEmpty()) {
-                                val created = PinnedMissionPriorityItemKt(
-                                    id = "pin-${System.currentTimeMillis()}",
-                                    title = clean,
-                                    roleScope = newPinScope,
-                                    dueDate = newPinDate.trim(),
-                                    completed = false,
-                                    updatedAt = Instant.now().toString()
-                                )
-                                onUpdateSeason2Wave5(
-                                    s2w5.copy(pinnedPriorities = listOf(created) + s2w5.pinnedPriorities)
-                                )
-                                newPinTitle = ""
-                                newPinDate = ""
-                                onToast("Pinned priority to Tonight’s Mission Inbox")
-                            }
-                        }
+                    OutlinedTextField(
+                        value = newPinTitle,
+                        onValueChange = { newPinTitle = it },
+                        label = { Text("Pin Tonight's Priority") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
                     )
-                }
 
-                if (inboxEval.items.isEmpty()) {
-                    Text(
-                        text = "All 14-day queues across your 6 units, Oley Roundtable, and Troop 377F are clear.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                } else {
-                    inboxEval.items.take(10).forEach { item ->
-                        TonalListTile(
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        listOf(
+                            "units" to "My 6 Units",
+                            "roundtable" to "Frontier RT",
+                            "troop377" to "Troop 377F"
+                        ).forEach { (k, lbl) ->
+                            FilterChip(
+                                selected = newPinScope == k,
+                                onClick = { newPinScope = k },
+                                label = { Text(lbl) }
+                            )
+                        }
+                        SmallActionPill(
+                            text = "+ Pin Item",
+                            containerColor = Gold400,
+                            contentColor = Pine950,
                             onClick = {
-                                if (item.sourceKind == "my-scouting") {
-                                    onOpenMyScoutingQueue()
-                                } else {
-                                    onNavigateTarget(item.targetTabKey, item.targetUnitId)
+                                val clean = newPinTitle.trim()
+                                if (clean.isNotEmpty()) {
+                                    val created = PinnedMissionPriorityItemKt(
+                                        id = "pin-${System.currentTimeMillis()}",
+                                        title = clean,
+                                        roleScope = newPinScope,
+                                        dueDate = newPinDate.trim(),
+                                        completed = false,
+                                        updatedAt = Instant.now().toString()
+                                    )
+                                    onUpdateSeason2Wave5(
+                                        s2w5.copy(
+                                            commandCenterExpanded = false,
+                                            pinnedPriorities = listOf(created) + s2w5.pinnedPriorities
+                                        )
+                                    )
+                                    newPinTitle = ""
+                                    newPinDate = ""
+                                    onToast("Pinned priority to Tonight’s Mission Inbox")
                                 }
                             }
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "${item.roleBadge} • ${item.dueBadge}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (item.urgencyRank == 0) RoseCommandAlert else Gold400,
-                                    fontWeight = FontWeight.ExtraBold
-                                )
-                                SmallActionPill(
-                                    text = if (item.isPinnedCustom) "Done ✓" else "Hide",
-                                    onClick = {
-                                        if (item.isPinnedCustom) {
-                                            onUpdateSeason2Wave5(
-                                                s2w5.copy(
-                                                    pinnedPriorities = s2w5.pinnedPriorities.filterNot { it.id == item.id }
-                                                )
-                                            )
-                                        } else {
-                                            onUpdateSeason2Wave5(
-                                                s2w5.copy(
-                                                    dismissedAutoPriorityIds = (s2w5.dismissedAutoPriorityIds + item.id).distinct()
-                                                )
-                                            )
-                                        }
+                        )
+                    }
+
+                    if (inboxEval.items.isEmpty()) {
+                        Text(
+                            text = "All 14-day queues across your 6 units, Oley Roundtable, and Troop 377F are clear.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        inboxEval.items.take(12).forEach { item ->
+                            TonalListTile(
+                                onClick = {
+                                    showInboxDialog = false
+                                    if (item.sourceKind == "my-scouting") {
+                                        onOpenMyScoutingQueue()
+                                    } else {
+                                        onNavigateTarget(item.targetTabKey, item.targetUnitId)
                                     }
+                                }
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "${item.roleBadge} • ${item.dueBadge}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (item.urgencyRank == 0) RoseCommandAlert else Gold400,
+                                        fontWeight = FontWeight.ExtraBold
+                                    )
+                                    SmallActionPill(
+                                        text = if (item.isPinnedCustom) "Done ✓" else "Hide",
+                                        onClick = {
+                                            if (item.isPinnedCustom) {
+                                                onUpdateSeason2Wave5(
+                                                    s2w5.copy(
+                                                        commandCenterExpanded = false,
+                                                        pinnedPriorities = s2w5.pinnedPriorities.filterNot { it.id == item.id }
+                                                    )
+                                                )
+                                            } else {
+                                                onUpdateSeason2Wave5(
+                                                    s2w5.copy(
+                                                        commandCenterExpanded = false,
+                                                        dismissedAutoPriorityIds = (s2w5.dismissedAutoPriorityIds + item.id).distinct()
+                                                    )
+                                                )
+                                            }
+                                        }
+                                    )
+                                }
+                                Text(
+                                    text = item.title,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = item.subtitle,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            Text(
-                                text = item.title,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = item.subtitle,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
                         }
                     }
                 }
+            },
+            confirmButton = {
+                TextButton(onClick = { showInboxDialog = false }) {
+                    Text("Close")
+                }
             }
-        }
+        )
     }
 }
 
