@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#0f1f18"/>
+  <rect x="24" y="24" width="464" height="464" rx="92" fill="#162921" stroke="#d97706" stroke-width="10" stroke-opacity="0.55"/>
+  <!-- Compass outer ring -->
+  <circle cx="256" cy="248" r="154" stroke="#84a98c" stroke-width="8" stroke-dasharray="14 10" stroke-opacity="0.5"/>
+  <!-- Pine silhouette & cabin gable -->
+  <path d="M256 96L172 222H214L154 312H224V382H288V312H358L298 222H340L256 96Z" fill="#234235" stroke="#84a98c" stroke-width="8" stroke-linejoin="round"/>
+  <!-- Warm gold lantern / compass star -->
+  <path d="M256 146L274 206L334 224L274 242L256 302L238 242L178 224L238 206L256 146Z" fill="#d97706"/>
+  <circle cx="256" cy="224" r="18" fill="#fef3c7"/>
+  <!-- Fieldhouse base bar -->
+  <rect x="136" y="394" width="240" height="22" rx="11" fill="#d97706"/>
+</svg>
