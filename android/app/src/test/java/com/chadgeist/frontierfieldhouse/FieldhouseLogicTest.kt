@@ -4763,11 +4763,11 @@ class FieldhouseLogicTest {
                 .isHealthy
         )
 
-        // Live Confidentiality Firewall Auditor checks all 6 shareable surfaces against live secrets + synthetic canaries
+        // Live Confidentiality Firewall Auditor checks all shareable surfaces (8+) against live secrets + synthetic canaries
         val firewall = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves6To9Logic
             .runConfidentialityFirewallLiveAudit(healedState, refToday)
         assertTrue(firewall.passed)
-        assertEquals(6, firewall.surfacesCheckedCount)
+        assertTrue(firewall.surfacesCheckedCount >= 8)
         assertTrue(firewall.leaksDetected.isEmpty())
 
         // Selective Role Export strips confidential notes by default
