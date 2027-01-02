@@ -25,7 +25,7 @@ import {
   resolveSeason2Wave10Operations,
   SEASONAL_LENS_CATALOG,
 } from '../utils/season2Wave10Suite';
-import { MY_SIX_PORTFOLIO_SPECS } from '../utils/wave5PortfolioSuite';
+import { MY_SIX_PORTFOLIO_SPECS } from '../utils/wave5FieldSuite';
 
 function copyText(text: string) {
   if (navigator.clipboard && navigator.clipboard.writeText) {

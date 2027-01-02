@@ -262,7 +262,7 @@ object FieldhouseSeason2Wave10Logic {
         } else 0
 
         val serviceHrs = (state.wave7Operations.troop377ServiceProjects.sumOf {
-            maxOf(0.0, it.totalYouthAndAdultHours)
+            (maxOf(0, it.youthCount) + maxOf(0, it.adultCount)) * maxOf(0.0, it.hoursPerPerson)
         } * 10.0).roundToInt() / 10.0
 
         val planned6Mo = state.season2Wave2Operations.troop377SeasonalRunway.plannedCampoutsNext6Months
@@ -563,7 +563,7 @@ object FieldhouseSeason2Wave10Logic {
                     if (scoutSunDate.isNotBlank()) "emerald" else "slate"
                 ),
                 DrawerHeaderSummaryPillKt(
-                    "${state.troopCampaigns.count { it.status == "active" }} Active Fundraiser(s)",
+                    "${state.troopCampaigns.count { it.status.equals("Active", ignoreCase = true) }} Active Fundraiser(s)",
                     "amber"
                 )
             ),

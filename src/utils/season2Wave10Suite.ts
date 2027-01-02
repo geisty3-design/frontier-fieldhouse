@@ -6,8 +6,8 @@ import {
   Season2Wave10OperationsState,
   TabId,
 } from '../types';
-import { formatCompactUnitMetricsSummary } from './unitMetricsHelpers';
-import { MY_SIX_PORTFOLIO_SPECS } from './wave5PortfolioSuite';
+import { formatCompactUnitMetricsSummary } from './officialUnitMetrics';
+import { MY_SIX_PORTFOLIO_SPECS } from './wave5FieldSuite';
 import {
   evaluateFrontier44CommissionerCoverage,
   evaluatePortfolioCharterAndVisibility,
@@ -319,7 +319,11 @@ export function computeLiveSeasonAggregateStats(
   const troop377ServiceHoursTotal =
     Math.round(
       serviceProjects.reduce(
-        (acc, p) => acc + Math.max(0, Number(p.totalYouthAndAdultHours) || 0),
+        (acc, p) =>
+          acc +
+          (Math.max(0, Number(p.youthCount) || 0) +
+            Math.max(0, Number(p.adultCount) || 0)) *
+            Math.max(0, Number(p.hoursPerPerson) || 0),
         0
       ) * 10
     ) / 10;
@@ -773,7 +777,7 @@ export function buildAllDrawerHeaderSummaryPills(
         tone: scoutSundayDate ? 'emerald' : 'slate',
       },
       {
-        label: `${state.troopCampaigns.filter((c) => c.status === 'active').length} Active Fundraiser(s)`,
+        label: `${state.troopCampaigns.filter((c) => c.status === 'Active').length} Active Fundraiser(s)`,
         tone: 'amber',
       },
     ],
