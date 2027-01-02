@@ -20,6 +20,7 @@ class FieldhouseComplicationService : SuspendingComplicationDataSourceService() 
         val thunderRemSec = WearFieldhouseStore.computeThunderHoldRemainingSec(snap.lastThunderEpochMs)
         val under25 = WearFieldhouseStore.countUnitsUnder25Days(snap.units)
         val nextBell = WearFieldhouseStore.computeNextHmsrBell(snap.hmsrBells)
+        val seasonBadge = snap.activeSeasonWristBadge.ifBlank { "❄️ Winter" }
 
         val tapIntent = PendingIntent.getActivity(
             applicationContext,
@@ -35,11 +36,11 @@ class FieldhouseComplicationService : SuspendingComplicationDataSourceService() 
         } else {
             "$under25/6"
         }
-        val titleText = if (thunderRemSec > 0) "HOLD" else "Units"
+        val titleText = if (thunderRemSec > 0) "HOLD" else seasonBadge.take(9)
         val longText = if (thunderRemSec > 0) {
             "GTSS Thunder Hold ${(thunderRemSec + 59) / 60}m left"
         } else {
-            "Units $under25/6 · ${nextBell.time24} ${nextBell.label}"
+            "$seasonBadge · Units $under25/6 · ${snap.yoyContactsBadge.ifBlank { "${nextBell.time24} ${nextBell.label}" }}"
         }
 
         return buildComplicationForType(
@@ -57,8 +58,8 @@ class FieldhouseComplicationService : SuspendingComplicationDataSourceService() 
         return buildComplicationForType(
             type = type,
             shortLabel = "6/6",
-            titleLabel = "Units",
-            longLabel = "Units 6/6 · 12:15 Lunch",
+            titleLabel = "❄️ Winter",
+            longLabel = "❄️ Winter · Units 6/6 · YoY +4 Visits",
             rangeValue = 6f,
             rangeMax = 6f,
             tapAction = null
@@ -88,7 +89,7 @@ class FieldhouseComplicationService : SuspendingComplicationDataSourceService() 
                 text = PlainComplicationText.Builder(longLabel).build(),
                 contentDescription = desc
             )
-                .setTitle(PlainComplicationText.Builder("Frontier Fieldhouse").build())
+                .setTitle(PlainComplicationText.Builder("Fieldhouse 7.0").build())
                 .setTapAction(tapAction)
                 .build()
 

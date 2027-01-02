@@ -1652,6 +1652,32 @@ data class Season2Wave9OperationsStateKt(
     val selectedRoleExportScope: String = "units" // "units" | "roundtable" | "troop377"
 )
 
+data class ArchivedScoutingSeasonRecordKt(
+    val id: String,
+    val seasonLabel: String,
+    val archivedDateIso: String = "",
+    val unitContactsByUnit: Map<String, Int> = emptyMap(),
+    val totalPortfolioContacts: Int = 0,
+    val unitsAtFivePlusCount: Int = 0,
+    val unitEndMetricsByUnit: Map<String, String> = emptyMap(),
+    val rtMonthsLoggedCount: Int = 0,
+    val rtPeakUnitsPresentCount: Int = 0,
+    val rtAverageUnitsPresentCount: Int = 0,
+    val troop377OutingsCount: Int = 0,
+    val troop377HmsrYouthCount: Int = 0,
+    val troop377ServiceHoursTotal: Double = 0.0,
+    val seasonHighlightsNote: String = "",
+    val updatedAt: String = ""
+)
+
+data class Season2Wave10OperationsStateKt(
+    val seasonalLensMode: String = "auto", // "auto" | "fall-recruiting" | "winter-klondike-renewal" | "spring-crossover" | "summer-hmsr"
+    val activeSeasonLabel: String = "2026-2027 Scouting Year",
+    val archivedSeasons: List<ArchivedScoutingSeasonRecordKt> = emptyList(),
+    val selectedComparisonArchiveId: String = "",
+    val resetAnnualCheckboxesOnRollForward: Boolean = true
+)
+
 data class FieldhouseState(
     val schemaVersion: Int,
     val frontierOnlyFilter: Boolean,
@@ -1701,7 +1727,8 @@ data class FieldhouseState(
     val season2Wave6Operations: Season2Wave6OperationsStateKt = Season2Wave6OperationsStateKt(),
     val season2Wave7Operations: Season2Wave7OperationsStateKt = Season2Wave7OperationsStateKt(),
     val season2Wave8Operations: Season2Wave8OperationsStateKt = Season2Wave8OperationsStateKt(),
-    val season2Wave9Operations: Season2Wave9OperationsStateKt = Season2Wave9OperationsStateKt()
+    val season2Wave9Operations: Season2Wave9OperationsStateKt = Season2Wave9OperationsStateKt(),
+    val season2Wave10Operations: Season2Wave10OperationsStateKt = Season2Wave10OperationsStateKt()
 )
 
 object FieldhouseDomainLogic {

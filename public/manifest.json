@@ -63,10 +63,23 @@
       ]
     },
     {
-      "name": "Morning Beans & Dreambeans",
-      "short_name": "Morning Beans",
-      "description": "Open your 3-Bean Scouting deck and Google Dreambeans sync inbox",
-      "url": "./?action=dreambeans",
+      "name": "Oley RT Roll-Call",
+      "short_name": "Oley RT",
+      "description": "Open Frontier District 44-Unit Roundtable Roll-Call & Cadence Hub",
+      "url": "./?action=oley-rt",
+      "icons": [
+        {
+          "src": "./icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Global Field Search",
+      "short_name": "Search",
+      "description": "Instant offline search across 6 Units, 44 Frontier Units, Troop 377F, and 2027 GTSS rules",
+      "url": "./?action=global-search",
       "icons": [
         {
           "src": "./icons/icon-192.png",

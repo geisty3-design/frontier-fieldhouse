@@ -1579,6 +1579,40 @@ export interface Season2Wave9OperationsState {
   selectedRoleExportScope: 'units' | 'roundtable' | 'troop377';
 }
 
+export type ResolvedFieldhouseSeasonId =
+  | 'fall-recruiting'
+  | 'winter-klondike-renewal'
+  | 'spring-crossover'
+  | 'summer-hmsr';
+
+export type FieldhouseSeasonalLensId = 'auto' | ResolvedFieldhouseSeasonId;
+
+export interface ArchivedScoutingSeasonRecord {
+  id: string;
+  seasonLabel: string;
+  archivedDateIso: string;
+  unitContactsByUnit: Record<string, number>;
+  totalPortfolioContacts: number;
+  unitsAtFivePlusCount: number;
+  unitEndMetricsByUnit: Record<string, string>;
+  rtMonthsLoggedCount: number;
+  rtPeakUnitsPresentCount: number;
+  rtAverageUnitsPresentCount: number;
+  troop377OutingsCount: number;
+  troop377HmsrYouthCount: number;
+  troop377ServiceHoursTotal: number;
+  seasonHighlightsNote: string;
+  updatedAt: string;
+}
+
+export interface Season2Wave10OperationsState {
+  seasonalLensMode: FieldhouseSeasonalLensId;
+  activeSeasonLabel: string;
+  archivedSeasons: ArchivedScoutingSeasonRecord[];
+  selectedComparisonArchiveId: string;
+  resetAnnualCheckboxesOnRollForward: boolean;
+}
+
 export interface FieldhouseState {
   schemaVersion: number;
   themeMode?: FieldhouseThemeMode;
@@ -1626,6 +1660,7 @@ export interface FieldhouseState {
   season2Wave7Operations?: Season2Wave7OperationsState;
   season2Wave8Operations?: Season2Wave8OperationsState;
   season2Wave9Operations?: Season2Wave9OperationsState;
+  season2Wave10Operations?: Season2Wave10OperationsState;
   hmsrCamp: HmsrSummerCampState;
   outingCalculator: OutingCalculatorState;
   policies: PolicyReferenceCard[];

@@ -4820,4 +4820,201 @@ class FieldhouseLogicTest {
         assertTrue(afterT377Clear.season2Wave7Operations.hmsrAdultRotationShifts.isEmpty())
         assertEquals("", afterT377Clear.season2Wave6Operations.troop377ScoutSundayPlan.eventDate)
     }
+
+    @Test
+    fun v700Wave10SeasonalModesRollForwardArchiveYoYComparisonDrawerPillsWidgetAndWatchWork() {
+        val secretUnitNote = "CONFIDENTIAL_V700_DO_NOT_LEAK_IN_YOY"
+        val secretRtNote = "PRIVATE_V700_DC_NOTE_DO_NOT_LEAK_IN_YOY"
+        val baseSeed = FieldhouseSeedAndCodec.createSeedState()
+
+        // 1. Automatic Seasonal Lens detection across all 4 Scouting quarters
+        assertEquals(
+            "fall-recruiting",
+            com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+                .detectAutoSeasonFromDate(java.time.LocalDate.of(2027, 9, 15))
+        )
+        assertEquals(
+            "winter-klondike-renewal",
+            com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+                .detectAutoSeasonFromDate(java.time.LocalDate.of(2027, 1, 15))
+        )
+        assertEquals(
+            "spring-crossover",
+            com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+                .detectAutoSeasonFromDate(java.time.LocalDate.of(2027, 4, 10))
+        )
+        assertEquals(
+            "summer-hmsr",
+            com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+                .detectAutoSeasonFromDate(java.time.LocalDate.of(2027, 7, 14))
+        )
+
+        // Clean-slate baseline starts with 0 fake archived seasons
+        assertTrue(baseSeed.season2Wave10Operations.archivedSeasons.isEmpty())
+
+        // 2. Populate authentic 2026-2027 Scouting Year activity and execute Multi-Year Roll-Forward Wizard
+        val mayEnd = java.time.LocalDate.of(2027, 5, 28)
+        val fiveContactsFor307 = (1..5).map { idx ->
+            UnitContactEntry(
+                id = "cnt-v700-307-$idx",
+                unitId = "pack-307",
+                unitName = "Pack 307",
+                contactDate = "2027-0$idx-12",
+                contactFormat = "In-Person Visit",
+                leadersSpokenWith = "Cubmaster",
+                strengthsObserved = "Strong den energy",
+                collaborativeGoals = "Spring crossover prep",
+                followUpAction = "",
+                followUpDueDate = "",
+                syncedToMyScouting = true
+            )
+        }
+
+        val activeYearState = baseSeed.copy(
+            commissionerRecognition = baseSeed.commissionerRecognition.copy(useScoutingYear = true),
+            units = baseSeed.units.map { u ->
+                if (u.id == "pack-307") {
+                    u.copy(
+                        charteredOrg = "Oley Community Church",
+                        meetingNight = "Tuesdays 6:30 PM",
+                        leaders = listOf(UnitLeaderSlot("Cubmaster", "Alex Weber")),
+                        confidentialCoachingNote = secretUnitNote
+                    )
+                } else u
+            },
+            contacts = fiveContactsFor307,
+            roundtable = baseSeed.roundtable.copy(
+                location = "Christ Lutheran Church, 325 Covered Bridge Rd, Oley, PA 19547",
+                commissionerPrivateNotes = secretRtNote
+            ),
+            districtOpsV410 = baseSeed.districtOpsV410.copy(
+                rtPresentUnitCodes = listOf("P-307F", "P-333F", "P-358B", "T-358B", "T-377F", "P-503F", "T-0022")
+            ),
+            hmsrCamp = baseSeed.hmsrCamp.copy(youthAttendingCount = 16),
+            renewalBridgingChecklist = listOf(
+                ChecklistItem("chk-1", "Annual Charter Signed", completed = true)
+            ),
+            season2Wave10Operations = baseSeed.season2Wave10Operations.copy(
+                seasonalLensMode = "spring-crossover",
+                activeSeasonLabel = "2026-2027 Scouting Year",
+                resetAnnualCheckboxesOnRollForward = true
+            )
+        )
+
+        val lensEval = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+            .evaluateActiveSeasonalLens(activeYearState, mayEnd)
+        assertFalse(lensEval.isAutoDetected)
+        assertEquals("spring-crossover", lensEval.effectiveSeasonId)
+        assertEquals("🌉 Spring", lensEval.meta.wristBadge)
+
+        val preview = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+            .previewSeasonRollForward(activeYearState, null, mayEnd)
+        assertEquals("2026-2027 Scouting Year", preview.archivingSeasonLabel)
+        assertEquals("2027-2028 Scouting Year", preview.nextSeasonLabel)
+        assertEquals(6, preview.preservedUnitsCount)
+        assertEquals(5, preview.liveStatsToArchive.totalPortfolioContacts)
+        assertEquals(1, preview.liveStatsToArchive.unitsAtFivePlusCount)
+        assertEquals(7, preview.liveStatsToArchive.rtPeakUnitsPresentCount)
+
+        val (rolledState, archivedRecord) = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+            .executeSeasonRollForward(
+                state = activeYearState,
+                nextSeasonLabelOverride = null,
+                seasonHighlightsNote = "Completed 5/5 visits on Pack 307F",
+                resetAnnualCheckboxesOverride = true,
+                today = mayEnd
+            )
+
+        // Verify rosters, chartered partners, venues, and confidential notes stay 100% preserved while annual checkmarks reset!
+        assertEquals("2027-2028 Scouting Year", rolledState.season2Wave10Operations.activeSeasonLabel)
+        assertEquals(1, rolledState.season2Wave10Operations.archivedSeasons.size)
+        assertEquals(5, archivedRecord.totalPortfolioContacts)
+        assertEquals("Oley Community Church", rolledState.units.first { it.id == "pack-307" }.charteredOrg)
+        assertEquals("Alex Weber", rolledState.units.first { it.id == "pack-307" }.leaders.first().name)
+        assertTrue(rolledState.roundtable.location.contains("Christ Lutheran Church"))
+        assertTrue(rolledState.districtOpsV410.rtPresentUnitCodes.isEmpty())
+        assertFalse(rolledState.renewalBridgingChecklist.first().completed)
+
+        // 3. Side-by-Side YoY Comparison in the new 2027-2028 Scouting Year (Sept 2027) after logging 7 new contacts
+        val septNewYear = java.time.LocalDate.of(2027, 9, 20)
+        val sevenNewYearContacts = (1..7).map { idx ->
+            UnitContactEntry(
+                id = "cnt-v700-ny-$idx",
+                unitId = if (idx <= 5) "pack-307" else "troop-358",
+                unitName = if (idx <= 5) "Pack 307" else "Troop 358",
+                contactDate = "2027-09-0${minOf(idx, 9)}",
+                contactFormat = "In-Person Visit",
+                leadersSpokenWith = "Key 3",
+                strengthsObserved = "Fall recruiting launch",
+                collaborativeGoals = "School flyers",
+                followUpAction = "",
+                followUpDueDate = "",
+                syncedToMyScouting = true
+            )
+        }
+        val newYearLiveState = rolledState.copy(
+            contacts = sevenNewYearContacts + rolledState.contacts,
+            districtOpsV410 = rolledState.districtOpsV410.copy(
+                rtPresentUnitCodes = listOf("P-307F", "P-333F", "P-358B", "T-358B", "P-585F", "T-585F", "T-377F", "P-101F", "T-101B")
+            ),
+            hmsrCamp = rolledState.hmsrCamp.copy(youthAttendingCount = 19),
+            season2Wave10Operations = rolledState.season2Wave10Operations.copy(seasonalLensMode = "auto")
+        )
+
+        val yoy = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+            .evaluateYearOverYearComparison(newYearLiveState, null, septNewYear)
+        assertTrue(yoy.hasArchive)
+        assertEquals(7, yoy.totalContactsLive)
+        assertEquals(5, yoy.totalContactsArchived)
+        assertEquals(2, yoy.totalContactsDelta)
+        assertEquals("YoY +2 Visits", yoy.compactYoYContactsBadge)
+        assertEquals(9, yoy.rtPeakLive)
+        assertEquals(7, yoy.rtPeakArchived)
+        assertEquals(2, yoy.rtPeakDelta)
+        assertEquals(19, yoy.troopHmsrYouthLive)
+        assertEquals(16, yoy.troopHmsrYouthArchived)
+
+        val yoyBrief = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+            .buildYearOverYearExecutiveBriefText(newYearLiveState, null, septNewYear)
+        assertTrue(yoyBrief.contains("2027-2028 Scouting Year vs. Baseline: 2026-2027 Scouting Year"))
+        assertFalse(yoyBrief.contains(secretUnitNote))
+        assertFalse(yoyBrief.contains(secretRtNote))
+
+        // 4. Drawer Consolidation Pass 2 Pills + Fieldhouse 7.0 App Widget Summary + Pixel Watch 4 Seasonal Sync & SET_SEASONAL_LENS
+        val pills = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+            .buildAllDrawerHeaderSummaryPills(newYearLiveState, septNewYear)
+        assertTrue(pills.unitsDrawerPills.any { it.label == "🍂 Fall" })
+        assertTrue(pills.unitsDrawerPills.any { it.label == "YoY +2 Visits" })
+        assertTrue(pills.rtDrawerPills.any { it.label == "RT Present 9/44" })
+
+        val (widgetEyebrow, _, widgetSubline) = com.chadgeist.frontierfieldhouse.widget.FieldhouseWidgetProvider
+            .buildWidgetSummaryLines(newYearLiveState, septNewYear)
+        assertEquals("FIELDHOUSE 7.0 • FALL RECRUITING", widgetEyebrow)
+        assertTrue(widgetSubline.contains("YoY +2 Visits"))
+
+        val watchObj = org.json.JSONObject(
+            com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge
+                .buildWatchSnapshotJson(newYearLiveState, septNewYear)
+        )
+        assertEquals("fall-recruiting", watchObj.getString("activeSeasonId"))
+        assertEquals("🍂 Fall", watchObj.getString("activeSeasonWristBadge"))
+        assertEquals(1, watchObj.getInt("archivedSeasonsCount"))
+        assertEquals("YoY +2 Visits", watchObj.getString("yoyContactsBadge"))
+
+        // Wrist SET_SEASONAL_LENS action updates phone state cleanly
+        val watchAction = org.json.JSONObject()
+            .put("type", "SET_SEASONAL_LENS")
+            .put("payload", org.json.JSONObject().put("seasonalLensMode", "summer-hmsr"))
+        val (afterWatchSeason, _, mutated) = com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge
+            .applyWatchActionToState(newYearLiveState, watchAction, null)
+        assertTrue(mutated)
+        assertEquals("summer-hmsr", afterWatchSeason.season2Wave10Operations.seasonalLensMode)
+
+        // JSON encode/decode round-trip preserves archivedSeasons and seasonalLensMode
+        val roundTripped = FieldhouseSeedAndCodec.decodeFromJson(FieldhouseSeedAndCodec.encodeToJson(afterWatchSeason))
+        assertEquals("summer-hmsr", roundTripped.season2Wave10Operations.seasonalLensMode)
+        assertEquals(1, roundTripped.season2Wave10Operations.archivedSeasons.size)
+        assertEquals("2026-2027 Scouting Year", roundTripped.season2Wave10Operations.archivedSeasons.first().seasonLabel)
+        assertEquals(5, roundTripped.season2Wave10Operations.archivedSeasons.first().totalPortfolioContacts)
+    }
 }

@@ -143,7 +143,12 @@ data class WearFieldhouseSnapshot(
     val frontierCoveredUnitsCount: Int = 6,
     val troop377TrainedAdultsCount: Int = 0,
     val firewallAuditPassed: Boolean = true,
-    val qrRelayFrameCount: Int = 1
+    val qrRelayFrameCount: Int = 1,
+    val activeSeasonId: String = "winter-klondike-renewal",
+    val activeSeasonWristBadge: String = "❄️ Winter",
+    val activeSeasonLabel: String = "2026-2027 Scouting Year",
+    val archivedSeasonsCount: Int = 0,
+    val yoyContactsBadge: String = "0 Visits"
 )
 
 object WearFieldhouseStore {
@@ -410,6 +415,11 @@ object WearFieldhouseStore {
             put("troop377TrainedAdultsCount", snap.troop377TrainedAdultsCount)
             put("firewallAuditPassed", snap.firewallAuditPassed)
             put("qrRelayFrameCount", snap.qrRelayFrameCount)
+            put("activeSeasonId", snap.activeSeasonId)
+            put("activeSeasonWristBadge", snap.activeSeasonWristBadge)
+            put("activeSeasonLabel", snap.activeSeasonLabel)
+            put("archivedSeasonsCount", snap.archivedSeasonsCount)
+            put("yoyContactsBadge", snap.yoyContactsBadge)
             put("lastPhoneSyncEpochMs", snap.lastPhoneSyncEpochMs)
             put("connectedPhoneName", snap.connectedPhoneName)
         }.toString()
@@ -602,7 +612,12 @@ object WearFieldhouseStore {
                 frontierCoveredUnitsCount = o.optInt("frontierCoveredUnitsCount", 6).coerceIn(0, 44),
                 troop377TrainedAdultsCount = maxOf(0, o.optInt("troop377TrainedAdultsCount", 0)),
                 firewallAuditPassed = o.optBoolean("firewallAuditPassed", true),
-                qrRelayFrameCount = maxOf(1, o.optInt("qrRelayFrameCount", 1))
+                qrRelayFrameCount = maxOf(1, o.optInt("qrRelayFrameCount", 1)),
+                activeSeasonId = o.optString("activeSeasonId", "winter-klondike-renewal").ifBlank { "winter-klondike-renewal" },
+                activeSeasonWristBadge = o.optString("activeSeasonWristBadge", "❄️ Winter").ifBlank { "❄️ Winter" },
+                activeSeasonLabel = o.optString("activeSeasonLabel", "2026-2027 Scouting Year").ifBlank { "2026-2027 Scouting Year" },
+                archivedSeasonsCount = maxOf(0, o.optInt("archivedSeasonsCount", 0)),
+                yoyContactsBadge = o.optString("yoyContactsBadge", "0 Visits").ifBlank { "0 Visits" }
             )
         } catch (_: Exception) {
             base
@@ -768,6 +783,18 @@ object WearFieldhouseStore {
             type = "LOG_RT_MY6_CONTACTS",
             createdEpochMs = now,
             payload = JSONObject()
+        )
+    }
+
+    fun createSetSeasonalLensAction(seasonalLensMode: String): WearOutboxAction {
+        val now = System.currentTimeMillis()
+        return WearOutboxAction(
+            id = "wact-season-$now",
+            type = "SET_SEASONAL_LENS",
+            createdEpochMs = now,
+            payload = JSONObject().apply {
+                put("seasonalLensMode", seasonalLensMode.trim())
+            }
         )
     }
 }

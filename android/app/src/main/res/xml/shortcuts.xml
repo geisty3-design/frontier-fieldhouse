@@ -13,6 +13,30 @@
     </shortcut>
 
     <shortcut
+        android:shortcutId="oley_rt_checkin"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:shortcutShortLabel="@string/shortcut_oley_rt_short"
+        android:shortcutLongLabel="@string/shortcut_oley_rt_long">
+        <intent
+            android:action="com.chadgeist.frontierfieldhouse.ACTION_OLEY_RT_CHECKIN"
+            android:targetPackage="com.chadgeist.frontierfieldhouse"
+            android:targetClass="com.chadgeist.frontierfieldhouse.MainActivity" />
+    </shortcut>
+
+    <shortcut
+        android:shortcutId="global_field_search"
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:shortcutShortLabel="@string/shortcut_global_search_short"
+        android:shortcutLongLabel="@string/shortcut_global_search_long">
+        <intent
+            android:action="com.chadgeist.frontierfieldhouse.ACTION_GLOBAL_SEARCH"
+            android:targetPackage="com.chadgeist.frontierfieldhouse"
+            android:targetClass="com.chadgeist.frontierfieldhouse.MainActivity" />
+    </shortcut>
+
+    <shortcut
         android:shortcutId="outing_rule_checker"
         android:enabled="true"
         android:icon="@drawable/ic_launcher_foreground"

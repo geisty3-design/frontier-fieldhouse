@@ -272,6 +272,11 @@ import {
   Troop377HmsrWeeklongOpsCard,
 } from './components/Season2Waves6To9Cards';
 import { appendRecentFieldEditLog } from './utils/season2Waves6To9Suite';
+import { SeasonalModesAndMultiYearArchiveCard } from './components/Season2Wave10Cards';
+import {
+  buildAllDrawerHeaderSummaryPills,
+  evaluateActiveSeasonalLens,
+} from './utils/season2Wave10Suite';
 
 const STORAGE_KEY = 'frontier_fieldhouse_state_v1';
 
@@ -446,8 +451,22 @@ export const App: React.FC = () => {
       setTimeout(() => {
         document.getElementById('outing-rule-checker')?.scrollIntoView({ behavior: 'smooth' });
       }, 150);
+    } else if (action === 'oley-rt') {
+      setActiveTab('roundtable');
+      setActiveOrg('district-rt');
+    } else if (action === 'global-search') {
+      setGlobalSearchOpen(true);
     }
   }, []);
+
+  const activeSeasonalLens = useMemo(
+    () => evaluateActiveSeasonalLens(state),
+    [state]
+  );
+  const drawerHeaderPills = useMemo(
+    () => buildAllDrawerHeaderSummaryPills(state),
+    [state]
+  );
 
   const pushWorkspaceToFirestore = useCallback(
     async (nextState: FieldhouseState, user: User) => {
@@ -1344,6 +1363,12 @@ export const App: React.FC = () => {
                 season2Wave5Operations: updatedS2W5,
               }))
             }
+            onUpdateSeason2Wave10={(updatedS2W10) =>
+              commitState((prev) => ({
+                ...prev,
+                season2Wave10Operations: updatedS2W10,
+              }))
+            }
             onNavigateTarget={(targetTab, targetUnitId) => {
               if (targetUnitId) {
                 selectOrgWorkspace(`unit:${targetUnitId}` as ActiveOrgSectionId);
@@ -1607,14 +1632,16 @@ export const App: React.FC = () => {
                     />
 
                     <CollapsibleToolsSection
-                      title="Smart Coaching Advisor, Charter & Visibility, Summer Camp, Peer-UC & Firewall"
-                      subtitle="Grouped into 3 focused tabs: Smart Coach & Resilience, Outdoor/Camp & BALOO, and Charter/Key-3 & Matrix"
-                      toolCount={18}
+                      title="Seasonal Archive & YoY, Smart Coach, Charter Partners, Camp & Firewall"
+                      subtitle="Grouped into 3 focused tabs: Smart Coach & Archive, Outdoor/Camp & BALOO, and Charter/Key-3 & Matrix"
+                      toolCount={19}
+                      preferredCategoryId={activeSeasonalLens.meta.preferredUnitsCategoryId}
+                      summaryPills={drawerHeaderPills.unitsDrawerPills}
                       categories={[
                         {
                           id: 'coaching',
-                          label: 'Smart Coach, Metrics & Resilience',
-                          childIndices: [0, 3, 4, 11, 12, 17],
+                          label: 'Smart Coach, Archive & Resilience',
+                          childIndices: [0, 18, 3, 4, 11, 12, 17],
                         },
                         {
                           id: 'program',
@@ -1897,6 +1924,24 @@ export const App: React.FC = () => {
                         onOpenQrSheet={(payload) => setQrModalPayload(payload)}
                         onToast={showToast}
                       />
+
+                      <SeasonalModesAndMultiYearArchiveCard
+                        state={state}
+                        onUpdateSeason2Wave10={(updatedS2W10) =>
+                          commitState((prev) => ({
+                            ...prev,
+                            season2Wave10Operations: updatedS2W10,
+                          }))
+                        }
+                        onApplyRolledForwardState={(rolledState, archivedLabel) => {
+                          commitState(() => rolledState);
+                          showToast(
+                            `Archived ${archivedLabel} & rolled workspace forward — rosters & venues preserved`
+                          );
+                        }}
+                        onNavigateTab={(targetTab) => selectPrimaryTab(targetTab)}
+                        onToast={showToast}
+                      />
                     </CollapsibleToolsSection>
                   </div>
                 )}
@@ -1929,6 +1974,7 @@ export const App: React.FC = () => {
                       title="4-Pack AOL Retention Matchmaker, Budget & Feb 2028, 12-Mo Outdoor, Den Chiefs & Charter"
                       subtitle="AOL-to-Troop retention & fit, budgets, Feb 2028 cycle, summer camp, Den Chief bridges, and charter stewardship"
                       toolCount={8}
+                      summaryPills={drawerHeaderPills.unitsDrawerPills.slice(0, 3)}
                     >
                       <PackAolRetentionMatchmakerCard
                         state={state}
@@ -2405,6 +2451,8 @@ export const App: React.FC = () => {
                     title="44-Unit UC Coverage Heatmap, School Flyer Matrix, Outdoor Promo, Clinics & QR"
                     subtitle="Grouped into 3 focused tabs: Clinics/Promo & Flyers, 44-Unit Streaks & Themes, and DC Huddle, Coverage & QR"
                     toolCount={15}
+                    preferredCategoryId={activeSeasonalLens.meta.preferredRtCategoryId}
+                    summaryPills={drawerHeaderPills.rtDrawerPills}
                     categories={[
                       {
                         id: 'clinics',
@@ -2631,6 +2679,8 @@ export const App: React.FC = () => {
                     title="Klondike Sleds & Windchill, Radio Relay, Cub Derby, Capacity, HQ Gate & Judge"
                     subtitle="Grouped into 3 focused tabs: Sleds/Windchill & Radio, Cub Derby & Planning, and Judge/Gear & Map"
                     toolCount={15}
+                    preferredCategoryId={activeSeasonalLens.meta.preferredDistrictEventsCategoryId}
+                    summaryPills={drawerHeaderPills.districtEventsDrawerPills}
                     categories={[
                       {
                         id: 'safety',
@@ -3171,6 +3221,8 @@ export const App: React.FC = () => {
                     title="Scout Sunday & Partner Gratitude, Adult Training Knots, 6-Mo Runway, CoH & Shifts"
                     subtitle="Grouped into 2 focused tabs: Budget/Settlement & Shifts, and Scout Sunday, Adult Knots, CoH & Booth"
                     toolCount={10}
+                    preferredCategoryId={activeSeasonalLens.meta.preferredTroopEventsCategoryId}
+                    summaryPills={drawerHeaderPills.troopEventsDrawerPills}
                     categories={[
                       {
                         id: 'budget',
@@ -3297,6 +3349,8 @@ export const App: React.FC = () => {
                     title="HMSR Weeklong Log & 2-Deep Rotation, Campsite Duty, AOL Open House & Map"
                     subtitle="Grouped into 2 focused tabs: Campsite, AOL & Eagle and HMSR Weeklong, Rotation, Swim & Map"
                     toolCount={9}
+                    preferredCategoryId={activeSeasonalLens.meta.preferredTroopHmsrCategoryId}
+                    summaryPills={drawerHeaderPills.troopHmsrDrawerPills}
                     categories={[
                       {
                         id: 'campsite',
@@ -3575,6 +3629,8 @@ export const App: React.FC = () => {
                     title="Charter & COI, Resident Camp >72h Part C, Adult 91U, Digital Two-Deep & Winter GTSS"
                     subtitle="Grouped into 3 focused tabs: Winter/Cub & Timeline, Overnights/Travel & Hazards, and Charter, Camp Part C, 91U & Digital"
                     toolCount={12}
+                    preferredCategoryId={activeSeasonalLens.meta.preferredPolicyCategoryId}
+                    summaryPills={drawerHeaderPills.policyDrawerPills}
                     categories={[
                       {
                         id: 'winter-cub',

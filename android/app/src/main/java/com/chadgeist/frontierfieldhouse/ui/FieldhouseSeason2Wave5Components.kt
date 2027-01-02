@@ -46,6 +46,7 @@ private fun copyFieldClipS2W5(context: Context, label: String, text: String) {
 fun TonightsMissionCommandBentoBar(
     state: FieldhouseState,
     onUpdateSeason2Wave5: (Season2Wave5OperationsStateKt) -> Unit,
+    onUpdateSeason2Wave10: ((Season2Wave10OperationsStateKt) -> Unit)? = null,
     onNavigateTarget: (tabKey: String, unitId: String?) -> Unit,
     onOpenContactLogger: (unitTarget: String?, prefillGoal: String?) -> Unit,
     onOpenGlobalSearch: () -> Unit,
@@ -54,6 +55,10 @@ fun TonightsMissionCommandBentoBar(
 ) {
     val context = LocalContext.current
     val s2w5 = state.season2Wave5Operations
+    val s2w10 = state.season2Wave10Operations
+    val seasonalEval = remember(s2w10) {
+        com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic.evaluateActiveSeasonalLens(state)
+    }
     val inboxEval = remember(
         s2w5,
         state.units,
@@ -80,7 +85,7 @@ fun TonightsMissionCommandBentoBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "TONIGHT'S MISSION",
+                text = "TONIGHT'S MISSION • ${seasonalEval.meta.wristBadge}",
                 style = MaterialTheme.typography.labelSmall,
                 color = Gold400,
                 fontWeight = FontWeight.ExtraBold
@@ -146,6 +151,45 @@ fun TonightsMissionCommandBentoBar(
                     },
                     label = { Text(m.shortLabel, style = MaterialTheme.typography.labelSmall) }
                 )
+            }
+        }
+
+        if (onUpdateSeason2Wave10 != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "SEASON:",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                val isAuto = s2w10.seasonalLensMode == "auto"
+                SmallActionPill(
+                    text = "Auto (${seasonalEval.meta.wristBadge})",
+                    containerColor = if (isAuto) Gold400 else MaterialTheme.colorScheme.surfaceContainer,
+                    contentColor = if (isAuto) Pine950 else MaterialTheme.colorScheme.onSurface,
+                    onClick = {
+                        onUpdateSeason2Wave10(s2w10.copy(seasonalLensMode = "auto"))
+                        onToast("Auto Seasonal Lens (${seasonalEval.meta.shortLabel})")
+                    }
+                )
+                com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic.SEASONAL_LENS_CATALOG.forEach { lens ->
+                    val sel = s2w10.seasonalLensMode == lens.id
+                    SmallActionPill(
+                        text = lens.wristBadge,
+                        containerColor = if (sel) Gold400 else MaterialTheme.colorScheme.surfaceContainer,
+                        contentColor = if (sel) Pine950 else MaterialTheme.colorScheme.onSurface,
+                        onClick = {
+                            onUpdateSeason2Wave10(s2w10.copy(seasonalLensMode = lens.id))
+                            onToast("Seasonal Lens: ${lens.shortLabel}")
+                        }
+                    )
+                }
             }
         }
 

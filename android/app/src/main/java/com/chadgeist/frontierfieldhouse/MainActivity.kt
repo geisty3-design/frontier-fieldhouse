@@ -36,6 +36,8 @@ class MainActivity : ComponentActivity() {
         const val ACTION_VOICE_DEBRIEF = "com.chadgeist.frontierfieldhouse.ACTION_VOICE_DEBRIEF"
         const val ACTION_RULE_CHECKER = "com.chadgeist.frontierfieldhouse.ACTION_RULE_CHECKER"
         const val ACTION_RED_LANTERN = "com.chadgeist.frontierfieldhouse.ACTION_RED_LANTERN"
+        const val ACTION_OLEY_RT_CHECKIN = "com.chadgeist.frontierfieldhouse.ACTION_OLEY_RT_CHECKIN"
+        const val ACTION_GLOBAL_SEARCH = "com.chadgeist.frontierfieldhouse.ACTION_GLOBAL_SEARCH"
         private const val UI_PREFS = "frontier_fieldhouse_ui_prefs"
     }
 
@@ -422,6 +424,8 @@ class MainActivity : ComponentActivity() {
             ACTION_VOICE_DEBRIEF -> ACTION_VOICE_DEBRIEF
             ACTION_RULE_CHECKER -> ACTION_RULE_CHECKER
             ACTION_RED_LANTERN -> ACTION_RED_LANTERN
+            ACTION_OLEY_RT_CHECKIN -> ACTION_OLEY_RT_CHECKIN
+            ACTION_GLOBAL_SEARCH -> ACTION_GLOBAL_SEARCH
             else -> null
         }
     }

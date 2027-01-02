@@ -33,7 +33,7 @@ import com.google.common.util.concurrent.ListenableFuture
 class FieldhouseWearTileService : TileService() {
 
     companion object {
-        private const val RESOURCES_VERSION = "v420"
+        private const val RESOURCES_VERSION = "v700"
     }
 
     override fun onTileResourcesRequest(requestParams: ResourcesRequest): ListenableFuture<Resources> {
@@ -49,6 +49,7 @@ class FieldhouseWearTileService : TileService() {
         val thunderRemSec = WearFieldhouseStore.computeThunderHoldRemainingSec(snap.lastThunderEpochMs)
         val under25 = WearFieldhouseStore.countUnitsUnder25Days(snap.units)
         val nextBell = WearFieldhouseStore.computeNextHmsrBell(snap.hmsrBells)
+        val seasonBadge = snap.activeSeasonWristBadge.ifBlank { "❄️ Winter" }
 
         val statusLine = if (thunderRemSec > 0) {
             val mins = (thunderRemSec + 59) / 60
@@ -88,7 +89,8 @@ class FieldhouseWearTileService : TileService() {
                     .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
                     .addContent(
                         Text.Builder()
-                            .setText("FRONTIER FIELDHOUSE")
+                            .setText("FIELDHOUSE 7.0 • ${seasonBadge.uppercase()}")
+                            .setMaxLines(1)
                             .setFontStyle(
                                 FontStyle.Builder()
                                     .setSize(sp(10f))

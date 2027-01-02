@@ -106,6 +106,26 @@ private fun pulseWristHaptic(context: Context, strongAlert: Boolean = false) {
     }
 }
 
+/**
+ * Fieldhouse 7.0 Milestone Celebration Haptic:
+ * Crisp triple-pulse wrist confirmation when hitting a 5th annual unit contact,
+ * completing an open follow-up, beaming a 90+ Blue-Ribbon patrol score, or cycling Seasonal Modes.
+ */
+private fun pulseMilestoneCelebrationHaptic(context: Context) {
+    runCatching {
+        val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+            vm?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        }
+        vibrator?.vibrate(
+            VibrationEffect.createWaveform(longArrayOf(0, 40, 50, 55, 50, 120), -1)
+        )
+    }
+}
+
 private fun formatMmSs(totalSec: Int): String {
     val clamped = totalSec.coerceAtLeast(0)
     val mm = (clamped / 60).toString().padStart(2, '0')
@@ -291,6 +311,29 @@ fun WearFieldhouseApp(
                             WearSyncClient.requestFullSyncFromPhone(context) { _, msg ->
                                 bannerText = msg
                             }
+                        },
+                        onCycleSeason = {
+                            val order = listOf(
+                                "fall-recruiting" to "🍂 Fall",
+                                "winter-klondike-renewal" to "❄️ Winter",
+                                "spring-crossover" to "🌉 Spring",
+                                "summer-hmsr" to "🏕️ Summer"
+                            )
+                            val curIdx = order.indexOfFirst { it.first == snapshot.activeSeasonId }
+                            val (nextId, nextBadge) = order[(curIdx + 1) % order.size]
+                            WearFieldhouseStore.saveSnapshot(
+                                context,
+                                snapshot.copy(
+                                    activeSeasonId = nextId,
+                                    activeSeasonWristBadge = nextBadge
+                                )
+                            )
+                            WearSyncClient.dispatchActionToPhone(
+                                context,
+                                WearFieldhouseStore.createSetSeasonalLensAction(nextId)
+                            )
+                            pulseMilestoneCelebrationHaptic(context)
+                            bannerText = "Season: $nextBadge"
                         }
                     )
                 }
@@ -425,7 +468,8 @@ private fun WearHomeHubScreen(
     beamedApkTag: String?,
     hasStagedApk: Boolean,
     onNavigate: (String) -> Unit,
-    onSyncNow: () -> Unit
+    onSyncNow: () -> Unit,
+    onCycleSeason: () -> Unit = {}
 ) {
     val thunderRem = WearFieldhouseStore.computeThunderHoldRemainingSec(snapshot.lastThunderEpochMs, nowEpochMs)
     val warmRem = WearFieldhouseStore.computeWarmingRemainingSec(
@@ -444,11 +488,15 @@ private fun WearHomeHubScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "FRONTIER FIELDHOUSE",
+                    text = "FIELDHOUSE 7.0 • ${snapshot.activeSeasonWristBadge.uppercase()}",
                     color = AmberGold,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { onCycleSeason() }
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
                 )
                 Text(
                     text = when {
@@ -748,6 +796,13 @@ private fun WearHomeHubScreen(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
+                    text = "${snapshot.activeSeasonWristBadge} · ${snapshot.yoyContactsBadge} · Arch ${snapshot.archivedSeasonsCount}",
+                    color = AmberGold,
+                    fontSize = 10.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
                     text = "Events: ${snapshot.eventSafetyReadyLabel}",
                     color = TextMuted,
                     fontSize = 10.sp,
@@ -786,7 +841,7 @@ private fun WearHomeHubScreen(
 
         item {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 CompactChip(
@@ -795,6 +850,14 @@ private fun WearHomeHubScreen(
                     colors = ChipDefaults.chipColors(
                         backgroundColor = Color(0xFF7F1D1D),
                         contentColor = TextCream
+                    )
+                )
+                CompactChip(
+                    onClick = onCycleSeason,
+                    label = { Text(snapshot.activeSeasonWristBadge, fontWeight = FontWeight.ExtraBold) },
+                    colors = ChipDefaults.chipColors(
+                        backgroundColor = PineSurfaceHigh,
+                        contentColor = SageMint
                     )
                 )
                 CompactChip(
@@ -1045,14 +1108,21 @@ private fun WearSixUnitsAndVoiceScreen(
                     transcript = spoken
                 )
                 WearSyncClient.dispatchActionToPhone(context, act)
+                val newYearContacts = selectedUnit.yearContacts + 1
+                val hitFivePlusGoal = newYearContacts >= selectedUnit.targetContacts
                 val nextUnits = snapshot.units.map { u ->
                     if (u.id == selectedUnit.id) {
-                        u.copy(daysSinceContact = 0, yearContacts = u.yearContacts + 1)
+                        u.copy(daysSinceContact = 0, yearContacts = newYearContacts)
                     } else u
                 }
                 onUpdateSnapshot(snapshot.copy(units = nextUnits))
-                pulseWristHaptic(context)
-                onBanner("🎙 Queued log for ${selectedUnit.label}")
+                if (hitFivePlusGoal) {
+                    pulseMilestoneCelebrationHaptic(context)
+                    onBanner("🏅 $newYearContacts/${selectedUnit.targetContacts} Goal Met (${selectedUnit.label})!")
+                } else {
+                    pulseWristHaptic(context)
+                    onBanner("🎙 Queued log for ${selectedUnit.label}")
+                }
             }
         }
     }
@@ -1064,12 +1134,19 @@ private fun WearSixUnitsAndVoiceScreen(
             transcript = note
         )
         WearSyncClient.dispatchActionToPhone(context, act)
+        val newYearContacts = unit.yearContacts + 1
+        val hitFivePlusGoal = newYearContacts >= unit.targetContacts
         val nextUnits = snapshot.units.map { u ->
-            if (u.id == unit.id) u.copy(daysSinceContact = 0, yearContacts = u.yearContacts + 1) else u
+            if (u.id == unit.id) u.copy(daysSinceContact = 0, yearContacts = newYearContacts) else u
         }
         onUpdateSnapshot(snapshot.copy(units = nextUnits))
-        pulseWristHaptic(context)
-        onBanner("✓ Logged ${unit.label}")
+        if (hitFivePlusGoal) {
+            pulseMilestoneCelebrationHaptic(context)
+            onBanner("🏅 $newYearContacts/${unit.targetContacts} Goal Met (${unit.label})!")
+        } else {
+            pulseWristHaptic(context)
+            onBanner("✓ Logged ${unit.label}")
+        }
     }
 
     fun completeOpenFollowUp(unit: WearUnitPulse) {
@@ -1086,8 +1163,8 @@ private fun WearSixUnitsAndVoiceScreen(
             } else u
         }
         onUpdateSnapshot(snapshot.copy(units = nextUnits))
-        pulseWristHaptic(context)
-        onBanner("✓ Follow-up done (${unit.label})")
+        pulseMilestoneCelebrationHaptic(context)
+        onBanner("🏅 Follow-up done (${unit.label})")
     }
 
     CrownAwareWatchPage {
@@ -1429,7 +1506,11 @@ private fun WearStationScorerAndTrailScreen(
             Chip(
                 onClick = {
                     val now = System.currentTimeMillis()
-                    pulseWristHaptic(context)
+                    if (totalScore >= 90) {
+                        pulseMilestoneCelebrationHaptic(context)
+                    } else {
+                        pulseWristHaptic(context)
+                    }
                     val nextScores = snapshot.scoredTotalsByPatrol.toMutableMap().apply {
                         put(activePatrol, totalScore)
                     }

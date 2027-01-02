@@ -605,6 +605,16 @@ fun FrontierFieldhouseScreen(
                 showRedLantern = true
                 onConsumeShortcutAction()
             }
+            MainActivity.ACTION_OLEY_RT_CHECKIN -> {
+                activeTab = FieldhouseTab.ROUNDTABLE
+                controlledRtSection = "cadence"
+                activeOrgId = "district-rt"
+                onConsumeShortcutAction()
+            }
+            MainActivity.ACTION_GLOBAL_SEARCH -> {
+                showGlobalSearch = true
+                onConsumeShortcutAction()
+            }
         }
     }
 
@@ -701,6 +711,9 @@ fun FrontierFieldhouseScreen(
                     state = state,
                     onUpdateSeason2Wave5 = { nextS2W5 ->
                         onUpdateState(state.copy(season2Wave5Operations = nextS2W5))
+                    },
+                    onUpdateSeason2Wave10 = { nextS2W10 ->
+                        onUpdateState(state.copy(season2Wave10Operations = nextS2W10))
                     },
                     onNavigateTarget = { tabKey, unitId ->
                         if (!unitId.isNullOrBlank()) {
@@ -1871,12 +1884,28 @@ private fun CollapsibleToolsBentoCard(
     subtitle: String,
     toolCount: Int,
     defaultOpen: Boolean = false,
+    preferredCategoryIndex: Int = 0,
+    summaryPills: List<com.chadgeist.frontierfieldhouse.util.DrawerHeaderSummaryPillKt> = emptyList(),
     categories: List<Pair<String, @Composable ColumnScope.() -> Unit>>? = null,
     content: @Composable ColumnScope.() -> Unit = {}
 ) {
     val tap = rememberHapticTap()
     var open by remember { mutableStateOf(defaultOpen) }
-    var activeCategoryIndex by remember { mutableStateOf(0) } // 0..size-1, or -1 for All
+
+    val orderedCategories = remember(categories, preferredCategoryIndex) {
+        if (categories.isNullOrEmpty()) {
+            emptyList()
+        } else {
+            val safePref = preferredCategoryIndex.coerceIn(0, categories.lastIndex)
+            if (safePref == 0) {
+                categories
+            } else {
+                listOf(categories[safePref]) + categories.filterIndexed { idx, _ -> idx != safePref }
+            }
+        }
+    }
+
+    var activeCategoryIndex by remember(preferredCategoryIndex) { mutableStateOf(0) } // 0..size-1, or -1 for All
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Surface(
@@ -1891,59 +1920,93 @@ private fun CollapsibleToolsBentoCard(
                     open = !open
                 }
         ) {
-            Row(
+            Column(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Spacer(Modifier.width(10.dp))
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    StatusCapsule(
-                        text = if (open) "Hide" else "Show $toolCount",
-                        containerColor = if (open) Gold400 else MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = if (open) Pine950 else MaterialTheme.colorScheme.primary
-                    )
-                    Icon(
-                        if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
-                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        StatusCapsule(
+                            text = if (open) "Hide" else "Show $toolCount",
+                            containerColor = if (open) Gold400 else MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = if (open) Pine950 else MaterialTheme.colorScheme.primary
+                        )
+                        Icon(
+                            if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
-            }
-        }
 
-        AnimatedVisibility(visible = open) {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                if (!categories.isNullOrEmpty()) {
+                if (summaryPills.isNotEmpty()) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        categories.forEachIndexed { index, (catLabel, _) ->
+                        summaryPills.forEach { pill ->
+                            val bg = when (pill.tone) {
+                                "emerald" -> Color(0xFF064E3B)
+                                "amber" -> Color(0xFF451A03)
+                                "rose" -> Color(0xFF4C0519)
+                                else -> MaterialTheme.colorScheme.surfaceContainerHigh
+                            }
+                            val fg = when (pill.tone) {
+                                "emerald" -> Color(0xFF6EE7B7)
+                                "amber" -> Gold400
+                                "rose" -> Color(0xFFFDA4AF)
+                                else -> MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+                            StatusCapsule(
+                                text = pill.label,
+                                containerColor = bg,
+                                contentColor = fg
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        AnimatedVisibility(visible = open) {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                if (orderedCategories.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        orderedCategories.forEachIndexed { index, (catLabel, _) ->
                             FilterChip(
                                 selected = activeCategoryIndex == index,
                                 onClick = {
@@ -1952,7 +2015,7 @@ private fun CollapsibleToolsBentoCard(
                                 },
                                 label = {
                                     Text(
-                                        text = catLabel,
+                                        text = if (index == 0) "★ $catLabel" else catLabel,
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.ExtraBold
                                     )
@@ -1976,10 +2039,10 @@ private fun CollapsibleToolsBentoCard(
                     }
 
                     if (activeCategoryIndex == -1) {
-                        categories.forEach { (_, block) -> block() }
+                        orderedCategories.forEach { (_, block) -> block() }
                     } else {
-                        val safeIdx = activeCategoryIndex.coerceIn(0, categories.lastIndex)
-                        categories[safeIdx].second.invoke(this)
+                        val safeIdx = activeCategoryIndex.coerceIn(0, orderedCategories.lastIndex)
+                        orderedCategories[safeIdx].second.invoke(this)
                     }
                 } else {
                     content()
@@ -2330,11 +2393,26 @@ private fun UnitsHubContent(
 
                                 item {
                                     CollapsibleToolsBentoCard(
-                                        title = "Charter Partners, Camp Readiness, Peer Handoff, QR Relay & Smart Coach",
-                                        subtitle = "Categorized tools: Smart Coach & Resilience · Outdoor, Camp & BALOO · Charter, Key-3 & Matrix",
-                                        toolCount = 18,
+                                        title = "Seasonal Archive & YoY, Charter Partners, Camp, Peer-UC & Smart Coach",
+                                        subtitle = "Categorized tools: Smart Coach, Archive & Resilience · Outdoor, Camp & BALOO · Charter, Key-3 & Matrix",
+                                        toolCount = 19,
+                                        preferredCategoryIndex = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+                                            .evaluateActiveSeasonalLens(state).meta.preferredUnitsCatIndex,
+                                        summaryPills = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+                                            .buildAllDrawerHeaderSummaryPills(state).unitsDrawerPills,
                                         categories = listOf(
-                                            "Smart Coach & Resilience" to {
+                                            "Smart Coach, Archive & Resilience" to {
+                                                SeasonalModesAndMultiYearArchiveBentoCard(
+                                                    state = state,
+                                                    onUpdateSeason2Wave10 = { nextS2W10 ->
+                                                        onUpdateState(state.copy(season2Wave10Operations = nextS2W10))
+                                                    },
+                                                    onApplyRolledForwardState = { rolled, archivedLbl ->
+                                                        onUpdateState(rolled)
+                                                        onToast("Archived $archivedLbl & rolled workspace forward")
+                                                    },
+                                                    onToast = onToast
+                                                )
                                                 SmartCoachingSuggestionEngineBentoCard(
                                                     state = state,
                                                     onStartCoachingContact = { uid, goal, followUp ->
@@ -2671,11 +2749,26 @@ private fun UnitsHubContent(
 
                             item {
                                 CollapsibleToolsBentoCard(
-                                    title = "Charter Partners, Camp Readiness, Peer Handoff, QR Relay & Smart Coach",
-                                    subtitle = "Categorized tools: Smart Coach & Resilience · Outdoor, Camp & BALOO · Charter, Key-3 & Matrix",
-                                    toolCount = 18,
+                                    title = "Seasonal Archive & YoY, Charter Partners, Camp, Peer-UC & Smart Coach",
+                                    subtitle = "Categorized tools: Smart Coach, Archive & Resilience · Outdoor, Camp & BALOO · Charter, Key-3 & Matrix",
+                                    toolCount = 19,
+                                    preferredCategoryIndex = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+                                        .evaluateActiveSeasonalLens(state).meta.preferredUnitsCatIndex,
+                                    summaryPills = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+                                        .buildAllDrawerHeaderSummaryPills(state).unitsDrawerPills,
                                     categories = listOf(
-                                        "Smart Coach & Resilience" to {
+                                        "Smart Coach, Archive & Resilience" to {
+                                            SeasonalModesAndMultiYearArchiveBentoCard(
+                                                state = state,
+                                                onUpdateSeason2Wave10 = { nextS2W10 ->
+                                                    onUpdateState(state.copy(season2Wave10Operations = nextS2W10))
+                                                },
+                                                onApplyRolledForwardState = { rolled, archivedLbl ->
+                                                    onUpdateState(rolled)
+                                                    onToast("Archived $archivedLbl & rolled workspace forward")
+                                                },
+                                                onToast = onToast
+                                            )
                                             SmartCoachingSuggestionEngineBentoCard(
                                                 state = state,
                                                 onStartCoachingContact = { uid, goal, followUp ->
@@ -3685,6 +3778,10 @@ private fun RoundtableHubContent(
                         title = "44-Unit UC Coverage, School Flyers, Outdoor Promo, Cub Clinic & QR",
                         subtitle = "Categorized tools: Flyers, Promo & Momentum · 44-Unit UC Coverage & DC Huddle · Sign-In, Hybrid & QR",
                         toolCount = 15,
+                        preferredCategoryIndex = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+                            .evaluateActiveSeasonalLens(state).meta.preferredRtCatIndex,
+                        summaryPills = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+                            .buildAllDrawerHeaderSummaryPills(state).rtDrawerPills,
                         categories = listOf(
                             "Flyers, Promo & Momentum" to {
                                 DistrictCommunityFlyerMatrixBentoCard(
@@ -4847,6 +4944,10 @@ private fun Troop377Content(
                     title = "Scout Sunday, Adult Training, Budget Runway, Court of Honor & Shifts",
                     subtitle = "Categorized tools: Budget, Settlement & Shifts · Scout Sunday, Adult Training & CoH",
                     toolCount = 10,
+                    preferredCategoryIndex = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+                        .evaluateActiveSeasonalLens(state).meta.preferredTroopEventsCatIndex,
+                    summaryPills = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+                        .buildAllDrawerHeaderSummaryPills(state).troopEventsDrawerPills,
                     categories = listOf(
                         "Budget, Settlement & Shifts" to {
                             Troop377SeasonalRunwayForecasterBentoCard(
@@ -5061,6 +5162,10 @@ private fun Troop377Content(
                     title = "HMSR 7-Day Rotation & Meds, Campsite Duty, AOL Open House & Map",
                     subtitle = "Categorized tools: HMSR 7-Day Ops, Campsite & Map · AOL Bridging, Eagle & New Scouts",
                     toolCount = 9,
+                    preferredCategoryIndex = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+                        .evaluateActiveSeasonalLens(state).meta.preferredTroopHmsrCatIndex,
+                    summaryPills = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+                        .buildAllDrawerHeaderSummaryPills(state).troopHmsrDrawerPills,
                     categories = listOf(
                         "HMSR 7-Day Ops, Campsite & Map" to {
                             Troop377HmsrWeeklongOpsBentoCard(
@@ -5320,6 +5425,10 @@ private fun Policy2027Content(
                     title = "Charter/COI, Part C & 91U, Digital Two-Deep, Winter/Heater & Cub/BALOO",
                     subtitle = "Categorized tools: Winter, Camping & Hazards · Cub, AOL & Age Matrix · Charter, Part C, 91U & Digital",
                     toolCount = 13,
+                    preferredCategoryIndex = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+                        .evaluateActiveSeasonalLens(state).meta.preferredPolicyCatIndex,
+                    summaryPills = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+                        .buildAllDrawerHeaderSummaryPills(state).policyDrawerPills,
                     categories = listOf(
                         "Winter, Camping & Hazards" to {
                             WinterCampingAndHeaterBan2027RefereeBentoCard(onToast = onToast)

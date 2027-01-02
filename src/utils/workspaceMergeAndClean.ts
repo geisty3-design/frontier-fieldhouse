@@ -1201,6 +1201,34 @@ export function mergeFieldhouseStates(
               'units',
           }
         : undefined,
+    season2Wave10Operations:
+      local.season2Wave10Operations || remote.season2Wave10Operations
+        ? {
+            seasonalLensMode:
+              primary.season2Wave10Operations?.seasonalLensMode ||
+              local.season2Wave10Operations?.seasonalLensMode ||
+              remote.season2Wave10Operations?.seasonalLensMode ||
+              'auto',
+            activeSeasonLabel:
+              primary.season2Wave10Operations?.activeSeasonLabel ||
+              local.season2Wave10Operations?.activeSeasonLabel ||
+              remote.season2Wave10Operations?.activeSeasonLabel ||
+              '2026-2027 Scouting Year',
+            archivedSeasons: mergeByIdWithTimestamp(
+              local.season2Wave10Operations?.archivedSeasons || [],
+              remote.season2Wave10Operations?.archivedSeasons || [],
+              remoteIsNewer
+            ),
+            selectedComparisonArchiveId:
+              primary.season2Wave10Operations?.selectedComparisonArchiveId ||
+              local.season2Wave10Operations?.selectedComparisonArchiveId ||
+              remote.season2Wave10Operations?.selectedComparisonArchiveId ||
+              '',
+            resetAnnualCheckboxesOnRollForward:
+              primary.season2Wave10Operations?.resetAnnualCheckboxesOnRollForward !==
+              false,
+          }
+        : undefined,
     stationJudge: mergedStationJudge,
     updatedAt:
       (remote.updatedAt || '') > (local.updatedAt || '') ? remote.updatedAt : local.updatedAt,

@@ -1921,6 +1921,39 @@ object FieldhouseSeedAndCodec {
             })
         })
 
+        val s2w10 = state.season2Wave10Operations
+        root.put("season2Wave10Operations", JSONObject().apply {
+            put("seasonalLensMode", s2w10.seasonalLensMode)
+            put("activeSeasonLabel", s2w10.activeSeasonLabel)
+            put("selectedComparisonArchiveId", s2w10.selectedComparisonArchiveId)
+            put("resetAnnualCheckboxesOnRollForward", s2w10.resetAnnualCheckboxesOnRollForward)
+            put("archivedSeasons", JSONArray().apply {
+                s2w10.archivedSeasons.forEach { arch ->
+                    put(JSONObject().apply {
+                        put("id", arch.id)
+                        put("seasonLabel", arch.seasonLabel)
+                        put("archivedDateIso", arch.archivedDateIso)
+                        put("totalPortfolioContacts", arch.totalPortfolioContacts)
+                        put("unitsAtFivePlusCount", arch.unitsAtFivePlusCount)
+                        put("rtMonthsLoggedCount", arch.rtMonthsLoggedCount)
+                        put("rtPeakUnitsPresentCount", arch.rtPeakUnitsPresentCount)
+                        put("rtAverageUnitsPresentCount", arch.rtAverageUnitsPresentCount)
+                        put("troop377OutingsCount", arch.troop377OutingsCount)
+                        put("troop377HmsrYouthCount", arch.troop377HmsrYouthCount)
+                        put("troop377ServiceHoursTotal", arch.troop377ServiceHoursTotal)
+                        put("seasonHighlightsNote", arch.seasonHighlightsNote)
+                        put("updatedAt", arch.updatedAt)
+                        put("unitContactsByUnit", JSONObject().apply {
+                            arch.unitContactsByUnit.forEach { (k, v) -> put(k, v) }
+                        })
+                        put("unitEndMetricsByUnit", JSONObject().apply {
+                            arch.unitEndMetricsByUnit.forEach { (k, v) -> put(k, v) }
+                        })
+                    })
+                }
+            })
+        })
+
         return root.toString(2)
     }
 
@@ -4424,6 +4457,64 @@ object FieldhouseSeedAndCodec {
             )
         } else defaultS2W9
 
+        val defaultS2W10 = com.chadgeist.frontierfieldhouse.model.Season2Wave10OperationsStateKt()
+        val s2w10Obj = root.optJSONObject("season2Wave10Operations")
+        val decodedSeason2Wave10 = if (s2w10Obj != null) {
+            val archArr = s2w10Obj.optJSONArray("archivedSeasons")
+            val archList = if (archArr != null) {
+                (0 until archArr.length()).mapNotNull { idx ->
+                    val ao = archArr.optJSONObject(idx) ?: return@mapNotNull null
+                    val lbl = ao.optString("seasonLabel", "").trim()
+                    if (lbl.isEmpty()) return@mapNotNull null
+                    val cObj = ao.optJSONObject("unitContactsByUnit")
+                    val cMap = LinkedHashMap<String, Int>()
+                    if (cObj != null) {
+                        val ks = cObj.keys()
+                        while (ks.hasNext()) {
+                            val k = ks.next()
+                            cMap[k] = maxOf(0, cObj.optInt(k, 0))
+                        }
+                    }
+                    val mObj = ao.optJSONObject("unitEndMetricsByUnit")
+                    val mMap = LinkedHashMap<String, String>()
+                    if (mObj != null) {
+                        val ks = mObj.keys()
+                        while (ks.hasNext()) {
+                            val k = ks.next()
+                            mMap[k] = mObj.optString(k, "")
+                        }
+                    }
+                    com.chadgeist.frontierfieldhouse.model.ArchivedScoutingSeasonRecordKt(
+                        id = ao.optString("id", "season-$idx"),
+                        seasonLabel = lbl,
+                        archivedDateIso = ao.optString("archivedDateIso", ""),
+                        unitContactsByUnit = cMap,
+                        totalPortfolioContacts = maxOf(0, ao.optInt("totalPortfolioContacts", 0)),
+                        unitsAtFivePlusCount = ao.optInt("unitsAtFivePlusCount", 0).coerceIn(0, 6),
+                        unitEndMetricsByUnit = mMap,
+                        rtMonthsLoggedCount = maxOf(0, ao.optInt("rtMonthsLoggedCount", 0)),
+                        rtPeakUnitsPresentCount = ao.optInt("rtPeakUnitsPresentCount", 0).coerceIn(0, 44),
+                        rtAverageUnitsPresentCount = ao.optInt("rtAverageUnitsPresentCount", 0).coerceIn(0, 44),
+                        troop377OutingsCount = maxOf(0, ao.optInt("troop377OutingsCount", 0)),
+                        troop377HmsrYouthCount = maxOf(0, ao.optInt("troop377HmsrYouthCount", 0)),
+                        troop377ServiceHoursTotal = maxOf(0.0, ao.optDouble("troop377ServiceHoursTotal", 0.0)),
+                        seasonHighlightsNote = ao.optString("seasonHighlightsNote", ""),
+                        updatedAt = ao.optString("updatedAt", "")
+                    )
+                }
+            } else emptyList()
+
+            val validLenses = setOf("auto", "fall-recruiting", "winter-klondike-renewal", "spring-crossover", "summer-hmsr")
+            val rawLens = s2w10Obj.optString("seasonalLensMode", "auto")
+            com.chadgeist.frontierfieldhouse.model.Season2Wave10OperationsStateKt(
+                seasonalLensMode = if (validLenses.contains(rawLens)) rawLens else "auto",
+                activeSeasonLabel = s2w10Obj.optString("activeSeasonLabel", "2026-2027 Scouting Year").ifBlank { "2026-2027 Scouting Year" },
+                archivedSeasons = archList,
+                selectedComparisonArchiveId = s2w10Obj.optString("selectedComparisonArchiveId", ""),
+                resetAnnualCheckboxesOnRollForward = s2w10Obj.optBoolean("resetAnnualCheckboxesOnRollForward", true)
+            )
+        } else defaultS2W10
+
         return normalizeLegacyBoilerplate(
             FieldhouseState(
                 schemaVersion = root.optInt("schemaVersion", 1),
@@ -4474,7 +4565,8 @@ object FieldhouseSeedAndCodec {
                 season2Wave6Operations = decodedSeason2Wave6,
                 season2Wave7Operations = decodedSeason2Wave7,
                 season2Wave8Operations = decodedSeason2Wave8,
-                season2Wave9Operations = decodedSeason2Wave9
+                season2Wave9Operations = decodedSeason2Wave9,
+                season2Wave10Operations = decodedSeason2Wave10
             )
         )
     }
@@ -5059,6 +5151,19 @@ object FieldhouseSeedAndCodec {
                             remote.season2Wave9Operations.lastFirewallAuditIso
                         ),
                         recentEditHistory = histMap.values.take(5)
+                    )
+                },
+                season2Wave10Operations = run {
+                    val archMap = LinkedHashMap<String, com.chadgeist.frontierfieldhouse.model.ArchivedScoutingSeasonRecordKt>()
+                    for (a in local.season2Wave10Operations.archivedSeasons) archMap[a.id] = a
+                    for (ra in remote.season2Wave10Operations.archivedSeasons) {
+                        val existing = archMap[ra.id]
+                        if (existing == null || ra.updatedAt > existing.updatedAt || (ra.updatedAt == existing.updatedAt && remoteNewer)) {
+                            archMap[ra.id] = ra
+                        }
+                    }
+                    primary.season2Wave10Operations.copy(
+                        archivedSeasons = archMap.values.toList()
                     )
                 },
                 updatedAt = maxOf(local.updatedAt, remote.updatedAt)

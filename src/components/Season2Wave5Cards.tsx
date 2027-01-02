@@ -17,8 +17,10 @@ import {
 import {
   FieldhouseState,
   CommandMissionModeId,
+  FieldhouseSeasonalLensId,
   PinnedMissionPriorityItem,
   Season2Wave5OperationsState,
+  Season2Wave10OperationsState,
   TabId,
 } from '../types';
 import {
@@ -30,6 +32,11 @@ import {
   resolveSeason2Wave5Operations,
   searchFieldhouseGlobalIndex,
 } from '../utils/season2Wave5Suite';
+import {
+  evaluateActiveSeasonalLens,
+  resolveSeason2Wave10Operations,
+  SEASONAL_LENS_CATALOG,
+} from '../utils/season2Wave10Suite';
 
 function copyToClipboard(text: string) {
   if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -44,6 +51,7 @@ function copyToClipboard(text: string) {
 export const TonightsMissionCommandBar: React.FC<{
   state: FieldhouseState;
   onUpdateSeason2Wave5: (next: Season2Wave5OperationsState) => void;
+  onUpdateSeason2Wave10?: (next: Season2Wave10OperationsState) => void;
   onNavigateTarget: (tab: TabId, unitId?: string) => void;
   onOpenContactLogger: (unitTarget?: string, prefillGoal?: string) => void;
   onOpenGlobalSearch: () => void;
@@ -52,6 +60,7 @@ export const TonightsMissionCommandBar: React.FC<{
 }> = ({
   state,
   onUpdateSeason2Wave5,
+  onUpdateSeason2Wave10,
   onNavigateTarget,
   onOpenContactLogger,
   onOpenGlobalSearch,
@@ -59,6 +68,11 @@ export const TonightsMissionCommandBar: React.FC<{
   onToast,
 }) => {
   const s2w5 = useMemo(() => resolveSeason2Wave5Operations(state), [state]);
+  const s2w10 = useMemo(() => resolveSeason2Wave10Operations(state), [state]);
+  const seasonalEval = useMemo(
+    () => evaluateActiveSeasonalLens(state),
+    [state]
+  );
   const inboxEval = useMemo(
     () => evaluateCrossRolePriorityInbox(state),
     [state]
@@ -95,10 +109,23 @@ export const TonightsMissionCommandBar: React.FC<{
     onToast('Pinned priority to Tonight’s Mission Inbox');
   };
 
+  const handlePickSeason = (lens: FieldhouseSeasonalLensId) => {
+    if (!onUpdateSeason2Wave10) return;
+    onUpdateSeason2Wave10({
+      ...s2w10,
+      seasonalLensMode: lens,
+    });
+    const label =
+      lens === 'auto'
+        ? `Auto Season (${seasonalEval.meta.shortLabel})`
+        : SEASONAL_LENS_CATALOG.find((c) => c.id === lens)?.shortLabel || lens;
+    onToast(`Seasonal Lens: ${label}`);
+  };
+
   return (
     <section
       aria-label="Tonight's Mission Command Center"
-      className="fieldhouse-card px-4 py-3.5 space-y-3"
+      className="fieldhouse-card px-4 py-3.5 space-y-2.5"
     >
       {/* Sleek Single-Row Command Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -223,6 +250,48 @@ export const TonightsMissionCommandBar: React.FC<{
           </button>
         </div>
       </div>
+
+      {/* Inline Seasonal Lens Strip (Auto / Fall / Winter / Spring / Summer) */}
+      {onUpdateSeason2Wave10 && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2">
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mr-1">
+              Season:
+            </span>
+            <button
+              type="button"
+              onClick={() => handlePickSeason('auto')}
+              className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold border whitespace-nowrap transition ${
+                s2w10.seasonalLensMode === 'auto'
+                  ? 'bg-amber-500/25 text-amber-200 border-amber-400/50'
+                  : 'bg-white/5 text-slate-300 border-white/10 hover:border-white/25'
+              }`}
+            >
+              Auto ({seasonalEval.meta.wristBadge})
+            </button>
+            {SEASONAL_LENS_CATALOG.map((lens) => {
+              const isSelected = s2w10.seasonalLensMode === lens.id;
+              return (
+                <button
+                  key={lens.id}
+                  type="button"
+                  onClick={() => handlePickSeason(lens.id)}
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold border whitespace-nowrap transition ${
+                    isSelected
+                      ? 'bg-amber-500/25 text-amber-200 border-amber-400/50'
+                      : 'bg-white/5 text-slate-300 border-white/10 hover:border-white/25'
+                  }`}
+                >
+                  {lens.wristBadge}
+                </button>
+              );
+            })}
+          </div>
+          <span className="font-mono text-[10px] text-slate-400 truncate">
+            {s2w10.activeSeasonLabel}
+          </span>
+        </div>
+      )}
 
       {/* Subtle 1-Line Active Mission Headline when collapsed */}
       {!s2w5.commandCenterExpanded && (

@@ -2,6 +2,10 @@
     <string name="app_name">Frontier Fieldhouse</string>
     <string name="shortcut_log_contact_short">Log Contact</string>
     <string name="shortcut_log_contact_long">Log Unit Contact</string>
+    <string name="shortcut_oley_rt_short">Oley RT</string>
+    <string name="shortcut_oley_rt_long">Oley RT Roll-Call</string>
+    <string name="shortcut_global_search_short">Search</string>
+    <string name="shortcut_global_search_long">Global Field Search</string>
     <string name="shortcut_rule_checker_short">Rule Checker</string>
     <string name="shortcut_rule_checker_long">Outing Rule Checker</string>
 </resources>

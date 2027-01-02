@@ -280,6 +280,13 @@ object PhoneWearSyncBridge {
             put("troop377TrainedAdultsCount", s2w69AdultEval.fullyTrainedOutdoorCount)
             put("firewallAuditPassed", s2w69FirewallEval.passed)
             put("qrRelayFrameCount", s2w69QrEval.frames.size)
+            val s2w10SeasonEval = FieldhouseSeason2Wave10Logic.evaluateActiveSeasonalLens(state, today)
+            val s2w10YoYEval = FieldhouseSeason2Wave10Logic.evaluateYearOverYearComparison(state, null, today)
+            put("activeSeasonId", s2w10SeasonEval.effectiveSeasonId)
+            put("activeSeasonWristBadge", s2w10SeasonEval.meta.wristBadge)
+            put("activeSeasonLabel", s2w10SeasonEval.activeSeasonLabel)
+            put("archivedSeasonsCount", state.season2Wave10Operations.archivedSeasons.size)
+            put("yoyContactsBadge", s2w10YoYEval.compactYoYContactsBadge)
             put("lastPhoneSyncEpochMs", System.currentTimeMillis())
             put("connectedPhoneName", phoneLabel)
         }.toString()
@@ -566,6 +573,30 @@ object PhoneWearSyncBridge {
                         updatedAt = nowIso
                     ),
                     "Pixel Watch 4 logged ${newEntries.size} Oley RT District Event contact(s)",
+                    true
+                )
+            }
+
+            "SET_SEASONAL_LENS" -> {
+                val rawLens = payload.optString("seasonalLensMode", "auto").trim()
+                val validLenses = setOf(
+                    "auto",
+                    "fall-recruiting",
+                    "winter-klondike-renewal",
+                    "spring-crossover",
+                    "summer-hmsr"
+                )
+                val safeLens = if (validLenses.contains(rawLens)) rawLens else "auto"
+                val nextState = state.copy(
+                    season2Wave10Operations = state.season2Wave10Operations.copy(
+                        seasonalLensMode = safeLens
+                    ),
+                    updatedAt = nowIso
+                )
+                val eval = FieldhouseSeason2Wave10Logic.evaluateActiveSeasonalLens(nextState)
+                Triple(
+                    nextState,
+                    "Pixel Watch 4 switched Seasonal Lens to ${eval.meta.wristBadge} (${eval.meta.shortLabel})",
                     true
                 )
             }
