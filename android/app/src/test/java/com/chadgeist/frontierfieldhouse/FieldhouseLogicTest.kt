@@ -5024,7 +5024,7 @@ class FieldhouseLogicTest {
 
     @Test
     fun v740Waves11To14PatrolMethodDenOnboardingRtLibraryAndMultiFundraiserWork() {
-        val clean = FieldhouseSeedAndCodec.createDefaultState()
+        val clean = FieldhouseSeedAndCodec.createSeedState()
 
         // 0. Clean-slate zero-fake-data check across Waves 11-14
         val cleanW11 = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves11To14Logic
@@ -5238,13 +5238,13 @@ class FieldhouseLogicTest {
 
         // 3. Confidentiality Firewall canary verification across all new Waves 11-14 briefs
         val firewall = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves6To9Logic
-            .auditConfidentialityFirewall(populated, LocalDate.of(2027, 2, 10))
-        assertTrue(firewall.allPassed)
-        assertEquals(0, firewall.leakedItemCount)
+            .runConfidentialityFirewallLiveAudit(populated, LocalDate.of(2027, 2, 10))
+        assertTrue(firewall.passed)
+        assertTrue(firewall.leaksDetected.isEmpty())
 
         // 4. Global Search hits 2027 Form 34427 & GTA 4.2.3.4 rulings
         val search34427 = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave5Logic
-            .runGlobalFieldhouseSearch(populated, "34427")
+            .searchFieldhouseGlobalIndex(populated, "34427")
         assertTrue(search34427.any { it.title.contains("34427", ignoreCase = true) || it.subtitle.contains("34427", ignoreCase = true) })
 
         // 5. Watch snapshot JSON & WearFieldhouseStore round-trip
