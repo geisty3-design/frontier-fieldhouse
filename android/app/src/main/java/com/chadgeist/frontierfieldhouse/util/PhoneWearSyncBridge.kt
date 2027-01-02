@@ -429,8 +429,10 @@ object PhoneWearSyncBridge {
                         contactDate = contactDate,
                         contactFormat = contactFormat,
                         leadersSpokenWith = "${u.name} Key 3",
-                        strengthsObserved = note.ifBlank {
-                            "[Pixel Watch 4] $contactFormat check-in with ${u.name} leadership."
+                        strengthsObserved = when {
+                            note.isBlank() -> "[Pixel Watch 4] $contactFormat check-in with ${u.name} leadership."
+                            note.startsWith("[Pixel Watch 4]") -> note
+                            else -> "[Pixel Watch 4] $note"
                         },
                         collaborativeGoals = "Continuing unit-led seasonal program and membership goals.",
                         followUpAction = "",
