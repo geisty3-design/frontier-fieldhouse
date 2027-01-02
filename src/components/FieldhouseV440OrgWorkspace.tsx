@@ -424,181 +424,171 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
         ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
         : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
 
-  return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between gap-2">
-        <button
-          type="button"
-          onClick={() => onSelectOrg('uc-portfolio')}
-          className="fh-btn-tonal inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold"
-        >
-          ← All 6 Units
-        </button>
-        {siblingUnit && (
-          <button
-            type="button"
-            onClick={() => onSelectOrg(`unit:${siblingUnit.id}` as ActiveOrgSectionId)}
-            className="fh-btn-tonal inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold"
-          >
-            <ArrowLeftRight className="h-3.5 w-3.5 text-amber-300" />
-            Switch to {UNIT_BADGE_BY_ID[siblingUnit.id] || siblingUnit.name}
-          </button>
-        )}
-      </div>
+  const detailPhotoSrc =
+    unit.id === 'pack-307'
+      ? './images/trail-bridge.jpg'
+      : unit.id === 'pack-333'
+        ? './images/camp-coffee.jpg'
+        : unit.id === 'pack-358'
+          ? './images/frontier-ridge.jpg'
+          : unit.id === 'troop-358'
+            ? './images/hmsr-camp.jpg'
+            : unit.id === 'pack-585'
+              ? './images/compass-topo.jpg'
+              : './images/klondike-sled.jpg';
 
-      {/* Dedicated Single-Unit Hero Header */}
-      <section className="fieldhouse-card p-5 sm:p-6 space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
-                Unit Workspace • Frontier District (05)
-              </span>
-              <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${daysPillClass}`}>
-                {daysSince === null ? 'No Visit Logged Yet' : `${daysSince}d Since Contact`}
+  const cleanSub =
+    [unit.meetingNight, unit.meetingLocation]
+      .map((s) => (s || '').trim())
+      .filter((s) => s && !/tbd/i.test(s))
+      .join(' · ') || `${annualCount} of ${unit.annualTargetContacts} annual visits`;
+
+  return (
+    <div className="space-y-6">
+      {/* Clean AllTrails Trail Detail Header Card */}
+      <section className="fieldhouse-card overflow-hidden">
+        <div className="relative h-48 sm:h-56 w-full overflow-hidden">
+          <img
+            src={detailPhotoSrc}
+            alt={unit.name}
+            className="h-full w-full object-cover"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/40 via-black/20 to-black/80" />
+
+          <div className="absolute inset-x-4 top-4 flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => onSelectOrg('uc-portfolio')}
+              className="rounded-full bg-black/65 px-3.5 py-1.5 text-xs font-bold text-white backdrop-blur-md transition hover:bg-black/80"
+            >
+              ← All Units
+            </button>
+
+            <div className="flex items-center gap-2">
+              {siblingUnit && (
+                <button
+                  type="button"
+                  onClick={() => onSelectOrg(`unit:${siblingUnit.id}` as ActiveOrgSectionId)}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-black/65 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-black/80"
+                >
+                  <ArrowLeftRight className="h-3.5 w-3.5" />
+                  {siblingUnit.name}
+                </button>
+              )}
+              <span className={`rounded-full px-3 py-1 text-xs font-semibold backdrop-blur-md ${daysPillClass}`}>
+                {daysSince === null ? 'First visit' : `Visited ${daysSince}d ago`}
               </span>
             </div>
-
-            <h2 className="font-display text-2xl font-extrabold mt-1">{badge}</h2>
-            <p className="text-xs mt-0.5" style={{ color: 'var(--fh-ink-muted)' }}>
-              {unit.charteredOrg || 'Charter Org (not entered)'} • {unit.meetingNight || 'Meeting Night (not entered)'} • {unit.meetingLocation || 'Venue (not entered)'}
-            </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {onOpenParkingLotPrep && (
-              <button
-                type="button"
-                onClick={() => onOpenParkingLotPrep(unit.id)}
-                className="fh-btn-tonal inline-flex min-h-[40px] items-center gap-1.5 px-3.5 text-xs font-extrabold text-emerald-300"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                Parking-Lot Prep
-              </button>
-            )}
+          <div className="absolute inset-x-5 bottom-4">
+            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+              {unit.name}
+            </h2>
+            <p className="mt-0.5 text-xs sm:text-sm text-white/85 truncate">
+              {cleanSub}
+            </p>
+          </div>
+        </div>
 
-            {onOpenQuickSetup && (
-              <button
-                type="button"
-                onClick={() => onOpenQuickSetup(unit.id)}
-                className="fh-btn-tonal inline-flex min-h-[40px] items-center gap-1.5 px-3.5 text-xs font-extrabold text-amber-300"
-              >
-                60s Unit Setup
-              </button>
-            )}
-
+        <div className="p-5 space-y-4">
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               onClick={() => onOpenContactLogger(unit.id)}
-              className="fh-btn-primary inline-flex min-h-[40px] items-center gap-1.5 px-4 text-xs font-extrabold"
+              className="fh-btn-primary inline-flex h-11 flex-1 sm:flex-initial items-center justify-center gap-1.5 px-6 text-xs"
             >
               <Plus className="h-4 w-4" />
-              Log {badge} Contact
+              Log Visit
             </button>
 
             {unit.pairedGroup && (
               <button
                 type="button"
                 onClick={() => onOpenContactLogger(`paired-${unit.pairedGroup}`)}
-                className="fh-btn-tonal inline-flex min-h-[40px] items-center gap-1.5 px-3.5 text-xs font-extrabold"
+                className="fh-btn-tonal inline-flex h-11 items-center gap-1.5 px-4 text-xs"
               >
-                <Layers className="h-3.5 w-3.5 text-amber-400" />
-                Paired {unit.pairedGroup} Log
+                <Layers className="h-3.5 w-3.5" />
+                Paired {unit.pairedGroup}
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setEditingMeta((v) => !v)}
+              className="fh-btn-tonal inline-flex h-11 items-center gap-1.5 px-4 text-xs"
+            >
+              {editingMeta ? <Check className="h-3.5 w-3.5" /> : <Edit3 className="h-3.5 w-3.5" />}
+              {editingMeta ? 'Done' : 'Edit Info'}
+            </button>
+
+            {onOpenQuickSetup && (
+              <button
+                type="button"
+                onClick={() => onOpenQuickSetup(unit.id)}
+                className="fh-btn-tonal inline-flex h-11 items-center gap-1.5 px-4 text-xs"
+              >
+                Guided Setup
+              </button>
+            )}
+
+            {onOpenParkingLotPrep && (
+              <button
+                type="button"
+                onClick={() => onOpenParkingLotPrep(unit.id)}
+                className="fh-btn-tonal inline-flex h-11 items-center gap-1.5 px-4 text-xs"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                Visit Prep
               </button>
             )}
 
             <button
               type="button"
               onClick={() => setShowVoiceDrawer((v) => !v)}
-              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-3.5 text-xs font-extrabold transition ${
-                showVoiceDrawer
-                  ? 'bg-emerald-400 text-slate-950'
-                  : 'fh-btn-tonal'
+              className={`inline-flex h-11 items-center gap-1.5 rounded-full px-4 text-xs font-bold transition ${
+                showVoiceDrawer ? 'fh-btn-primary' : 'fh-btn-tonal'
               }`}
             >
               <Mic className="h-3.5 w-3.5" />
-              Voice Log
+              Voice
             </button>
-
-            {siblingUnit && (
-              <button
-                type="button"
-                onClick={() => onSelectOrg(`unit:${siblingUnit.id}` as ActiveOrgSectionId)}
-                className="fh-btn-tonal inline-flex min-h-[40px] items-center gap-1.5 px-3 text-xs font-bold"
-              >
-                <ArrowLeftRight className="h-3.5 w-3.5 text-amber-400" />
-                {UNIT_BADGE_BY_ID[siblingUnit.id] || siblingUnit.name}
-              </button>
-            )}
 
             {onOpenSelectiveClear && (
               <button
                 type="button"
                 onClick={() => onOpenSelectiveClear(unit.id)}
-                className="fh-btn-tonal inline-flex min-h-[40px] items-center gap-1.5 px-3 text-xs font-bold text-rose-300"
+                className="fh-btn-tonal inline-flex h-11 items-center px-4 text-xs opacity-75 hover:opacity-100"
               >
-                Reset Unit
+                Clear...
               </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs" style={{ color: 'var(--fh-ink-muted)' }}>
+            <span>
+              Annual Visits ({activeWindow.shortLabel}):{' '}
+              <strong style={{ color: 'var(--fh-ink)' }}>
+                {annualCount} / {unit.annualTargetContacts}
+              </strong>
+            </span>
+            {enteredMetricsCount > 0 && (
+              <span>
+                Metrics: <strong style={{ color: 'var(--fh-ink)' }}>{metricsSummary}</strong>
+              </span>
             )}
           </div>
         </div>
 
-        {/* Annual 5+ Contact Progress & my.scouting Unit Metrics Summary Strip */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="fieldhouse-subcard p-3 space-y-1.5">
-            <div className="flex items-center justify-between text-xs">
-              <span style={{ color: 'var(--fh-ink-muted)' }}>Annual 5+ Goal ({activeWindow.shortLabel})</span>
-              <span className="font-extrabold text-amber-300">
-                {annualCount} / {unit.annualTargetContacts}
-              </span>
-            </div>
-            <div className="h-2 w-full rounded-full bg-black/40 overflow-hidden">
-              <div
-                className="h-full rounded-full bg-amber-400 transition-all"
-                style={{
-                  width: `${Math.min(100, Math.round((annualCount / Math.max(1, unit.annualTargetContacts)) * 100))}%`,
-                }}
-              />
-            </div>
-          </div>
-
-          <div className="fieldhouse-subcard p-3 flex items-center justify-between gap-2">
-            <span className="text-xs" style={{ color: 'var(--fh-ink-muted)' }}>
-              my.scouting Metrics
-            </span>
-            <span
-              className={`font-mono text-xs font-extrabold ${
-                enteredMetricsCount > 0 ? 'text-sky-300' : 'opacity-70'
-              }`}
-            >
-              {metricsSummary}
-            </span>
-          </div>
-
-          <div className="fieldhouse-subcard p-3 flex items-center justify-between">
-            <span className="text-xs" style={{ color: 'var(--fh-ink-muted)' }}>
-              Meeting &amp; Charter Info
-            </span>
-            <button
-              type="button"
-              onClick={() => setEditingMeta((v) => !v)}
-              className="fh-btn-tonal inline-flex items-center gap-1 px-2.5 py-1 text-xs font-bold"
-            >
-              {editingMeta ? <Check className="h-3.5 w-3.5" /> : <Edit3 className="h-3.5 w-3.5" />}
-              {editingMeta ? 'Done' : 'Edit Info'}
-            </button>
-          </div>
-        </div>
-
         {editingMeta && (
-          <div className="fieldhouse-subcard p-3.5 grid gap-2.5 sm:grid-cols-3 text-xs">
+          <div className="fieldhouse-subcard mx-5 mb-5 p-4 grid gap-3 sm:grid-cols-3 text-xs">
             <label className="space-y-1">
               <span style={{ color: 'var(--fh-ink-muted)' }}>Chartered Organization</span>
               <input
                 type="text"
                 value={unit.charteredOrg}
                 onChange={(e) => onUpdateUnit({ ...unit, charteredOrg: e.target.value })}
-                className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-1.5"
+                className="fh-input w-full"
               />
             </label>
             <label className="space-y-1">
@@ -607,7 +597,7 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
                 type="text"
                 value={unit.meetingNight}
                 onChange={(e) => onUpdateUnit({ ...unit, meetingNight: e.target.value })}
-                className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-1.5"
+                className="fh-input w-full"
               />
             </label>
             <label className="space-y-1">
@@ -616,7 +606,7 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
                 type="text"
                 value={unit.meetingLocation}
                 onChange={(e) => onUpdateUnit({ ...unit, meetingLocation: e.target.value })}
-                className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-1.5"
+                className="fh-input w-full"
               />
             </label>
           </div>
@@ -638,9 +628,9 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
       <div className="flex flex-wrap gap-2">
         {(
           [
-            ['roster', `Unit Metrics (${enteredMetricsCount}/6) & Key-3 (${unit.leaders.length})`],
-            ['goals-cutover', 'Service Plan & Jan 1 Cutover'],
-            ['history', `Visit History & Coaching (${unitContacts.length})`],
+            ['roster', 'Key Leaders & Metrics'],
+            ['goals-cutover', 'Goals & Renewal'],
+            ['history', `Visits (${unitContacts.length})`],
           ] as const
         ).map(([id, label]) => (
           <button

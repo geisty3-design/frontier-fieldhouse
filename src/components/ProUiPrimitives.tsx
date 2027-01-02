@@ -448,19 +448,19 @@ export const SwipeableUnitRow: React.FC<{
   };
 
   return (
-    <div className="relative overflow-hidden rounded-2xl">
+    <div className="relative overflow-hidden rounded-3xl">
       {/* Underlying swipe reveal actions */}
       {dx !== 0 && (
         <div
-          className={`absolute inset-0 flex items-center justify-between px-5 text-xs font-extrabold ${
-            dx > 0 ? 'bg-emerald-700/80 text-emerald-100' : 'bg-amber-600/80 text-amber-50'
+          className={`absolute inset-0 flex items-center justify-between px-6 text-xs font-extrabold ${
+            dx > 0 ? 'bg-emerald-700/85 text-emerald-50' : 'bg-amber-700/85 text-amber-50'
           }`}
         >
           <span className="inline-flex items-center gap-1.5">
             <Plus className="h-4 w-4" /> Log Visit
           </span>
           <span className="inline-flex items-center gap-1.5">
-            Maps <Navigation className="h-3.5 w-3.5" />
+            Directions <Navigation className="h-3.5 w-3.5" />
           </span>
         </div>
       )}
@@ -478,13 +478,12 @@ export const SwipeableUnitRow: React.FC<{
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        className="relative cursor-pointer rounded-2xl px-4.5 py-4 transition"
+        className="fieldhouse-card relative cursor-pointer transition hover:shadow-lg"
         style={{
           transform: dx ? `translateX(${dx}px)` : undefined,
-          backgroundColor: selected ? 'var(--fh-surface-high)' : 'var(--fh-surface)',
           border: selected
-            ? '1.5px solid var(--fh-primary)'
-            : '1.5px solid transparent',
+            ? '2px solid var(--fh-primary)'
+            : '1px solid var(--fh-outline)',
         }}
       >
         {children}
@@ -494,7 +493,7 @@ export const SwipeableUnitRow: React.FC<{
 };
 
 // ============================================================================
-// 6. FULL-BLEED EDITORIAL PHOTOGRAPHIC STAGE HERO
+// 6. CLEAN ALLTRAILS PHOTOGRAPHIC STAGE HERO
 // ============================================================================
 export interface HeroStatChip {
   label: string;
@@ -521,12 +520,11 @@ export const PhotoStageHero: React.FC<{
   eyebrow,
   title,
   subtitle,
-  stats = [],
   primaryAction,
   secondarySlot,
 }) => {
   return (
-    <section className="fh-photo-stage relative min-h-[244px] sm:min-h-[278px] flex flex-col justify-between p-6 sm:p-8">
+    <section className="fh-photo-stage relative min-h-[208px] sm:min-h-[236px] flex flex-col justify-between p-5 sm:p-7">
       <img
         src={imageSrc}
         alt={imageAlt}
@@ -535,11 +533,15 @@ export const PhotoStageHero: React.FC<{
       />
       <div className="fh-photo-scrim pointer-events-none absolute inset-0" />
 
-      {/* Top Row: Eyebrow + Optional Action */}
+      {/* Top Row: Soft Eyebrow + Optional Action */}
       <div className="relative z-10 flex items-center justify-between gap-3">
-        <span className="fh-glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-amber-200">
-          {eyebrow}
-        </span>
+        {eyebrow ? (
+          <span className="fh-glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold text-white/95">
+            {eyebrow}
+          </span>
+        ) : (
+          <span />
+        )}
         <div className="flex items-center gap-2.5">
           {secondarySlot}
           {primaryAction && (
@@ -558,45 +560,15 @@ export const PhotoStageHero: React.FC<{
         </div>
       </div>
 
-      {/* Bottom Row: Editorial Title + Frosted Telemetry Strip */}
-      <div className="relative z-10 mt-12 flex flex-col sm:flex-row sm:items-end justify-between gap-5">
-        <div className="max-w-xl">
-          <h2 className="font-display text-2xl sm:text-3xl font-bold text-white leading-tight drop-shadow-sm">
-            {title}
-          </h2>
-          {subtitle && (
-            <p className="mt-1.5 text-xs sm:text-sm font-medium text-emerald-50/85 line-clamp-1">
-              {subtitle}
-            </p>
-          )}
-        </div>
-
-        {stats.length > 0 && (
-          <div className="flex items-center gap-2.5 sm:gap-3 overflow-x-auto no-scrollbar shrink-0">
-            {stats.map((st, idx) => {
-              const valColor =
-                st.accent === 'emerald'
-                  ? 'text-emerald-300'
-                  : st.accent === 'amber'
-                    ? 'text-amber-300'
-                    : st.accent === 'rose'
-                      ? 'text-rose-300'
-                      : 'text-white';
-              return (
-                <div
-                  key={idx}
-                  className="fh-glass-pill rounded-2xl px-4 py-2.5 min-w-[88px] tabular-nums"
-                >
-                  <span className="block text-[10px] font-semibold uppercase tracking-wider text-white/70">
-                    {st.label}
-                  </span>
-                  <strong className={`mt-0.5 block font-mono text-sm sm:text-base font-extrabold ${valColor}`}>
-                    {st.value}
-                  </strong>
-                </div>
-              );
-            })}
-          </div>
+      {/* Bottom Row: Clean Sentence-Case Title */}
+      <div className="relative z-10 mt-10 max-w-xl">
+        <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white leading-tight drop-shadow-sm">
+          {title}
+        </h2>
+        {subtitle && (
+          <p className="mt-1 text-xs sm:text-sm font-medium text-white/85 line-clamp-1">
+            {subtitle}
+          </p>
         )}
       </div>
     </section>
@@ -635,7 +607,7 @@ export const PhotoBannerStrip: React.FC<{
       <div className="relative z-10 flex h-full flex-col justify-between p-5 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           {badge ? (
-            <span className="fh-glass-pill rounded-full px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-amber-200">
+            <span className="fh-glass-pill rounded-full px-3 py-1 text-xs font-semibold text-white">
               {badge}
             </span>
           ) : (
@@ -644,7 +616,7 @@ export const PhotoBannerStrip: React.FC<{
           {rightSlot}
         </div>
         <div>
-          <h3 className="font-display text-xl sm:text-2xl font-bold text-white leading-snug drop-shadow-sm">
+          <h3 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white leading-snug drop-shadow-sm">
             {title}
           </h3>
           {subtitle && (

@@ -141,7 +141,22 @@ export function computeDaysSince(dateStr: string | null): number | null {
 }
 
 function unitPhotoFor(unit: FrontierUnit): string {
-  return unit.unitType === 'Pack' ? './images/trail-bridge.jpg' : './images/hmsr-camp.jpg';
+  switch (unit.id) {
+    case 'pack-307':
+      return './images/trail-bridge.jpg';
+    case 'pack-333':
+      return './images/camp-coffee.jpg';
+    case 'pack-358':
+      return './images/frontier-ridge.jpg';
+    case 'troop-358':
+      return './images/hmsr-camp.jpg';
+    case 'pack-585':
+      return './images/compass-topo.jpg';
+    case 'troop-585':
+      return './images/klondike-sled.jpg';
+    default:
+      return unit.unitType === 'Pack' ? './images/trail-bridge.jpg' : './images/hmsr-camp.jpg';
+  }
 }
 
 export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
@@ -1172,247 +1187,254 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
 
       {section === 'portfolio' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-7 items-start">
-          {/* LEFT PANE: Photographic Single-Screen Unit Gallery */}
-          <div className="lg:col-span-6 space-y-4">
-            <div className="fieldhouse-card p-5 sm:p-6 space-y-4">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-                  {(
-                    [
-                      { id: 'all', label: `All (${units.length})` },
-                      { id: 'packs', label: 'Packs (4)' },
-                      { id: 'troops', label: 'Troops (2)' },
-                      { id: 'needs-visit', label: `Due (${needsVisitCount})` },
-                    ] as { id: PortfolioFilter; label: string }[]
-                  ).map((pill) => (
-                    <button
-                      key={pill.id}
-                      type="button"
-                      onClick={() => setFilter(pill.id)}
-                      className={`rounded-full px-3.5 py-2 text-xs font-bold whitespace-nowrap transition ${
-                        filter === pill.id ? 'fh-btn-primary' : 'fh-btn-tonal opacity-80'
-                      }`}
-                    >
-                      {pill.label}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0">
+          {/* LEFT PANE: Spacious AllTrails Photographic Unit Gallery */}
+          <div className="lg:col-span-6 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                {(
+                  [
+                    { id: 'all', label: `All (${units.length})` },
+                    { id: 'packs', label: 'Packs' },
+                    { id: 'troops', label: 'Troops' },
+                    { id: 'needs-visit', label: 'Needs Visit' },
+                  ] as { id: PortfolioFilter; label: string }[]
+                ).map((pill) => (
                   <button
+                    key={pill.id}
                     type="button"
-                    onClick={() => {
-                      triggerHaptic(6);
-                      const nextMode = !rec.useScoutingYear;
-                      onUpdateRecognition({
-                        ...rec,
-                        useScoutingYear: nextMode,
-                      });
-                      onToast(
-                        nextMode
-                          ? 'Switched 5+ Contact Goal to National Scouting Year (Jun 1 – May 31)'
-                          : 'Switched 5+ Contact Goal to Calendar Year (Jan 1 – Dec 31)'
-                      );
-                    }}
-                    title="Toggle National Scouting Year (Jun 1 – May 31) vs. Calendar Year"
-                    className={`rounded-full px-3 py-1.5 text-[11px] font-extrabold whitespace-nowrap transition ${
-                      rec.useScoutingYear
-                        ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/40'
-                        : 'fh-btn-tonal opacity-85'
+                    onClick={() => setFilter(pill.id)}
+                    className={`rounded-full px-4 py-2 text-xs font-bold whitespace-nowrap transition ${
+                      filter === pill.id ? 'fh-btn-primary' : 'fh-btn-tonal opacity-85'
                     }`}
                   >
-                    {activeYearWindow.modePillLabel}
+                    {pill.label}
                   </button>
-
-                  <ActionOverflowMenu
-                    ariaLabel="Portfolio actions"
-                    items={[
-                      ...(onOpenBatchMetricsModal
-                        ? [
-                            {
-                              id: 'batch-metrics',
-                              label: '1-Paste All 6 Units Metrics',
-                              icon: <Table className="h-3.5 w-3.5" />,
-                              onSelect: onOpenBatchMetricsModal,
-                            },
-                          ]
-                        : []),
-                      ...(onOpenParkingLotPrep
-                        ? [
-                            {
-                              id: 'parking-prep',
-                              label: 'Parking-Lot Visit Prep Card',
-                              icon: <Sparkles className="h-3.5 w-3.5" />,
-                              onSelect: () => onOpenParkingLotPrep(selectedId),
-                            },
-                          ]
-                        : []),
-                      ...(onOpenQuickUnitSetup
-                        ? [
-                            {
-                              id: 'quick-setup',
-                              label: '60s Guided Unit Setup',
-                              icon: <Edit3 className="h-3.5 w-3.5" />,
-                              onSelect: () => onOpenQuickUnitSetup(selectedId),
-                            },
-                          ]
-                        : []),
-                      ...(onOpenMyScoutingQueue
-                        ? [
-                            {
-                              id: 'paste-queue',
-                              label: `my.scouting Paste Queue (${unsyncedContacts.length})`,
-                              icon: <ClipboardCopy className="h-3.5 w-3.5" />,
-                              onSelect: onOpenMyScoutingQueue,
-                            },
-                          ]
-                        : []),
-                      {
-                        id: 'pair-358',
-                        label: 'Log Paired 358 Visit',
-                        icon: <Layers className="h-3.5 w-3.5" />,
-                        onSelect: () => onOpenContactLogger('paired-358'),
-                      },
-                      {
-                        id: 'pair-585',
-                        label: 'Log Paired 585 Visit',
-                        icon: <Layers className="h-3.5 w-3.5" />,
-                        onSelect: () => onOpenContactLogger('paired-585'),
-                      },
-                      {
-                        id: 'report',
-                        label: 'Monthly Frontier Report',
-                        icon: <FileText className="h-3.5 w-3.5" />,
-                        onSelect: onOpenMonthlyReport,
-                      },
-                    ]}
-                  />
-                </div>
+                ))}
               </div>
 
-              {unsyncedContacts.length > 0 && (
-                <div className="fieldhouse-subcard flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs">
-                  <span className="font-bold">
-                    <span className="font-mono text-amber-300">{unsyncedContacts.length}</span>{' '}
-                    queued for my.scouting
-                  </span>
-                  <div className="flex items-center gap-2">
-                    {onOpenMyScoutingQueue && (
-                      <button
-                        type="button"
-                        onClick={onOpenMyScoutingQueue}
-                        className="fh-btn-primary px-3.5 py-1.5 text-[11px] font-extrabold"
-                      >
-                        1-Tap Paste Queue
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={handleBatchCopyUnsynced}
-                      className="fh-btn-tonal px-3 py-1.5 text-[11px]"
-                    >
-                      Copy All
-                    </button>
-                    <button
-                      type="button"
-                      onClick={onMarkAllContactsSynced}
-                      className="fh-btn-tonal px-3 py-1.5 text-[11px]"
-                    >
-                      Done
-                    </button>
-                  </div>
-                </div>
-              )}
+              <div className="flex items-center gap-2 shrink-0">
+                <ActionOverflowMenu
+                  ariaLabel="Portfolio actions"
+                  items={[
+                    ...(onOpenQuickUnitSetup
+                      ? [
+                          {
+                            id: 'quick-setup',
+                            label: '60s Guided Unit Setup',
+                            icon: <Edit3 className="h-3.5 w-3.5" />,
+                            onSelect: () => onOpenQuickUnitSetup(selectedId),
+                          },
+                        ]
+                      : []),
+                    ...(onOpenBatchMetricsModal
+                      ? [
+                          {
+                            id: 'batch-metrics',
+                            label: '1-Paste All 6 Units Metrics',
+                            icon: <Table className="h-3.5 w-3.5" />,
+                            onSelect: onOpenBatchMetricsModal,
+                          },
+                        ]
+                      : []),
+                    ...(onOpenParkingLotPrep
+                      ? [
+                          {
+                            id: 'parking-prep',
+                            label: 'Parking-Lot Visit Prep Card',
+                            icon: <Sparkles className="h-3.5 w-3.5" />,
+                            onSelect: () => onOpenParkingLotPrep(selectedId),
+                          },
+                        ]
+                      : []),
+                    ...(onOpenMyScoutingQueue
+                      ? [
+                          {
+                            id: 'paste-queue',
+                            label: `my.scouting Paste Queue (${unsyncedContacts.length})`,
+                            icon: <ClipboardCopy className="h-3.5 w-3.5" />,
+                            onSelect: onOpenMyScoutingQueue,
+                          },
+                        ]
+                      : []),
+                    {
+                      id: 'pair-358',
+                      label: 'Log Paired 358 Visit',
+                      icon: <Layers className="h-3.5 w-3.5" />,
+                      onSelect: () => onOpenContactLogger('paired-358'),
+                    },
+                    {
+                      id: 'pair-585',
+                      label: 'Log Paired 585 Visit',
+                      icon: <Layers className="h-3.5 w-3.5" />,
+                      onSelect: () => onOpenContactLogger('paired-585'),
+                    },
+                    {
+                      id: 'year-mode',
+                      label: rec.useScoutingYear
+                        ? 'Switch to Calendar Year (Jan–Dec)'
+                        : 'Switch to Scouting Year (Jun–May)',
+                      icon: <CalendarPlus className="h-3.5 w-3.5" />,
+                      onSelect: () => {
+                        const nextMode = !rec.useScoutingYear;
+                        onUpdateRecognition({
+                          ...rec,
+                          useScoutingYear: nextMode,
+                        });
+                      },
+                    },
+                    {
+                      id: 'report',
+                      label: 'Monthly Frontier Report',
+                      icon: <FileText className="h-3.5 w-3.5" />,
+                      onSelect: onOpenMonthlyReport,
+                    },
+                  ]}
+                />
+              </div>
+            </div>
 
-              {/* All 6 Units with Photographic Avatars & Clean Telemetry */}
-              <div className="space-y-3">
-                {filteredUnits.map((m) => {
-                  const { unit, daysSince, annualCount } = m;
-                  const isSelected = unit.id === activeDossierMetric?.unit.id;
-                  const dotColor =
-                    daysSince === null || daysSince >= 35
-                      ? 'bg-rose-400'
+            {/* All 6 Units — Spacious AllTrails Photographic Cards */}
+            <div className="space-y-5">
+              {filteredUnits.map((m) => {
+                const { unit, daysSince, annualCount } = m;
+                const isSelected = unit.id === activeDossierMetric?.unit.id;
+                const statusLabel =
+                  daysSince === null
+                    ? 'Ready for first visit'
+                    : daysSince === 0
+                      ? 'Visited today'
+                      : daysSince === 1
+                        ? 'Visited yesterday'
+                        : `Visited ${daysSince}d ago`;
+                const statusTone =
+                  daysSince === null
+                    ? 'bg-black/65 text-white'
+                    : daysSince >= 35
+                      ? 'bg-rose-950/85 text-rose-200'
                       : daysSince >= 25
-                        ? 'bg-amber-400'
-                        : 'bg-emerald-400';
+                        ? 'bg-amber-950/85 text-amber-200'
+                        : 'bg-emerald-950/85 text-emerald-200';
 
-                  return (
-                    <SwipeableUnitRow
-                      key={unit.id}
-                      selected={isSelected}
-                      onSelect={() => selectUnit(unit.id, true)}
-                      onSwipeRightLog={() => onOpenContactLogger(unit.id)}
-                      onSwipeLeftMaps={() =>
-                        window.open(
-                          buildGoogleMapsSearchUrl(unit.meetingAddress || unit.meetingLocation),
-                          '_blank',
-                          'noopener,noreferrer'
-                        )
+                const rawNight = cleanMeetingNight(unit.meetingNight);
+                const cleanNight =
+                  rawNight && !/tbd/i.test(rawNight) ? rawNight : '';
+                const cleanVenue =
+                  unit.meetingLocation && !/tbd/i.test(unit.meetingLocation)
+                    ? unit.meetingLocation.trim()
+                    : '';
+                const subtitleLine =
+                  [cleanNight, cleanVenue].filter(Boolean).join(' · ') ||
+                  'Tap to add meeting night & key leaders';
+                const hasVenue = Boolean(cleanVenue || unit.meetingAddress?.trim());
+
+                return (
+                  <SwipeableUnitRow
+                    key={unit.id}
+                    selected={isSelected}
+                    onSelect={() => {
+                      if (onOpenDedicatedUnitWorkspace) {
+                        onOpenDedicatedUnitWorkspace(unit.id);
+                      } else {
+                        selectUnit(unit.id, true);
                       }
-                    >
-                      <div className="flex items-center justify-between gap-3.5">
-                        <div className="flex items-center gap-3.5 min-w-0">
-                          <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-2xl border border-white/15">
-                            <img
-                              src={unitPhotoFor(unit)}
-                              alt={unit.unitType}
-                              loading="lazy"
-                              className="h-full w-full object-cover"
-                            />
-                            <span className="absolute bottom-0.5 right-0.5 rounded bg-black/75 px-1 font-mono text-[9px] font-extrabold text-amber-200">
-                              {unit.unitType === 'Pack' ? 'P' : 'T'}
-                            </span>
-                          </div>
-
-                          <div className="min-w-0 space-y-0.5">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-sm font-extrabold truncate">
-                                {unit.name}
-                              </span>
-                              <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold tabular-nums opacity-85">
-                                <span className={`h-2 w-2 rounded-full ${dotColor}`} />
-                                {daysSince === null ? 'New' : `${daysSince}d`}
-                              </span>
-                            </div>
-                            <p
-                              className="truncate text-xs"
-                              style={{ color: 'var(--fh-ink-muted)' }}
-                            >
-                              {cleanMeetingNight(unit.meetingNight) || 'Night TBD'} · {annualCount}/
-                              {unit.annualTargetContacts} visits
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-2 shrink-0">
-                          <UnitMetricsCompletionBadge unit={unit} />
-                        </div>
-                      </div>
-                    </SwipeableUnitRow>
-                  );
-                })}
-              </div>
-
-              {recommendedNext && (
-                <div className="flex items-center justify-between gap-2 pt-1.5 text-xs px-1">
-                  <span style={{ color: 'var(--fh-ink-muted)' }}>
-                    <Sparkles className="inline h-3.5 w-3.5 mr-1 text-amber-400" />
-                    Suggested: <strong style={{ color: 'var(--fh-ink)' }}>{recommendedNext.unit.name}</strong>
-                  </span>
-                  <a
-                    href={buildGoogleMapsSearchUrl(
-                      recommendedNext.unit.meetingAddress || recommendedNext.unit.meetingLocation
-                    )}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-bold hover:underline"
-                    style={{ color: 'var(--fh-primary)' }}
+                    }}
+                    onSwipeRightLog={() => onOpenContactLogger(unit.id)}
+                    onSwipeLeftMaps={() =>
+                      window.open(
+                        buildGoogleMapsSearchUrl(unit.meetingAddress || unit.meetingLocation),
+                        '_blank',
+                        'noopener,noreferrer'
+                      )
+                    }
                   >
-                    <MapPin className="h-3 w-3" />
-                    Directions
-                  </a>
-                </div>
-              )}
+                    <div className="relative h-36 w-full overflow-hidden">
+                      <img
+                        src={unitPhotoFor(unit)}
+                        alt={unit.name}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
+                      />
+                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/50" />
+                      <div className="absolute inset-x-3.5 top-3.5 flex items-center justify-between gap-2">
+                        <span className="rounded-full bg-black/65 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
+                          {unit.unitType === 'Pack' ? 'Cub Scout Pack' : 'Scouts BSA Troop'}
+                        </span>
+                        <span
+                          className={`rounded-full px-3 py-1 text-[11px] font-semibold backdrop-blur-md ${statusTone}`}
+                        >
+                          {statusLabel}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="p-5 space-y-4">
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between gap-3">
+                          <h3 className="text-lg font-bold tracking-tight truncate">
+                            {unit.name}
+                          </h3>
+                          <span
+                            className="text-xs font-medium shrink-0 tabular-nums"
+                            style={{ color: 'var(--fh-ink-muted)' }}
+                          >
+                            {annualCount} of {unit.annualTargetContacts} visits
+                          </span>
+                        </div>
+                        <p
+                          className="truncate text-sm"
+                          style={{ color: 'var(--fh-ink-muted)' }}
+                        >
+                          {subtitleLine}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2.5">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            triggerHaptic(8);
+                            onOpenContactLogger(unit.id);
+                          }}
+                          className="fh-btn-primary flex-1 h-10 inline-flex items-center justify-center gap-1.5 px-4 text-xs"
+                        >
+                          <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
+                          Log Visit
+                        </button>
+                        {hasVenue ? (
+                          <a
+                            href={buildGoogleMapsSearchUrl(
+                              unit.meetingAddress || unit.meetingLocation
+                            )}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="fh-btn-tonal h-10 inline-flex items-center justify-center gap-1.5 px-4 text-xs"
+                          >
+                            <Navigation className="h-3.5 w-3.5" />
+                            Directions
+                          </a>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (onOpenDedicatedUnitWorkspace) {
+                                onOpenDedicatedUnitWorkspace(unit.id);
+                              } else {
+                                selectUnit(unit.id, true);
+                              }
+                            }}
+                            className="fh-btn-tonal h-10 inline-flex items-center justify-center px-4 text-xs"
+                          >
+                            Open Unit
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </SwipeableUnitRow>
+                );
+              })}
             </div>
           </div>
 

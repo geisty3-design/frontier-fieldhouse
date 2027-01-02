@@ -145,57 +145,33 @@ export const CollapsibleToolsSection: React.FC<{
           setOpen((v) => !v);
         }}
         aria-expanded={open}
-        className="fieldhouse-card flex w-full flex-col gap-2.5 px-5 py-4 text-left transition hover:border-amber-400/35"
+        className="fieldhouse-card flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition hover:opacity-95"
       >
-        <div className="flex w-full items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
-              style={{
-                backgroundColor: 'var(--fh-surface-high)',
-                color: 'var(--fh-primary)',
-              }}
-            >
-              <Layers className="h-4 w-4" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span className="truncate text-xs sm:text-sm font-extrabold">{title}</span>
-                {typeof toolCount === 'number' && toolCount > 0 && (
-                  <span className="rounded-full bg-white/10 px-2 py-0.5 font-mono text-[10px] font-bold opacity-85">
-                    {toolCount}
-                  </span>
-                )}
-              </div>
-              {subtitle && (
-                <p className="truncate text-[11px]" style={{ color: 'var(--fh-ink-muted)' }}>
-                  {subtitle}
-                </p>
-              )}
-            </div>
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl"
+            style={{
+              backgroundColor: 'var(--fh-surface)',
+              color: 'var(--fh-primary)',
+            }}
+          >
+            <Layers className="h-4 w-4" />
           </div>
-
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/5 px-3 py-1 text-[11px] font-bold">
-            {open ? 'Hide' : 'Show'}
-            {open ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-          </span>
+          <div className="min-w-0">
+            <span className="block text-sm font-bold">More Planning Tools</span>
+            <p className="truncate text-xs" style={{ color: 'var(--fh-ink-muted)' }}>
+              {open && subtitle ? subtitle : title}
+            </p>
+          </div>
         </div>
 
-        {summaryPills && summaryPills.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 pl-12">
-            {summaryPills.map((pill, idx) => {
-              const toneCls = PILL_TONE_CLASSES[pill.tone || 'slate'];
-              return (
-                <span
-                  key={`${pill.label}-${idx}`}
-                  className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold ${toneCls}`}
-                >
-                  {pill.label}
-                </span>
-              );
-            })}
-          </div>
-        )}
+        <span
+          className="inline-flex shrink-0 items-center gap-1 text-xs font-bold"
+          style={{ color: 'var(--fh-primary)' }}
+        >
+          {open ? 'Hide' : 'Open'}
+          {open ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+        </span>
       </button>
 
       {open && (

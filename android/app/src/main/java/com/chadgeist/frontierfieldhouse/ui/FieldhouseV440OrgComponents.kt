@@ -290,136 +290,131 @@ fun SingleUnitDedicatedAndroidView(
         )
     }
 
+    val cleanNight = FieldhouseSeedAndCodec.cleanMeetingNight(unit.meetingNight)
+        .takeUnless { it.equals("Meeting night TBD", ignoreCase = true) || it.equals("TBD", ignoreCase = true) }
+        .orEmpty()
+    val cleanVenue = unit.meetingLocation.trim()
+        .takeUnless { it.equals("TBD", ignoreCase = true) || it.equals("Location TBD", ignoreCase = true) }
+        .orEmpty()
+    val detailSubtitle = listOf(cleanNight, cleanVenue).filter { it.isNotBlank() }.joinToString(" · ")
+        .ifBlank { "Frontier District · $annualCount of ${unit.annualTargetContacts} annual visits" }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 132.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(top = 8.dp, bottom = 132.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            BentoCard {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                PhotographicCardBanner(
+                    photoResId = unitOutdoorPhotoRes(unit.id, unit.unitType),
+                    badge = "",
+                    title = unit.name,
+                    subtitle = detailSubtitle,
+                    height = 188.dp,
+                    trailing = {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            SmallActionPill(
+                                text = "← All Units",
+                                containerColor = Color(0xB80B1712),
+                                contentColor = Color.White,
+                                onClick = onBackToPortfolio
+                            )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (siblingUnit != null) {
+                                    SmallActionPill(
+                                        text = "⇄ ${siblingUnit.name}",
+                                        containerColor = Color(0xB80B1712),
+                                        contentColor = Color.White,
+                                        onClick = { onSwitchSiblingUnit(siblingUnit.id) }
+                                    )
+                                }
+                                ActionOverflowMenuButton(
+                                    options = buildList {
+                                        if (onOpenQuickSetup != null) {
+                                            add(
+                                                OverflowMenuOption("60-Second Unit Setup & Metrics", Icons.Rounded.Tune) {
+                                                    onOpenQuickSetup(unit.id)
+                                                }
+                                            )
+                                        }
+                                        if (onOpenParkingLotPrep != null) {
+                                            add(
+                                                OverflowMenuOption("Parking-Lot Visit Prep", Icons.Rounded.AutoAwesome) {
+                                                    onOpenParkingLotPrep(unit.id)
+                                                }
+                                            )
+                                        }
+                                        if (!unit.pairedGroup.isNullOrBlank()) {
+                                            add(
+                                                OverflowMenuOption("Log Paired ${unit.pairedGroup} Visit", Icons.Rounded.Layers) {
+                                                    onOpenContactLogger("paired-${unit.pairedGroup}", null)
+                                                }
+                                            )
+                                        }
+                                        add(
+                                            OverflowMenuOption("Schedule Visit on Calendar", Icons.Rounded.Event) {
+                                                onScheduleVisit(unit)
+                                            }
+                                        )
+                                        if (onOpenSelectiveClear != null) {
+                                            add(
+                                                OverflowMenuOption("Clear ${unit.name} Data...", Icons.Rounded.DeleteOutline) {
+                                                    onOpenSelectiveClear("unit:${unit.id}")
+                                                }
+                                            )
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                    }
+                )
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    SmallActionPill(
-                        text = "← All 6 Units",
-                        containerColor = Gold400,
-                        contentColor = Pine950,
-                        onClick = onBackToPortfolio
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (siblingUnit != null) {
-                            SmallActionPill(
-                                text = "⇄ ${siblingUnit.unitType} ${officialUnitCodeForId(siblingUnit.id)}",
-                                onClick = { onSwitchSiblingUnit(siblingUnit.id) }
-                            )
-                        }
-                        StatusCapsule(
-                            text = daysLabel,
-                            containerColor = badgeBg,
-                            contentColor = badgeFg
-                        )
-                    }
-                }
-
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = "DEDICATED UNIT WORKSPACE · FRONTIER DISTRICT 05 ($unitCode)",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Gold400,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text(
-                        text = "${unit.name} ($unitCode)",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text(
-                        text = "${FieldhouseSeedAndCodec.cleanMeetingNight(unit.meetingNight)} · ${unit.meetingLocation}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
                     ExpressivePrimaryButton(
-                        text = "+ Log ${unit.name} Visit",
+                        text = "+ Log Visit",
                         icon = Icons.Rounded.EditNote,
                         onClick = { onOpenContactLogger(unit.id, null) },
                         modifier = Modifier.weight(1f)
                     )
-                    if (!unit.pairedGroup.isNullOrBlank()) {
-                        SmallActionPill(
-                            text = "+ Paired ${unit.pairedGroup}",
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            onClick = { onOpenContactLogger("paired-${unit.pairedGroup}", null) }
+                    FilledTonalButton(
+                        onClick = {
+                            if (cleanVenue.isNotBlank() || unit.meetingAddress.isNotBlank()) {
+                                FieldhouseCoachingAndReport.openGoogleMapsNavigation(
+                                    context,
+                                    unit.meetingAddress.ifBlank { unit.meetingLocation }
+                                )
+                            } else {
+                                onOpenQuickSetup?.invoke(unit.id)
+                            }
+                        },
+                        shape = CircleShape,
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp)
+                    ) {
+                        Icon(
+                            if (cleanVenue.isNotBlank() || unit.meetingAddress.isNotBlank()) Icons.Rounded.NearMe else Icons.Rounded.Tune,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = if (cleanVenue.isNotBlank() || unit.meetingAddress.isNotBlank()) "Directions" else "Set Up",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
-                    SmallActionPill(
-                        text = "Maps",
-                        icon = Icons.Rounded.NearMe,
-                        onClick = {
-                            FieldhouseCoachingAndReport.openGoogleMapsNavigation(
-                                context,
-                                unit.meetingAddress.ifBlank { unit.meetingLocation }
-                            )
-                        }
-                    )
-                }
-
-                if (onOpenParkingLotPrep != null || onOpenQuickSetup != null || onOpenSelectiveClear != null) {
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        if (onOpenParkingLotPrep != null) {
-                            SmallActionPill(
-                                text = "Parking-Lot Prep",
-                                icon = Icons.Rounded.AutoAwesome,
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                onClick = { onOpenParkingLotPrep(unit.id) }
-                            )
-                        }
-                        if (onOpenQuickSetup != null) {
-                            SmallActionPill(
-                                text = "60s Setup & 1-Paste Metrics",
-                                icon = Icons.Rounded.Tune,
-                                containerColor = Gold400,
-                                contentColor = Pine950,
-                                onClick = { onOpenQuickSetup(unit.id) }
-                            )
-                        }
-                        if (onOpenSelectiveClear != null) {
-                            SmallActionPill(
-                                text = "Reset ${unit.name}...",
-                                onClick = { onOpenSelectiveClear("unit:${unit.id}") }
-                            )
-                        }
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Annual Contacts: $annualCount/${unit.annualTargetContacts}+",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontFamily = FontFamily.Monospace
-                    )
-                    Text(
-                        text = "my.scouting Metrics: ${unit.unitMetrics.compactSummary()}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
-                    )
                 }
             }
         }
@@ -427,9 +422,9 @@ fun SingleUnitDedicatedAndroidView(
         item {
             SegmentedSubViewBar(
                 items = listOf(
-                    "overview" to "Metrics (${unit.unitMetrics.enteredCount}/6) & Key-3",
-                    "service_plan" to "Goals & Jan 1",
-                    "voice_logs" to "Voice & Visits (${logs.size})"
+                    "overview" to "Unit Overview",
+                    "service_plan" to "Goals & Renewal",
+                    "voice_logs" to "Visits (${logs.size})"
                 ),
                 selectedId = unitSubTab,
                 onSelect = { unitSubTab = it }
@@ -453,7 +448,8 @@ fun SingleUnitDedicatedAndroidView(
                             onOpenQuickSetup = onOpenQuickSetup?.let { cb -> { cb(unit.id) } },
                             onOpenParkingLotPrep = onOpenParkingLotPrep?.let { cb -> { cb(unit.id) } },
                             onEditContact = onEditContact,
-                            onDeleteContact = onDeleteContact
+                            onDeleteContact = onDeleteContact,
+                            hideBanner = true
                         )
                     }
                 }

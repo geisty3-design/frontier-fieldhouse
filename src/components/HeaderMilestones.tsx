@@ -49,6 +49,7 @@ interface HeaderMilestonesProps {
   onOpenRedLantern?: () => void;
   onOpenGmailCalendarSync?: () => void;
   onOpenSettings: () => void;
+  onOpenInboxAndSchedule?: () => void;
   unsyncedMyScoutingCount?: number;
   onOpenMyScoutingQueue?: () => void;
   isOnline: boolean;
@@ -119,14 +120,14 @@ export const HeaderMilestones: React.FC<HeaderMilestonesProps> = ({
   onOpenRedLantern,
   onOpenGmailCalendarSync,
   onOpenSettings,
+  onOpenInboxAndSchedule,
   unsyncedMyScoutingCount = 0,
-  onOpenMyScoutingQueue,
   isOnline,
   cloudSyncedUserEmail,
 }) => {
   const [quickToolsOpen, setQuickToolsOpen] = useState(false);
   const toolsRef = useRef<HTMLDivElement | null>(null);
-  const activeProfile = resolveActiveProfile(profileOverride);
+  void resolveActiveProfile(profileOverride);
 
   useEffect(() => {
     if (!quickToolsOpen) return;
@@ -140,7 +141,7 @@ export const HeaderMilestones: React.FC<HeaderMilestonesProps> = ({
   }, [quickToolsOpen]);
 
   const themeIcon =
-    themeMode === 'pine' ? (
+    themeMode === 'daylight' ? (
       <Moon className="h-4 w-4" />
     ) : themeMode === 'campfire' ? (
       <Flame className="h-4 w-4 text-amber-400" />
@@ -149,109 +150,81 @@ export const HeaderMilestones: React.FC<HeaderMilestonesProps> = ({
     );
 
   const themeLabel =
-    themeMode === 'pine' ? 'Pine Slate' : themeMode === 'campfire' ? 'Campfire Tent' : 'Daylight Trail';
+    themeMode === 'pine'
+      ? 'Woodland Dark'
+      : themeMode === 'campfire'
+        ? 'Campfire Night'
+        : 'Daylight Trail';
 
   return (
     <header
       className="sticky top-0 z-30 backdrop-blur-xl transition-colors"
       style={{
-        backgroundColor: 'color-mix(in srgb, var(--fh-canvas) 88%, transparent)',
+        backgroundColor: 'color-mix(in srgb, var(--fh-canvas) 90%, transparent)',
         borderBottom: '1px solid var(--fh-outline)',
       }}
     >
-      <div className="mx-auto max-w-6xl px-5 sm:px-8 py-3.5">
-        <div className="flex items-center justify-between gap-4">
-          {/* Mobile Brand (Hidden on Desktop where Left Rail shows brand) */}
-          <div className="flex items-center gap-3 min-w-0 lg:hidden">
-            <div
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl"
-              style={{
-                backgroundColor: 'var(--fh-surface-high)',
-                color: 'var(--fh-primary)',
-              }}
-            >
-              <Compass className="h-5 w-5" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h1 className="truncate text-base font-extrabold tracking-tight">
-                  Frontier Fieldhouse
-                </h1>
-                {!isOnline ? (
-                  <WifiOff className="h-3.5 w-3.5 text-amber-300 shrink-0" />
-                ) : cloudSyncedUserEmail ? (
-                  <Cloud className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-                ) : null}
-              </div>
-              <p className="truncate text-xs" style={{ color: 'var(--fh-ink-muted)' }}>
-                {activeProfile.name} · #{activeProfile.bsaId}
-              </p>
-            </div>
-          </div>
-
-          {/* Desktop Omnibox Search Trigger */}
-          {onOpenCommandPalette && (
-            <button
-              type="button"
-              onClick={onOpenCommandPalette}
-              className="hidden lg:flex items-center justify-between gap-6 rounded-full px-4.5 py-2.5 text-xs w-96 transition"
-              style={{
-                backgroundColor: 'var(--fh-surface)',
-                color: 'var(--fh-ink-muted)',
-                border: '1px solid var(--fh-outline)',
-              }}
-            >
-              <span className="inline-flex items-center gap-2.5">
-                <Search className="h-3.5 w-3.5" />
-                Search unit, 2027 rule, timer...
-              </span>
-              <kbd className="rounded-md px-2 py-0.5 font-mono text-[10px] bg-black/20">
+      <div className="mx-auto max-w-6xl px-4 sm:px-8 py-2.5">
+        <div className="flex items-center justify-between gap-2.5 sm:gap-3">
+          {/* Single Clean AllTrails Floating Pill Search Bar */}
+          <button
+            type="button"
+            onClick={onOpenCommandPalette}
+            className="flex flex-1 max-w-xl items-center justify-between gap-3 rounded-full px-4 py-2.5 text-xs transition hover:opacity-95"
+            style={{
+              backgroundColor: 'var(--fh-surface-low)',
+              color: 'var(--fh-ink-muted)',
+              border: '1px solid var(--fh-outline)',
+              boxShadow: '0 2px 10px -4px rgba(0, 0, 0, 0.16)',
+            }}
+          >
+            <span className="inline-flex items-center gap-2.5 truncate">
+              <Search className="h-4 w-4 shrink-0" style={{ color: 'var(--fh-primary)' }} />
+              <span className="truncate">Search units, events, rules...</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 shrink-0">
+              {!isOnline ? (
+                <WifiOff className="h-3.5 w-3.5 text-amber-400" />
+              ) : cloudSyncedUserEmail ? (
+                <Cloud className="h-3.5 w-3.5" style={{ color: 'var(--fh-primary)' }} />
+              ) : null}
+              <kbd className="hidden sm:inline rounded-md px-1.5 py-0.5 font-mono text-[10px] opacity-70">
                 ⌘K
               </kbd>
+            </span>
+          </button>
+
+          {/* Calm Right Action Cluster */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              id="header-theme-mode-btn"
+              type="button"
+              onClick={onCycleThemeMode}
+              aria-label={`Switch theme (${themeLabel})`}
+              title={`Theme: ${themeLabel}`}
+              className="fh-btn-tonal inline-flex h-10 w-10 items-center justify-center"
+            >
+              {themeIcon}
             </button>
-          )}
 
-          {/* Right Action Cluster — Calm, uncrowded */}
-          <div className="flex items-center gap-2.5 shrink-0">
-            {onOpenGmailCalendarSync && (
+            {onOpenInboxAndSchedule && (
               <button
                 type="button"
                 onClick={() => {
                   triggerHaptic(8);
-                  onOpenGmailCalendarSync();
+                  onOpenInboxAndSchedule();
                 }}
-                className="hidden sm:inline-flex h-10 items-center gap-1.5 rounded-full fh-btn-tonal px-3.5 text-xs font-bold"
+                aria-label="Open Inbox and Schedule"
+                title="Inbox & Schedule"
+                className="fh-btn-tonal relative inline-flex h-10 w-10 items-center justify-center"
               >
-                <Calendar className="h-3.5 w-3.5 text-amber-300" />
-                <span>Sync Gmail/Cal</span>
-              </button>
-            )}
-
-            {onOpenMyScoutingQueue && unsyncedMyScoutingCount > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic(8);
-                  onOpenMyScoutingQueue();
-                }}
-                title="Open Unsynced my.scouting Contact Paste Queue"
-                className="inline-flex h-10 items-center gap-1.5 rounded-full border border-amber-400/50 bg-amber-500/20 px-3 text-xs font-extrabold text-amber-200 hover:bg-amber-500/30 transition"
-              >
-                <span>my.scouting</span>
-                <span className="rounded-full bg-amber-400 px-1.5 py-0.5 font-mono text-[10px] font-black text-slate-950">
-                  {unsyncedMyScoutingCount}
-                </span>
-              </button>
-            )}
-
-            {onOpenCommandPalette && (
-              <button
-                type="button"
-                onClick={onOpenCommandPalette}
-                aria-label="Quick search"
-                className="fh-btn-tonal inline-flex lg:hidden h-10 w-10 items-center justify-center"
-              >
-                <Search className="h-4 w-4" />
+                <Calendar className="h-4 w-4" />
+                {unsyncedMyScoutingCount > 0 && (
+                  <span
+                    className="absolute right-2 top-2 h-2 w-2 rounded-full"
+                    style={{ backgroundColor: 'var(--fh-primary)' }}
+                  />
+                )}
               </button>
             )}
 
@@ -268,55 +241,8 @@ export const HeaderMilestones: React.FC<HeaderMilestonesProps> = ({
               <span>Log Visit</span>
             </button>
 
-            {onTogglePrivacyBlur && (
-              <button
-                id="header-privacy-blur-btn"
-                type="button"
-                onClick={() => {
-                  triggerHaptic(8);
-                  onTogglePrivacyBlur();
-                }}
-                title={
-                  privacyBlurMode
-                    ? 'Tabletop Privacy Shield ON (tap to reveal coaching notes)'
-                    : 'Tabletop Privacy Shield (mask confidential coaching notes)'
-                }
-                aria-label="Toggle Tabletop Privacy Shield"
-                className={`hidden sm:inline-flex h-10 w-10 items-center justify-center rounded-full transition ${
-                  privacyBlurMode
-                    ? 'bg-amber-500/25 text-amber-300 ring-1 ring-amber-400'
-                    : 'fh-btn-tonal'
-                }`}
-              >
-                {privacyBlurMode ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            )}
-
-            {onOpenRedLantern && (
-              <button
-                id="header-red-lantern-btn"
-                type="button"
-                onClick={onOpenRedLantern}
-                title="Tent Red Map Lantern"
-                aria-label="Open Red Map Lantern"
-                className="fh-btn-tonal hidden sm:inline-flex h-10 w-10 items-center justify-center text-red-400"
-              >
-                <SunDim className="h-4 w-4" />
-              </button>
-            )}
-
-            <button
-              id="header-theme-mode-btn"
-              type="button"
-              onClick={onCycleThemeMode}
-              aria-label="Cycle lighting mode"
-              className="fh-btn-tonal hidden sm:inline-flex h-10 w-10 items-center justify-center"
-            >
-              {themeIcon}
-            </button>
-
-            {/* Mobile Quick Field Controls Popover (<640px) */}
-            <div ref={toolsRef} className="relative sm:hidden">
+            {/* Quick Field Menu Popover */}
+            <div ref={toolsRef} className="relative">
               <button
                 type="button"
                 onClick={() => {

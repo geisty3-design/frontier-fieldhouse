@@ -53,19 +53,21 @@ fun rememberHapticTap(): () -> Unit {
 fun BentoCard(
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
-    cornerRadius: Dp = 28.dp,
-    contentPadding: PaddingValues = PaddingValues(22.dp),
+    cornerRadius: Dp = 24.dp,
+    contentPadding: PaddingValues = PaddingValues(20.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(cornerRadius)),
         shape = RoundedCornerShape(cornerRadius),
         color = containerColor,
         shadowElevation = 2.dp,
     ) {
         Column(
             modifier = Modifier.padding(contentPadding),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
             content = content,
         )
     }
@@ -83,18 +85,18 @@ fun PhotographicStageCard(
 ) {
     val scrim = Brush.verticalGradient(
         colors = listOf(
-            Color(0x2E060E0B),
-            Color(0x82060E0B),
-            Color(0xEB060E0B)
+            Color(0x0D050D09),
+            Color(0x52050D09),
+            Color(0xDB07130D)
         )
     )
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 240.dp),
-        shape = RoundedCornerShape(30.dp),
+            .heightIn(min = 204.dp),
+        shape = RoundedCornerShape(26.dp),
         color = Pine950,
-        shadowElevation = 8.dp,
+        shadowElevation = 4.dp,
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
             Image(
@@ -111,7 +113,7 @@ fun PhotographicStageCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(22.dp),
+                    .padding(20.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
@@ -119,33 +121,35 @@ fun PhotographicStageCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = Color(0xA60B1712),
-                        modifier = Modifier.border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
-                    ) {
-                        Text(
-                            text = eyebrow.uppercase(),
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Gold400,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1
-                        )
+                    if (eyebrow.isNotBlank()) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color(0x990A1811)
+                        ) {
+                            Text(
+                                text = eyebrow,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color(0xFFE6F4EC),
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1
+                            )
+                        }
+                    } else {
+                        Spacer(Modifier.width(1.dp))
                     }
                     if (trailingHeader != null) {
                         trailingHeader()
                     }
                 }
 
-                Spacer(Modifier.height(40.dp))
+                Spacer(Modifier.height(44.dp))
 
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(
                             text = title,
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontFamily = FontFamily.Serif,
+                            style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
                             maxLines = 2,
@@ -154,8 +158,8 @@ fun PhotographicStageCard(
                         if (subtitle.isNotBlank()) {
                             Text(
                                 text = subtitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color.White.copy(alpha = 0.85f),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color.White.copy(alpha = 0.88f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -165,36 +169,20 @@ fun PhotographicStageCard(
                     if (stats.isNotEmpty()) {
                         Row(
                             modifier = Modifier.horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             stats.forEach { (k, v) ->
                                 Surface(
-                                    shape = RoundedCornerShape(18.dp),
-                                    color = Color(0xA60B1712),
-                                    modifier = Modifier.border(
-                                        1.dp,
-                                        Color.White.copy(alpha = 0.14f),
-                                        RoundedCornerShape(18.dp)
-                                    )
+                                    shape = CircleShape,
+                                    color = Color(0x990A1811)
                                 ) {
-                                    Column(
-                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                                    ) {
-                                        Text(
-                                            text = k.uppercase(),
-                                            fontSize = 9.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = Color.White.copy(alpha = 0.70f)
-                                        )
-                                        Text(
-                                            text = v,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontFamily = FontFamily.Monospace,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            color = Color.White
-                                        )
-                                    }
+                                    Text(
+                                        text = "$k: $v",
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color.White
+                                    )
                                 }
                             }
                         }
@@ -211,21 +199,21 @@ fun PhotographicCardBanner(
     badge: String,
     title: String,
     subtitle: String = "",
-    height: Dp = 158.dp,
+    height: Dp = 172.dp,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val scrim = Brush.verticalGradient(
         colors = listOf(
-            Color(0x2E060E0B),
-            Color(0x7A060E0B),
-            Color(0xEB060E0B)
+            Color(0x14050D09),
+            Color(0x59050D09),
+            Color(0xDE07130D)
         )
     )
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(height)
-            .clip(RoundedCornerShape(22.dp))
+            .clip(RoundedCornerShape(24.dp))
     ) {
         Image(
             painter = painterResource(id = photoResId),
@@ -249,30 +237,30 @@ fun PhotographicCardBanner(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    shape = CircleShape,
-                    color = Color(0xA60B1712),
-                    modifier = Modifier.border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
-                ) {
-                    Text(
-                        text = badge.uppercase(),
-                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Gold400,
-                        maxLines = 1
-                    )
+                if (badge.isNotBlank()) {
+                    Surface(
+                        shape = CircleShape,
+                        color = Color(0x990A1811)
+                    ) {
+                        Text(
+                            text = badge,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                } else {
+                    Spacer(Modifier.width(1.dp))
                 }
                 if (trailing != null) {
                     trailing()
                 }
             }
-
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontFamily = FontFamily.Serif,
+                    style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
                     maxLines = 1,
@@ -282,7 +270,7 @@ fun PhotographicCardBanner(
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.84f),
+                        color = Color.White.copy(alpha = 0.88f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

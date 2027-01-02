@@ -902,8 +902,18 @@ fun OfficialMyScoutingUnitMetricsEditor(
 }
 
 // ============================================================================
-// 4. COMPACT SWIPEABLE SINGLE-SCREEN UNIT ROW
+// 4. ALLTRAILS-STYLE PHOTOGRAPHIC UNIT TRAIL CARD
 // ============================================================================
+fun unitOutdoorPhotoRes(unitId: String, unitType: String): Int = when (unitId) {
+    "pack-307" -> R.drawable.photo_trail_bridge
+    "pack-333" -> R.drawable.photo_camp_coffee
+    "pack-358" -> R.drawable.photo_frontier_ridge
+    "troop-358" -> R.drawable.photo_hmsr_camp
+    "pack-585" -> R.drawable.photo_compass_topo
+    "troop-585" -> R.drawable.photo_klondike_sled
+    else -> if (unitType == "Pack") R.drawable.photo_trail_bridge else R.drawable.photo_hmsr_camp
+}
+
 @Composable
 fun SwipeableCompactUnitRow(
     unit: FrontierUnit,
@@ -917,16 +927,39 @@ fun SwipeableCompactUnitRow(
     val tap = rememberHapticTap()
     var dragOffsetPx by remember { mutableFloatStateOf(0f) }
 
-    val dotColor = when {
-        daysSince == null || daysSince >= 35L -> Color(0xFFFB7185)
-        daysSince >= 25L -> Gold400
-        else -> Color(0xFF34D399)
+    val statusText = when {
+        daysSince == null -> "Ready for first visit"
+        daysSince == 0L -> "Visited today"
+        daysSince == 1L -> "Visited yesterday"
+        else -> "Visited ${daysSince}d ago"
     }
+    val statusBg = when {
+        daysSince == null -> Color(0xAD0B1712)
+        daysSince >= 35L -> Color(0xCC5C1F1F)
+        daysSince >= 25L -> Color(0xCC5A3C0B)
+        else -> Color(0xCC124A2E)
+    }
+    val statusFg = when {
+        daysSince == null -> Color(0xFFE6F0EA)
+        daysSince >= 35L -> Color(0xFFFECACA)
+        daysSince >= 25L -> Color(0xFFFDE68A)
+        else -> Color(0xFFA7F3D0)
+    }
+
+    val cleanNight = FieldhouseSeedAndCodec.cleanMeetingNight(unit.meetingNight)
+        .takeUnless { it.equals("Meeting night TBD", ignoreCase = true) || it.equals("TBD", ignoreCase = true) }
+        .orEmpty()
+    val cleanVenue = unit.meetingLocation.trim()
+        .takeUnless { it.equals("TBD", ignoreCase = true) || it.equals("Location TBD", ignoreCase = true) }
+        .orEmpty()
+    val subtitleLine = listOf(cleanNight, cleanVenue).filter { it.isNotBlank() }.joinToString(" · ")
+        .ifBlank { "Tap to add meeting night & key leaders" }
+    val hasVenue = cleanVenue.isNotBlank() || unit.meetingAddress.isNotBlank()
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(24.dp))
     ) {
         if (dragOffsetPx != 0f) {
             Box(
@@ -935,28 +968,29 @@ fun SwipeableCompactUnitRow(
                     .background(
                         if (dragOffsetPx > 0f) Color(0xFF14532D) else Color(0xFF78350F)
                     )
-                    .padding(horizontal = 18.dp),
+                    .padding(horizontal = 22.dp),
                 contentAlignment = if (dragOffsetPx > 0f) Alignment.CenterStart else Alignment.CenterEnd
             ) {
                 Text(
-                    text = if (dragOffsetPx > 0f) "+ Log Visit" else "Maps ↗",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.ExtraBold,
+                    text = if (dragOffsetPx > 0f) "+ Log Visit" else "Directions ↗",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
             }
         }
 
         Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = if (selected) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer,
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            shadowElevation = 2.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .offset { IntOffset(dragOffsetPx.roundToInt(), 0) }
-                .then(
-                    if (selected) {
-                        Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(20.dp))
-                    } else Modifier
+                .border(
+                    width = if (selected) 2.dp else 1.dp,
+                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                    shape = RoundedCornerShape(24.dp)
                 )
                 .pointerInput(unit.id) {
                     detectHorizontalDragGestures(
@@ -981,70 +1015,146 @@ fun SwipeableCompactUnitRow(
                     onSelect()
                 }
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.weight(1f)
+            Column(modifier = Modifier.fillMaxWidth()) {
+                // Edge-to-edge AllTrails Outdoor Photo Cover
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(126.dp)
                 ) {
                     Image(
-                        painter = painterResource(
-                            id = if (unit.unitType == "Pack") R.drawable.photo_trail_bridge else R.drawable.photo_hmsr_camp
-                        ),
+                        painter = painterResource(id = unitOutdoorPhotoRes(unit.id, unit.unitType)),
                         contentDescription = unit.name,
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(16.dp))
+                        modifier = Modifier.matchParentSize()
                     )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .background(
+                                androidx.compose.ui.graphics.Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color(0x1F06100B),
+                                        Color(0x1406100B),
+                                        Color(0x9906100B)
+                                    )
+                                )
+                            )
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                        Surface(
+                            shape = CircleShape,
+                            color = Color(0x9E0B1712)
                         ) {
                             Text(
-                                unit.name,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.ExtraBold,
+                                text = if (unit.unitType == "Pack") "Cub Scout Pack" else "Scouts BSA Troop",
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        Surface(
+                            shape = CircleShape,
+                            color = statusBg
+                        ) {
+                            Text(
+                                text = statusText,
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = statusFg,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+
+                // Spacious Airy Card Body
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = unit.name,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1
                             )
-                            Box(
-                                modifier = Modifier
-                                    .size(8.dp)
-                                    .clip(CircleShape)
-                                    .background(dotColor)
-                            )
                             Text(
-                                text = daysSince?.let { "${it}d" } ?: "New",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontFamily = FontFamily.Monospace,
+                                text = "$annualCount of ${unit.annualTargetContacts} visits",
+                                style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            UnitMetricsCompletionPill(unit = unit)
                         }
                         Text(
-                            text = "${FieldhouseSeedAndCodec.cleanMeetingNight(unit.meetingNight)} · $annualCount/${unit.annualTargetContacts} yr",
-                            style = MaterialTheme.typography.bodySmall,
+                            text = subtitleLine,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                }
 
-                SmallActionPill(
-                    text = "+ Log",
-                    onClick = onLogVisit,
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    contentColor = MaterialTheme.colorScheme.onSurface
-                )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Button(
+                            onClick = {
+                                tap()
+                                onLogVisit()
+                            },
+                            shape = CircleShape,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            ),
+                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(
+                                text = "+ Log Visit",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+
+                        FilledTonalButton(
+                            onClick = {
+                                tap()
+                                if (hasVenue) onOpenMaps() else onSelect()
+                            },
+                            shape = CircleShape,
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                contentColor = MaterialTheme.colorScheme.onSurface
+                            ),
+                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
+                        ) {
+                            Text(
+                                text = if (hasVenue) "Directions" else "Open Unit",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -1067,7 +1177,8 @@ fun UnitDossierContent(
     onOpenQuickSetup: (() -> Unit)? = null,
     onOpenParkingLotPrep: (() -> Unit)? = null,
     onEditContact: ((UnitContactEntry) -> Unit)? = null,
-    onDeleteContact: ((String) -> Unit)? = null
+    onDeleteContact: ((String) -> Unit)? = null,
+    hideBanner: Boolean = false
 ) {
     val context = LocalContext.current
     var dossierTab by remember(unit.id) { mutableStateOf("pulse") }
@@ -1108,79 +1219,80 @@ fun UnitDossierContent(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        // Photographic Cover Banner + 1 Primary CTA + `⋯` Overflow
-        PhotographicCardBanner(
-            photoResId = if (unit.unitType == "Pack") R.drawable.photo_trail_bridge else R.drawable.photo_hmsr_camp,
-            badge = daysSince?.let { "${it}D AGO · ${logs.size}/${unit.annualTargetContacts} YR" } ?: "FIRST VISIT · ${logs.size}/${unit.annualTargetContacts} YR",
-            title = unit.name,
-            subtitle = "${FieldhouseSeedAndCodec.cleanMeetingNight(unit.meetingNight)} · ${unit.meetingLocation.ifBlank { "Venue TBD" }}",
-            height = 164.dp,
-            trailing = {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SmallActionPill(
-                        text = "+ Log",
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                        onClick = { onOpenContactLogger(unit.id, null) }
-                    )
-                    ActionOverflowMenuButton(
-                        options = buildList {
-                            if (onOpenParkingLotPrep != null) {
-                                add(
-                                    OverflowMenuOption("Parking-Lot Visit Prep Card", Icons.Rounded.AutoAwesome) {
-                                        onOpenParkingLotPrep()
-                                    }
-                                )
-                            }
-                            if (onOpenQuickSetup != null) {
-                                add(
-                                    OverflowMenuOption("60-Second Guided Unit Setup", Icons.Rounded.Tune) {
-                                        onOpenQuickSetup()
-                                    }
-                                )
-                            }
-                            add(
-                                OverflowMenuOption("Navigate in Google Maps", Icons.Rounded.NearMe) {
-                                    FieldhouseCoachingAndReport.openGoogleMapsNavigation(
-                                        context,
-                                        unit.meetingAddress.ifBlank { unit.meetingLocation }
+        if (!hideBanner) {
+            PhotographicCardBanner(
+                photoResId = unitOutdoorPhotoRes(unit.id, unit.unitType),
+                badge = daysSince?.let { "Visited ${it}d ago · ${logs.size}/${unit.annualTargetContacts} visits" } ?: "First visit · ${logs.size}/${unit.annualTargetContacts} visits",
+                title = unit.name,
+                subtitle = "${FieldhouseSeedAndCodec.cleanMeetingNight(unit.meetingNight)} · ${unit.meetingLocation.ifBlank { "Tap Roster to add venue" }}",
+                height = 168.dp,
+                trailing = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        SmallActionPill(
+                            text = "+ Log",
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            onClick = { onOpenContactLogger(unit.id, null) }
+                        )
+                        ActionOverflowMenuButton(
+                            options = buildList {
+                                if (onOpenParkingLotPrep != null) {
+                                    add(
+                                        OverflowMenuOption("Parking-Lot Visit Prep Card", Icons.Rounded.AutoAwesome) {
+                                            onOpenParkingLotPrep()
+                                        }
                                     )
                                 }
-                            )
-                            if (unit.pairedGroup != null) {
+                                if (onOpenQuickSetup != null) {
+                                    add(
+                                        OverflowMenuOption("60-Second Guided Unit Setup", Icons.Rounded.Tune) {
+                                            onOpenQuickSetup()
+                                        }
+                                    )
+                                }
+                                add(
+                                    OverflowMenuOption("Navigate in Google Maps", Icons.Rounded.NearMe) {
+                                        FieldhouseCoachingAndReport.openGoogleMapsNavigation(
+                                            context,
+                                            unit.meetingAddress.ifBlank { unit.meetingLocation }
+                                        )
+                                    }
+                                )
+                                if (unit.pairedGroup != null) {
+                                    add(
+                                        OverflowMenuOption(
+                                            "Log Paired ${unit.pairedGroup} Visit",
+                                            Icons.Rounded.Layers
+                                        ) {
+                                            onOpenContactLogger("paired-${unit.pairedGroup}", null)
+                                        }
+                                    )
+                                }
                                 add(
                                     OverflowMenuOption(
-                                        "Log Paired ${unit.pairedGroup} Visit",
-                                        Icons.Rounded.Layers
+                                        "Detailed Assessment & 30/60/90 Plan",
+                                        Icons.Rounded.AssignmentTurnedIn
                                     ) {
-                                        onOpenContactLogger("paired-${unit.pairedGroup}", null)
+                                        openDetailedAssessment()
+                                    }
+                                )
+                                add(
+                                    OverflowMenuOption("Schedule Visit on Calendar", Icons.Rounded.Event) {
+                                        onScheduleVisit(unit)
+                                    }
+                                )
+                                add(
+                                    OverflowMenuOption("Edit Roster, Venue & COR", Icons.Rounded.Edit) {
+                                        dossierTab = "roster"
+                                        editingRoster = true
                                     }
                                 )
                             }
-                            add(
-                                OverflowMenuOption(
-                                    "Detailed Assessment & 30/60/90 Plan",
-                                    Icons.Rounded.AssignmentTurnedIn
-                                ) {
-                                    openDetailedAssessment()
-                                }
-                            )
-                            add(
-                                OverflowMenuOption("Schedule Visit on Calendar", Icons.Rounded.Event) {
-                                    onScheduleVisit(unit)
-                                }
-                            )
-                            add(
-                                OverflowMenuOption("Edit Roster, Venue & COR", Icons.Rounded.Edit) {
-                                    dossierTab = "roster"
-                                    editingRoster = true
-                                }
-                            )
-                        }
-                    )
+                        )
+                    }
                 }
-            }
-        )
+            )
+        }
 
         SegmentedSubViewBar(
             items = listOf(

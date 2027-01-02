@@ -372,6 +372,7 @@ export const App: React.FC = () => {
   const [redLanternOpen, setRedLanternOpen] = useState(false);
   const [nativeAuthMode, setNativeAuthMode] = useState<boolean>(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [inboxScheduleModalOpen, setInboxScheduleModalOpen] = useState(false);
   const [jumpTargetId, setJumpTargetId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [canUndo, setCanUndo] = useState(false);
@@ -1180,10 +1181,10 @@ export const App: React.FC = () => {
   };
 
   const navItems: { id: TabId; label: string; icon: React.ReactNode }[] = [
-    { id: 'units', label: 'My 6 Units', icon: <Compass className="h-5 w-5" /> },
-    { id: 'roundtable', label: 'Frontier RT', icon: <Tent className="h-5 w-5" /> },
+    { id: 'units', label: 'My Units', icon: <Compass className="h-5 w-5" /> },
+    { id: 'roundtable', label: 'Roundtable', icon: <Tent className="h-5 w-5" /> },
     { id: 'troop377', label: 'Troop 377', icon: <Flame className="h-5 w-5" /> },
-    { id: 'policy2027', label: '2027 Policy', icon: <BookOpen className="h-5 w-5" /> },
+    { id: 'policy2027', label: '2027 Rules', icon: <BookOpen className="h-5 w-5" /> },
   ];
 
   const openMonthlyDistrictReport = useCallback(() => {
@@ -1342,18 +1343,143 @@ export const App: React.FC = () => {
             setContactPrefill(null);
             setContactModalOpen(true);
           }}
-          onOpenCommandPalette={() => setCommandPaletteOpen(true)}
+          onOpenCommandPalette={() => setGlobalSearchOpen(true)}
           onOpenMonthlyReport={openMonthlyDistrictReport}
           onOpenRedLantern={() => setRedLanternOpen(true)}
           onOpenGmailCalendarSync={() => setGmailCalendarSyncOpen(true)}
           onOpenSettings={() => setSettingsOpen(true)}
+          onOpenInboxAndSchedule={() => setInboxScheduleModalOpen(true)}
           unsyncedMyScoutingCount={unsyncedMyScoutingCount}
           onOpenMyScoutingQueue={() => setMyScoutingQueueOpen(true)}
           isOnline={isOnline}
           cloudSyncedUserEmail={currentUser?.email ?? null}
         />
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-5 sm:px-8 pt-5 pb-36 lg:pb-16 space-y-6">
+        {inboxScheduleModalOpen && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
+            onClick={() => setInboxScheduleModalOpen(false)}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Inbox and Schedule"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="fieldhouse-card max-h-[88vh] w-full max-w-2xl overflow-y-auto p-5 sm:p-6 space-y-5"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-lg font-bold">Inbox &amp; Schedule</h2>
+                <button
+                  type="button"
+                  onClick={() => setInboxScheduleModalOpen(false)}
+                  className="fh-btn-tonal px-3.5 py-1.5 text-xs"
+                >
+                  Close
+                </button>
+              </div>
+
+              <MilestoneAndTonightStrip
+                milestones={state.milestones}
+                units={state.units}
+                frontierOnly={state.frontierOnlyFilter}
+                onToggleFrontierOnly={() =>
+                  commitState(
+                    (prev) => ({ ...prev, frontierOnlyFilter: !prev.frontierOnlyFilter }),
+                    false
+                  )
+                }
+                onOpenUnitContact={(unitTarget) => {
+                  setInboxScheduleModalOpen(false);
+                  setContactTargetUnit(unitTarget);
+                  setContactPrefill(null);
+                  setContactModalOpen(true);
+                }}
+                onOpenIcsImport={() => {
+                  setInboxScheduleModalOpen(false);
+                  setIcsImportOpen(true);
+                }}
+                scheduleManagerOpen={scheduleManagerOpen}
+                onToggleScheduleManager={() => setScheduleManagerOpen((v) => !v)}
+                onAddMilestone={(ms) => {
+                  commitState((prev) => ({
+                    ...prev,
+                    milestones: [...prev.milestones, ms].sort((a, b) =>
+                      a.date.localeCompare(b.date)
+                    ),
+                  }));
+                  showToast(`Added "${ms.title}" (${ms.date})`);
+                }}
+                onDeleteMilestone={(id) => {
+                  commitState((prev) => ({
+                    ...prev,
+                    milestones: prev.milestones.filter((m) => m.id !== id),
+                  }));
+                  showToast('Removed schedule item');
+                }}
+              />
+
+              {scheduleManagerOpen && (
+                <Wave4MilestoneRadarCrudCard
+                  milestones={state.milestones}
+                  frontierOnly={state.frontierOnlyFilter}
+                  onReplaceMilestones={(nextMilestones) =>
+                    commitState((prev) => ({ ...prev, milestones: nextMilestones }))
+                  }
+                  onToast={showToast}
+                />
+              )}
+
+              <TonightsMissionCommandBar
+                state={state}
+                onUpdateSeason2Wave5={(updatedS2W5) =>
+                  commitState((prev) => ({
+                    ...prev,
+                    season2Wave5Operations: updatedS2W5,
+                  }))
+                }
+                onUpdateSeason2Wave10={(updatedS2W10) =>
+                  commitState((prev) => ({
+                    ...prev,
+                    season2Wave10Operations: updatedS2W10,
+                  }))
+                }
+                onNavigateTarget={(targetTab, targetUnitId) => {
+                  setInboxScheduleModalOpen(false);
+                  if (targetUnitId) {
+                    selectOrgWorkspace(`unit:${targetUnitId}` as ActiveOrgSectionId);
+                  } else {
+                    selectPrimaryTab(targetTab);
+                  }
+                }}
+                onOpenContactLogger={(unitTarget, prefillGoal) => {
+                  setInboxScheduleModalOpen(false);
+                  setEditingContact(null);
+                  setContactTargetUnit(unitTarget || selectedUnitId || 'pack-307');
+                  setContactPrefill(
+                    prefillGoal
+                      ? {
+                          goals: prefillGoal,
+                          followUp: 'Follow up before next Frontier Roundtable',
+                        }
+                      : null
+                  );
+                  setContactModalOpen(true);
+                }}
+                onOpenGlobalSearch={() => {
+                  setInboxScheduleModalOpen(false);
+                  setGlobalSearchOpen(true);
+                }}
+                onOpenMyScoutingQueue={() => {
+                  setInboxScheduleModalOpen(false);
+                  setMyScoutingQueueOpen(true);
+                }}
+                onToast={showToast}
+              />
+            </div>
+          </div>
+        )}
+
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 sm:px-8 pt-5 pb-32 lg:pb-16 space-y-6">
           {/* Native Pixel App Cloud Sync Handoff Banner (?nativeAuth=1) */}
           {nativeAuthMode && (
             <section className="fieldhouse-card p-5 sm:p-6 space-y-3 border border-amber-400/40">
@@ -1389,94 +1515,6 @@ export const App: React.FC = () => {
               )}
             </section>
           )}
-
-          {/* Compact Collapsible 14-Day Schedule & Tonight Strip */}
-          <MilestoneAndTonightStrip
-            milestones={state.milestones}
-            units={state.units}
-            frontierOnly={state.frontierOnlyFilter}
-            onToggleFrontierOnly={() =>
-              commitState(
-                (prev) => ({ ...prev, frontierOnlyFilter: !prev.frontierOnlyFilter }),
-                false
-              )
-            }
-            onOpenUnitContact={(unitTarget) => {
-              setContactTargetUnit(unitTarget);
-              setContactPrefill(null);
-              setContactModalOpen(true);
-            }}
-            onOpenIcsImport={() => setIcsImportOpen(true)}
-            scheduleManagerOpen={scheduleManagerOpen}
-            onToggleScheduleManager={() => setScheduleManagerOpen((v) => !v)}
-            onAddMilestone={(ms) => {
-              commitState((prev) => ({
-                ...prev,
-                milestones: [...prev.milestones, ms].sort((a, b) =>
-                  a.date.localeCompare(b.date)
-                ),
-              }));
-              showToast(`Added "${ms.title}" (${ms.date})`);
-            }}
-            onDeleteMilestone={(id) => {
-              commitState((prev) => ({
-                ...prev,
-                milestones: prev.milestones.filter((m) => m.id !== id),
-              }));
-              showToast('Removed schedule item');
-            }}
-          />
-
-          {scheduleManagerOpen && (
-            <Wave4MilestoneRadarCrudCard
-              milestones={state.milestones}
-              frontierOnly={state.frontierOnlyFilter}
-              onReplaceMilestones={(nextMilestones) =>
-                commitState((prev) => ({ ...prev, milestones: nextMilestones }))
-              }
-              onToast={showToast}
-            />
-          )}
-
-          {/* Unified Tonight's Mission Command Bar & 14-Day Priority Inbox */}
-          <TonightsMissionCommandBar
-            state={state}
-            onUpdateSeason2Wave5={(updatedS2W5) =>
-              commitState((prev) => ({
-                ...prev,
-                season2Wave5Operations: updatedS2W5,
-              }))
-            }
-            onUpdateSeason2Wave10={(updatedS2W10) =>
-              commitState((prev) => ({
-                ...prev,
-                season2Wave10Operations: updatedS2W10,
-              }))
-            }
-            onNavigateTarget={(targetTab, targetUnitId) => {
-              if (targetUnitId) {
-                selectOrgWorkspace(`unit:${targetUnitId}` as ActiveOrgSectionId);
-              } else {
-                selectPrimaryTab(targetTab);
-              }
-            }}
-            onOpenContactLogger={(unitTarget, prefillGoal) => {
-              setEditingContact(null);
-              setContactTargetUnit(unitTarget || selectedUnitId || 'pack-307');
-              setContactPrefill(
-                prefillGoal
-                  ? {
-                      goals: prefillGoal,
-                      followUp: 'Follow up before next Frontier Roundtable',
-                    }
-                  : null
-              );
-              setContactModalOpen(true);
-            }}
-            onOpenGlobalSearch={() => setGlobalSearchOpen(true)}
-            onOpenMyScoutingQueue={() => setMyScoutingQueueOpen(true)}
-            onToast={showToast}
-          />
 
           {/* ================================================================
               ROLE 1: MY 6 UNITS (UNIT COMMISSIONER)
@@ -1585,23 +1623,54 @@ export const App: React.FC = () => {
               />
             ) : (
               <div className="space-y-6">
-                <RoleSubTabBar<UcPortfolioSubSectionId>
-                  ariaLabel="My 6 Units views"
-                  activeId={ucRollupSection}
-                  onSelect={setUcRollupSection}
-                  items={[
-                    { id: 'overview', label: '6 Units', badge: state.units.length },
-                    { id: 'renewals', label: 'Bridging & Paired' },
-                    { id: 'corps', label: 'Awards & UC Team' },
-                    { id: 'vault', label: 'Voice & Vault' },
-                  ]}
-                />
+                {ucRollupSection !== 'overview' && (
+                  <div className="flex items-center justify-between gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setUcRollupSection('overview')}
+                      className="fh-btn-tonal px-4 py-2 text-xs font-bold"
+                    >
+                      ← My 6 Units
+                    </button>
+                    <span className="text-sm font-bold">
+                      {ucRollupSection === 'renewals'
+                        ? 'Bridging & Renewals'
+                        : ucRollupSection === 'corps'
+                          ? 'Awards & UC Team'
+                          : 'Voice & Vault'}
+                    </span>
+                  </div>
+                )}
 
                 {ucRollupSection === 'overview' && (
                   <div className="space-y-6">
+                    <div className="flex items-center justify-between gap-4 pt-1">
+                      <div>
+                        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+                          My 6 Units
+                        </h1>
+                        <p className="text-sm" style={{ color: 'var(--fh-ink-muted)' }}>
+                          Frontier District · 4 Packs &amp; 2 Troops
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingContact(null);
+                          setContactTargetUnit(selectedUnitId || 'pack-358');
+                          setContactPrefill(null);
+                          setContactModalOpen(true);
+                        }}
+                        className="fh-btn-primary h-10 px-5 text-xs shadow-sm"
+                      >
+                        + Log Visit
+                      </button>
+                    </div>
+
                     <UnitsHubTab
                       controlledSection="portfolio"
                       hideSubNav
+                      hideHero
                       hideStackedExtras
                       fullState={state}
                       units={state.units}
@@ -2051,6 +2120,35 @@ export const App: React.FC = () => {
                         onToast={showToast}
                       />
                     </CollapsibleToolsSection>
+
+                    <div className="fieldhouse-card p-5 space-y-3">
+                      <span className="block text-sm font-bold">
+                        More Commissioner Workspaces
+                      </span>
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => setUcRollupSection('renewals')}
+                          className="fh-btn-tonal px-4 py-2 text-xs"
+                        >
+                          Bridging &amp; Renewals
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setUcRollupSection('corps')}
+                          className="fh-btn-tonal px-4 py-2 text-xs"
+                        >
+                          Awards &amp; UC Team
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setUcRollupSection('vault')}
+                          className="fh-btn-tonal px-4 py-2 text-xs"
+                        >
+                          Voice &amp; Vault
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 )}
 
@@ -3855,11 +3953,18 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      {/* MOBILE FLOATING NAVIGATION DOCK (<1024px) */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-5 pb-dock-safe lg:hidden">
+      {/* ALLTRAILS-STYLE CLEAR 4-TAB MOBILE BOTTOM BAR (<1024px) */}
+      <div
+        className="fixed inset-x-0 bottom-0 z-40 lg:hidden backdrop-blur-xl"
+        style={{
+          backgroundColor: 'var(--fh-dock-bg)',
+          borderTop: '1px solid var(--fh-outline)',
+          paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+        }}
+      >
         <nav
           aria-label="Primary Fieldhouse Tabs"
-          className="fh-floating-dock pointer-events-auto flex items-center gap-1.5 rounded-full px-2.5 py-2"
+          className="mx-auto grid max-w-lg grid-cols-4 gap-1 px-2 py-1.5"
         >
           {navItems.map((tab) => {
             const active = activeTab === tab.id;
@@ -3873,15 +3978,24 @@ export const App: React.FC = () => {
                   selectPrimaryTab(tab.id);
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className={`flex h-12 items-center justify-center gap-2 rounded-full transition-all duration-200 ${
-                  active ? 'fh-btn-primary px-5 shadow-sm' : 'px-4 opacity-75 hover:opacity-100'
-                }`}
-                style={!active ? { color: 'var(--fh-ink-muted)' } : undefined}
+                className="flex flex-col items-center justify-center gap-1 rounded-2xl py-1.5 transition"
+                style={{
+                  color: active ? 'var(--fh-primary)' : 'var(--fh-ink-muted)',
+                }}
               >
-                {tab.icon}
-                {active && (
-                  <span className="text-xs font-extrabold whitespace-nowrap">{tab.label}</span>
-                )}
+                <span
+                  className="flex h-8 w-14 items-center justify-center rounded-full transition"
+                  style={{
+                    backgroundColor: active
+                      ? 'color-mix(in srgb, var(--fh-primary) 16%, transparent)'
+                      : 'transparent',
+                  }}
+                >
+                  {tab.icon}
+                </span>
+                <span className={`text-[11px] leading-none ${active ? 'font-bold' : 'font-medium'}`}>
+                  {tab.label}
+                </span>
               </button>
             );
           })}

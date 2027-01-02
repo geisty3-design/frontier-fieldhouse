@@ -141,10 +141,10 @@ private data class NavMeta(
 )
 
 private val NAV_ITEMS = listOf(
-    NavMeta(FieldhouseTab.UNITS, "My 6 Units", Icons.Rounded.Explore),
-    NavMeta(FieldhouseTab.ROUNDTABLE, "Frontier RT", Icons.Rounded.Groups),
+    NavMeta(FieldhouseTab.UNITS, "My Units", Icons.Rounded.Explore),
+    NavMeta(FieldhouseTab.ROUNDTABLE, "Roundtable", Icons.Rounded.Groups),
     NavMeta(FieldhouseTab.TROOP_377, "Troop 377", Icons.Rounded.LocalFireDepartment),
-    NavMeta(FieldhouseTab.POLICY_2027, "2027 Policy", Icons.Rounded.MenuBook),
+    NavMeta(FieldhouseTab.POLICY_2027, "2027 Rules", Icons.Rounded.MenuBook),
 )
 
 private data class QuickVerdictItem(
@@ -227,6 +227,7 @@ fun FrontierFieldhouseScreen(
     var activeTab by remember { mutableStateOf(FieldhouseTab.UNITS) }
     var activeOrgId by remember { mutableStateOf("uc-portfolio") }
     var showScheduleManager by remember { mutableStateOf(false) }
+    var showMissionInboxModal by remember { mutableStateOf(false) }
     var controlledRtSection by remember { mutableStateOf("cadence") }
     var selectedUnitId by remember { mutableStateOf("pack-358") }
     var openDossierOnPhone by remember { mutableStateOf(false) }
@@ -698,51 +699,9 @@ fun FrontierFieldhouseScreen(
                 onDeleteMilestone = { msId ->
                     onUpdateState(state.copy(milestones = state.milestones.filterNot { it.id == msId }))
                     toast("Removed schedule item")
-                }
+                },
+                onOpenMissionInbox = { showMissionInboxModal = true }
             )
-
-            Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)) {
-                TonightsMissionCommandBentoBar(
-                    state = state,
-                    onUpdateSeason2Wave5 = { nextS2W5 ->
-                        onUpdateState(state.copy(season2Wave5Operations = nextS2W5))
-                    },
-                    onUpdateSeason2Wave10 = { nextS2W10 ->
-                        onUpdateState(state.copy(season2Wave10Operations = nextS2W10))
-                    },
-                    onNavigateTarget = { tabKey, unitId ->
-                        if (!unitId.isNullOrBlank()) {
-                            selectedUnitId = unitId
-                            activeTab = FieldhouseTab.UNITS
-                            activeOrgId = "unit:$unitId"
-                            openDossierOnPhone = false
-                        } else {
-                            val mappedTab = when (tabKey) {
-                                "roundtable" -> FieldhouseTab.ROUNDTABLE
-                                "troop377" -> FieldhouseTab.TROOP_377
-                                "policy2027" -> FieldhouseTab.POLICY_2027
-                                else -> FieldhouseTab.UNITS
-                            }
-                            syncTabAndOrg(mappedTab)
-                        }
-                    },
-                    onOpenContactLogger = { unitTarget, prefillGoal ->
-                        editingContactEntry = null
-                        contactLoggerTarget = unitTarget ?: selectedUnitId
-                        contactLoggerPrefill = if (!prefillGoal.isNullOrBlank()) {
-                            ContactPrefillKt(
-                                strengths = "",
-                                goals = prefillGoal,
-                                followUp = "Check progress before next Frontier Roundtable"
-                            )
-                        } else null
-                        showContactLogger = true
-                    },
-                    onOpenGlobalSearch = { showGlobalSearch = true },
-                    onOpenMyScoutingQueue = { showMyScoutingQueueDialog = true },
-                    onToast = ::toast
-                )
-            }
 
             Box(
                 modifier = Modifier
@@ -848,55 +807,52 @@ fun FrontierFieldhouseScreen(
             }
         }
 
-        // Snackbar positioned cleanly above floating spatial dock
+        // Snackbar positioned cleanly above AllTrails bottom navigation bar
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(bottom = 80.dp, start = 20.dp, end = 20.dp)
+                .padding(bottom = 86.dp, start = 20.dp, end = 20.dp)
         )
 
         // =====================================================================
-        // ANDROID 18 FLOATING SPATIAL CAPSULE NAVIGATION DOCK
+        // ALLTRAILS-STYLE CLEAR 4-TAB BOTTOM NAVIGATION BAR (ICON + LABEL)
         // =====================================================================
-        Box(
+        Surface(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 18.dp, vertical = 12.dp),
-            contentAlignment = Alignment.Center,
+                .fillMaxWidth(),
+            color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.97f),
+            shadowElevation = 12.dp,
+            tonalElevation = 3.dp
         ) {
-            Surface(
-                shape = RoundedCornerShape(36.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.96f),
-                shadowElevation = 14.dp,
-                tonalElevation = 6.dp,
-            ) {
+            Column(modifier = Modifier.navigationBarsPadding()) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Row(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     NAV_ITEMS.forEach { meta ->
                         val isSelected = activeTab == meta.tab
+                        val itemTint by animateColorAsState(
+                            targetValue = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                            label = "navItemTint",
+                        )
                         val pillBg by animateColorAsState(
-                            targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                            targetValue = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent,
                             animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
                             label = "navPillBg",
                         )
-                        val iconTint by animateColorAsState(
-                            targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                            label = "navIconTint",
-                        )
 
-                        Row(
+                        Column(
                             modifier = Modifier
-                                .height(46.dp)
-                                .clip(CircleShape)
-                                .background(pillBg)
+                                .weight(1f)
+                                .clip(RoundedCornerShape(16.dp))
                                 .clickable {
                                     tap()
                                     showScheduleManager = false
@@ -908,37 +864,31 @@ fun FrontierFieldhouseScreen(
                                         syncTabAndOrg(meta.tab)
                                     }
                                 }
-                                .padding(horizontal = if (isSelected) 16.dp else 13.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center,
+                                .padding(vertical = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
-                            Icon(
-                                imageVector = meta.icon,
-                                contentDescription = meta.label,
-                                tint = iconTint,
-                                modifier = Modifier.size(21.dp),
-                            )
-                            AnimatedVisibility(
-                                visible = isSelected,
-                                enter = fadeIn() + expandHorizontally(
-                                    animationSpec = spring(
-                                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                                        stiffness = Spring.StiffnessMedium,
-                                    )
-                                ),
-                                exit = fadeOut() + shrinkHorizontally(),
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(pillBg)
+                                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Row {
-                                    Spacer(Modifier.width(7.dp))
-                                    Text(
-                                        text = meta.label,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = iconTint,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        maxLines = 1,
-                                    )
-                                }
+                                Icon(
+                                    imageVector = meta.icon,
+                                    contentDescription = meta.label,
+                                    tint = itemTint,
+                                    modifier = Modifier.size(22.dp),
+                                )
                             }
+                            Text(
+                                text = meta.label,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = itemTint,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1,
+                            )
                         }
                     }
                 }
@@ -1309,7 +1259,7 @@ fun FrontierFieldhouseScreen(
                 Text(
                     text = "My Scouting Schedule",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.Bold
                 )
             },
             text = {
@@ -1336,14 +1286,134 @@ fun FrontierFieldhouseScreen(
             }
         )
     }
+
+    if (showMissionInboxModal) {
+        AlertDialog(
+            onDismissRequest = { showMissionInboxModal = false },
+            title = {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Inbox & Schedule",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                    SmallActionPill(
+                        text = "My Schedule",
+                        icon = Icons.Rounded.CalendarMonth,
+                        onClick = {
+                            showMissionInboxModal = false
+                            showScheduleManager = true
+                        }
+                    )
+                }
+            },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 460.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (unsyncedMyScoutingCount > 0) {
+                        TonalListTile(
+                            onClick = {
+                                showMissionInboxModal = false
+                                showMyScoutingQueueDialog = true
+                            }
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "$unsyncedMyScoutingCount visit log(s) ready for my.scouting",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                SmallActionPill(
+                                    text = "Open Queue",
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                    onClick = {
+                                        showMissionInboxModal = false
+                                        showMyScoutingQueueDialog = true
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    TonightsMissionCommandBentoBar(
+                        state = state,
+                        onUpdateSeason2Wave5 = { nextS2W5 ->
+                            onUpdateState(state.copy(season2Wave5Operations = nextS2W5))
+                        },
+                        onUpdateSeason2Wave10 = { nextS2W10 ->
+                            onUpdateState(state.copy(season2Wave10Operations = nextS2W10))
+                        },
+                        onNavigateTarget = { tabKey, unitId ->
+                            showMissionInboxModal = false
+                            if (!unitId.isNullOrBlank()) {
+                                selectedUnitId = unitId
+                                activeTab = FieldhouseTab.UNITS
+                                activeOrgId = "unit:$unitId"
+                                openDossierOnPhone = false
+                            } else {
+                                val mappedTab = when (tabKey) {
+                                    "roundtable" -> FieldhouseTab.ROUNDTABLE
+                                    "troop377" -> FieldhouseTab.TROOP_377
+                                    "policy2027" -> FieldhouseTab.POLICY_2027
+                                    else -> FieldhouseTab.UNITS
+                                }
+                                syncTabAndOrg(mappedTab)
+                            }
+                        },
+                        onOpenContactLogger = { unitTarget, prefillGoal ->
+                            showMissionInboxModal = false
+                            editingContactEntry = null
+                            contactLoggerTarget = unitTarget ?: selectedUnitId
+                            contactLoggerPrefill = if (!prefillGoal.isNullOrBlank()) {
+                                ContactPrefillKt(
+                                    strengths = "",
+                                    goals = prefillGoal,
+                                    followUp = "Check progress before next Frontier Roundtable"
+                                )
+                            } else null
+                            showContactLogger = true
+                        },
+                        onOpenGlobalSearch = {
+                            showMissionInboxModal = false
+                            showGlobalSearch = true
+                        },
+                        onOpenMyScoutingQueue = {
+                            showMissionInboxModal = false
+                            showMyScoutingQueueDialog = true
+                        },
+                        onToast = ::toast
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showMissionInboxModal = false }) {
+                    Text("Close")
+                }
+            }
+        )
+    }
 }
 
 @Composable
 private fun SpatialTopHeader(
-    activeTab: FieldhouseTab = FieldhouseTab.UNITS,
-    milestones: List<DistrictMilestone>,
+    @Suppress("UNUSED_PARAMETER") activeTab: FieldhouseTab = FieldhouseTab.UNITS,
+    @Suppress("UNUSED_PARAMETER") milestones: List<DistrictMilestone>,
     units: List<FrontierUnit>,
-    profile: ScouterProfileOverride,
+    @Suppress("UNUSED_PARAMETER") profile: ScouterProfileOverride,
     focusLens: String,
     frontierOnly: Boolean,
     privacyBlurMode: Boolean,
@@ -1360,7 +1430,7 @@ private fun SpatialTopHeader(
     onCycleThemeMode: () -> Unit,
     @Suppress("UNUSED_PARAMETER") onToggleDynamicColor: () -> Unit,
     onToggleFrontierOnly: () -> Unit,
-    onOpenQuickLog: (String) -> Unit,
+    @Suppress("UNUSED_PARAMETER") onOpenQuickLog: (String) -> Unit,
     onOpenQuickJump: () -> Unit,
     onOpenRedLantern: () -> Unit,
     onOpenOtaUpdater: () -> Unit,
@@ -1368,305 +1438,265 @@ private fun SpatialTopHeader(
     capturedBeansCount: Int = 0,
     onOpenDreambeansSheet: () -> Unit = {},
     onOpenGmailCalendarSync: () -> Unit = {},
-    scheduleManagerOpen: Boolean = false,
+    @Suppress("UNUSED_PARAMETER") scheduleManagerOpen: Boolean = false,
     onToggleScheduleManager: () -> Unit = {},
-    onAddMilestone: (DistrictMilestone) -> Unit = {},
-    onDeleteMilestone: (String) -> Unit = {}
+    @Suppress("UNUSED_PARAMETER") onAddMilestone: (DistrictMilestone) -> Unit = {},
+    @Suppress("UNUSED_PARAMETER") onDeleteMilestone: (String) -> Unit = {},
+    onOpenMissionInbox: () -> Unit = {}
 ) {
-    val context = LocalContext.current
     val tap = rememberHapticTap()
-    var expanded by remember { mutableStateOf(false) }
-    var addingMilestone by remember { mutableStateOf(false) }
-    var draftMsTitle by remember { mutableStateOf("") }
-    var draftMsDate by remember { mutableStateOf(LocalDate.now().plusDays(7).toString()) }
-    var draftMsCategory by remember { mutableStateOf("Commissioner") }
-    var draftMsFrontier by remember { mutableStateOf(true) }
     var toolsMenuOpen by remember { mutableStateOf(false) }
-
-    LaunchedEffect(activeTab) {
-        expanded = false
-        addingMilestone = false
-    }
 
     val todayIsoDow = LocalDate.now().dayOfWeek.value
     val tonightUnits = remember(units, todayIsoDow) {
         units.filter { FieldhouseCoachingAndReport.inferIsoDayOfWeek(it.meetingNight) == todayIsoDow }
     }
 
-    val filtered = remember(milestones, frontierOnly) {
-        milestones.filter { !frontierOnly || it.isFrontier }
-            .map { it to FieldhouseDomainLogic.daysUntil(it.date) }
-            .sortedBy { it.second }
-    }
-    val nextUp = filtered.firstOrNull { it.second >= -1L } ?: filtered.firstOrNull()
-
     val themeLabel = when (themeMode) {
-        "campfire" -> "Campfire Tent"
+        "campfire" -> "Campfire Night"
         "daylight" -> "Daylight Trail"
-        else -> "Pine Slate"
+        else -> "Woodland Dark"
     }
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.weight(1f)
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(15.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.size(42.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            Icons.Rounded.Explore,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(21.dp)
-                        )
-                    }
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = "Frontier Fieldhouse",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (cloudAccount != null) {
-                            Icon(
-                                Icons.Rounded.CloudDone,
-                                contentDescription = "Cloud Synced",
-                                tint = Color(0xFF34D399),
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    }
-                    Text(
-                        text = "${profile.name} · v${BuildConfig.VERSION_NAME}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            // Spacious Icon Cluster + Unsynced my.scouting Queue Pill
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (unsyncedMyScoutingCount > 0) {
-                    SmallActionPill(
-                        text = "my.scouting $unsyncedMyScoutingCount",
-                        containerColor = Gold400,
-                        contentColor = Pine950,
-                        onClick = onOpenMyScoutingQueue
-                    )
-                }
-
-                if (canUndo) {
-                    HeaderCircleButton(
-                        icon = Icons.Rounded.Undo,
-                        contentDescription = "Undo last change",
-                        onClick = onUndo
-                    )
-                }
-
-                HeaderCircleButton(
-                    icon = Icons.Rounded.Search,
-                    contentDescription = "Quick Jump Search",
-                    onClick = onOpenQuickJump
-                )
-
-                Box {
-                    HeaderCircleButton(
-                        icon = Icons.Rounded.Tune,
-                        contentDescription = "Field Tools & Sync",
-                        active = privacyBlurMode || focusLens != "all",
-                        onClick = { toolsMenuOpen = true }
-                    )
-
-                    DropdownMenu(
-                        expanded = toolsMenuOpen,
-                        onDismissRequest = { toolsMenuOpen = false },
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        shape = RoundedCornerShape(22.dp)
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text("Sync Gmail & Google Calendar", fontWeight = FontWeight.Bold) },
-                            leadingIcon = {
-                                Icon(
-                                    Icons.Rounded.CloudDone,
-                                    contentDescription = null,
-                                    tint = Color(0xFF34D399)
-                                )
-                            },
-                            onClick = {
-                                tap()
-                                toolsMenuOpen = false
-                                onOpenGmailCalendarSync()
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Field Sparks & Dreambeans ($capturedBeansCount)") },
-                            leadingIcon = {
-                                Icon(
-                                    Icons.Rounded.AutoAwesome,
-                                    contentDescription = null,
-                                    tint = Gold400
-                                )
-                            },
-                            onClick = {
-                                tap()
-                                toolsMenuOpen = false
-                                onOpenDreambeansSheet()
-                            }
-                        )
-                        if (focusLens != "all") {
-                            DropdownMenuItem(
-                                text = { Text("Clear Role Filter ($focusLens)") },
-                                onClick = {
-                                    tap()
-                                    toolsMenuOpen = false
-                                    onSelectFocusLens("all")
-                                }
-                            )
-                        }
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                        DropdownMenuItem(
-                            text = { Text("Privacy Shield (${if (privacyBlurMode) "ON" else "OFF"})") },
-                            leadingIcon = {
-                                Icon(
-                                    if (privacyBlurMode) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            },
-                            onClick = {
-                                tap()
-                                toolsMenuOpen = false
-                                onTogglePrivacyBlur()
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Tent Red Map Lantern") },
-                            leadingIcon = {
-                                Icon(
-                                    Icons.Rounded.WbTwilight,
-                                    contentDescription = null,
-                                    tint = Color(0xFFF87171)
-                                )
-                            },
-                            onClick = {
-                                tap()
-                                toolsMenuOpen = false
-                                onOpenRedLantern()
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Theme: $themeLabel") },
-                            leadingIcon = {
-                                Icon(
-                                    Icons.Rounded.Palette,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            },
-                            onClick = {
-                                tap()
-                                toolsMenuOpen = false
-                                onCycleThemeMode()
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text("Scope: ${if (frontierOnly) "Frontier Only" else "All Council"}") },
-                            leadingIcon = {
-                                Icon(
-                                    Icons.Rounded.FilterAlt,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            },
-                            onClick = {
-                                tap()
-                                toolsMenuOpen = false
-                                onToggleFrontierOnly()
-                            }
-                        )
-                    }
-                }
-
-                HeaderCircleButton(
-                    icon = Icons.Rounded.Settings,
-                    contentDescription = "Settings",
-                    active = latestRelease?.isNewer == true,
-                    onClick = onOpenSettings
-                )
-            }
-        }
-
-        // Automatic "Who Meets Tonight?" Live Radar Capsule
-        if (tonightUnits.isNotEmpty()) {
+            // Single Clean AllTrails Floating Pill Search Bar
             Surface(
                 shape = CircleShape,
-                color = Color(0xFF14532D),
-                modifier = Modifier.fillMaxWidth()
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                shadowElevation = 2.dp,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(46.dp)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                    .clip(CircleShape)
+                    .clickable {
+                        tap()
+                        onOpenQuickJump()
+                    }
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Search,
+                        contentDescription = "Search",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
                     Text(
-                        text = "🌲 Tonight: ${tonightUnits.joinToString(" & ") { it.name }}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Color(0xFFD4F7E3),
-                        fontWeight = FontWeight.ExtraBold,
+                        text = "Search units, events, rules...",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        SmallActionPill(
-                            text = "Maps",
-                            icon = Icons.Rounded.NearMe,
-                            onClick = {
-                                val first = tonightUnits.first()
-                                FieldhouseCoachingAndReport.openGoogleMapsNavigation(
-                                    context,
-                                    first.meetingAddress.ifBlank { first.meetingLocation }
+                    if (cloudAccount != null) {
+                        Icon(
+                            imageVector = Icons.Rounded.CloudDone,
+                            contentDescription = "Cloud Synced",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
+
+            if (canUndo) {
+                HeaderCircleButton(
+                    icon = Icons.Rounded.Undo,
+                    contentDescription = "Undo",
+                    onClick = onUndo
+                )
+            }
+
+            HeaderCircleButton(
+                icon = if (themeMode == "daylight") Icons.Rounded.DarkMode else Icons.Rounded.WbSunny,
+                contentDescription = "Switch Theme ($themeLabel)",
+                onClick = onCycleThemeMode
+            )
+
+            HeaderCircleButton(
+                icon = Icons.Rounded.Notifications,
+                contentDescription = "Inbox & Schedule",
+                active = unsyncedMyScoutingCount > 0 || tonightUnits.isNotEmpty(),
+                onClick = onOpenMissionInbox
+            )
+
+            Box {
+                HeaderCircleButton(
+                    icon = Icons.Rounded.MoreVert,
+                    contentDescription = "Menu & Settings",
+                    active = latestRelease?.isNewer == true || privacyBlurMode,
+                    onClick = { toolsMenuOpen = true }
+                )
+
+                DropdownMenu(
+                    expanded = toolsMenuOpen,
+                    onDismissRequest = { toolsMenuOpen = false },
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = RoundedCornerShape(20.dp)
+                ) {
+                    DropdownMenuItem(
+                        text = { Text("Settings, Cloud Sync & Backup", fontWeight = FontWeight.SemiBold) },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Rounded.Settings,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        onClick = {
+                            tap()
+                            toolsMenuOpen = false
+                            onOpenSettings()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Sync Gmail & Google Calendar") },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Rounded.CloudDone,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        onClick = {
+                            tap()
+                            toolsMenuOpen = false
+                            onOpenGmailCalendarSync()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("My Scouting Schedule") },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Rounded.CalendarMonth,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        onClick = {
+                            tap()
+                            toolsMenuOpen = false
+                            onToggleScheduleManager()
+                        }
+                    )
+                    if (unsyncedMyScoutingCount > 0) {
+                        DropdownMenuItem(
+                            text = { Text("my.scouting Paste Queue ($unsyncedMyScoutingCount)") },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Rounded.ContentCopy,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
                                 )
+                            },
+                            onClick = {
+                                tap()
+                                toolsMenuOpen = false
+                                onOpenMyScoutingQueue()
                             }
                         )
-                        SmallActionPill(
-                            text = "+ Log",
-                            containerColor = Gold400,
-                            contentColor = Pine950,
+                    }
+                    DropdownMenuItem(
+                        text = { Text("Field Notes & Sparks ($capturedBeansCount)") },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Rounded.AutoAwesome,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        onClick = {
+                            tap()
+                            toolsMenuOpen = false
+                            onOpenDreambeansSheet()
+                        }
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                    DropdownMenuItem(
+                        text = { Text("Theme: $themeLabel") },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Rounded.Palette,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        },
+                        onClick = {
+                            tap()
+                            toolsMenuOpen = false
+                            onCycleThemeMode()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Events: ${if (frontierOnly) "Frontier Only" else "All Council"}") },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Rounded.FilterAlt,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        },
+                        onClick = {
+                            tap()
+                            toolsMenuOpen = false
+                            onToggleFrontierOnly()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Privacy Shield (${if (privacyBlurMode) "On" else "Off"})") },
+                        leadingIcon = {
+                            Icon(
+                                if (privacyBlurMode) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        },
+                        onClick = {
+                            tap()
+                            toolsMenuOpen = false
+                            onTogglePrivacyBlur()
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Campfire Red Lantern") },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Rounded.WbTwilight,
+                                contentDescription = null,
+                                tint = Color(0xFFF87171)
+                            )
+                        },
+                        onClick = {
+                            tap()
+                            toolsMenuOpen = false
+                            onOpenRedLantern()
+                        }
+                    )
+                    if (focusLens != "all") {
+                        DropdownMenuItem(
+                            text = { Text("Clear Role Filter ($focusLens)") },
                             onClick = {
-                                val first = tonightUnits.first()
-                                val target = if (tonightUnits.size > 1 && first.pairedGroup != null) {
-                                    "paired-${first.pairedGroup}"
-                                } else first.id
-                                onOpenQuickLog(target)
+                                tap()
+                                toolsMenuOpen = false
+                                onSelectFocusLens("all")
                             }
                         )
                     }
@@ -1674,11 +1704,11 @@ private fun SpatialTopHeader(
             }
         }
 
-        // Floating Capsule Update Banner matching Geist Command Center & Diamond Scorekeeper
+        // Only show sleek 1-tap update pill when a newer GitHub release is available
         if (latestRelease != null && latestRelease.isNewer) {
             Surface(
                 shape = CircleShape,
-                color = Gold500,
+                color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(CircleShape)
@@ -1699,218 +1729,22 @@ private fun SpatialTopHeader(
                         Icon(
                             Icons.Rounded.SystemUpdate,
                             contentDescription = null,
-                            tint = Pine950,
+                            tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(17.dp)
                         )
                         Text(
-                            text = "Update ${latestRelease.tagName} Ready!",
-                            color = Pine950,
+                            text = "Update ${latestRelease.tagName} Ready",
+                            color = MaterialTheme.colorScheme.onPrimary,
                             style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.ExtraBold
+                            fontWeight = FontWeight.Bold
                         )
                     }
                     Text(
                         text = "Install →",
-                        color = Pine950,
+                        color = MaterialTheme.colorScheme.onPrimary,
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.ExtraBold
+                        fontWeight = FontWeight.Bold
                     )
-                }
-            }
-        }
-
-        // Compact Expandable Manual Schedule Capsule
-        Surface(
-            shape = RoundedCornerShape(if (expanded || addingMilestone) 22.dp else 999.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable {
-                                tap()
-                                expanded = !expanded
-                            }
-                    ) {
-                        Icon(
-                            Icons.Rounded.CalendarMonth,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = if (nextUp != null) {
-                                val dLabel = if (nextUp.second <= 0L) "Today" else "In ${nextUp.second}d"
-                                "$dLabel: ${nextUp.first.title}"
-                            } else {
-                                "My Schedule (${filtered.size} — Add Manually)"
-                            },
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Icon(
-                            if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-
-                    Spacer(Modifier.width(6.dp))
-                    SmallActionPill(
-                        text = if (scheduleManagerOpen) "Close" else "Manage",
-                        onClick = onToggleScheduleManager,
-                        containerColor = if (scheduleManagerOpen) Gold400 else MaterialTheme.colorScheme.primary,
-                        contentColor = if (scheduleManagerOpen) Pine950 else MaterialTheme.colorScheme.onPrimary
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    SmallActionPill(
-                        text = if (frontierOnly) "Frontier" else "Council",
-                        onClick = onToggleFrontierOnly,
-                        containerColor = if (frontierOnly) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = if (frontierOnly) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                if (addingMilestone) {
-                    Spacer(Modifier.height(10.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ModernTextField(
-                            value = draftMsTitle,
-                            onValueChange = { draftMsTitle = it },
-                            label = "Event Title (e.g. Pack 358 Visit)",
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            ModernTextField(
-                                value = draftMsDate,
-                                onValueChange = { draftMsDate = it },
-                                label = "Date (YYYY-MM-DD)",
-                                modifier = Modifier.weight(1f)
-                            )
-                            SmallActionPill(
-                                text = draftMsCategory,
-                                onClick = {
-                                    val cats = listOf("Commissioner", "Roundtable", "Troop 377", "2027 Policy", "Council")
-                                    draftMsCategory = cats[(cats.indexOf(draftMsCategory) + 1) % cats.size]
-                                }
-                            )
-                            SmallActionPill(
-                                text = if (draftMsFrontier) "Frontier" else "Council",
-                                onClick = { draftMsFrontier = !draftMsFrontier }
-                            )
-                            SmallActionPill(
-                                text = "Save",
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary,
-                                onClick = {
-                                    if (draftMsTitle.isNotBlank() && draftMsDate.isNotBlank()) {
-                                        onAddMilestone(
-                                            DistrictMilestone(
-                                                id = "ms-user-${System.currentTimeMillis()}",
-                                                title = draftMsTitle.trim(),
-                                                date = draftMsDate.trim(),
-                                                category = draftMsCategory,
-                                                isFrontier = draftMsFrontier,
-                                                location = if (draftMsFrontier) "Frontier District" else "Hawk Mountain Council"
-                                            )
-                                        )
-                                        draftMsTitle = ""
-                                        addingMilestone = false
-                                        expanded = true
-                                    }
-                                }
-                            )
-                        }
-                    }
-                }
-
-                if (expanded) {
-                    Spacer(Modifier.height(10.dp))
-                    if (filtered.isEmpty()) {
-                        Text(
-                            "No events scheduled yet — tap Manage above to add your own dates manually.",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    } else {
-                        Row(
-                            modifier = Modifier.horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            filtered.forEach { (ms, days) ->
-                                val dayBadge = when {
-                                    days == 0L -> "Today"
-                                    days == 1L -> "Tomorrow"
-                                    days < 0L -> "Past"
-                                    else -> "In ${days}d"
-                                }
-                                Surface(
-                                    color = MaterialTheme.colorScheme.surfaceContainer,
-                                    shape = RoundedCornerShape(18.dp),
-                                    modifier = Modifier.width(235.dp)
-                                ) {
-                                    Column(
-                                        modifier = Modifier.padding(13.dp),
-                                        verticalArrangement = Arrangement.spacedBy(5.dp)
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Text(
-                                                ms.category.uppercase(),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.secondary,
-                                                fontWeight = FontWeight.ExtraBold
-                                            )
-                                            Row(
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Text(
-                                                    "$dayBadge · ${ms.date.takeLast(5)}",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = MaterialTheme.colorScheme.primary,
-                                                    fontFamily = FontFamily.Monospace
-                                                )
-                                                Text(
-                                                    "✕",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = Color(0xFFFCA5A5),
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                    modifier = Modifier.clickable { onDeleteMilestone(ms.id) }
-                                                )
-                                            }
-                                        }
-                                        Text(
-                                            ms.title,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            fontWeight = FontWeight.Bold,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
                 }
             }
         }
@@ -1924,7 +1758,7 @@ private fun CollapsibleToolsBentoCard(
     toolCount: Int,
     defaultOpen: Boolean = false,
     preferredCategoryIndex: Int = 0,
-    summaryPills: List<com.chadgeist.frontierfieldhouse.util.DrawerHeaderSummaryPillKt> = emptyList(),
+    @Suppress("UNUSED_PARAMETER") summaryPills: List<com.chadgeist.frontierfieldhouse.util.DrawerHeaderSummaryPillKt> = emptyList(),
     categories: List<Pair<String, @Composable ColumnScope.() -> Unit>>? = null,
     content: @Composable ColumnScope.() -> Unit = {}
 ) {
@@ -1950,88 +1784,57 @@ private fun CollapsibleToolsBentoCard(
         Surface(
             shape = RoundedCornerShape(22.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
-            tonalElevation = 2.dp,
             modifier = Modifier
                 .fillMaxWidth()
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(22.dp))
                 .clip(RoundedCornerShape(22.dp))
                 .clickable {
                     tap()
                     open = !open
                 }
         ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        StatusCapsule(
-                            text = if (open) "Hide" else "Show $toolCount",
-                            containerColor = if (open) Gold400 else MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = if (open) Pine950 else MaterialTheme.colorScheme.primary
-                        )
-                        Icon(
-                            if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                    Text(
+                        text = "More Planning Tools",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = if (open) subtitle else title,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
-
-                if (summaryPills.isNotEmpty()) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        summaryPills.forEach { pill ->
-                            val bg = when (pill.tone) {
-                                "emerald" -> Color(0xFF064E3B)
-                                "amber" -> Color(0xFF451A03)
-                                "rose" -> Color(0xFF4C0519)
-                                else -> MaterialTheme.colorScheme.surfaceContainerHigh
-                            }
-                            val fg = when (pill.tone) {
-                                "emerald" -> Color(0xFF6EE7B7)
-                                "amber" -> Gold400
-                                "rose" -> Color(0xFFFDA4AF)
-                                else -> MaterialTheme.colorScheme.onSurfaceVariant
-                            }
-                            StatusCapsule(
-                                text = pill.label,
-                                containerColor = bg,
-                                contentColor = fg
-                            )
-                        }
-                    }
+                Spacer(Modifier.width(12.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = if (open) "Hide" else "Open",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Icon(
+                        if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             }
         }
@@ -2240,62 +2043,30 @@ private fun UnitsHubContent(
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Clean 4-Tab Sub-View Bar + `⋯` Overflow
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                SegmentedSubViewBar(
-                    items = listOf(
-                        "portfolio" to "6 Units ($currentUnder25/6)",
-                        "bridging" to "Bridging & Paired",
-                        "recognition" to "Awards & UC Team",
-                        "vault" to "Voice & Vault"
-                    ),
-                    selectedId = subView,
-                    onSelect = { subView = it },
-                    modifier = Modifier.weight(1f)
-                )
-                Spacer(Modifier.width(8.dp))
-                ActionOverflowMenuButton(
-                    options = listOf(
-                        OverflowMenuOption("1-Paste All 6 Units Metrics", Icons.Rounded.ContentPaste) {
-                            onOpenBatchMetrics()
-                        },
-                        OverflowMenuOption("Parking-Lot Visit Prep Card", Icons.Rounded.AutoAwesome) {
-                            onOpenParkingLotPrep(selectedUnitId)
-                        },
-                        OverflowMenuOption("60-Second Guided Unit Setup", Icons.Rounded.Tune) {
-                            onOpenQuickSetup(selectedUnitId)
-                        },
-                        OverflowMenuOption("my.scouting Paste Queue (${unsyncedContacts.size})", Icons.Rounded.ContentCopy) {
-                            onOpenMyScoutingQueue()
-                        },
-                        OverflowMenuOption("Log Paired 358 Visit", Icons.Rounded.Layers) {
-                            onOpenContactLogger("paired-358", null)
-                        },
-                        OverflowMenuOption("Log Paired 585 Visit", Icons.Rounded.Layers) {
-                            onOpenContactLogger("paired-585", null)
-                        },
-                        OverflowMenuOption(
-                            if (state.commissionerRecognition.useScoutingYear) "Switch to Calendar Year (Jan–Dec)"
-                            else "Switch to Scouting Year (Jun–May)",
-                            Icons.Rounded.DateRange
-                        ) {
-                            toggleYearWindowMode()
-                        },
-                        OverflowMenuOption("Import .ics Calendar Feed", Icons.Rounded.EventAvailable) {
-                            onOpenIcsImporter()
-                        },
-                        OverflowMenuOption("Monthly Frontier Report", Icons.Rounded.Description) {
-                            onOpenMonthlyReport()
-                        },
-                        OverflowMenuOption("Clear One Unit or Section...", Icons.Rounded.DeleteOutline) {
-                            onOpenSelectiveClear("unit:$selectedUnitId")
-                        }
+            if (subView != "portfolio") {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    SmallActionPill(
+                        text = "← My 6 Units",
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        onClick = { subView = "portfolio" }
                     )
-                )
+                    Text(
+                        text = when (subView) {
+                            "bridging" -> "Bridging & Renewals"
+                            "recognition" -> "Awards & UC Team"
+                            else -> "Voice & Vault"
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
 
             when (subView) {
@@ -2659,107 +2430,105 @@ private fun UnitsHubContent(
                             }
                         }
                     } else {
-                        // Phone Photographic Hero + Clean Single-Screen 6-Unit Roster
+                        // Clean AllTrails Outdoor Trail-Card Feed for My 6 Units
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(bottom = 132.dp),
-                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                            contentPadding = PaddingValues(top = 6.dp, bottom = 132.dp),
+                            verticalArrangement = Arrangement.spacedBy(18.dp)
                         ) {
                             item {
-                                PhotographicStageCard(
-                                    photoResId = R.drawable.photo_frontier_ridge,
-                                    eyebrow = "${state.profileOverride.district} · ${state.profileOverride.council}",
-                                    title = "My 6 Frontier Units",
-                                    subtitle = "Packs 307F · 333F · 358B · 585F & Troops 358B · 585F",
-                                    stats = listOf(
-                                        "Current" to "$currentUnder25/6",
-                                        "Unit Metrics" to portfolioMetricsEntered,
-                                        "5+ Goal" to "$fivePlusMet/6"
-                                    ),
-                                    trailingHeader = {
-                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            SmallActionPill(
-                                                text = "60s Setup",
-                                                containerColor = Gold400,
-                                                contentColor = Pine950,
-                                                onClick = { onOpenQuickSetup(selectedUnitId) }
-                                            )
-                                            SmallActionPill(
-                                                text = "+ Log",
-                                                containerColor = MaterialTheme.colorScheme.primary,
-                                                contentColor = MaterialTheme.colorScheme.onPrimary,
-                                                onClick = { onOpenContactLogger(selectedUnitId, null) }
-                                            )
-                                        }
-                                    }
-                                )
-                            }
-
-                            item {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Box(modifier = Modifier.weight(1f)) {
-                                        SegmentedPillRow(
-                                            options = listOf(
-                                                "all" to "All (${state.units.size})",
-                                                "packs" to "Packs (4)",
-                                                "troops" to "Troops (2)",
-                                                "needs" to "25+d ($needsVisitCount)"
-                                            ),
-                                            selected = filter,
-                                            onSelect = { filter = it }
-                                        )
-                                    }
-                                    Spacer(Modifier.width(8.dp))
-                                    SmallActionPill(
-                                        text = activeYearWindow.pillLabel,
-                                        containerColor = if (state.commissionerRecognition.useScoutingYear) Color(0xFF14532D) else MaterialTheme.colorScheme.surfaceContainerHigh,
-                                        contentColor = if (state.commissionerRecognition.useScoutingYear) Color(0xFF86EFAC) else MaterialTheme.colorScheme.onSurface,
-                                        onClick = ::toggleYearWindowMode
-                                    )
-                                }
-                            }
-
-                            if (unsyncedContacts.isNotEmpty()) {
-                                item {
-                                    TonalListTile(onClick = onOpenMyScoutingQueue) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
+                                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            verticalArrangement = Arrangement.spacedBy(2.dp)
                                         ) {
                                             Text(
-                                                "${unsyncedContacts.size} unsynced my.scouting log(s)",
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = MaterialTheme.colorScheme.primary
+                                                text = "My 6 Units",
+                                                style = MaterialTheme.typography.headlineLarge,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onBackground
                                             )
-                                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                SmallActionPill(
-                                                    text = "1-Tap Queue",
-                                                    containerColor = Gold400,
-                                                    contentColor = Pine950,
-                                                    onClick = onOpenMyScoutingQueue
-                                                )
-                                                SmallActionPill(
-                                                    text = "Synced",
-                                                    onClick = {
-                                                        val now = Instant.now().toString()
-                                                        onUpdateState(
-                                                            state.copy(
-                                                                contacts = state.contacts.map {
-                                                                    if (!it.syncedToMyScouting) it.copy(syncedToMyScouting = true, updatedAt = now) else it
-                                                                }
-                                                            )
-                                                        )
-                                                        onToast("Marked all contacts synced")
-                                                    }
+                                            Text(
+                                                text = "Frontier District · 4 Packs & 2 Troops",
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Button(
+                                                onClick = { onOpenContactLogger(selectedUnitId, null) },
+                                                shape = CircleShape,
+                                                colors = ButtonDefaults.buttonColors(
+                                                    containerColor = MaterialTheme.colorScheme.primary,
+                                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                                ),
+                                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 9.dp)
+                                            ) {
+                                                Text(
+                                                    text = "+ Log Visit",
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    fontWeight = FontWeight.Bold
                                                 )
                                             }
+                                            ActionOverflowMenuButton(
+                                                options = listOf(
+                                                    OverflowMenuOption("60-Second Guided Unit Setup", Icons.Rounded.Tune) {
+                                                        onOpenQuickSetup(selectedUnitId)
+                                                    },
+                                                    OverflowMenuOption("1-Paste All 6 Units Metrics", Icons.Rounded.ContentPaste) {
+                                                        onOpenBatchMetrics()
+                                                    },
+                                                    OverflowMenuOption("Parking-Lot Visit Prep Card", Icons.Rounded.AutoAwesome) {
+                                                        onOpenParkingLotPrep(selectedUnitId)
+                                                    },
+                                                    OverflowMenuOption("my.scouting Paste Queue (${unsyncedContacts.size})", Icons.Rounded.ContentCopy) {
+                                                        onOpenMyScoutingQueue()
+                                                    },
+                                                    OverflowMenuOption("Log Paired 358 Visit", Icons.Rounded.Layers) {
+                                                        onOpenContactLogger("paired-358", null)
+                                                    },
+                                                    OverflowMenuOption("Log Paired 585 Visit", Icons.Rounded.Layers) {
+                                                        onOpenContactLogger("paired-585", null)
+                                                    },
+                                                    OverflowMenuOption(
+                                                        if (state.commissionerRecognition.useScoutingYear) "Switch to Calendar Year (Jan–Dec)"
+                                                        else "Switch to Scouting Year (Jun–May)",
+                                                        Icons.Rounded.DateRange
+                                                    ) {
+                                                        toggleYearWindowMode()
+                                                    },
+                                                    OverflowMenuOption("Import .ics Calendar Feed", Icons.Rounded.EventAvailable) {
+                                                        onOpenIcsImporter()
+                                                    },
+                                                    OverflowMenuOption("Monthly Frontier Report", Icons.Rounded.Description) {
+                                                        onOpenMonthlyReport()
+                                                    },
+                                                    OverflowMenuOption("Clear One Unit or Section...", Icons.Rounded.DeleteOutline) {
+                                                        onOpenSelectiveClear("unit:$selectedUnitId")
+                                                    }
+                                                )
+                                            )
                                         }
                                     }
+
+                                    SegmentedPillRow(
+                                        options = listOf(
+                                            "all" to "All (${state.units.size})",
+                                            "packs" to "Packs",
+                                            "troops" to "Troops",
+                                            "needs" to "Needs Visit"
+                                        ),
+                                        selected = filter,
+                                        onSelect = { filter = it }
+                                    )
                                 }
                             }
 
@@ -2783,13 +2552,52 @@ private fun UnitsHubContent(
                                 )
                             }
 
+                            // Quiet Bottom Links to Secondary Commissioner Workspaces
                             item {
-                                Text(
-                                    "Tap any unit to enter its dedicated workspace · Swipe right to log · Swipe left for Maps",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
-                                )
+                                Surface(
+                                    shape = RoundedCornerShape(22.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(22.dp))
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(18.dp),
+                                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        Text(
+                                            text = "More Commissioner Workspaces",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .horizontalScroll(rememberScrollState()),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            SmallActionPill(
+                                                text = "Bridging & Renewals",
+                                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                                contentColor = MaterialTheme.colorScheme.onSurface,
+                                                onClick = { subView = "bridging" }
+                                            )
+                                            SmallActionPill(
+                                                text = "Awards & UC Team",
+                                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                                contentColor = MaterialTheme.colorScheme.onSurface,
+                                                onClick = { subView = "recognition" }
+                                            )
+                                            SmallActionPill(
+                                                text = "Voice & Vault",
+                                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                                contentColor = MaterialTheme.colorScheme.onSurface,
+                                                onClick = { subView = "vault" }
+                                            )
+                                        }
+                                    }
+                                }
                             }
 
                             item {
@@ -2797,16 +2605,11 @@ private fun UnitsHubContent(
                                     com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
                                         .evaluateActiveSeasonalLens(state)
                                 }
-                                val unitsPills = remember(state) {
-                                    com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
-                                        .buildAllDrawerHeaderSummaryPills(state).unitsDrawerPills
-                                }
                                 CollapsibleToolsBentoCard(
-                                    title = "Youth PLC & Den Onboarding, Seasonal Archive, Charter Partners, Camp & Coach",
-                                    subtitle = "Categorized tools: Smart Coach, Youth PLC & Archive · Den Onboarding, Camp & BALOO · Charter, Key-3 & Matrix",
+                                    title = "Coaching suggestions, den & patrol guides, camp & charter planning",
+                                    subtitle = "Smart Coach, Youth PLC & Archive · Den Onboarding, Camp & BALOO · Charter, Key-3 & Matrix",
                                     toolCount = 21,
                                     preferredCategoryIndex = unitsLens.meta.preferredUnitsCatIndex,
-                                    summaryPills = unitsPills,
                                     categories = listOf(
                                         "Smart Coach, Youth PLC & Archive" to {
                                             TroopPatrolMethodAndPlcCoachingBentoCard(
@@ -3560,24 +3363,20 @@ private fun RoundtableHubContent(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 132.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 132.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
             PhotographicStageCard(
                 photoResId = R.drawable.photo_klondike_sled,
-                eyebrow = "2ND WEDNESDAY · ${rt.nextMeetingDate}",
+                eyebrow = "2nd Wednesday · ${rt.nextMeetingDate}",
                 title = when (subView) {
-                    "directory" -> "Frontier 44-Unit Directory"
-                    "activities" -> "Frontier District Events & Standings"
-                    else -> "Frontier Oley Roundtable"
+                    "directory" -> "Frontier 44 Units"
+                    "activities" -> "District Events"
+                    else -> "Frontier Roundtable"
                 },
                 subtitle = rt.location,
-                stats = listOf(
-                    "Cadence" to "6:15 / 7:00",
-                    "Events" to "${visibleActivities.size}",
-                    "Filter" to if (state.frontierOnlyFilter) "Frontier" else "Council"
-                ),
+                stats = emptyList(),
                 trailingHeader = {
                     ActionOverflowMenuButton(
                         options = listOf(
@@ -3605,9 +3404,9 @@ private fun RoundtableHubContent(
         item {
             SegmentedSubViewBar(
                 items = listOf(
-                    "cadence" to "Oley Roundtable",
-                    "activities" to "Events & Judge (${visibleActivities.size})",
-                    "directory" to "44-Unit Directory"
+                    "cadence" to "Roundtable",
+                    "activities" to "Events (${visibleActivities.size})",
+                    "directory" to "44 Units"
                 ),
                 selectedId = subView,
                 onSelect = { setSubView(it) }
@@ -4360,34 +4159,26 @@ private fun Troop377Content(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 132.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 132.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
             PhotographicStageCard(
                 photoResId = R.drawable.photo_hmsr_camp,
-                eyebrow = "ASM & SPECIAL EVENTS · TROOP 377",
-                title = "Troop 377 Expeditions",
+                eyebrow = "Troop 377",
+                title = "Outings & Special Events",
                 subtitle = calc.outingName,
-                stats = listOf(
-                    "Fleet" to "${report.totalSeatbelts}b/${report.totalPassengers}",
-                    "HMSR" to "${hmsr.youthAttendingCount} Scouts",
-                    "Status" to if (report.allCompliant) "GTSS ✓" else "Check"
-                )
+                stats = emptyList()
             )
-        }
-
-        item {
-            TrailWeatherAndSunsetStrip(defaultLocationId = "hmsr")
         }
 
         item {
             SegmentedSubViewBar(
                 items = listOf(
-                    "safety" to "Outing Safety",
-                    "fundraisers" to "Fundraisers",
-                    "hmsr" to "HMSR Camp",
-                    "quartermaster" to "Trail & Gear"
+                    "safety" to "Outing Ratio",
+                    "fundraisers" to "Events",
+                    "hmsr" to "Summer Camp",
+                    "quartermaster" to "Gear"
                 ),
                 selectedId = subView,
                 onSelect = { subView = it }
@@ -4395,16 +4186,6 @@ private fun Troop377Content(
         }
 
         if (subView == "safety") {
-            item {
-                Wave3Troop377GtssDepartureGateBentoCard(
-                    state = state,
-                    onUpdateWave3 = { nextW3 ->
-                        onUpdateState(state.copy(wave3Operations = nextW3))
-                    },
-                    onToast = onToast
-                )
-            }
-
             // Outing Seatbelt, Ratio & Tenting/Truddy Rule Checker (Primary)
             item {
                 BentoCard {
@@ -4415,18 +4196,19 @@ private fun Troop377Content(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                "OUTING RULE CHECKER · 2027 GTSS",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary
+                                "Outing Ratio & Seatbelts",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold
                             )
                             Text(
-                                "Seatbelts, Two-Deep & Tenting",
-                                style = MaterialTheme.typography.titleLarge
+                                "2027 Two-Deep, Vehicles & Tenting",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         StatusCapsule(
-                            text = if (report.allCompliant) "GTSS SAFE ✓" else "CHECK RULES",
-                            containerColor = if (report.allCompliant) Color(0xFF15803D) else Color(0xFFB91C1C),
+                            text = if (report.allCompliant) "Ready ✓" else "Check Ratio",
+                            containerColor = if (report.allCompliant) Color(0xFF15803D) else Color(0xFFB45309),
                             contentColor = Color.White
                         )
                     }
@@ -4689,28 +4471,35 @@ private fun Troop377Content(
             }
 
             item {
-                FieldSafetyAndLightningBentoCard(
-                    safety = state.fieldSafety,
-                    onUpdateSafety = { updatedSafety ->
-                        val prevThunder = state.fieldSafety.lastThunderEpochMs
-                        val nextThunder = updatedSafety.lastThunderEpochMs
-                        onUpdateState(state.copy(fieldSafety = updatedSafety))
-                        if (nextThunder != null && nextThunder != prevThunder) {
-                            com.chadgeist.frontierfieldhouse.util.FieldhouseActiveTimerNotifier
-                                .startThunderHoldNotification(context, nextThunder)
-                        }
-                    },
-                    onOpenRedLantern = onOpenRedLantern,
-                    onToast = onToast
-                )
-            }
-
-            item {
                 CollapsibleToolsBentoCard(
-                    title = "Patrol Method & ASM Roles, Parent Sheet, AHMR Audit, Service, Daylight & Budget",
-                    subtitle = "Youth PLC & ASM coaching matrix, parent sheet, AHMR binder check, Good Turn hours, sunrise-sunset & EMS, and budget",
-                    toolCount = 7
+                    title = "Departure checklist, weather & lightning timer, patrol roles & outing planners",
+                    subtitle = "Departure gate, weather, lightning hold, Patrol Method, parent sheet, AHMR audit, daylight & budget",
+                    toolCount = 10
                 ) {
+                    Wave3Troop377GtssDepartureGateBentoCard(
+                        state = state,
+                        onUpdateWave3 = { nextW3 ->
+                            onUpdateState(state.copy(wave3Operations = nextW3))
+                        },
+                        onToast = onToast
+                    )
+
+                    FieldSafetyAndLightningBentoCard(
+                        safety = state.fieldSafety,
+                        onUpdateSafety = { updatedSafety ->
+                            val prevThunder = state.fieldSafety.lastThunderEpochMs
+                            val nextThunder = updatedSafety.lastThunderEpochMs
+                            onUpdateState(state.copy(fieldSafety = updatedSafety))
+                            if (nextThunder != null && nextThunder != prevThunder) {
+                                com.chadgeist.frontierfieldhouse.util.FieldhouseActiveTimerNotifier
+                                    .startThunderHoldNotification(context, nextThunder)
+                            }
+                        },
+                        onOpenRedLantern = onOpenRedLantern,
+                        onToast = onToast
+                    )
+
+                    TrailWeatherAndSunsetStrip(defaultLocationId = "hmsr")
                     TroopPatrolMethodAndPlcCoachingBentoCard(
                         state = state,
                         defaultTroopId = "troop-377",
@@ -5474,27 +5263,24 @@ private fun Policy2027Content(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 132.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 132.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
             PhotographicStageCard(
                 photoResId = R.drawable.photo_compass_topo,
-                eyebrow = "SCOUTING AMERICA · 2027 FIELD GUIDE",
-                title = "2027 Policy & Redlines",
-                subtitle = "GTSS · GTA 7.0.4.3 Grandfathering · Zero-Grace Renewals",
-                stats = listOf(
-                    "Redlines" to "${state.policies.size}",
-                    "Effective" to "2027"
-                )
+                eyebrow = "Scouting America · 2027",
+                title = "2027 Field Rules",
+                subtitle = "Safety, Tenting, Advancement & Renewals",
+                stats = emptyList()
             )
         }
 
         item {
             SegmentedSubViewBar(
                 items = listOf(
-                    "cards" to "2027 Policy Cards",
-                    "referee" to "Policy Referee"
+                    "cards" to "Rule Cards",
+                    "referee" to "Scenario Checkers"
                 ),
                 selectedId = subView,
                 onSelect = { subView = it }
