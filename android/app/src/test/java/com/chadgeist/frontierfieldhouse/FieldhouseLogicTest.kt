@@ -5272,5 +5272,63 @@ class FieldhouseLogicTest {
         // Unit Commissioner Troop 358 coaching stays intact when clearing Troop 377!
         assertEquals(4, clearedT377.season2Wave11Operations.troopPatrolCoachingByTroop["troop-358"]?.plcYouthLedScore)
     }
+
+    @Test
+    fun wave15AllTrailsPhotoCoversAndWatchQuickVisitLogWork() {
+        val base = FieldhouseSeedAndCodec.createSeedState()
+
+        // 1. Verify all 10 curated PA outdoor presets exist and resolve deterministically
+        assertEquals(10, com.chadgeist.frontierfieldhouse.ui.FieldhouseOutdoorPhotoStudio.CURATED_PRESETS.size)
+        val defaultTabRt = com.chadgeist.frontierfieldhouse.ui.FieldhouseOutdoorPhotoStudio.resolveTabHero(
+            emptyMap(),
+            "tab:rt",
+            "preset:oley-covered-bridge"
+        )
+        assertEquals("preset:oley-covered-bridge", defaultTabRt.preset?.id)
+
+        // 2. Custom cover photos JSON round-trip & merge
+        val stateWithCovers = base.copy(
+            customCoverPhotos = mapOf(
+                "unit:pack-307" to "preset:pinewood-track",
+                "tab:troop377" to "preset:blue-mountain-vista",
+                "hmsr-2027" to "data:image/jpeg;base64,TESTJPEG960"
+            ),
+            updatedAt = "2027-01-02T12:00:00Z"
+        )
+        val decoded = FieldhouseSeedAndCodec.decodeFromJson(FieldhouseSeedAndCodec.encodeToJson(stateWithCovers))
+        assertEquals(3, decoded.customCoverPhotos.size)
+        assertEquals("preset:pinewood-track", decoded.customCoverPhotos["unit:pack-307"])
+        assertEquals("data:image/jpeg;base64,TESTJPEG960", decoded.customCoverPhotos["hmsr-2027"])
+
+        val resolvedPack307 = com.chadgeist.frontierfieldhouse.ui.FieldhouseOutdoorPhotoStudio.resolveUnitCover(
+            decoded.customCoverPhotos,
+            "pack-307",
+            "Pack"
+        )
+        assertEquals("preset:pinewood-track", resolvedPack307.preset?.id)
+
+        // 3. Pixel Watch 4 QUICK_UNIT_VISIT_LOG action logs In-Person, Phone/Text, and District Event entries cleanly
+        val quickAct = org.json.JSONObject().apply {
+            put("id", "wact-qvisit-1")
+            put("type", "QUICK_UNIT_VISIT_LOG")
+            put(
+                "payload",
+                org.json.JSONObject()
+                    .put("unitId", "troop-585")
+                    .put("contactFormat", "District Event")
+                    .put("note", "Roundtable check-in with Troop 585F leaders at Oley.")
+                    .put("contactDate", "2027-01-13")
+            )
+        }
+        val (afterQuick, summary, mutated) = com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge
+            .applyWatchActionToState(decoded, quickAct, null)
+        assertTrue(mutated)
+        assertTrue(summary.contains("Troop 585"))
+        assertEquals(1, afterQuick.contacts.size)
+        assertEquals("troop-585", afterQuick.contacts.first().unitId)
+        assertEquals("District Event", afterQuick.contacts.first().contactFormat)
+        assertEquals("2027-01-13", afterQuick.contacts.first().contactDate)
+        assertTrue(afterQuick.contacts.first().strengthsObserved.contains("[Pixel Watch 4]"))
+    }
 }
 

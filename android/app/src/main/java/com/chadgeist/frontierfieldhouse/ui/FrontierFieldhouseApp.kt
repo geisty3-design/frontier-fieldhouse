@@ -256,6 +256,7 @@ fun FrontierFieldhouseScreen(
     var editingContactEntry by remember { mutableStateOf<UnitContactEntry?>(null) }
     var showBatchMetricsDialog by remember { mutableStateOf(false) }
     var parkingLotPrepUnitId by remember { mutableStateOf<String?>(null) }
+    var coverPickerTarget by remember { mutableStateOf<CoverPhotoPickerTargetKt?>(null) }
 
     val unsyncedMyScoutingCount = remember(state.contacts) {
         com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic
@@ -755,6 +756,7 @@ fun FrontierFieldhouseScreen(
                         onOpenSelectiveClear = { scopeKey -> selectiveClearScopeKey = scopeKey },
                         onOpenBatchMetrics = { showBatchMetricsDialog = true },
                         onOpenParkingLotPrep = { uid -> parkingLotPrepUnitId = uid },
+                        onOpenCoverPicker = { coverPickerTarget = it },
                         undoDepthCount = undoDepthCount,
                         onUndoSteps = onUndoSteps,
                         onToast = ::toast
@@ -776,6 +778,7 @@ fun FrontierFieldhouseScreen(
                         onOpenQrScanner = { showQrScanner = true },
                         onOpenIcsImporter = { showIcsImporter = true },
                         onOpenMonthlyReport = ::openMonthlyDistrictReport,
+                        onOpenCoverPicker = { coverPickerTarget = it },
                         onToast = ::toast
                     )
                     FieldhouseTab.TROOP_377 -> Troop377Content(
@@ -796,12 +799,14 @@ fun FrontierFieldhouseScreen(
                             showNfcDialog = true
                         },
                         onOpenRedLantern = { showRedLantern = true },
+                        onOpenCoverPicker = { coverPickerTarget = it },
                         onToast = ::toast
                     )
                     FieldhouseTab.POLICY_2027 -> Policy2027Content(
                         state = state,
                         isCampfire = themeMode == "campfire",
                         onUpdateState = onUpdateState,
+                        onOpenCoverPicker = { coverPickerTarget = it },
                         onToast = ::toast
                     )
                 }
@@ -1183,6 +1188,22 @@ fun FrontierFieldhouseScreen(
             onToast = ::toast
         )
     }
+
+    CoverPhotoPickerDialog(
+        target = coverPickerTarget,
+        currentValue = coverPickerTarget?.let { state.customCoverPhotos[it.coverKey] },
+        onSelectValue = { coverKey, nextVal ->
+            val nextMap = state.customCoverPhotos.toMutableMap()
+            if (nextVal.isNullOrBlank()) {
+                nextMap.remove(coverKey)
+            } else {
+                nextMap[coverKey] = nextVal
+            }
+            onUpdateState(state.copy(customCoverPhotos = nextMap))
+        },
+        onDismiss = { coverPickerTarget = null },
+        onToast = ::toast
+    )
 
     if (guidedSetupUnitId != null) {
         GuidedUnitSetupAndroidDialog(
@@ -1922,6 +1943,7 @@ private fun UnitsHubContent(
     onOpenSelectiveClear: (String) -> Unit = {},
     onOpenBatchMetrics: () -> Unit = {},
     onOpenParkingLotPrep: (String) -> Unit = {},
+    onOpenCoverPicker: (CoverPhotoPickerTargetKt) -> Unit = {},
     undoDepthCount: Int = 0,
     onUndoSteps: (Int) -> Unit = {},
     onToast: (String) -> Unit
@@ -2028,7 +2050,8 @@ private fun UnitsHubContent(
                     onOpenSelectiveClear = onOpenSelectiveClear,
                     onOpenParkingLotPrep = onOpenParkingLotPrep,
                     onEditContact = onEditContact,
-                    onDeleteContact = onDeleteContact
+                    onDeleteContact = onDeleteContact,
+                    onOpenCoverPicker = onOpenCoverPicker
                 )
             }
             return
@@ -2089,22 +2112,24 @@ private fun UnitsHubContent(
                             ) {
                                 item {
                                     PhotographicStageCard(
-                                        photoResId = R.drawable.photo_frontier_ridge,
+                                        photoResId = R.drawable.photo_blue_mountain_vista,
+                                        customPhotoValue = state.customCoverPhotos["tab:units"],
                                         eyebrow = "${state.profileOverride.district} · ${state.profileOverride.council}",
-                                        title = "My 6 Frontier Units",
-                                        subtitle = "Packs 307 · 333 · 358 · 585 & Troops 358 · 585",
-                                        stats = listOf(
-                                            "Current" to "$currentUnder25/6",
-                                            "Unit Metrics" to portfolioMetricsEntered,
-                                            "5+ Goal" to "$fivePlusMet/6"
-                                        ),
+                                        title = "My 6 Units",
+                                        subtitle = "Packs 307F · 333F · 358B · 585F & Troops 358B · 585F",
+                                        stats = emptyList(),
                                         trailingHeader = {
                                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                SmallActionPill(
-                                                    text = "60s Setup",
-                                                    containerColor = Gold400,
-                                                    contentColor = Pine950,
-                                                    onClick = { onOpenQuickSetup(selectedUnitId) }
+                                                ChangeCoverGlassButton(
+                                                    onClick = {
+                                                        onOpenCoverPicker(
+                                                            CoverPhotoPickerTargetKt(
+                                                                coverKey = "tab:units",
+                                                                title = "My 6 Units",
+                                                                fallbackPresetId = "blue-mountain-vista"
+                                                            )
+                                                        )
+                                                    }
                                                 )
                                                 SmallActionPill(
                                                     text = "+ Log",
@@ -2197,6 +2222,19 @@ private fun UnitsHubContent(
                                             FieldhouseCoachingAndReport.openGoogleMapsNavigation(
                                                 context,
                                                 unit.meetingAddress.ifBlank { unit.meetingLocation }
+                                            )
+                                        },
+                                        customPhotoValue = state.customCoverPhotos["unit:${unit.id}"],
+                                        onOpenCoverPicker = {
+                                            onOpenCoverPicker(
+                                                CoverPhotoPickerTargetKt(
+                                                    coverKey = "unit:${unit.id}",
+                                                    title = unit.name,
+                                                    fallbackPresetId = FieldhouseOutdoorPhotoStudio.defaultUnitPresetId(
+                                                        unit.id,
+                                                        unit.unitType
+                                                    )
+                                                )
                                             )
                                         }
                                     )
@@ -2439,86 +2477,76 @@ private fun UnitsHubContent(
                         ) {
                             item {
                                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Column(
-                                            modifier = Modifier.weight(1f),
-                                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                                        ) {
-                                            Text(
-                                                text = "My 6 Units",
-                                                style = MaterialTheme.typography.headlineLarge,
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.onBackground
-                                            )
-                                            Text(
-                                                text = "Frontier District · 4 Packs & 2 Troops",
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                        Row(
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Button(
-                                                onClick = { onOpenContactLogger(selectedUnitId, null) },
-                                                shape = CircleShape,
-                                                colors = ButtonDefaults.buttonColors(
-                                                    containerColor = MaterialTheme.colorScheme.primary,
-                                                    contentColor = MaterialTheme.colorScheme.onPrimary
-                                                ),
-                                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 9.dp)
+                                    PhotographicStageCard(
+                                        photoResId = R.drawable.photo_blue_mountain_vista,
+                                        customPhotoValue = state.customCoverPhotos["tab:units"],
+                                        eyebrow = "Frontier District · 4 Packs & 2 Troops",
+                                        title = "My 6 Units",
+                                        subtitle = "Packs 307F · 333F · 358B · 585F & Troops 358B · 585F",
+                                        stats = emptyList(),
+                                        trailingHeader = {
+                                            Row(
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                Text(
-                                                    text = "+ Log Visit",
-                                                    style = MaterialTheme.typography.labelLarge,
-                                                    fontWeight = FontWeight.Bold
-                                                )
-                                            }
-                                            ActionOverflowMenuButton(
-                                                options = listOf(
-                                                    OverflowMenuOption("60-Second Guided Unit Setup", Icons.Rounded.Tune) {
-                                                        onOpenQuickSetup(selectedUnitId)
-                                                    },
-                                                    OverflowMenuOption("1-Paste All 6 Units Metrics", Icons.Rounded.ContentPaste) {
-                                                        onOpenBatchMetrics()
-                                                    },
-                                                    OverflowMenuOption("Parking-Lot Visit Prep Card", Icons.Rounded.AutoAwesome) {
-                                                        onOpenParkingLotPrep(selectedUnitId)
-                                                    },
-                                                    OverflowMenuOption("my.scouting Paste Queue (${unsyncedContacts.size})", Icons.Rounded.ContentCopy) {
-                                                        onOpenMyScoutingQueue()
-                                                    },
-                                                    OverflowMenuOption("Log Paired 358 Visit", Icons.Rounded.Layers) {
-                                                        onOpenContactLogger("paired-358", null)
-                                                    },
-                                                    OverflowMenuOption("Log Paired 585 Visit", Icons.Rounded.Layers) {
-                                                        onOpenContactLogger("paired-585", null)
-                                                    },
-                                                    OverflowMenuOption(
-                                                        if (state.commissionerRecognition.useScoutingYear) "Switch to Calendar Year (Jan–Dec)"
-                                                        else "Switch to Scouting Year (Jun–May)",
-                                                        Icons.Rounded.DateRange
-                                                    ) {
-                                                        toggleYearWindowMode()
-                                                    },
-                                                    OverflowMenuOption("Import .ics Calendar Feed", Icons.Rounded.EventAvailable) {
-                                                        onOpenIcsImporter()
-                                                    },
-                                                    OverflowMenuOption("Monthly Frontier Report", Icons.Rounded.Description) {
-                                                        onOpenMonthlyReport()
-                                                    },
-                                                    OverflowMenuOption("Clear One Unit or Section...", Icons.Rounded.DeleteOutline) {
-                                                        onOpenSelectiveClear("unit:$selectedUnitId")
+                                                ChangeCoverGlassButton(
+                                                    onClick = {
+                                                        onOpenCoverPicker(
+                                                            CoverPhotoPickerTargetKt(
+                                                                coverKey = "tab:units",
+                                                                title = "My 6 Units",
+                                                                fallbackPresetId = "blue-mountain-vista"
+                                                            )
+                                                        )
                                                     }
                                                 )
-                                            )
+                                                SmallActionPill(
+                                                    text = "+ Log Visit",
+                                                    containerColor = MaterialTheme.colorScheme.primary,
+                                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                                    onClick = { onOpenContactLogger(selectedUnitId, null) }
+                                                )
+                                                ActionOverflowMenuButton(
+                                                    options = listOf(
+                                                        OverflowMenuOption("60-Second Guided Unit Setup", Icons.Rounded.Tune) {
+                                                            onOpenQuickSetup(selectedUnitId)
+                                                        },
+                                                        OverflowMenuOption("1-Paste All 6 Units Metrics", Icons.Rounded.ContentPaste) {
+                                                            onOpenBatchMetrics()
+                                                        },
+                                                        OverflowMenuOption("Parking-Lot Visit Prep Card", Icons.Rounded.AutoAwesome) {
+                                                            onOpenParkingLotPrep(selectedUnitId)
+                                                        },
+                                                        OverflowMenuOption("my.scouting Paste Queue (${unsyncedContacts.size})", Icons.Rounded.ContentCopy) {
+                                                            onOpenMyScoutingQueue()
+                                                        },
+                                                        OverflowMenuOption("Log Paired 358 Visit", Icons.Rounded.Layers) {
+                                                            onOpenContactLogger("paired-358", null)
+                                                        },
+                                                        OverflowMenuOption("Log Paired 585 Visit", Icons.Rounded.Layers) {
+                                                            onOpenContactLogger("paired-585", null)
+                                                        },
+                                                        OverflowMenuOption(
+                                                            if (state.commissionerRecognition.useScoutingYear) "Switch to Calendar Year (Jan–Dec)"
+                                                            else "Switch to Scouting Year (Jun–May)",
+                                                            Icons.Rounded.DateRange
+                                                        ) {
+                                                            toggleYearWindowMode()
+                                                        },
+                                                        OverflowMenuOption("Import .ics Calendar Feed", Icons.Rounded.EventAvailable) {
+                                                            onOpenIcsImporter()
+                                                        },
+                                                        OverflowMenuOption("Monthly Frontier Report", Icons.Rounded.Description) {
+                                                            onOpenMonthlyReport()
+                                                        },
+                                                        OverflowMenuOption("Clear One Unit or Section...", Icons.Rounded.DeleteOutline) {
+                                                            onOpenSelectiveClear("unit:$selectedUnitId")
+                                                        }
+                                                    )
+                                                )
+                                            }
                                         }
-                                    }
+                                    )
 
                                     SegmentedPillRow(
                                         options = listOf(
@@ -2548,6 +2576,19 @@ private fun UnitsHubContent(
                                         FieldhouseCoachingAndReport.openGoogleMapsNavigation(
                                             context,
                                             unit.meetingAddress.ifBlank { unit.meetingLocation }
+                                        )
+                                    },
+                                    customPhotoValue = state.customCoverPhotos["unit:${unit.id}"],
+                                    onOpenCoverPicker = {
+                                        onOpenCoverPicker(
+                                            CoverPhotoPickerTargetKt(
+                                                coverKey = "unit:${unit.id}",
+                                                title = unit.name,
+                                                fallbackPresetId = FieldhouseOutdoorPhotoStudio.defaultUnitPresetId(
+                                                    unit.id,
+                                                    unit.unitType
+                                                )
+                                            )
                                         )
                                     }
                                 )
@@ -3281,9 +3322,9 @@ private fun UnitsHubContent(
 
                         item {
                             CollapsibleToolsBentoCard(
-                                title = "Live Unit Visit Scratchpad, Printable Handouts & Pixel Watch 4 Companion",
-                                subtitle = "\"In the Basement Now\" scratchpad -> contact log, committee/Key-3 sheets, and Pixel Watch 4 sync",
-                                toolCount = 3
+                                title = "Live Unit Visit Scratchpad & Printable Handouts",
+                                subtitle = "\"In the Basement Now\" scratchpad -> contact log and committee/Key-3 handout sheets",
+                                toolCount = 2
                             ) {
                                 LiveUnitVisitScratchpadBentoCard(
                                     state = state,
@@ -3301,11 +3342,6 @@ private fun UnitsHubContent(
                                     state = state,
                                     defaultTemplateId = "unit-key3-2027-sheet",
                                     defaultCommitteeRole = "dc-huddle",
-                                    onToast = onToast
-                                )
-
-                                PixelWatch4CompanionBentoCard(
-                                    state = state,
                                     onToast = onToast
                                 )
                             }
@@ -3328,6 +3364,7 @@ private fun RoundtableHubContent(
     onOpenQrScanner: () -> Unit,
     onOpenIcsImporter: () -> Unit,
     onOpenMonthlyReport: () -> Unit,
+    onOpenCoverPicker: (CoverPhotoPickerTargetKt) -> Unit = {},
     onToast: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -3368,36 +3405,58 @@ private fun RoundtableHubContent(
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
+            val rtHeroFallback = if (subView == "activities") {
+                R.drawable.photo_klondike_sled
+            } else {
+                R.drawable.photo_oley_covered_bridge
+            }
             PhotographicStageCard(
-                photoResId = R.drawable.photo_klondike_sled,
+                photoResId = rtHeroFallback,
+                customPhotoValue = state.customCoverPhotos["tab:roundtable"],
                 eyebrow = "2nd Wednesday · ${rt.nextMeetingDate}",
                 title = when (subView) {
                     "directory" -> "Frontier 44 Units"
-                    "activities" -> "District Events"
+                    "activities" -> "Frontier District Events"
                     else -> "Frontier Roundtable"
                 },
                 subtitle = rt.location,
                 stats = emptyList(),
                 trailingHeader = {
-                    ActionOverflowMenuButton(
-                        options = listOf(
-                            OverflowMenuOption("Monthly Frontier Report", Icons.Rounded.Description) {
-                                onOpenMonthlyReport()
-                            },
-                            OverflowMenuOption("Scan Station or Crate QR", Icons.Rounded.QrCodeScanner) {
-                                onOpenQrScanner()
-                            },
-                            OverflowMenuOption("Import .ics Calendar Feed", Icons.Rounded.EventAvailable) {
-                                onOpenIcsImporter()
-                            },
-                            OverflowMenuOption(
-                                if (state.frontierOnlyFilter) "Show Council-Wide ($hiddenCount hidden)" else "Enable Frontier Only Filter",
-                                Icons.Rounded.FilterAlt
-                            ) {
-                                onUpdateState(state.copy(frontierOnlyFilter = !state.frontierOnlyFilter))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        ChangeCoverGlassButton(
+                            onClick = {
+                                onOpenCoverPicker(
+                                    CoverPhotoPickerTargetKt(
+                                        coverKey = "tab:roundtable",
+                                        title = "Frontier Roundtable",
+                                        fallbackPresetId = "oley-covered-bridge"
+                                    )
+                                )
                             }
                         )
-                    )
+                        ActionOverflowMenuButton(
+                            options = listOf(
+                                OverflowMenuOption("Monthly Frontier Report", Icons.Rounded.Description) {
+                                    onOpenMonthlyReport()
+                                },
+                                OverflowMenuOption("Scan Station or Crate QR", Icons.Rounded.QrCodeScanner) {
+                                    onOpenQrScanner()
+                                },
+                                OverflowMenuOption("Import .ics Calendar Feed", Icons.Rounded.EventAvailable) {
+                                    onOpenIcsImporter()
+                                },
+                                OverflowMenuOption(
+                                    if (state.frontierOnlyFilter) "Show Council-Wide ($hiddenCount hidden)" else "Enable Frontier Only Filter",
+                                    Icons.Rounded.FilterAlt
+                                ) {
+                                    onUpdateState(state.copy(frontierOnlyFilter = !state.frontierOnlyFilter))
+                                }
+                            )
+                        )
+                    }
                 }
             )
         }
@@ -3808,20 +3867,29 @@ private fun RoundtableHubContent(
                 }
 
                 items(visibleActivities, key = { it.id }) { act ->
-                    val actPhoto = when {
-                        act.title.contains("Klondike", ignoreCase = true) -> R.drawable.photo_klondike_sled
-                        act.title.contains("First Aid", ignoreCase = true) -> R.drawable.photo_compass_topo
-                        else -> R.drawable.photo_frontier_ridge
-                    }
+                    val actPresetId = FieldhouseOutdoorPhotoStudio.defaultActivityPresetId(act)
+                    val actPhoto = FieldhouseOutdoorPhotoStudio.presetIdToDrawable(actPresetId)
                     BentoCard {
                         PhotographicCardBanner(
                             photoResId = actPhoto,
+                            customPhotoValue = state.customCoverPhotos["event:${act.id}"],
                             badge = if (act.isFrontier) "FRONTIER · ${act.stage.uppercase()}" else "COUNCIL · ${act.stage.uppercase()}",
                             title = act.title,
                             subtitle = "${act.dateLabel} · ${act.volunteerLeads}",
                             height = 146.dp,
                             trailing = {
                                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    ChangeCoverGlassButton(
+                                        onClick = {
+                                            onOpenCoverPicker(
+                                                CoverPhotoPickerTargetKt(
+                                                    coverKey = "event:${act.id}",
+                                                    title = act.title,
+                                                    fallbackPresetId = actPresetId
+                                                )
+                                            )
+                                        }
+                                    )
                                     SmallActionPill(
                                         text = "Brief",
                                         icon = Icons.Rounded.ContentCopy,
@@ -4135,6 +4203,7 @@ private fun Troop377Content(
     onOpenNfcScan: () -> Unit,
     onWriteNfcTag: (String, String) -> Unit,
     onOpenRedLantern: () -> Unit,
+    onOpenCoverPicker: (CoverPhotoPickerTargetKt) -> Unit = {},
     onToast: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -4164,12 +4233,37 @@ private fun Troop377Content(
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         item {
+            val heroFallbackRes = when (subView) {
+                "hmsr" -> R.drawable.photo_hmsr_camp
+                "fundraisers" -> R.drawable.photo_camp_coffee
+                "quartermaster" -> R.drawable.photo_blue_mountain_vista
+                else -> R.drawable.photo_campfire_embers
+            }
             PhotographicStageCard(
-                photoResId = R.drawable.photo_hmsr_camp,
-                eyebrow = "Troop 377",
-                title = "Outings & Special Events",
+                photoResId = heroFallbackRes,
+                customPhotoValue = state.customCoverPhotos["tab:troop377"],
+                eyebrow = "Troop 377 · Outings & Special Events",
+                title = when (subView) {
+                    "hmsr" -> "2027 HMSR Summer Camp"
+                    "fundraisers" -> "Special Events & Fundraisers"
+                    "quartermaster" -> "Trail & Quartermaster"
+                    else -> "Troop 377 Outings"
+                },
                 subtitle = calc.outingName,
-                stats = emptyList()
+                stats = emptyList(),
+                trailingHeader = {
+                    ChangeCoverGlassButton(
+                        onClick = {
+                            onOpenCoverPicker(
+                                CoverPhotoPickerTargetKt(
+                                    coverKey = "tab:troop377",
+                                    title = "Troop 377 Fieldhouse",
+                                    fallbackPresetId = "campfire-embers"
+                                )
+                            )
+                        }
+                    )
+                }
             )
         }
 
@@ -4667,18 +4761,32 @@ private fun Troop377Content(
                 BentoCard {
                     PhotographicCardBanner(
                         photoResId = R.drawable.photo_camp_coffee,
+                        customPhotoValue = state.customCoverPhotos["campaign:${camp.id}"],
                         badge = "${camp.status.uppercase()} · ${camp.keyDateLabel}",
                         title = camp.title,
                         subtitle = camp.currentProgressLabel,
                         trailing = {
-                            SmallActionPill(
-                                text = "Share",
-                                icon = Icons.Rounded.Share,
-                                onClick = {
-                                    val brief = "${camp.title}\n${camp.keyDateLabel}\nProgress: ${camp.currentProgressLabel}\nCutoff: ${camp.cutoffNote}\n${camp.sortingAndDeliveryPlan}"
-                                    sharePlainText(context, camp.title, brief)
-                                }
-                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                ChangeCoverGlassButton(
+                                    onClick = {
+                                        onOpenCoverPicker(
+                                            CoverPhotoPickerTargetKt(
+                                                coverKey = "campaign:${camp.id}",
+                                                title = camp.title,
+                                                fallbackPresetId = "camp-coffee"
+                                            )
+                                        )
+                                    }
+                                )
+                                SmallActionPill(
+                                    text = "Share",
+                                    icon = Icons.Rounded.Share,
+                                    onClick = {
+                                        val brief = "${camp.title}\n${camp.keyDateLabel}\nProgress: ${camp.currentProgressLabel}\nCutoff: ${camp.cutoffNote}\n${camp.sortingAndDeliveryPlan}"
+                                        sharePlainText(context, camp.title, brief)
+                                    }
+                                )
+                            }
                         }
                     )
                     TonalListTile {
@@ -4947,23 +5055,37 @@ private fun Troop377Content(
                 BentoCard {
                     PhotographicCardBanner(
                         photoResId = R.drawable.photo_hmsr_camp,
+                        customPhotoValue = state.customCoverPhotos["troop377:hmsr"],
                         badge = "HMSR 2027 · SUMMER CAMP",
                         title = "Hawk Mountain Scout Reservation",
                         subtitle = "${hmsr.youthAttendingCount} Scouts Committed · Schuylkill Haven, PA",
                         height = 152.dp,
                         trailing = {
-                            SmallActionPill(
-                                text = "Maps",
-                                icon = Icons.Rounded.NearMe,
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary,
-                                onClick = {
-                                    FieldhouseCoachingAndReport.openGoogleMapsNavigation(
-                                        context,
-                                        "Hawk Mountain Scout Reservation 402 Blue Mountain Rd Schuylkill Haven PA 17972"
-                                    )
-                                }
-                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                ChangeCoverGlassButton(
+                                    onClick = {
+                                        onOpenCoverPicker(
+                                            CoverPhotoPickerTargetKt(
+                                                coverKey = "troop377:hmsr",
+                                                title = "HMSR Summer Camp",
+                                                fallbackPresetId = "hmsr-camp"
+                                            )
+                                        )
+                                    }
+                                )
+                                SmallActionPill(
+                                    text = "Maps",
+                                    icon = Icons.Rounded.NearMe,
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                    onClick = {
+                                        FieldhouseCoachingAndReport.openGoogleMapsNavigation(
+                                            context,
+                                            "Hawk Mountain Scout Reservation 402 Blue Mountain Rd Schuylkill Haven PA 17972"
+                                        )
+                                    }
+                                )
+                            }
                         }
                     )
 
@@ -5230,6 +5352,7 @@ private fun Policy2027Content(
     state: FieldhouseState,
     @Suppress("UNUSED_PARAMETER") isCampfire: Boolean,
     onUpdateState: (FieldhouseState) -> Unit,
+    onOpenCoverPicker: (CoverPhotoPickerTargetKt) -> Unit = {},
     onToast: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -5270,10 +5393,24 @@ private fun Policy2027Content(
         item {
             PhotographicStageCard(
                 photoResId = R.drawable.photo_compass_topo,
+                customPhotoValue = state.customCoverPhotos["tab:policy2027"],
                 eyebrow = "Scouting America · 2027",
                 title = "2027 Field Rules",
                 subtitle = "Safety, Tenting, Advancement & Renewals",
-                stats = emptyList()
+                stats = emptyList(),
+                trailingHeader = {
+                    ChangeCoverGlassButton(
+                        onClick = {
+                            onOpenCoverPicker(
+                                CoverPhotoPickerTargetKt(
+                                    coverKey = "tab:policy2027",
+                                    title = "2027 Field Rules",
+                                    fallbackPresetId = "compass-topo"
+                                )
+                            )
+                        }
+                    )
+                }
             )
         }
 
@@ -5417,48 +5554,73 @@ private fun Policy2027Content(
             }
 
             items(filtered, key = { it.id }) { card ->
+                val rulePresetId = FieldhouseOutdoorPhotoStudio.defaultPolicyPresetId(card.category)
+                val ruleResId = FieldhouseOutdoorPhotoStudio.presetIdToDrawable(rulePresetId)
                 BentoCard {
+                    PhotographicCardBanner(
+                        photoResId = ruleResId,
+                        customPhotoValue = state.customCoverPhotos["policy:${card.id}"],
+                        badge = card.effectiveBadge,
+                        title = card.title,
+                        subtitle = card.category,
+                        height = 136.dp,
+                        trailing = {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                ChangeCoverGlassButton(
+                                    onClick = {
+                                        onOpenCoverPicker(
+                                            CoverPhotoPickerTargetKt(
+                                                coverKey = "policy:${card.id}",
+                                                title = card.title,
+                                                fallbackPresetId = rulePresetId
+                                            )
+                                        )
+                                    }
+                                )
+                                SmallActionPill(
+                                    text = if (card.pinned) "★" else "☆",
+                                    containerColor = Color(0xAD09140E),
+                                    contentColor = Color.White,
+                                    onClick = {
+                                        onUpdateState(
+                                            state.copy(
+                                                policies = state.policies.map {
+                                                    if (it.id == card.id) it.copy(pinned = !it.pinned) else it
+                                                }
+                                            )
+                                        )
+                                    }
+                                )
+                            }
+                        }
+                    )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        StatusCapsule(
-                            text = "${card.category} · ${card.effectiveBadge}",
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        Text(
+                            card.summary,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f)
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            SmallActionPill(
-                                text = if (card.pinned) "Pinned ★" else "Pin ☆",
-                                onClick = {
-                                    onUpdateState(
-                                        state.copy(
-                                            policies = state.policies.map {
-                                                if (it.id == card.id) it.copy(pinned = !it.pinned) else it
-                                            }
-                                        )
-                                    )
+                        Spacer(Modifier.width(8.dp))
+                        SmallActionPill(
+                            text = "Cite",
+                            icon = Icons.Rounded.ContentCopy,
+                            onClick = {
+                                val text = buildString {
+                                    appendLine("${card.title} [${card.effectiveBadge}]")
+                                    appendLine(card.summary)
+                                    card.bullets.forEach { appendLine("• $it") }
+                                    append("Ref: ${card.citation}")
                                 }
-                            )
-                            SmallActionPill(
-                                text = "Cite",
-                                icon = Icons.Rounded.ContentCopy,
-                                onClick = {
-                                    val text = buildString {
-                                        appendLine("${card.title} [${card.effectiveBadge}]")
-                                        appendLine(card.summary)
-                                        card.bullets.forEach { appendLine("• $it") }
-                                        append("Ref: ${card.citation}")
-                                    }
-                                    copyToClipboard(context, card.title, text)
-                                    onToast("Copied policy citation!")
-                                }
-                            )
-                        }
+                                copyToClipboard(context, card.title, text)
+                                onToast("Copied policy citation!")
+                            }
+                        )
                     }
-                    Text(card.title, style = MaterialTheme.typography.titleLarge)
-                    Text(card.summary, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                     TonalListTile {
                         card.bullets.forEach { b ->
                             Text("• $b", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -6002,7 +6164,7 @@ private fun SettingsBackupDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 StatusCapsule(
-                    text = "v${BuildConfig.VERSION_NAME} · FRONTIER FIELDHOUSE",
+                    text = "AllTrails Outdoor · v${BuildConfig.VERSION_NAME}",
                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                 )
@@ -6010,6 +6172,46 @@ private fun SettingsBackupDialog(
                     "${state.profileOverride.name} (BSA ID: ${state.profileOverride.bsaId}) · ${state.profileOverride.district}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                // Clean-Screen Audit Pass 1: Unified Outdoor Cover Gallery & Pixel Watch 4 Companion
+                TonalListTile {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "Outdoor Cover Photo Gallery",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        StatusCapsule(
+                            text = "10 PA Scenes",
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                    Text(
+                        "Tap Cover on any unit, Roundtable, event, outing, or rule card to choose from 10 curated Pennsylvania outdoor scenes or attach your own camera/gallery cover photo offline (EXIF GPS stripped automatically).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (state.customCoverPhotos.isNotEmpty()) {
+                        SmallActionPill(
+                            text = "Reset Custom Cover Photos (${state.customCoverPhotos.size})",
+                            icon = Icons.Rounded.RestartAlt,
+                            onClick = {
+                                onUpdateState(state.copy(customCoverPhotos = emptyMap()))
+                                onToast("Reset all custom cover photos to curated defaults")
+                            }
+                        )
+                    }
+                }
+
+                PixelWatch4CompanionBentoCard(
+                    state = state,
+                    onToast = onToast
                 )
 
                 ProfileAndTemplateSettingsSection(

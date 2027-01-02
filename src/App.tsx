@@ -284,6 +284,13 @@ import {
   Troop377MultiFundraiserAndSponsorStewardshipCard,
   TroopPatrolMethodAndPlcCoachingCard,
 } from './components/Season2Waves11To14Cards';
+import {
+  ChangeCoverGlassPill,
+  CoverPhotoPickerModal,
+  CoverPhotoPickerTarget,
+} from './components/CoverPhotoPickerModal';
+import { PhotoStageHero } from './components/ProUiPrimitives';
+import { resolveStoredCoverToSrc } from './utils/outdoorPhotoGallery';
 
 const STORAGE_KEY = 'frontier_fieldhouse_state_v1';
 
@@ -373,6 +380,7 @@ export const App: React.FC = () => {
   const [nativeAuthMode, setNativeAuthMode] = useState<boolean>(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [inboxScheduleModalOpen, setInboxScheduleModalOpen] = useState(false);
+  const [coverPickerTarget, setCoverPickerTarget] = useState<CoverPhotoPickerTarget | null>(null);
   const [jumpTargetId, setJumpTargetId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [canUndo, setCanUndo] = useState(false);
@@ -487,27 +495,30 @@ export const App: React.FC = () => {
     async (nextState: FieldhouseState, user: User) => {
       const wsPath = `fieldhouseWorkspaces/${user.uid}`;
       try {
-        let payloadJson = JSON.stringify(nextState);
-        // Guard against 250,000-char Firestore rule ceiling by trimming nested vault checkpoints on the wire if needed
-        if (payloadJson.length > 240_000 && nextState.platformV400?.checkpoints?.length) {
-          const compact: FieldhouseState = {
-            ...nextState,
+        let candidateState = nextState;
+        let payloadJson = JSON.stringify(candidateState);
+        // Guard against 250,000-char Firestore rule ceiling by trimming nested vault checkpoints or raw base64 images on the wire if needed
+        if (payloadJson.length > 240_000 && candidateState.platformV400?.checkpoints?.length) {
+          candidateState = {
+            ...candidateState,
             platformV400: {
-              ...nextState.platformV400,
-              checkpoints: nextState.platformV400.checkpoints.slice(0, 2),
-            },
-          };
-          payloadJson = JSON.stringify(compact);
-        }
-        if (payloadJson.length > 245_000 && nextState.platformV400?.checkpoints?.length) {
-          const ultraCompact: FieldhouseState = {
-            ...nextState,
-            platformV400: {
-              ...nextState.platformV400,
+              ...candidateState.platformV400,
               checkpoints: [],
             },
           };
-          payloadJson = JSON.stringify(ultraCompact);
+          payloadJson = JSON.stringify(candidateState);
+        }
+        if (payloadJson.length > 240_000 && candidateState.customCoverPhotos) {
+          const presetOnlyCovers = Object.fromEntries(
+            Object.entries(candidateState.customCoverPhotos).filter(
+              ([, v]) => !v.startsWith('data:image/')
+            )
+          );
+          candidateState = {
+            ...candidateState,
+            customCoverPhotos: presetOnlyCovers,
+          };
+          payloadJson = JSON.stringify(candidateState);
         }
         await setDoc(doc(db, 'fieldhouseWorkspaces', user.uid), {
           ownerId: user.uid,
@@ -1619,6 +1630,7 @@ export const App: React.FC = () => {
                   setSelectiveClearUnitId(uid);
                   setSelectiveClearOpen(true);
                 }}
+                onOpenCoverPicker={setCoverPickerTarget}
                 onToast={showToast}
               />
             ) : (
@@ -1644,28 +1656,36 @@ export const App: React.FC = () => {
 
                 {ucRollupSection === 'overview' && (
                   <div className="space-y-6">
-                    <div className="flex items-center justify-between gap-4 pt-1">
-                      <div>
-                        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                          My 6 Units
-                        </h1>
-                        <p className="text-sm" style={{ color: 'var(--fh-ink-muted)' }}>
-                          Frontier District · 4 Packs &amp; 2 Troops
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
+                    <PhotoStageHero
+                      imageSrc={resolveStoredCoverToSrc(
+                        state.customCoverPhotos?.['tab:units'],
+                        'blue-mountain-vista'
+                      )}
+                      imageAlt="Hawk Mountain ridge overlook above eastern Pennsylvania forest valleys"
+                      eyebrow={`${activeProfile.district} · 4 Packs & 2 Troops`}
+                      title="My 6 Units"
+                      subtitle="Packs 307F · 333F · 358B · 585F & Troops 358B · 585F"
+                      primaryAction={{
+                        label: '+ Log Visit',
+                        onClick: () => {
                           setEditingContact(null);
                           setContactTargetUnit(selectedUnitId || 'pack-358');
                           setContactPrefill(null);
                           setContactModalOpen(true);
-                        }}
-                        className="fh-btn-primary h-10 px-5 text-xs shadow-sm"
-                      >
-                        + Log Visit
-                      </button>
-                    </div>
+                        },
+                      }}
+                      secondarySlot={
+                        <ChangeCoverGlassPill
+                          onClick={() =>
+                            setCoverPickerTarget({
+                              coverKey: 'tab:units',
+                              title: 'My 6 Units',
+                              fallbackPresetId: 'blue-mountain-vista',
+                            })
+                          }
+                        />
+                      }
+                    />
 
                     <UnitsHubTab
                       controlledSection="portfolio"
@@ -1673,6 +1693,8 @@ export const App: React.FC = () => {
                       hideHero
                       hideStackedExtras
                       fullState={state}
+                      customCoverPhotos={state.customCoverPhotos}
+                      onOpenCoverPicker={setCoverPickerTarget}
                       units={state.units}
                       contacts={state.contacts}
                       recognition={state.commissionerRecognition}
@@ -2558,6 +2580,48 @@ export const App: React.FC = () => {
               ================================================================ */}
           {activeTab === 'roundtable' && (
             <div className="space-y-6">
+              <PhotoStageHero
+                imageSrc={resolveStoredCoverToSrc(
+                  state.customCoverPhotos?.['tab:roundtable'],
+                  districtSubView === 'events' ? 'klondike-sled' : 'oley-covered-bridge'
+                )}
+                imageAlt="Historic red covered bridge in Oley Valley, Berks County, Pennsylvania"
+                eyebrow={`2nd Wednesday · ${state.roundtable.nextMeetingDate}`}
+                title={
+                  districtSubView === 'events'
+                    ? 'Frontier District Events'
+                    : districtSubView === 'directory'
+                      ? 'Frontier 44 Units'
+                      : 'Frontier Roundtable'
+                }
+                subtitle={state.roundtable.location}
+                secondarySlot={
+                  <div className="flex items-center gap-2">
+                    <ChangeCoverGlassPill
+                      onClick={() =>
+                        setCoverPickerTarget({
+                          coverKey: 'tab:roundtable',
+                          title: 'Frontier Roundtable',
+                          fallbackPresetId: 'oley-covered-bridge',
+                        })
+                      }
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        commitState((prev) => ({
+                          ...prev,
+                          frontierOnlyFilter: !prev.frontierOnlyFilter,
+                        }))
+                      }
+                      className="fh-glass-pill inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-white"
+                    >
+                      {state.frontierOnlyFilter ? 'Frontier Only' : 'All Council'}
+                    </button>
+                  </div>
+                }
+              />
+
               <RoleSubTabBar<FrontierDistrictSubViewId>
                 ariaLabel="Frontier District views"
                 activeId={districtSubView}
@@ -2580,7 +2644,10 @@ export const App: React.FC = () => {
                   <FrontierRoundtableTab
                     controlledSection="cadence"
                     hideSubNav
+                    hideHero
                     hideStackedExtras
+                    customCoverPhotos={state.customCoverPhotos}
+                    onOpenCoverPicker={setCoverPickerTarget}
                     frontierOnly={state.frontierOnlyFilter}
                     privacyBlurMode={Boolean(state.privacyBlurMode)}
                     onToggleFrontierOnly={() =>
@@ -2845,6 +2912,8 @@ export const App: React.FC = () => {
                     hideSubNav
                     hideHero
                     hideStackedExtras
+                    customCoverPhotos={state.customCoverPhotos}
+                    onOpenCoverPicker={setCoverPickerTarget}
                     frontierOnly={state.frontierOnlyFilter}
                     privacyBlurMode={Boolean(state.privacyBlurMode)}
                     onToggleFrontierOnly={() =>
@@ -3234,6 +3303,42 @@ export const App: React.FC = () => {
               ================================================================ */}
           {activeTab === 'troop377' && (
             <div className="space-y-6">
+              <PhotoStageHero
+                imageSrc={resolveStoredCoverToSrc(
+                  state.customCoverPhotos?.['tab:troop377'],
+                  troopSubView === 'hmsr'
+                    ? 'hmsr-camp'
+                    : troopSubView === 'fundraisers'
+                      ? 'camp-coffee'
+                      : troopSubView === 'gear'
+                        ? 'blue-mountain-vista'
+                        : 'campfire-embers'
+                )}
+                imageAlt="Glowing stone-ring Scout campfire with cast-iron Dutch oven at twilight"
+                eyebrow="Troop 377 · Outings & Special Events"
+                title={
+                  troopSubView === 'hmsr'
+                    ? '2027 HMSR Summer Camp'
+                    : troopSubView === 'fundraisers'
+                      ? 'Troop 377 Special Events'
+                      : troopSubView === 'gear'
+                        ? 'Trail & Quartermaster'
+                        : 'Troop 377 Outings'
+                }
+                subtitle={state.outingCalculator.outingName}
+                secondarySlot={
+                  <ChangeCoverGlassPill
+                    onClick={() =>
+                      setCoverPickerTarget({
+                        coverKey: 'tab:troop377',
+                        title: 'Troop 377 Fieldhouse',
+                        fallbackPresetId: 'campfire-embers',
+                      })
+                    }
+                  />
+                }
+              />
+
               <RoleSubTabBar<CleanTroopSubViewId>
                 ariaLabel="Troop 377F views"
                 activeId={troopSubView}
@@ -3263,7 +3368,10 @@ export const App: React.FC = () => {
                   <Troop377Tab
                     controlledSection="safety"
                     hideSubNav
+                    hideHero
                     hideStackedExtras
+                    customCoverPhotos={state.customCoverPhotos}
+                    onOpenCoverPicker={setCoverPickerTarget}
                     campaigns={state.troopCampaigns}
                     fundraiserCalculator={state.fundraiserCalculator}
                     fieldSafety={state.fieldSafety}
@@ -3417,6 +3525,8 @@ export const App: React.FC = () => {
                     hideSubNav
                     hideHero
                     hideStackedExtras
+                    customCoverPhotos={state.customCoverPhotos}
+                    onOpenCoverPicker={setCoverPickerTarget}
                     campaigns={state.troopCampaigns}
                     fundraiserCalculator={state.fundraiserCalculator}
                     fieldSafety={state.fieldSafety}
@@ -3865,6 +3975,8 @@ export const App: React.FC = () => {
               {policyOrgSubSection === 'cards' ? (
                 <Policy2027Tab
                   policies={state.policies}
+                  customCoverPhotos={state.customCoverPhotos}
+                  onOpenCoverPicker={setCoverPickerTarget}
                   onTogglePin={(policyId) =>
                     commitState((prev) => ({
                       ...prev,
@@ -4230,6 +4342,13 @@ export const App: React.FC = () => {
           }
           showToast('Cleared all data — ready for your manual entries or Gmail/Calendar sync');
         }}
+        onResetCustomCoverPhotos={() => {
+          commitState((prev) => ({
+            ...prev,
+            customCoverPhotos: {},
+          }));
+          showToast('Reset all custom cover photos to curated defaults');
+        }}
         onOpenSelectiveClear={() => {
           setSelectiveClearUnitId(
             activeOrg.startsWith('unit:') ? activeOrg.slice(5) : selectedUnitId
@@ -4248,6 +4367,29 @@ export const App: React.FC = () => {
           setInstallPromptEvent(null);
         }}
         onClose={() => setSettingsOpen(false)}
+        onToast={showToast}
+      />
+
+      <CoverPhotoPickerModal
+        target={coverPickerTarget}
+        currentValue={
+          coverPickerTarget ? state.customCoverPhotos?.[coverPickerTarget.coverKey] : undefined
+        }
+        onSelectValue={(coverKey, nextValue) => {
+          commitState((prev) => {
+            const nextMap = { ...(prev.customCoverPhotos || {}) };
+            if (!nextValue) {
+              delete nextMap[coverKey];
+            } else {
+              nextMap[coverKey] = nextValue;
+            }
+            return {
+              ...prev,
+              customCoverPhotos: nextMap,
+            };
+          });
+        }}
+        onClose={() => setCoverPickerTarget(null)}
         onToast={showToast}
       />
     </div>

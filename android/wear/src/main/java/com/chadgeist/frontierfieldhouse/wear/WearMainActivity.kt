@@ -69,6 +69,8 @@ class WearMainActivity : ComponentActivity() {
             pendingTileRoute = "timers"
         } else if (route == "voice") {
             pendingTileRoute = "units"
+        } else if (route in setOf("units", "timers", "scorer", "rollcall", "bells")) {
+            pendingTileRoute = route
         }
     }
 }

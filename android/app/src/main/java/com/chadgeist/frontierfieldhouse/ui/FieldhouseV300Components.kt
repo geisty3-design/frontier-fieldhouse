@@ -906,12 +906,12 @@ fun OfficialMyScoutingUnitMetricsEditor(
 // ============================================================================
 fun unitOutdoorPhotoRes(unitId: String, unitType: String): Int = when (unitId) {
     "pack-307" -> R.drawable.photo_trail_bridge
-    "pack-333" -> R.drawable.photo_camp_coffee
+    "pack-333" -> R.drawable.photo_pinewood_track
     "pack-358" -> R.drawable.photo_frontier_ridge
-    "troop-358" -> R.drawable.photo_hmsr_camp
-    "pack-585" -> R.drawable.photo_compass_topo
+    "troop-358" -> R.drawable.photo_blue_mountain_vista
+    "pack-585" -> R.drawable.photo_oley_covered_bridge
     "troop-585" -> R.drawable.photo_klondike_sled
-    else -> if (unitType == "Pack") R.drawable.photo_trail_bridge else R.drawable.photo_hmsr_camp
+    else -> if (unitType == "Pack") R.drawable.photo_pinewood_track else R.drawable.photo_hmsr_camp
 }
 
 @Composable
@@ -922,7 +922,9 @@ fun SwipeableCompactUnitRow(
     selected: Boolean,
     onSelect: () -> Unit,
     onLogVisit: () -> Unit,
-    onOpenMaps: () -> Unit
+    onOpenMaps: () -> Unit,
+    customPhotoValue: String? = null,
+    onOpenCoverPicker: (() -> Unit)? = null
 ) {
     val tap = rememberHapticTap()
     var dragOffsetPx by remember { mutableFloatStateOf(0f) }
@@ -1020,12 +1022,12 @@ fun SwipeableCompactUnitRow(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(126.dp)
+                        .height(132.dp)
                 ) {
-                    Image(
-                        painter = painterResource(id = unitOutdoorPhotoRes(unit.id, unit.unitType)),
+                    CoverPhotoBackgroundImage(
+                        storedValue = customPhotoValue,
+                        fallbackResId = unitOutdoorPhotoRes(unit.id, unit.unitType),
                         contentDescription = unit.name,
-                        contentScale = ContentScale.Crop,
                         modifier = Modifier.matchParentSize()
                     )
                     Box(
@@ -1041,6 +1043,14 @@ fun SwipeableCompactUnitRow(
                                 )
                             )
                     )
+                    if (onOpenCoverPicker != null) {
+                        ChangeCoverGlassButton(
+                            onClick = onOpenCoverPicker,
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(10.dp)
+                        )
+                    }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()

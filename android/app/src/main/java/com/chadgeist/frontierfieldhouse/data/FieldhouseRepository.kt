@@ -2112,6 +2112,14 @@ object FieldhouseSeedAndCodec {
             })
         })
 
+        if (state.customCoverPhotos.isNotEmpty()) {
+            root.put("customCoverPhotos", JSONObject().apply {
+                state.customCoverPhotos.forEach { (k, v) ->
+                    if (k.isNotBlank() && v.isNotBlank()) put(k, v)
+                }
+            })
+        }
+
         return root.toString(2)
     }
 
@@ -4957,7 +4965,20 @@ object FieldhouseSeedAndCodec {
                 season2Wave11Operations = decodedSeason2Wave11,
                 season2Wave12Operations = decodedSeason2Wave12,
                 season2Wave13Operations = decodedSeason2Wave13,
-                season2Wave14Operations = decodedSeason2Wave14
+                season2Wave14Operations = decodedSeason2Wave14,
+                customCoverPhotos = run {
+                    val cObj = root.optJSONObject("customCoverPhotos") ?: return@run emptyMap()
+                    val map = LinkedHashMap<String, String>()
+                    val keys = cObj.keys()
+                    while (keys.hasNext()) {
+                        val k = keys.next()
+                        val v = cObj.optString(k, "").trim()
+                        if (k.isNotBlank() && v.isNotBlank()) {
+                            map[k] = v
+                        }
+                    }
+                    map
+                }
             )
         )
     }
@@ -5622,6 +5643,11 @@ object FieldhouseSeedAndCodec {
                                 primary.season2Wave14Operations.pickupDayLogistics.shiftAssignmentsByAdult
                         )
                     )
+                },
+                customCoverPhotos = if (remoteNewer) {
+                    local.customCoverPhotos + remote.customCoverPhotos
+                } else {
+                    remote.customCoverPhotos + local.customCoverPhotos
                 },
                 updatedAt = maxOf(local.updatedAt, remote.updatedAt)
             )

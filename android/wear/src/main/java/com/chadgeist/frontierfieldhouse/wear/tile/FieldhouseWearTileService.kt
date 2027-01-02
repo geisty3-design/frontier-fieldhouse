@@ -33,7 +33,7 @@ import com.google.common.util.concurrent.ListenableFuture
 class FieldhouseWearTileService : TileService() {
 
     companion object {
-        private const val RESOURCES_VERSION = "v700"
+        private const val RESOURCES_VERSION = "v900"
     }
 
     override fun onTileResourcesRequest(requestParams: ResourcesRequest): ListenableFuture<Resources> {
@@ -46,24 +46,49 @@ class FieldhouseWearTileService : TileService() {
 
     override fun onTileRequest(requestParams: TileRequest): ListenableFuture<Tile> {
         val snap = WearFieldhouseStore.loadSnapshot(applicationContext)
-        val thunderRemSec = WearFieldhouseStore.computeThunderHoldRemainingSec(snap.lastThunderEpochMs)
+        val nowMs = System.currentTimeMillis()
+        val thunderRemSec = WearFieldhouseStore.computeThunderHoldRemainingSec(snap.lastThunderEpochMs, nowMs)
+        val warmRemSec = WearFieldhouseStore.computeWarmingRemainingSec(
+            snap.klondikeRotationStartedEpochMs,
+            snap.klondikeWarmupMinutes,
+            nowMs
+        )
+        val breakoutRemSec = (((snap.localBreakoutClockEndEpochMs ?: 0L) - nowMs) / 1000L).toInt().coerceAtLeast(0)
         val under25 = WearFieldhouseStore.countUnitsUnder25Days(snap.units)
+        val urgentUnit = WearFieldhouseStore.findMostUrgentUnit(snap.units)
         val nextBell = WearFieldhouseStore.computeNextHmsrBell(snap.hmsrBells)
         val seasonBadge = snap.activeSeasonWristBadge.ifBlank { "❄️ Winter" }
 
-        val statusLine = if (thunderRemSec > 0) {
-            val mins = (thunderRemSec + 59) / 60
-            "⚡ HOLD ${mins}m LEFT"
-        } else {
-            "Units <25d: $under25/6 · T377 ${snap.troop377ReadinessPct}%"
+        val activeTimerLine = when {
+            thunderRemSec > 0 -> "⚡ Thunder Hold ${(thunderRemSec + 59) / 60}m left"
+            breakoutRemSec > 0 -> "🔔 RT Breakout ${(breakoutRemSec + 59) / 60}m left"
+            warmRemSec > 0 -> "🔥 Warming ${(warmRemSec + 59) / 60}m left"
+            else -> null
         }
 
-        val statusColor = if (thunderRemSec > 0) 0xFFFBBF24.toInt() else 0xFF34D399.toInt()
-        val bellLine = "Bell ${nextBell.time24} · ${nextBell.label}"
+        val urgentOrHealthLine = when {
+            activeTimerLine != null -> activeTimerLine
+            urgentUnit != null && urgentUnit.daysSinceContact >= 25 ->
+                "Visit due: ${urgentUnit.label} (${urgentUnit.daysSinceContact}d)"
+            urgentUnit != null && urgentUnit.daysSinceContact < 0 ->
+                "First visit: ${urgentUnit.label} ($under25/6 <25d)"
+            else ->
+                "All 6 units <25d ✓ · T377 ${snap.troop377ReadinessPct}%"
+        }
+
+        val statusColor = when {
+            activeTimerLine != null -> 0xFFFBBF24.toInt()
+            urgentUnit != null && (urgentUnit.daysSinceContact >= 25 || urgentUnit.daysSinceContact < 0) -> 0xFFF59E0B.toInt()
+            else -> 0xFF52C48C.toInt()
+        }
+
+        val milestoneLine = snap.topPriorityHeadline.trim()
+            .takeIf { it.isNotEmpty() }
+            ?: "Bell ${nextBell.time24} · ${nextBell.label}"
 
         val openAppClickable = buildLaunchClickable("open_home", "")
-        val thunderClickable = buildLaunchClickable("tile_thunder", "thunder")
-        val voiceClickable = buildLaunchClickable("tile_voice", "voice")
+        val unitsClickable = buildLaunchClickable("tile_units", "units")
+        val timersClickable = buildLaunchClickable("tile_timers", "timers")
 
         val root: LayoutElement = Box.Builder()
             .setWidth(expand())
@@ -72,7 +97,7 @@ class FieldhouseWearTileService : TileService() {
                 Modifiers.Builder()
                     .setBackground(
                         Background.Builder()
-                            .setColor(argb(0xFF09130F.toInt()))
+                            .setColor(argb(0xFF0A120E.toInt()))
                             .build()
                     )
                     .setPadding(
@@ -89,7 +114,7 @@ class FieldhouseWearTileService : TileService() {
                     .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
                     .addContent(
                         Text.Builder()
-                            .setText("FIELDHOUSE 7.0 • ${seasonBadge.uppercase()}")
+                            .setText("Fieldhouse 9.0 · $seasonBadge")
                             .setMaxLines(1)
                             .setFontStyle(
                                 FontStyle.Builder()
@@ -103,11 +128,11 @@ class FieldhouseWearTileService : TileService() {
                     .addContent(Spacer.Builder().setHeight(dp(4f)).build())
                     .addContent(
                         Text.Builder()
-                            .setText(statusLine)
+                            .setText(urgentOrHealthLine)
                             .setMaxLines(1)
                             .setFontStyle(
                                 FontStyle.Builder()
-                                    .setSize(sp(13f))
+                                    .setSize(sp(12.5f))
                                     .setWeight(LayoutElementBuilders.FONT_WEIGHT_BOLD)
                                     .setColor(argb(statusColor))
                                     .build()
@@ -117,7 +142,7 @@ class FieldhouseWearTileService : TileService() {
                     .addContent(Spacer.Builder().setHeight(dp(3f)).build())
                     .addContent(
                         Text.Builder()
-                            .setText(bellLine)
+                            .setText(milestoneLine)
                             .setMaxLines(1)
                             .setFontStyle(
                                 FontStyle.Builder()
@@ -133,19 +158,19 @@ class FieldhouseWearTileService : TileService() {
                             .setWidth(wrap())
                             .addContent(
                                 buildPillButton(
-                                    label = "⚡ 30m",
-                                    bgArgb = 0xFFD97706.toInt(),
-                                    textArgb = 0xFF09130F.toInt(),
-                                    clickable = thunderClickable
+                                    label = "+ Visit",
+                                    bgArgb = 0xFF52C48C.toInt(),
+                                    textArgb = 0xFF0A120E.toInt(),
+                                    clickable = unitsClickable
                                 )
                             )
                             .addContent(Spacer.Builder().setWidth(dp(8f)).build())
                             .addContent(
                                 buildPillButton(
-                                    label = "🎙 Log",
-                                    bgArgb = 0xFF162921.toInt(),
+                                    label = "⏱ Timers",
+                                    bgArgb = 0xFF16241D.toInt(),
                                     textArgb = 0xFFF4F7F4.toInt(),
-                                    clickable = voiceClickable
+                                    clickable = timersClickable
                                 )
                             )
                             .build()

@@ -1895,7 +1895,8 @@ data class FieldhouseState(
     val season2Wave11Operations: Season2Wave11OperationsStateKt = Season2Wave11OperationsStateKt(),
     val season2Wave12Operations: Season2Wave12OperationsStateKt = Season2Wave12OperationsStateKt(),
     val season2Wave13Operations: Season2Wave13OperationsStateKt = Season2Wave13OperationsStateKt(),
-    val season2Wave14Operations: Season2Wave14OperationsStateKt = Season2Wave14OperationsStateKt()
+    val season2Wave14Operations: Season2Wave14OperationsStateKt = Season2Wave14OperationsStateKt(),
+    val customCoverPhotos: Map<String, String> = emptyMap()
 )
 
 object FieldhouseDomainLogic {

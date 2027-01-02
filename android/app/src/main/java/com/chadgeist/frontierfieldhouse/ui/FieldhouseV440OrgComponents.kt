@@ -251,7 +251,8 @@ fun SingleUnitDedicatedAndroidView(
     onOpenSelectiveClear: ((String) -> Unit)? = null,
     onOpenParkingLotPrep: ((String) -> Unit)? = null,
     onEditContact: ((UnitContactEntry) -> Unit)? = null,
-    onDeleteContact: ((String) -> Unit)? = null
+    onDeleteContact: ((String) -> Unit)? = null,
+    onOpenCoverPicker: ((CoverPhotoPickerTargetKt) -> Unit)? = null
 ) {
     val context = LocalContext.current
     var unitSubTab by remember(unit.id) { mutableStateOf("overview") }
@@ -308,6 +309,7 @@ fun SingleUnitDedicatedAndroidView(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 PhotographicCardBanner(
                     photoResId = unitOutdoorPhotoRes(unit.id, unit.unitType),
+                    customPhotoValue = state.customCoverPhotos["unit:${unit.id}"],
                     badge = "",
                     title = unit.name,
                     subtitle = detailSubtitle,
@@ -334,6 +336,22 @@ fun SingleUnitDedicatedAndroidView(
                                         containerColor = Color(0xB80B1712),
                                         contentColor = Color.White,
                                         onClick = { onSwitchSiblingUnit(siblingUnit.id) }
+                                    )
+                                }
+                                if (onOpenCoverPicker != null) {
+                                    ChangeCoverGlassButton(
+                                        onClick = {
+                                            onOpenCoverPicker(
+                                                CoverPhotoPickerTargetKt(
+                                                    coverKey = "unit:${unit.id}",
+                                                    title = unit.name,
+                                                    fallbackPresetId = FieldhouseOutdoorPhotoStudio.defaultUnitPresetId(
+                                                        unit.id,
+                                                        unit.unitType
+                                                    )
+                                                )
+                                            )
+                                        }
                                     )
                                 }
                                 ActionOverflowMenuButton(

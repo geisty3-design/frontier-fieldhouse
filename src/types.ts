@@ -1822,6 +1822,7 @@ export interface FieldhouseState {
   season2Wave12Operations?: Season2Wave12OperationsState;
   season2Wave13Operations?: Season2Wave13OperationsState;
   season2Wave14Operations?: Season2Wave14OperationsState;
+  customCoverPhotos?: Record<string, string>;
   hmsrCamp: HmsrSummerCampState;
   outingCalculator: OutingCalculatorState;
   policies: PolicyReferenceCard[];

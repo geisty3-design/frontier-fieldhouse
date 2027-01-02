@@ -66,6 +66,14 @@ import { UnitMetricsTrendAndSparklineCard } from './Season2Wave2Cards';
 import { CubPackProgramAndBalooCoachingCard } from './Season2Wave3Cards';
 import { UnitOutdoorCamporeeReadinessCard } from './Season2Wave4Cards';
 import { SmartCoachingSuggestionEngineCard } from './Season2Wave5Cards';
+import {
+  defaultUnitPhotoPresetId,
+  resolveUnitCoverPhoto,
+} from '../utils/outdoorPhotoGallery';
+import {
+  ChangeCoverGlassPill,
+  CoverPhotoPickerTarget,
+} from './CoverPhotoPickerModal';
 
 export type ActiveOrgSectionId =
   | 'unit:pack-307'
@@ -329,6 +337,7 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
   onUpdateSeason2Wave4?: (updated: Season2Wave4OperationsState) => void;
   onOpenQuickSetup?: (unitId: string) => void;
   onOpenSelectiveClear?: (unitId: string) => void;
+  onOpenCoverPicker?: (target: CoverPhotoPickerTarget) => void;
   onToast: (msg: string) => void;
 }> = ({
   state,
@@ -358,6 +367,7 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
   onUpdateSeason2Wave4,
   onOpenQuickSetup,
   onOpenSelectiveClear,
+  onOpenCoverPicker,
   onToast,
 }) => {
   const unit = state.units.find((u) => u.id === unitId) || state.units[0];
@@ -424,18 +434,7 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
         ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
         : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
 
-  const detailPhotoSrc =
-    unit.id === 'pack-307'
-      ? './images/trail-bridge.jpg'
-      : unit.id === 'pack-333'
-        ? './images/camp-coffee.jpg'
-        : unit.id === 'pack-358'
-          ? './images/frontier-ridge.jpg'
-          : unit.id === 'troop-358'
-            ? './images/hmsr-camp.jpg'
-            : unit.id === 'pack-585'
-              ? './images/compass-topo.jpg'
-              : './images/klondike-sled.jpg';
+  const detailPhotoSrc = resolveUnitCoverPhoto(unit, state.customCoverPhotos);
 
   const cleanSub =
     [unit.meetingNight, unit.meetingLocation]
@@ -474,6 +473,17 @@ export const SingleUnitDedicatedWorkspace: React.FC<{
                   <ArrowLeftRight className="h-3.5 w-3.5" />
                   {siblingUnit.name}
                 </button>
+              )}
+              {onOpenCoverPicker && (
+                <ChangeCoverGlassPill
+                  onClick={() =>
+                    onOpenCoverPicker({
+                      coverKey: `unit:${unit.id}`,
+                      title: unit.name,
+                      fallbackPresetId: defaultUnitPhotoPresetId(unit.id, unit.unitType),
+                    })
+                  }
+                />
               )}
               <span className={`rounded-full px-3 py-1 text-xs font-semibold backdrop-blur-md ${daysPillClass}`}>
                 {daysSince === null ? 'First visit' : `Visited ${daysSince}d ago`}

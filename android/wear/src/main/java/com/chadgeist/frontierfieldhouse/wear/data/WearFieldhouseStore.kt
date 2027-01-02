@@ -153,7 +153,8 @@ data class WearFieldhouseSnapshot(
     val packsDenOnboardingReadyCount: Int = 0,
     val rtOpeningUnderTenMin: Boolean = true,
     val rtCompletedLessonsCount: Int = 0,
-    val troopForm34427Ready: Boolean = false
+    val troopForm34427Ready: Boolean = false,
+    val localBreakoutClockEndEpochMs: Long? = null
 )
 
 object WearFieldhouseStore {
@@ -332,6 +333,7 @@ object WearFieldhouseStore {
             put("klondikeWarmupMinutes", snap.klondikeWarmupMinutes)
             put("localStationClockEndEpochMs", snap.localStationClockEndEpochMs ?: JSONObject.NULL)
             put("localSpotlightClockEndEpochMs", snap.localSpotlightClockEndEpochMs ?: JSONObject.NULL)
+            put("localBreakoutClockEndEpochMs", snap.localBreakoutClockEndEpochMs ?: JSONObject.NULL)
             put("troop377ReadinessPct", snap.troop377ReadinessPct)
             put("troop377OutingName", snap.troop377OutingName)
             put("hmsrBells", JSONArray().apply {
@@ -632,7 +634,8 @@ object WearFieldhouseStore {
                 packsDenOnboardingReadyCount = o.optInt("packsDenOnboardingReadyCount", 0).coerceIn(0, 4),
                 rtOpeningUnderTenMin = o.optBoolean("rtOpeningUnderTenMin", true),
                 rtCompletedLessonsCount = maxOf(0, o.optInt("rtCompletedLessonsCount", 0)),
-                troopForm34427Ready = o.optBoolean("troopForm34427Ready", false)
+                troopForm34427Ready = o.optBoolean("troopForm34427Ready", false),
+                localBreakoutClockEndEpochMs = optNullableLong("localBreakoutClockEndEpochMs")
             )
         } catch (_: Exception) {
             base
@@ -652,7 +655,7 @@ object WearFieldhouseStore {
 
     /**
      * Merges a newly received phone snapshot while preserving watch-only local clocks
-     * (12-min station timer & 3-min spotlight timer) and connected phone metadata.
+     * (12-min station timer, 3-min spotlight timer, & RT breakout timer) and connected phone metadata.
      */
     fun applyIncomingPhoneSnapshot(
         context: Context,
@@ -664,6 +667,7 @@ object WearFieldhouseStore {
         val merged = incoming.copy(
             localStationClockEndEpochMs = current.localStationClockEndEpochMs,
             localSpotlightClockEndEpochMs = current.localSpotlightClockEndEpochMs,
+            localBreakoutClockEndEpochMs = current.localBreakoutClockEndEpochMs,
             lastPhoneSyncEpochMs = System.currentTimeMillis(),
             connectedPhoneName = phoneNodeLabel.ifBlank { current.connectedPhoneName.ifBlank { "Pixel 10 Pro XL" } }
         )
@@ -751,6 +755,48 @@ object WearFieldhouseStore {
 
     fun countUnitsUnder25Days(units: List<WearUnitPulse>): Int {
         return units.count { it.daysSinceContact in 0..24 }
+    }
+
+    /**
+     * Wave 15 (v9.0.0): Returns the unit most in need of a Commissioner touchpoint:
+     * 1. Any unit at 25+ days (highest daysSinceContact first)
+     * 2. Else any unit with no contact logged yet (daysSinceContact < 0)
+     * 3. Else the oldest recently contacted unit
+     */
+    fun findMostUrgentUnit(units: List<WearUnitPulse>): WearUnitPulse? {
+        if (units.isEmpty()) return null
+        val overdue = units.filter { it.daysSinceContact >= 25 }
+        if (overdue.isNotEmpty()) {
+            return overdue.maxByOrNull { it.daysSinceContact }
+        }
+        val unvisited = units.firstOrNull { it.daysSinceContact < 0 }
+        if (unvisited != null) return unvisited
+        return units.maxByOrNull { it.daysSinceContact }
+    }
+
+    /**
+     * Wave 15 (v9.0.0): Offline watch-only 1-tap unit visit quick-log ("In-Person Visit", "Phone/Text", "District Event").
+     */
+    fun createQuickVisitLogAction(
+        unitId: String,
+        unitLabel: String,
+        contactFormat: String,
+        note: String = "",
+        todayIso: String = LocalDate.now().toString()
+    ): WearOutboxAction {
+        val now = System.currentTimeMillis()
+        return WearOutboxAction(
+            id = "wact-qvisit-$now",
+            type = "QUICK_UNIT_VISIT_LOG",
+            createdEpochMs = now,
+            payload = JSONObject().apply {
+                put("unitId", unitId.trim())
+                put("unitLabel", unitLabel.trim())
+                put("contactFormat", contactFormat.trim())
+                put("note", note.trim())
+                put("contactDate", todayIso)
+            }
+        )
     }
 
     fun createVoiceContactAction(

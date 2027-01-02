@@ -52,14 +52,20 @@ import {
   Feb8FundraiserShiftBoardCard,
   WinterOkpikAndDriverManifestCard,
 } from './FieldhouseV370Widgets';
-import { TrailWeatherStrip } from './TrailWeatherAndIcsWidgets';
 import {
   cycleVehicleLeg,
   evaluateTwoLegCarpool,
   formatVehicleLegLabel,
 } from '../utils/v340Features';
+import { resolveStoredCoverToSrc } from '../utils/outdoorPhotoGallery';
+import {
+  ChangeCoverGlassPill,
+  CoverPhotoPickerTarget,
+} from './CoverPhotoPickerModal';
 
 interface Troop377TabProps {
+  customCoverPhotos?: Record<string, string>;
+  onOpenCoverPicker?: (target: CoverPhotoPickerTarget) => void;
   campaigns: TroopEventCampaign[];
   fundraiserCalculator?: FundraiserBoxCalculatorState;
   fieldSafety?: FieldSafetyState;
@@ -101,6 +107,8 @@ export type TroopSectionId =
   | 'conferences';
 
 export const Troop377Tab: React.FC<Troop377TabProps> = ({
+  customCoverPhotos,
+  onOpenCoverPicker,
   campaigns,
   fundraiserCalculator,
   fieldSafety,
@@ -193,40 +201,52 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
   return (
     <div className="space-y-7">
       {!hideHero && (
-        <>
-          <PhotoStageHero
-            imageSrc="./images/hmsr-camp.jpg"
-            imageAlt="Canvas wall tents glowing beside mountain lake and campfire at twilight"
-            eyebrow="ASM & Special Events · Troop 377"
-            title="Troop 377 Expeditions"
-            subtitle={calculator.outingName}
-            primaryAction={{
-              label: 'Feb 8 Sorting QR',
-              icon: <QrCode className="h-3.5 w-3.5" />,
-              onClick: () => {
-                const txt = `TROOP 377 FEB 8 SORTING SHEET\nOriginal Glazed: ${boxCalc.originalGlazedDozens} doz | Assorted: ${boxCalc.specialtyAssortedDozens} doz\nTotal Donuts: ${totalDozens} doz (${donutCases} master cases)\nGiving Bean: ${boxCalc.givingBeanBags} bags (${coffeeCases} cases)\nPickups: ${boxCalc.familyPickupSlotsCompleted}/${boxCalc.familyPickupSlotsTotal}`;
-                onOpenQrSheet({
-                  mode: 'qr',
-                  title: 'Feb 8 Delivery Sorting Sheet',
-                  subtitle: `${donutCases} Donut Cases · ${coffeeCases} Coffee Cases`,
-                  qrText: txt,
-                  fullText: txt,
-                });
-              },
-            }}
-            stats={[
-              {
-                label: 'Fleet',
-                value: `${minLegSeatbelts}b / ${totalPassengers}`,
-                accent: allOutingCompliant ? 'emerald' : 'rose',
-              },
-              { label: 'HMSR 2027', value: `${hmsrCamp.youthAttendingCount} Scouts` },
-              { label: 'Feb 8 Cases', value: `${donutCases + coffeeCases}`, accent: 'amber' },
-            ]}
-          />
-
-          <TrailWeatherStrip defaultLocation="hmsr" />
-        </>
+        <PhotoStageHero
+          imageSrc={resolveStoredCoverToSrc(
+            customCoverPhotos?.['tab:troop377'],
+            'campfire-embers'
+          )}
+          imageAlt="Glowing stone-ring Scout campfire with cast-iron Dutch oven at twilight"
+          eyebrow="Troop 377 · Outings & Special Events"
+          title="Troop 377 Fieldhouse"
+          subtitle={calculator.outingName}
+          primaryAction={{
+            label: 'Feb 8 Sorting QR',
+            icon: <QrCode className="h-3.5 w-3.5" />,
+            onClick: () => {
+              const txt = `TROOP 377 FEB 8 SORTING SHEET\nOriginal Glazed: ${boxCalc.originalGlazedDozens} doz | Assorted: ${boxCalc.specialtyAssortedDozens} doz\nTotal Donuts: ${totalDozens} doz (${donutCases} master cases)\nGiving Bean: ${boxCalc.givingBeanBags} bags (${coffeeCases} cases)\nPickups: ${boxCalc.familyPickupSlotsCompleted}/${boxCalc.familyPickupSlotsTotal}`;
+              onOpenQrSheet({
+                mode: 'qr',
+                title: 'Feb 8 Delivery Sorting Sheet',
+                subtitle: `${donutCases} Donut Cases · ${coffeeCases} Coffee Cases`,
+                qrText: txt,
+                fullText: txt,
+              });
+            },
+          }}
+          secondarySlot={
+            onOpenCoverPicker ? (
+              <ChangeCoverGlassPill
+                onClick={() =>
+                  onOpenCoverPicker({
+                    coverKey: 'tab:troop377',
+                    title: 'Troop 377 Fieldhouse',
+                    fallbackPresetId: 'campfire-embers',
+                  })
+                }
+              />
+            ) : undefined
+          }
+          stats={[
+            {
+              label: 'Fleet',
+              value: `${minLegSeatbelts}b / ${totalPassengers}`,
+              accent: allOutingCompliant ? 'emerald' : 'rose',
+            },
+            { label: 'HMSR 2027', value: `${hmsrCamp.youthAttendingCount} Scouts` },
+            { label: 'Feb 8 Cases', value: `${donutCases + coffeeCases}`, accent: 'amber' },
+          ]}
+        />
       )}
 
       {!hideSubNav && (
@@ -745,37 +765,53 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
               return (
                 <article key={camp.id} className="fieldhouse-card">
                   <PhotoBannerStrip
-                    imageSrc="./images/camp-coffee.jpg"
+                    imageSrc={resolveStoredCoverToSrc(
+                      customCoverPhotos?.[`campaign:${camp.id}`],
+                      'camp-coffee'
+                    )}
                     imageAlt="Steaming camp coffee mug, roasted beans, and glazed pastries"
                     badge={`${camp.status.toUpperCase()} · ${camp.keyDateLabel}`}
                     title={camp.title}
                     subtitle={camp.currentProgressLabel}
                     heightClass="h-40"
                     rightSlot={
-                      <ActionOverflowMenu
-                        ariaLabel={`${camp.title} actions`}
-                        items={[
-                          {
-                            id: 'copy',
-                            label: 'Copy Campaign Brief',
-                            icon: <ClipboardCopy className="h-3.5 w-3.5" />,
-                            onSelect: () => {
-                              navigator.clipboard?.writeText(brief).catch(() => {});
-                              onToast(`Copied ${camp.title}`);
+                      <div className="flex items-center gap-2">
+                        {onOpenCoverPicker && (
+                          <ChangeCoverGlassPill
+                            onClick={() =>
+                              onOpenCoverPicker({
+                                coverKey: `campaign:${camp.id}`,
+                                title: camp.title,
+                                fallbackPresetId: 'camp-coffee',
+                              })
+                            }
+                          />
+                        )}
+                        <ActionOverflowMenu
+                          ariaLabel={`${camp.title} actions`}
+                          items={[
+                            {
+                              id: 'copy',
+                              label: 'Copy Campaign Brief',
+                              icon: <ClipboardCopy className="h-3.5 w-3.5" />,
+                              onSelect: () => {
+                                navigator.clipboard?.writeText(brief).catch(() => {});
+                                onToast(`Copied ${camp.title}`);
+                              },
                             },
-                          },
-                          {
-                            id: 'share',
-                            label: 'Share Update',
-                            icon: <Share2 className="h-3.5 w-3.5" />,
-                            onSelect: () => {
-                              if (navigator.share) {
-                                navigator.share({ title: camp.title, text: brief }).catch(() => {});
-                              }
+                            {
+                              id: 'share',
+                              label: 'Share Update',
+                              icon: <Share2 className="h-3.5 w-3.5" />,
+                              onSelect: () => {
+                                if (navigator.share) {
+                                  navigator.share({ title: camp.title, text: brief }).catch(() => {});
+                                }
+                              },
                             },
-                          },
-                        ]}
-                      />
+                          ]}
+                        />
+                      </div>
                     }
                   />
 
@@ -993,24 +1029,40 @@ export const Troop377Tab: React.FC<Troop377TabProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <section className="lg:col-span-7 fieldhouse-card">
             <PhotoBannerStrip
-              imageSrc="./images/hmsr-camp.jpg"
+              imageSrc={resolveStoredCoverToSrc(
+                customCoverPhotos?.['troop377:hmsr'],
+                'hmsr-camp'
+              )}
               imageAlt="Hawk Mountain Scout Reservation wall tents at twilight"
               badge={hmsrCamp.campDatesLabel}
               title="Hawk Mountain Scout Reservation"
               subtitle={hmsrCamp.campsiteName}
               heightClass="h-40"
               rightSlot={
-                <a
-                  href={buildGoogleMapsSearchUrl(
-                    'Hawk Mountain Scout Reservation Schuylkill Haven PA'
+                <div className="flex items-center gap-2">
+                  {onOpenCoverPicker && (
+                    <ChangeCoverGlassPill
+                      onClick={() =>
+                        onOpenCoverPicker({
+                          coverKey: 'troop377:hmsr',
+                          title: 'HMSR Summer Camp',
+                          fallbackPresetId: 'hmsr-camp',
+                        })
+                      }
+                    />
                   )}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="fh-glass-pill inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-bold"
-                >
-                  <Navigation className="h-3.5 w-3.5 text-amber-300" />
-                  Maps
-                </a>
+                  <a
+                    href={buildGoogleMapsSearchUrl(
+                      'Hawk Mountain Scout Reservation Schuylkill Haven PA'
+                    )}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="fh-glass-pill inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-bold text-white"
+                  >
+                    <Navigation className="h-3.5 w-3.5 text-amber-300" />
+                    Maps
+                  </a>
+                </div>
               }
             />
 

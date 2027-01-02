@@ -1,4 +1,4 @@
-const CACHE_NAME = 'frontier-fieldhouse-pwa-v8.0.0';
+const CACHE_NAME = 'frontier-fieldhouse-pwa-v9.0.0';
 const APP_SHELL = [
   './',
   './index.html',
@@ -13,6 +13,10 @@ const APP_SHELL = [
   './images/compass-topo.jpg',
   './images/trail-bridge.jpg',
   './images/camp-coffee.jpg',
+  './images/oley-covered-bridge.jpg',
+  './images/blue-mountain-vista.jpg',
+  './images/pinewood-track.jpg',
+  './images/campfire-embers.jpg',
 ];
 
 self.addEventListener('install', (event) => {

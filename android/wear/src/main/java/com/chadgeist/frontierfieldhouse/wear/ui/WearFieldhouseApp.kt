@@ -59,12 +59,12 @@ import org.json.JSONObject
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
-private val PineBlack = Color(0xFF060E0B)
-private val PineSurface = Color(0xFF14271F)
-private val PineSurfaceHigh = Color(0xFF1D382C)
+private val PineBlack = Color(0xFF0A120E)
+private val PineSurface = Color(0xFF16241D)
+private val PineSurfaceHigh = Color(0xFF203329)
 private val AmberGold = Color(0xFFF59E0B)
 private val AmberDark = Color(0xFFD97706)
-private val SageMint = Color(0xFF34D399)
+private val SageMint = Color(0xFF52C48C)
 private val AlertRed = Color(0xFFF87171)
 private val TextCream = Color(0xFFF4F7F4)
 private val TextMuted = Color(0xFFA7BCB0)
@@ -107,7 +107,25 @@ private fun pulseWristHaptic(context: Context, strongAlert: Boolean = false) {
 }
 
 /**
- * Fieldhouse 7.0 Milestone Celebration Haptic:
+ * Wave 15 (v9.0.0): Gentle double-pulse haptic cue at 5:00 remaining in a Roundtable Breakout.
+ */
+private fun pulseFiveMinWarningHaptic(context: Context) {
+    runCatching {
+        val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+            vm?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        }
+        vibrator?.vibrate(
+            VibrationEffect.createWaveform(longArrayOf(0, 95, 90, 95), -1)
+        )
+    }
+}
+
+/**
+ * Fieldhouse 9.0 Milestone Celebration Haptic:
  * Crisp triple-pulse wrist confirmation when hitting a 5th annual unit contact,
  * completing an open follow-up, beaming a 90+ Blue-Ribbon patrol score, or cycling Seasonal Modes.
  */
@@ -136,6 +154,7 @@ private fun formatMmSs(totalSec: Int): String {
 @Composable
 private fun CrownAwareWatchPage(
     listState: ScalingLazyListState = rememberScalingLazyListState(),
+    customRotaryDeltaHandler: ((Float) -> Boolean)? = null,
     content: ScalingLazyListScope.() -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -163,8 +182,11 @@ private fun CrownAwareWatchPage(
                 .fillMaxSize()
                 .background(PineBlack)
                 .onRotaryScrollEvent { event ->
-                    scope.launch {
-                        listState.scrollBy(event.verticalScrollPixels)
+                    val handledByCustom = customRotaryDeltaHandler?.invoke(event.verticalScrollPixels) == true
+                    if (!handledByCustom) {
+                        scope.launch {
+                            listState.scrollBy(event.verticalScrollPixels)
+                        }
                     }
                     true
                 }
@@ -223,12 +245,13 @@ fun WearFieldhouseApp(
         }
     }
 
-    // 1-second live tick for active wrist timers + haptic alert on completion
+    // 1-second live tick for active wrist timers + dual haptic cues for Roundtable Breakouts
     LaunchedEffect(
         snapshot.lastThunderEpochMs,
         snapshot.klondikeRotationStartedEpochMs,
         snapshot.localStationClockEndEpochMs,
-        snapshot.localSpotlightClockEndEpochMs
+        snapshot.localSpotlightClockEndEpochMs,
+        snapshot.localBreakoutClockEndEpochMs
     ) {
         var prevThunder = WearFieldhouseStore.computeThunderHoldRemainingSec(snapshot.lastThunderEpochMs)
         var prevWarm = WearFieldhouseStore.computeWarmingRemainingSec(
@@ -237,6 +260,7 @@ fun WearFieldhouseApp(
         )
         var prevStation = ((snapshot.localStationClockEndEpochMs ?: 0L) - System.currentTimeMillis()) / 1000L
         var prevSpot = ((snapshot.localSpotlightClockEndEpochMs ?: 0L) - System.currentTimeMillis()) / 1000L
+        var prevBreakout = ((snapshot.localBreakoutClockEndEpochMs ?: 0L) - System.currentTimeMillis()) / 1000L
 
         while (true) {
             delay(1000L)
@@ -249,6 +273,7 @@ fun WearFieldhouseApp(
             )
             val curStation = ((snapshot.localStationClockEndEpochMs ?: 0L) - nowEpochMs) / 1000L
             val curSpot = ((snapshot.localSpotlightClockEndEpochMs ?: 0L) - nowEpochMs) / 1000L
+            val curBreakout = ((snapshot.localBreakoutClockEndEpochMs ?: 0L) - nowEpochMs) / 1000L
 
             if (prevThunder > 0 && curThunder == 0) {
                 pulseWristHaptic(context, strongAlert = true)
@@ -266,11 +291,19 @@ fun WearFieldhouseApp(
                 pulseWristHaptic(context, strongAlert = true)
                 bannerText = "🎤 3:00 Unit Spotlight Done!"
             }
+            if (prevBreakout > 300L && curBreakout in 1L..300L) {
+                pulseFiveMinWarningHaptic(context)
+                bannerText = "🔔 5:00 left in RT Breakout"
+            } else if (prevBreakout > 0L && curBreakout <= 0L) {
+                pulseWristHaptic(context, strongAlert = true)
+                bannerText = "⏱ Wrap up RT Breakout!"
+            }
 
             prevThunder = curThunder
             prevWarm = curWarm
             prevStation = curStation
             prevSpot = curSpot
+            prevBreakout = curBreakout
         }
     }
 
@@ -477,7 +510,9 @@ private fun WearHomeHubScreen(
         snapshot.klondikeWarmupMinutes,
         nowEpochMs
     )
+    val breakoutRem = (((snapshot.localBreakoutClockEndEpochMs ?: 0L) - nowEpochMs) / 1000L).toInt().coerceAtLeast(0)
     val under25 = WearFieldhouseStore.countUnitsUnder25Days(snapshot.units)
+    val urgentUnit = WearFieldhouseStore.findMostUrgentUnit(snapshot.units)
     val nextBell = WearFieldhouseStore.computeNextHmsrBell(snapshot.hmsrBells)
     val updateBadgeTag = beamedApkTag ?: pendingUpdateTag
 
@@ -488,7 +523,7 @@ private fun WearHomeHubScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "FIELDHOUSE 7.0 • ${snapshot.activeSeasonWristBadge.uppercase()}",
+                    text = "Fieldhouse 9.0 · ${snapshot.activeSeasonWristBadge}",
                     color = AmberGold,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -539,16 +574,16 @@ private fun WearHomeHubScreen(
             }
         }
 
-        if (thunderRem > 0 || warmRem > 0) {
+        if (thunderRem > 0 || breakoutRem > 0 || warmRem > 0) {
             item {
                 Chip(
                     onClick = { onNavigate("timers") },
                     label = {
                         Text(
-                            text = if (thunderRem > 0) {
-                                "⚡ Hold ${formatMmSs(thunderRem)}"
-                            } else {
-                                "🔥 Warm ${formatMmSs(warmRem)}"
+                            text = when {
+                                thunderRem > 0 -> "⚡ Hold ${formatMmSs(thunderRem)}"
+                                breakoutRem > 0 -> "🔔 Breakout ${formatMmSs(breakoutRem)}"
+                                else -> "🔥 Warm ${formatMmSs(warmRem)}"
                             },
                             fontWeight = FontWeight.ExtraBold,
                             maxLines = 1
@@ -565,11 +600,17 @@ private fun WearHomeHubScreen(
         }
 
         item {
+            val unitSubtitle = when {
+                urgentUnit != null && urgentUnit.daysSinceContact >= 25 ->
+                    "Due: ${urgentUnit.label} (${urgentUnit.daysSinceContact}d) · $under25/6"
+                else ->
+                    "$under25/6 under 25d · 1-tap & voice log"
+            }
             Chip(
-                onClick = { onNavigate("timers") },
-                icon = { Icon(Icons.Rounded.Timer, contentDescription = null, tint = AmberGold) },
-                label = { Text("Field Timers", fontWeight = FontWeight.Bold) },
-                secondaryLabel = { Text("30m Thunder · Klondike · 3m RT", maxLines = 1) },
+                onClick = { onNavigate("units") },
+                icon = { Icon(Icons.Rounded.Mic, contentDescription = null, tint = SageMint) },
+                label = { Text("My 6 Units", fontWeight = FontWeight.Bold) },
+                secondaryLabel = { Text(unitSubtitle, maxLines = 1) },
                 colors = ChipDefaults.chipColors(backgroundColor = PineSurface),
                 modifier = Modifier.fillMaxWidth()
             )
@@ -577,15 +618,10 @@ private fun WearHomeHubScreen(
 
         item {
             Chip(
-                onClick = { onNavigate("units") },
-                icon = { Icon(Icons.Rounded.Mic, contentDescription = null, tint = SageMint) },
-                label = { Text("6 Units & Voice Log", fontWeight = FontWeight.Bold) },
-                secondaryLabel = {
-                    Text(
-                        "$under25/6 <25d · PLC ${snapshot.plcYouthLedTroopsCount}/3 · Den ${snapshot.packsDenOnboardingReadyCount}/4",
-                        maxLines = 1
-                    )
-                },
+                onClick = { onNavigate("timers") },
+                icon = { Icon(Icons.Rounded.Timer, contentDescription = null, tint = AmberGold) },
+                label = { Text("Field Timers", fontWeight = FontWeight.Bold) },
+                secondaryLabel = { Text("Thunder · RT Breakout · Klondike", maxLines = 1) },
                 colors = ChipDefaults.chipColors(backgroundColor = PineSurface),
                 modifier = Modifier.fillMaxWidth()
             )
@@ -595,9 +631,9 @@ private fun WearHomeHubScreen(
             Chip(
                 onClick = { onNavigate("scorer") },
                 icon = { Icon(Icons.Rounded.EmojiEvents, contentDescription = null, tint = AmberGold) },
-                label = { Text("Station & Trail", fontWeight = FontWeight.Bold) },
+                label = { Text("Crown Station Scorer", fontWeight = FontWeight.Bold) },
                 secondaryLabel = {
-                    Text("${snapshot.patrolNames.size} Patrols · ST-1..ST-5", maxLines = 1)
+                    Text("Rotary dial · ${snapshot.patrolNames.size} Patrols", maxLines = 1)
                 },
                 colors = ChipDefaults.chipColors(backgroundColor = PineSurface),
                 modifier = Modifier.fillMaxWidth()
@@ -610,8 +646,7 @@ private fun WearHomeHubScreen(
                 icon = { Icon(Icons.Rounded.HowToReg, contentDescription = null, tint = SageMint) },
                 label = { Text("Oley RT Roll-Call", fontWeight = FontWeight.Bold) },
                 secondaryLabel = {
-                    val disc = if (snapshot.rtOpeningUnderTenMin) "≤10m ✓" else ">10m"
-                    Text("${snapshot.rtPresentUnitCodes.size}/44 Units · $disc", maxLines = 1)
+                    Text("${snapshot.rtPresentUnitCodes.size}/44 Frontier Units", maxLines = 1)
                 },
                 colors = ChipDefaults.chipColors(backgroundColor = PineSurface),
                 modifier = Modifier.fillMaxWidth()
@@ -624,8 +659,7 @@ private fun WearHomeHubScreen(
                 icon = { Icon(Icons.Rounded.NotificationsActive, contentDescription = null, tint = AmberGold) },
                 label = { Text("HMSR & Troop 377F", fontWeight = FontWeight.Bold) },
                 secondaryLabel = {
-                    val fBadge = if (snapshot.troopForm34427Ready) " · 34427 ✓" else ""
-                    Text("${nextBell.time24} ${nextBell.label} · ${snapshot.troop377ReadinessPct}%$fBadge", maxLines = 1)
+                    Text("${nextBell.time24} ${nextBell.label} · ${snapshot.troop377ReadinessPct}%", maxLines = 1)
                 },
                 colors = ChipDefaults.chipColors(backgroundColor = PineSurface),
                 modifier = Modifier.fillMaxWidth()
@@ -641,17 +675,6 @@ private fun WearHomeHubScreen(
                 secondaryLabel = {
                     Text("$loadedCount/${snapshot.deliveryBays.size} Bays Loaded · Krispy/Bean", maxLines = 1)
                 },
-                colors = ChipDefaults.chipColors(backgroundColor = PineSurface),
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-
-        item {
-            Chip(
-                onClick = { onNavigate("qr") },
-                icon = { Icon(Icons.Rounded.QrCode2, contentDescription = null, tint = AmberGold) },
-                label = { Text("Wrist QR Beam", fontWeight = FontWeight.Bold) },
-                secondaryLabel = { Text("Offline Oley RT · 2027 GTSS · T377", maxLines = 1) },
                 colors = ChipDefaults.chipColors(backgroundColor = PineSurface),
                 modifier = Modifier.fillMaxWidth()
             )
@@ -683,167 +706,14 @@ private fun WearHomeHubScreen(
         }
 
         item {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(PineSurface)
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Text(
-                    text = "FIELD READINESS",
-                    color = AmberGold,
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
-                Text(
-                    text = "Key-3 ${snapshot.key3FullUnitsCount}/6 · Bench ${snapshot.successionBenchUnitsCount}/6",
-                    color = TextCream,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "BeAScout ${snapshot.beAScoutVerifiedCount}/6 · Camp ${snapshot.summerCampBookedCount}/6",
-                    color = TextCream,
-                    fontSize = 10.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "Scoutbook+ ${snapshot.scoutbookSyncedCount}/6 · Charter ${snapshot.charterPartnerReadyCount}/6",
-                    color = TextCream,
-                    fontSize = 10.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "Pulse ${snapshot.pulseChecksCompletedCount}/6 · Den Chiefs ${snapshot.denChiefsActiveTotal}",
-                    color = TextCream,
-                    fontSize = 10.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "Trained ${snapshot.fullyTrainedUnitsCount}/6 · Qtr ${snapshot.quarterlyCadencePct}%",
-                    color = TextCream,
-                    fontSize = 10.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "Annual Plan ${snapshot.annualPlannedUnitsCount}/6 · ${snapshot.ahmrBinderBadge}",
-                    color = TextCream,
-                    fontSize = 10.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "Observed ${snapshot.meetingObservedUnitsCount}/6 · RT ${snapshot.rtArchivedMonthsCount}m",
-                    color = TextCream,
-                    fontSize = 10.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "Snaps ${snapshot.metricsSnapshotUnitsCount}/6 · 5+ Pace ${snapshot.unitsOnFivePlusPaceCount}/6",
-                    color = TextCream,
-                    fontSize = 10.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "BALOO ${snapshot.balooReadyPacksCount}/4 · AOL Bridging ${snapshot.aolCommittedTotalCount}",
-                    color = TextCream,
-                    fontSize = 10.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = if (snapshot.coldWeatherPostureCode != "UNSET") {
-                        "Outdoor ${snapshot.outdoorReadyUnitsCount}/6 · Sleds ${snapshot.klondikeSledsPassedCount} · WC ${snapshot.windChillF}°F"
-                    } else {
-                        "Outdoor Ready ${snapshot.outdoorReadyUnitsCount}/6 · Sleds ${snapshot.klondikeSledsPassedCount}"
-                    },
-                    color = TextCream,
-                    fontSize = 10.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "Mission (${snapshot.activeMissionMode}) · Inbox ${snapshot.priorityInboxTotalCount} (${snapshot.priorityInboxUrgentCount} urg)",
-                    color = AmberGold,
-                    fontSize = 10.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (snapshot.smartCoachHeadline.isNotBlank()) {
-                    Text(
-                        text = "Coach: ${snapshot.smartCoachHeadline}",
-                        color = TextCream,
-                        fontSize = 10.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Text(
-                    text = "Charter ${snapshot.charterAgreementsSignedCount}/6 · Camp ${snapshot.summerCampUnitsBookedCount}/6 · Dist ${snapshot.frontierCoveredUnitsCount}/44",
-                    color = TextCream,
-                    fontSize = 10.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "HMSR 2-Deep ${if (snapshot.hmsrRotationVerified) "OK ✓" else "Check"} · Firewall ${if (snapshot.firewallAuditPassed) "0 Leaks" else "Alert"}",
-                    color = if (snapshot.firewallAuditPassed && snapshot.hmsrRotationVerified) SageMint else AmberGold,
-                    fontSize = 10.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "${snapshot.activeSeasonWristBadge} · ${snapshot.yoyContactsBadge} · Arch ${snapshot.archivedSeasonsCount}",
-                    color = AmberGold,
-                    fontSize = 10.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "Events: ${snapshot.eventSafetyReadyLabel}",
-                    color = TextMuted,
-                    fontSize = 10.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = if (snapshot.troopNetProceedsLabel.startsWith("Net $")) {
-                        "${snapshot.troopNetProceedsLabel} · ${snapshot.gearReadyLabel}"
-                    } else if (snapshot.troopCampsitePlanReady) {
-                        "T377: Campsite & GTSS Tenting Ready ✓"
-                    } else if (snapshot.troopAolHostReady) {
-                        "T377: AOL Open House Ready ✓"
-                    } else if (snapshot.troopRunwayFunded) {
-                        "T377: 6-Mo Budget Runway Funded ✓"
-                    } else if (snapshot.parentSheetReady) {
-                        "T377: Parent Outing Sheet Ready ✓"
-                    } else if (snapshot.cohReadyBadge.startsWith("CoH Ready")) {
-                        "T377: ${snapshot.cohReadyBadge}"
-                    } else if (snapshot.trailerReadyLabel == "Trailer Road-Ready ✓") {
-                        "T377: ${snapshot.trailerReadyLabel}"
-                    } else if (snapshot.troopServiceBadge != "0.0 Service Hrs") {
-                        "T377: ${snapshot.troopServiceBadge}"
-                    } else if (snapshot.specialEventBadge != "No Special Event Set") {
-                        "T377: ${snapshot.specialEventBadge}"
-                    } else {
-                        "T377: ${snapshot.gearReadyLabel}"
-                    },
-                    color = SageMint,
-                    fontSize = 10.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Chip(
+                onClick = { onNavigate("qr") },
+                icon = { Icon(Icons.Rounded.QrCode2, contentDescription = null, tint = AmberGold) },
+                label = { Text("Wrist QR Beam", fontWeight = FontWeight.Bold) },
+                secondaryLabel = { Text("Offline Oley RT · 2027 GTSS · T377", maxLines = 1) },
+                colors = ChipDefaults.chipColors(backgroundColor = PineSurface),
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
         item {
@@ -896,7 +766,7 @@ private fun WearHomeHubScreen(
 }
 
 // ============================================================================
-// SCREEN 1: WRIST FIELD TIMERS (30M THUNDER, WARMING, 12M STATION, 3M SPOTLIGHT)
+// SCREEN 1: WRIST FIELD TIMERS (THUNDER, RT BREAKOUT DUAL-HAPTIC, WARMING, STATION, SPOTLIGHT)
 // ============================================================================
 
 @Composable
@@ -915,6 +785,7 @@ private fun WearFieldTimersScreen(
     )
     val stationSec = (((snapshot.localStationClockEndEpochMs ?: 0L) - nowEpochMs) / 1000L).toInt().coerceAtLeast(0)
     val spotSec = (((snapshot.localSpotlightClockEndEpochMs ?: 0L) - nowEpochMs) / 1000L).toInt().coerceAtLeast(0)
+    val breakoutSec = (((snapshot.localBreakoutClockEndEpochMs ?: 0L) - nowEpochMs) / 1000L).toInt().coerceAtLeast(0)
 
     CrownAwareWatchPage {
         item {
@@ -986,7 +857,63 @@ private fun WearFieldTimersScreen(
             }
         }
 
-        // 2. Klondike Warming Tent Rotation
+        // 2. Wave 15 (v9.0.0): Roundtable Breakout Dual-Haptic Cadence Timer (5m warning + 0m wrap-up)
+        item {
+            Chip(
+                onClick = {
+                    pulseWristHaptic(context)
+                    val nextEnd = if (breakoutSec > 0) null else System.currentTimeMillis() + 20L * 60_000L
+                    onUpdateSnapshot(snapshot.copy(localBreakoutClockEndEpochMs = nextEnd))
+                    onBanner(if (nextEnd != null) "🔔 Started 20:00 RT Breakout" else "Stopped RT Breakout")
+                },
+                label = {
+                    Text(
+                        text = if (breakoutSec > 0) "🔔 ${formatMmSs(breakoutSec)}" else "🔔 20:00 RT Breakout",
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                },
+                secondaryLabel = {
+                    Text(
+                        if (breakoutSec > 0) "5m warning + 0m wrap-up haptics" else "Dual haptic cues (5m & 0m)",
+                        maxLines = 1
+                    )
+                },
+                colors = ChipDefaults.chipColors(
+                    backgroundColor = if (breakoutSec > 0) Color(0xFF14532D) else PineSurface,
+                    contentColor = TextCream
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        item {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                CompactChip(
+                    onClick = {
+                        pulseWristHaptic(context)
+                        onUpdateSnapshot(snapshot.copy(localBreakoutClockEndEpochMs = System.currentTimeMillis() + 15L * 60_000L))
+                        onBanner("🔔 15:00 RT Breakout")
+                    },
+                    label = { Text("15m RT", fontWeight = FontWeight.Bold) },
+                    colors = ChipDefaults.chipColors(backgroundColor = PineSurfaceHigh)
+                )
+                CompactChip(
+                    onClick = {
+                        pulseWristHaptic(context)
+                        onUpdateSnapshot(snapshot.copy(localBreakoutClockEndEpochMs = System.currentTimeMillis() + 25L * 60_000L))
+                        onBanner("🔔 25:00 RT Breakout")
+                    },
+                    label = { Text("25m RT", fontWeight = FontWeight.Bold) },
+                    colors = ChipDefaults.chipColors(backgroundColor = PineSurfaceHigh)
+                )
+            }
+        }
+
+        // 3. Klondike Warming Tent Rotation
         item {
             Chip(
                 onClick = {
@@ -1026,7 +953,7 @@ private fun WearFieldTimersScreen(
             )
         }
 
-        // 3. 12:00 Station Judge Clock
+        // 4. 12:00 Station Judge Clock
         item {
             val mins = snapshot.stationDefaultMinutes
             Chip(
@@ -1055,7 +982,7 @@ private fun WearFieldTimersScreen(
             )
         }
 
-        // 4. 3:00 Oley Roundtable Unit Spotlight Timer
+        // 5. 3:00 Oley Roundtable Unit Spotlight Timer
         item {
             Chip(
                 onClick = {
@@ -1156,6 +1083,29 @@ private fun WearSixUnitsAndVoiceScreen(
         }
     }
 
+    fun logQuickVisitFormat(unit: WearUnitPulse, contactFormat: String, shortTag: String, note: String) {
+        val act = WearFieldhouseStore.createQuickVisitLogAction(
+            unitId = unit.id,
+            unitLabel = unit.label,
+            contactFormat = contactFormat,
+            note = note
+        )
+        WearSyncClient.dispatchActionToPhone(context, act)
+        val newYearContacts = unit.yearContacts + 1
+        val hitFivePlusGoal = newYearContacts >= unit.targetContacts
+        val nextUnits = snapshot.units.map { u ->
+            if (u.id == unit.id) u.copy(daysSinceContact = 0, yearContacts = newYearContacts) else u
+        }
+        onUpdateSnapshot(snapshot.copy(units = nextUnits))
+        if (hitFivePlusGoal) {
+            pulseMilestoneCelebrationHaptic(context)
+            onBanner("🏅 $newYearContacts/${unit.targetContacts} Goal Met (${unit.label})!")
+        } else {
+            pulseWristHaptic(context)
+            onBanner("✓ $shortTag logged (${unit.label})")
+        }
+    }
+
     fun completeOpenFollowUp(unit: WearUnitPulse) {
         if (unit.openFollowUpText.isBlank()) return
         val act = WearFieldhouseStore.createCompleteFollowUpAction(
@@ -1177,7 +1127,7 @@ private fun WearSixUnitsAndVoiceScreen(
     CrownAwareWatchPage {
         item {
             ListHeader {
-                Text("My 6 Units & Metrics", color = AmberGold, fontWeight = FontWeight.ExtraBold)
+                Text("My 6 Units", color = AmberGold, fontWeight = FontWeight.ExtraBold)
             }
         }
 
@@ -1219,7 +1169,71 @@ private fun WearSixUnitsAndVoiceScreen(
             )
         }
 
-        // Wave 2 Item 7: Selected Unit 6-Column my.scouting Metrics Strip
+        // Wave 15 (v9.0.0): Offline Watch-Only Unit Visit Quick-Log (In-Person, Phone/Text, RT Chat)
+        item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(PineSurface)
+                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Text(
+                    text = "Quick-Log · ${selectedUnit.label}",
+                    color = SageMint,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    listOf(
+                        Triple(
+                            "In-Person",
+                            "In-Person Visit",
+                            "In-person unit visit with ${selectedUnit.label} leadership; steady program progress."
+                        ),
+                        Triple(
+                            "Phone/Text",
+                            "Phone/Text",
+                            "Phone/text check-in with ${selectedUnit.label} Key 3 on upcoming unit calendar and needs."
+                        ),
+                        Triple(
+                            "RT Chat",
+                            "District Event",
+                            "Roundtable check-in with ${selectedUnit.label} leaders at Oley."
+                        )
+                    ).forEach { (shortLbl, fmt, note) ->
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(PineSurfaceHigh)
+                                .clickable {
+                                    logQuickVisitFormat(selectedUnit, fmt, shortLbl, note)
+                                }
+                                .padding(horizontal = 4.dp, vertical = 7.dp)
+                        ) {
+                            Text(
+                                text = shortLbl,
+                                color = TextCream,
+                                fontSize = 9.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Selected Unit 6-Column my.scouting Metrics Strip
         item {
             val metricPairs = listOf(
                 "Trn" to selectedUnit.training,
@@ -1240,9 +1254,9 @@ private fun WearSixUnitsAndVoiceScreen(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = "${selectedUnit.label} • MY.SCOUTING 6-COL",
+                    text = "${selectedUnit.label} · my.scouting 6-col",
                     color = AmberGold,
-                    fontSize = 9.sp,
+                    fontSize = 9.5.sp,
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -1294,7 +1308,7 @@ private fun WearSixUnitsAndVoiceScreen(
             }
         }
 
-        // Wave 2 Item 7: Open Follow-Up Action + 1-Tap Wrist "✓ Follow-Up Done"
+        // Open Follow-Up Action + 1-Tap Wrist "✓ Follow-Up Done"
         if (selectedUnit.openFollowUpText.isNotBlank()) {
             item {
                 Column(
@@ -1306,12 +1320,12 @@ private fun WearSixUnitsAndVoiceScreen(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     val dueSuffix = if (selectedUnit.openFollowUpDue.isNotBlank()) {
-                        " • Due ${selectedUnit.openFollowUpDue}"
+                        " · Due ${selectedUnit.openFollowUpDue}"
                     } else ""
                     Text(
-                        text = "OPEN FOLLOW-UP$dueSuffix",
+                        text = "Open follow-up$dueSuffix",
                         color = AmberGold,
-                        fontSize = 9.sp,
+                        fontSize = 9.5.sp,
                         fontWeight = FontWeight.ExtraBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -1368,7 +1382,7 @@ private fun WearSixUnitsAndVoiceScreen(
                 icon = { Icon(Icons.Rounded.Mic, contentDescription = null, tint = PineBlack) },
                 label = {
                     Text(
-                        "Dictate: ${selectedUnit.label}",
+                        "Voice Note: ${selectedUnit.label}",
                         fontWeight = FontWeight.ExtraBold,
                         maxLines = 1
                     )
@@ -1381,24 +1395,11 @@ private fun WearSixUnitsAndVoiceScreen(
                 modifier = Modifier.fillMaxWidth()
             )
         }
-
-        item {
-            CompactChip(
-                onClick = {
-                    logTouchpoint(
-                        selectedUnit,
-                        "In-person meeting visit with ${selectedUnit.label} Key 3; positive Scout energy and reviewed upcoming calendar."
-                    )
-                },
-                label = { Text("1-Tap: Meeting Visit (${selectedUnit.label})", maxLines = 1) },
-                colors = ChipDefaults.chipColors(backgroundColor = PineSurfaceHigh)
-            )
-        }
     }
 }
 
 // ============================================================================
-// SCREEN 3: GLOVE-FRIENDLY KLONDIKE / SCOUT QUEST STATION SCORER & TRAIL CHECK
+// SCREEN 3: PIXEL WATCH 4 ROTARY-CROWN STATION SCORER & TRAIL CHECK
 // ============================================================================
 
 @Composable
@@ -1418,12 +1419,45 @@ private fun WearStationScorerAndTrailScreen(
     var gearScore by remember(activePatrol) { mutableIntStateOf(22) }
     val totalScore = pmScore + techScore + spiritScore + gearScore
 
+    // -1 = Crown scrolls page; 0..3 = Crown dials the selected 0..25 rubric score (wet-glove mode)
+    var crownTargetIdx by remember { mutableIntStateOf(-1) }
+    var crownPixelAccumulator by remember { mutableFloatStateOf(0f) }
+    val rubricLabels = listOf("Patrol Method", "Tech Skill", "Scout Spirit", "Safety & Gear")
+
+    fun adjustRubricByIndex(index: Int, delta: Int) {
+        when (index) {
+            0 -> pmScore = (pmScore + delta).coerceIn(0, 25)
+            1 -> techScore = (techScore + delta).coerceIn(0, 25)
+            2 -> spiritScore = (spiritScore + delta).coerceIn(0, 25)
+            3 -> gearScore = (gearScore + delta).coerceIn(0, 25)
+        }
+        pulseWristHaptic(context)
+    }
+
     val clearedSet = snapshot.clearedStationsByPatrol[activePatrol].orEmpty().toSet()
 
-    CrownAwareWatchPage {
+    CrownAwareWatchPage(
+        customRotaryDeltaHandler = { scrollPx ->
+            if (crownTargetIdx in 0..3) {
+                crownPixelAccumulator += scrollPx
+                val stepThreshold = 38f
+                while (crownPixelAccumulator >= stepThreshold) {
+                    crownPixelAccumulator -= stepThreshold
+                    adjustRubricByIndex(crownTargetIdx, 1)
+                }
+                while (crownPixelAccumulator <= -stepThreshold) {
+                    crownPixelAccumulator += stepThreshold
+                    adjustRubricByIndex(crownTargetIdx, -1)
+                }
+                true
+            } else {
+                false
+            }
+        }
+    ) {
         item {
             ListHeader {
-                Text("Station & Trail", color = AmberGold, fontWeight = FontWeight.ExtraBold)
+                Text("Crown Station Scorer", color = AmberGold, fontWeight = FontWeight.ExtraBold)
             }
         }
 
@@ -1438,9 +1472,33 @@ private fun WearStationScorerAndTrailScreen(
                     Text(activePatrol, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                 },
                 secondaryLabel = {
-                    Text("Tap to switch (${(patrolIdx % patrols.size) + 1}/${patrols.size})", maxLines = 1)
+                    Text("Tap to switch (${(patrolIdx % patrols.size) + 1}/${patrols.size}) · $totalScore/100", maxLines = 1)
                 },
                 colors = ChipDefaults.chipColors(backgroundColor = PineSurfaceHigh),
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        // Rotary-Crown Wet-Glove Mode Selector Pill
+        item {
+            val activeCrownName = if (crownTargetIdx in 0..3) rubricLabels[crownTargetIdx] else "Scroll Page"
+            CompactChip(
+                onClick = {
+                    pulseWristHaptic(context)
+                    crownPixelAccumulator = 0f
+                    crownTargetIdx = if (crownTargetIdx >= 3) -1 else crownTargetIdx + 1
+                },
+                label = {
+                    Text(
+                        text = "◎ Crown: $activeCrownName",
+                        fontWeight = FontWeight.ExtraBold,
+                        color = if (crownTargetIdx in 0..3) PineBlack else AmberGold,
+                        maxLines = 1
+                    )
+                },
+                colors = ChipDefaults.chipColors(
+                    backgroundColor = if (crownTargetIdx in 0..3) SageMint else PineSurfaceHigh
+                ),
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -1495,18 +1553,58 @@ private fun WearStationScorerAndTrailScreen(
             }
         }
 
-        // 4 Glove-Friendly Rubric Steppers (0..25)
+        // 4 Glove-Friendly Rubric Steppers (0..25) — tap label to lock Rotary Crown!
         item {
-            WearScoreStepperRow("Patrol Method", pmScore) { pmScore = (pmScore + it).coerceIn(0, 25) }
+            WearScoreStepperRow(
+                label = "Patrol Method",
+                value = pmScore,
+                crownFocused = crownTargetIdx == 0,
+                onToggleCrownFocus = {
+                    pulseWristHaptic(context)
+                    crownPixelAccumulator = 0f
+                    crownTargetIdx = if (crownTargetIdx == 0) -1 else 0
+                },
+                onDelta = { adjustRubricByIndex(0, it) }
+            )
         }
         item {
-            WearScoreStepperRow("Tech Skill", techScore) { techScore = (techScore + it).coerceIn(0, 25) }
+            WearScoreStepperRow(
+                label = "Tech Skill",
+                value = techScore,
+                crownFocused = crownTargetIdx == 1,
+                onToggleCrownFocus = {
+                    pulseWristHaptic(context)
+                    crownPixelAccumulator = 0f
+                    crownTargetIdx = if (crownTargetIdx == 1) -1 else 1
+                },
+                onDelta = { adjustRubricByIndex(1, it) }
+            )
         }
         item {
-            WearScoreStepperRow("Scout Spirit", spiritScore) { spiritScore = (spiritScore + it).coerceIn(0, 25) }
+            WearScoreStepperRow(
+                label = "Scout Spirit",
+                value = spiritScore,
+                crownFocused = crownTargetIdx == 2,
+                onToggleCrownFocus = {
+                    pulseWristHaptic(context)
+                    crownPixelAccumulator = 0f
+                    crownTargetIdx = if (crownTargetIdx == 2) -1 else 2
+                },
+                onDelta = { adjustRubricByIndex(2, it) }
+            )
         }
         item {
-            WearScoreStepperRow("Safety & Gear", gearScore) { gearScore = (gearScore + it).coerceIn(0, 25) }
+            WearScoreStepperRow(
+                label = "Safety & Gear",
+                value = gearScore,
+                crownFocused = crownTargetIdx == 3,
+                onToggleCrownFocus = {
+                    pulseWristHaptic(context)
+                    crownPixelAccumulator = 0f
+                    crownTargetIdx = if (crownTargetIdx == 3) -1 else 3
+                },
+                onDelta = { adjustRubricByIndex(3, it) }
+            )
         }
 
         item {
@@ -1537,12 +1635,12 @@ private fun WearStationScorerAndTrailScreen(
                                 .put("safetyGear", gearScore)
                         )
                     )
-                    onBanner("✓ Beamed $totalScore/100 to Mayor HQ")
+                    onBanner("✓ Beamed $totalScore/100 to Phone")
                 },
                 label = {
                     Text("Beam $totalScore/100 to Phone", fontWeight = FontWeight.ExtraBold)
                 },
-                secondaryLabel = { Text(snapshot.activeStationName, maxLines = 1) },
+                secondaryLabel = { Text(snapshot.activeStationName.ifBlank { "Station Score" }, maxLines = 1) },
                 colors = ChipDefaults.chipColors(
                     backgroundColor = AmberGold,
                     contentColor = PineBlack
@@ -1562,8 +1660,8 @@ private fun WearStationScorerAndTrailScreen(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = "LIVE KLONDIKE PODIUM",
-                        fontSize = 9.sp,
+                        text = "Live Klondike podium",
+                        fontSize = 9.5.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = AmberGold
                     )
@@ -1600,24 +1698,30 @@ private fun WearStationScorerAndTrailScreen(
 private fun WearScoreStepperRow(
     label: String,
     value: Int,
+    crownFocused: Boolean = false,
+    onToggleCrownFocus: () -> Unit = {},
     onDelta: (Int) -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(PineSurface)
+            .background(if (crownFocused) PineSurfaceHigh else PineSurface)
             .padding(horizontal = 8.dp, vertical = 5.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = label,
+            text = if (crownFocused) "◎ $label" else label,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
+            color = if (crownFocused) SageMint else TextCream,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier
+                .weight(1f)
+                .clickable { onToggleCrownFocus() }
+                .padding(vertical = 4.dp)
         )
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -1637,7 +1741,7 @@ private fun WearScoreStepperRow(
                 text = "$value",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = AmberGold,
+                color = if (crownFocused) SageMint else AmberGold,
                 modifier = Modifier.width(22.dp),
                 textAlign = TextAlign.Center
             )

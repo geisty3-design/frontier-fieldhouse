@@ -263,16 +263,18 @@ object CloudSyncManager {
         idToken: String,
         state: FieldhouseState
     ): Boolean {
-        var payloadJson = FieldhouseSeedAndCodec.encodeToJson(state)
-        if (payloadJson.length > 240_000 && state.platformV400.checkpoints.isNotEmpty()) {
-            payloadJson = FieldhouseSeedAndCodec.encodeToJson(
-                state.copy(platformV400 = state.platformV400.copy(checkpoints = state.platformV400.checkpoints.take(2)))
+        var candidateState = state
+        var payloadJson = FieldhouseSeedAndCodec.encodeToJson(candidateState)
+        if (payloadJson.length > 240_000 && candidateState.platformV400.checkpoints.isNotEmpty()) {
+            candidateState = candidateState.copy(
+                platformV400 = candidateState.platformV400.copy(checkpoints = emptyList())
             )
+            payloadJson = FieldhouseSeedAndCodec.encodeToJson(candidateState)
         }
-        if (payloadJson.length > 245_000 && state.platformV400.checkpoints.isNotEmpty()) {
-            payloadJson = FieldhouseSeedAndCodec.encodeToJson(
-                state.copy(platformV400 = state.platformV400.copy(checkpoints = emptyList()))
-            )
+        if (payloadJson.length > 240_000 && candidateState.customCoverPhotos.isNotEmpty()) {
+            val presetOnly = candidateState.customCoverPhotos.filterValues { !it.startsWith("data:image/") }
+            candidateState = candidateState.copy(customCoverPhotos = presetOnly)
+            payloadJson = FieldhouseSeedAndCodec.encodeToJson(candidateState)
         }
         val body = JSONObject().apply {
             put("fields", JSONObject().apply {

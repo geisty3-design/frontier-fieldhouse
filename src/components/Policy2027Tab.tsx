@@ -22,9 +22,19 @@ import {
 } from './ProUiPrimitives';
 import { Interactive2027ScenarioWizard } from './FieldhouseV310Widgets';
 import { AsmConferenceAndBorDeckCard } from './FieldhouseV360Widgets';
+import {
+  defaultPolicyPhotoPresetId,
+  resolveStoredCoverToSrc,
+} from '../utils/outdoorPhotoGallery';
+import {
+  ChangeCoverGlassPill,
+  CoverPhotoPickerTarget,
+} from './CoverPhotoPickerModal';
 
 interface Policy2027TabProps {
   policies: PolicyReferenceCard[];
+  customCoverPhotos?: Record<string, string>;
+  onOpenCoverPicker?: (target: CoverPhotoPickerTarget) => void;
   onTogglePin: (policyId: string) => void;
   onToast: (msg: string) => void;
 }
@@ -42,6 +52,8 @@ type PolicyViewId = 'cards' | 'wizard' | 'conferences';
 
 export const Policy2027Tab: React.FC<Policy2027TabProps> = ({
   policies,
+  customCoverPhotos,
+  onOpenCoverPicker,
   onTogglePin,
   onToast,
 }) => {
@@ -79,7 +91,6 @@ export const Policy2027Tab: React.FC<Policy2027TabProps> = ({
 
   const activeCard =
     filteredPolicies.find((p) => p.id === selectedId) || filteredPolicies[0] || null;
-  const pinnedCount = policies.filter((p) => p.pinned).length;
 
   const handleCopyPolicyCard = async (card: PolicyReferenceCard) => {
     const redline = getPolicyRedlineComparison(card);
@@ -97,17 +108,33 @@ export const Policy2027Tab: React.FC<Policy2027TabProps> = ({
 
   const renderInspector = (card: PolicyReferenceCard) => {
     const cmp = getPolicyRedlineComparison(card);
+    const fallbackPreset = defaultPolicyPhotoPresetId(card.category);
+    const cardPhotoSrc = resolveStoredCoverToSrc(
+      customCoverPhotos?.[`policy:${card.id}`],
+      fallbackPreset
+    );
     return (
       <div>
         <PhotoBannerStrip
-          imageSrc="./images/compass-topo.jpg"
-          imageAlt="Brass orienteering compass on topographic map"
+          imageSrc={cardPhotoSrc}
+          imageAlt={card.title}
           badge={card.effectiveBadge}
           title={card.title}
           subtitle={card.category}
           heightClass="h-40 sm:h-44"
           rightSlot={
             <div className="flex items-center gap-2">
+              {onOpenCoverPicker && (
+                <ChangeCoverGlassPill
+                  onClick={() =>
+                    onOpenCoverPicker({
+                      coverKey: `policy:${card.id}`,
+                      title: card.title,
+                      fallbackPresetId: fallbackPreset,
+                    })
+                  }
+                />
+              )}
               <button
                 type="button"
                 onClick={async () => {
@@ -194,21 +221,32 @@ export const Policy2027Tab: React.FC<Policy2027TabProps> = ({
     <div className="space-y-7">
       {/* Full-Bleed Compass & Topo Map Photographic Stage */}
       <PhotoStageHero
-        imageSrc="./images/compass-topo.jpg"
+        imageSrc={resolveStoredCoverToSrc(
+          customCoverPhotos?.['tab:policy2027'],
+          'compass-topo'
+        )}
         imageAlt="Brass baseplate compass resting on topographic contour trail map"
         eyebrow="Scouting America · 2027 Field Reference"
-        title="2027 Policy & Redlines"
-        subtitle="GTSS · Advancement Grandfathering (GTA 7.0.4.3) · Zero-Grace Renewals"
+        title="2027 Field Rules"
+        subtitle="Safety, Tenting, Advancement Grandfathering & Renewals"
         primaryAction={{
           label: policyView === 'wizard' ? 'Browse Rules' : '2027 Wizard',
           icon: <Compass className="h-3.5 w-3.5" />,
           onClick: () => setPolicyView((v) => (v === 'wizard' ? 'cards' : 'wizard')),
         }}
-        stats={[
-          { label: 'Redlines', value: `${policies.length}` },
-          { label: 'Pinned', value: `${pinnedCount}`, accent: 'amber' },
-          { label: 'Effective', value: '2027', accent: 'emerald' },
-        ]}
+        secondarySlot={
+          onOpenCoverPicker ? (
+            <ChangeCoverGlassPill
+              onClick={() =>
+                onOpenCoverPicker({
+                  coverKey: 'tab:policy2027',
+                  title: '2027 Field Rules',
+                  fallbackPresetId: 'compass-topo',
+                })
+              }
+            />
+          ) : undefined
+        }
       />
 
       <SegmentedSubNav<PolicyViewId>

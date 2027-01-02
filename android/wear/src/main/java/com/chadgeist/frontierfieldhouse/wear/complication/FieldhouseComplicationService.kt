@@ -17,8 +17,11 @@ class FieldhouseComplicationService : SuspendingComplicationDataSourceService() 
 
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
         val snap = WearFieldhouseStore.loadSnapshot(applicationContext)
-        val thunderRemSec = WearFieldhouseStore.computeThunderHoldRemainingSec(snap.lastThunderEpochMs)
+        val nowMs = System.currentTimeMillis()
+        val thunderRemSec = WearFieldhouseStore.computeThunderHoldRemainingSec(snap.lastThunderEpochMs, nowMs)
+        val breakoutRemSec = (((snap.localBreakoutClockEndEpochMs ?: 0L) - nowMs) / 1000L).toInt().coerceAtLeast(0)
         val under25 = WearFieldhouseStore.countUnitsUnder25Days(snap.units)
+        val urgentUnit = WearFieldhouseStore.findMostUrgentUnit(snap.units)
         val nextBell = WearFieldhouseStore.computeNextHmsrBell(snap.hmsrBells)
         val seasonBadge = snap.activeSeasonWristBadge.ifBlank { "❄️ Winter" }
 
@@ -31,16 +34,37 @@ class FieldhouseComplicationService : SuspendingComplicationDataSourceService() 
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val shortText = if (thunderRemSec > 0) {
-            "⚡${(thunderRemSec + 59) / 60}m"
-        } else {
-            "$under25/6"
+        val shortText = when {
+            thunderRemSec > 0 -> "⚡${(thunderRemSec + 59) / 60}m"
+            breakoutRemSec > 0 -> "🔔${(breakoutRemSec + 59) / 60}m"
+            urgentUnit != null && urgentUnit.daysSinceContact >= 25 -> "${urgentUnit.daysSinceContact}d"
+            else -> "$under25/6"
         }
-        val titleText = if (thunderRemSec > 0) "HOLD" else seasonBadge.take(9)
-        val longText = if (thunderRemSec > 0) {
-            "GTSS Thunder Hold ${(thunderRemSec + 59) / 60}m left"
-        } else {
-            "$seasonBadge · Units $under25/6 · ${snap.yoyContactsBadge.ifBlank { "${nextBell.time24} ${nextBell.label}" }}"
+        val titleText = when {
+            thunderRemSec > 0 -> "HOLD"
+            breakoutRemSec > 0 -> "RT"
+            urgentUnit != null && urgentUnit.daysSinceContact >= 25 ->
+                urgentUnit.label.replace("Pack ", "P").replace("Troop ", "T").take(7)
+            else -> "Units"
+        }
+        val longText = when {
+            thunderRemSec > 0 -> "GTSS Thunder Hold ${(thunderRemSec + 59) / 60}m left"
+            breakoutRemSec > 0 -> "Roundtable Breakout ${(breakoutRemSec + 59) / 60}m left"
+            urgentUnit != null && urgentUnit.daysSinceContact >= 25 ->
+                "Visit due: ${urgentUnit.label} (${urgentUnit.daysSinceContact}d) · ${nextBell.time24} ${nextBell.label}"
+            else ->
+                "$seasonBadge · $under25/6 units <25d · ${nextBell.time24} ${nextBell.label}"
+        }
+
+        val rangeVal = when {
+            thunderRemSec > 0 -> (thunderRemSec / 60f).coerceIn(0f, 30f)
+            breakoutRemSec > 0 -> (breakoutRemSec / 60f).coerceIn(0f, 25f)
+            else -> under25.toFloat()
+        }
+        val rangeMax = when {
+            thunderRemSec > 0 -> 30f
+            breakoutRemSec > 0 -> 25f
+            else -> 6f
         }
 
         return buildComplicationForType(
@@ -48,8 +72,8 @@ class FieldhouseComplicationService : SuspendingComplicationDataSourceService() 
             shortLabel = shortText,
             titleLabel = titleText,
             longLabel = longText,
-            rangeValue = if (thunderRemSec > 0) (thunderRemSec / 60f).coerceIn(0f, 30f) else under25.toFloat(),
-            rangeMax = if (thunderRemSec > 0) 30f else 6f,
+            rangeValue = rangeVal,
+            rangeMax = rangeMax,
             tapAction = tapIntent
         )
     }
@@ -58,8 +82,8 @@ class FieldhouseComplicationService : SuspendingComplicationDataSourceService() 
         return buildComplicationForType(
             type = type,
             shortLabel = "6/6",
-            titleLabel = "❄️ Winter",
-            longLabel = "❄️ Winter · Units 6/6 · YoY +4 Visits",
+            titleLabel = "Units",
+            longLabel = "❄️ Winter · 6/6 units <25d · 08:00 Breakfast",
             rangeValue = 6f,
             rangeMax = 6f,
             tapAction = null
@@ -89,7 +113,7 @@ class FieldhouseComplicationService : SuspendingComplicationDataSourceService() 
                 text = PlainComplicationText.Builder(longLabel).build(),
                 contentDescription = desc
             )
-                .setTitle(PlainComplicationText.Builder("Fieldhouse 7.0").build())
+                .setTitle(PlainComplicationText.Builder("Fieldhouse 9.0").build())
                 .setTapAction(tapAction)
                 .build()
 

@@ -80,6 +80,7 @@ fun PhotographicStageCard(
     title: String,
     subtitle: String = "",
     stats: List<Pair<String, String>> = emptyList(),
+    customPhotoValue: String? = null,
     trailingHeader: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -99,10 +100,10 @@ fun PhotographicStageCard(
         shadowElevation = 4.dp,
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            Image(
-                painter = painterResource(id = photoResId),
+            com.chadgeist.frontierfieldhouse.ui.CoverPhotoBackgroundImage(
+                storedValue = customPhotoValue,
+                fallbackResId = photoResId,
                 contentDescription = title,
-                contentScale = ContentScale.Crop,
                 modifier = Modifier.matchParentSize()
             )
             Box(
@@ -200,6 +201,7 @@ fun PhotographicCardBanner(
     title: String,
     subtitle: String = "",
     height: Dp = 172.dp,
+    customPhotoValue: String? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val scrim = Brush.verticalGradient(
@@ -215,10 +217,10 @@ fun PhotographicCardBanner(
             .height(height)
             .clip(RoundedCornerShape(24.dp))
     ) {
-        Image(
-            painter = painterResource(id = photoResId),
+        com.chadgeist.frontierfieldhouse.ui.CoverPhotoBackgroundImage(
+            storedValue = customPhotoValue,
+            fallbackResId = photoResId,
             contentDescription = title,
-            contentScale = ContentScale.Crop,
             modifier = Modifier.matchParentSize()
         )
         Box(

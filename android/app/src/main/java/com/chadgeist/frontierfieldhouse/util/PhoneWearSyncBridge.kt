@@ -408,6 +408,48 @@ object PhoneWearSyncBridge {
                 )
             }
 
+            "QUICK_UNIT_VISIT_LOG" -> {
+                val unitId = payload.optString("unitId", "pack-358").ifBlank { "pack-358" }
+                val contactFormat = payload.optString("contactFormat", "In-Person Visit")
+                    .ifBlank { "In-Person Visit" }
+                val note = payload.optString("note", "").trim()
+                val contactDate = payload.optString("contactDate", LocalDate.now().toString())
+                    .ifBlank { LocalDate.now().toString() }
+                val targetUnits = when (unitId) {
+                    "paired-358" -> state.units.filter { it.pairedGroup == "358" }
+                    "paired-585" -> state.units.filter { it.pairedGroup == "585" }
+                    else -> state.units.filter { it.id == unitId }
+                }.ifEmpty { listOfNotNull(state.units.firstOrNull()) }
+
+                val newEntries = targetUnits.mapIndexed { idx, u ->
+                    UnitContactEntry(
+                        id = "cnt-watch-quick-${System.currentTimeMillis()}-$idx",
+                        unitId = u.id,
+                        unitName = u.name,
+                        contactDate = contactDate,
+                        contactFormat = contactFormat,
+                        leadersSpokenWith = "${u.name} Key 3",
+                        strengthsObserved = note.ifBlank {
+                            "[Pixel Watch 4] $contactFormat check-in with ${u.name} leadership."
+                        },
+                        collaborativeGoals = "Continuing unit-led seasonal program and membership goals.",
+                        followUpAction = "",
+                        followUpDueDate = "",
+                        syncedToMyScouting = false,
+                        createdAt = nowIso,
+                        updatedAt = nowIso
+                    )
+                }
+                Triple(
+                    state.copy(
+                        contacts = newEntries + state.contacts,
+                        updatedAt = nowIso
+                    ),
+                    "Pixel Watch 4 quick-logged $contactFormat for ${targetUnits.joinToString(" & ") { it.name }}",
+                    true
+                )
+            }
+
             "TOGGLE_RT_ROLLCALL" -> {
                 val unitCode = payload.optString("unitCode", "").trim()
                 val present = payload.optBoolean("present", true)

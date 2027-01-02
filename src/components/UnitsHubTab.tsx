@@ -82,9 +82,19 @@ import {
   getActiveYearWindow,
   isContactInActiveWindow,
 } from '../utils/v340Features';
+import {
+  defaultUnitPhotoPresetId,
+  resolveUnitCoverPhoto,
+} from '../utils/outdoorPhotoGallery';
+import {
+  ChangeCoverGlassPill,
+  CoverPhotoPickerTarget,
+} from './CoverPhotoPickerModal';
 
 interface UnitsHubTabProps {
   fullState?: FieldhouseState;
+  customCoverPhotos?: Record<string, string>;
+  onOpenCoverPicker?: (target: CoverPhotoPickerTarget) => void;
   units: FrontierUnit[];
   contacts: UnitContactEntry[];
   recognition?: CommissionerRecognitionState;
@@ -140,27 +150,10 @@ export function computeDaysSince(dateStr: string | null): number | null {
   return Math.max(0, Math.round((todayUtc - contactUtc) / 86400000));
 }
 
-function unitPhotoFor(unit: FrontierUnit): string {
-  switch (unit.id) {
-    case 'pack-307':
-      return './images/trail-bridge.jpg';
-    case 'pack-333':
-      return './images/camp-coffee.jpg';
-    case 'pack-358':
-      return './images/frontier-ridge.jpg';
-    case 'troop-358':
-      return './images/hmsr-camp.jpg';
-    case 'pack-585':
-      return './images/compass-topo.jpg';
-    case 'troop-585':
-      return './images/klondike-sled.jpg';
-    default:
-      return unit.unitType === 'Pack' ? './images/trail-bridge.jpg' : './images/hmsr-camp.jpg';
-  }
-}
-
 export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
   fullState,
+  customCoverPhotos,
+  onOpenCoverPicker,
   units,
   contacts,
   recognition,
@@ -363,7 +356,7 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
       <div>
         {/* Photographic Dossier Cover — Flush Full-Bleed */}
         <PhotoBannerStrip
-          imageSrc={unitPhotoFor(unit)}
+          imageSrc={resolveUnitCoverPhoto(unit, customCoverPhotos ?? fullState?.customCoverPhotos)}
           imageAlt={`${unit.name} outdoor backdrop`}
           badge={daysSince === null ? 'FIRST VISIT' : `${daysSince}D AGO · ${annualCount}/${unit.annualTargetContacts} YR`}
           title={unit.name}
@@ -371,6 +364,17 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
           heightClass="h-40 sm:h-44"
           rightSlot={
             <div className="flex items-center gap-2">
+              {onOpenCoverPicker && (
+                <ChangeCoverGlassPill
+                  onClick={() =>
+                    onOpenCoverPicker({
+                      coverKey: `unit:${unit.id}`,
+                      title: unit.name,
+                      fallbackPresetId: defaultUnitPhotoPresetId(unit.id, unit.unitType),
+                    })
+                  }
+                />
+              )}
               <button
                 type="button"
                 onClick={() => onOpenContactLogger(unit.id)}
@@ -1349,7 +1353,10 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                   >
                     <div className="relative h-36 w-full overflow-hidden">
                       <img
-                        src={unitPhotoFor(unit)}
+                        src={resolveUnitCoverPhoto(
+                          unit,
+                          customCoverPhotos ?? fullState?.customCoverPhotos
+                        )}
                         alt={unit.name}
                         loading="lazy"
                         className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
@@ -1365,6 +1372,19 @@ export const UnitsHubTab: React.FC<UnitsHubTabProps> = ({
                           {statusLabel}
                         </span>
                       </div>
+                      {onOpenCoverPicker && (
+                        <div className="absolute bottom-3 right-3.5">
+                          <ChangeCoverGlassPill
+                            onClick={() =>
+                              onOpenCoverPicker({
+                                coverKey: `unit:${unit.id}`,
+                                title: unit.name,
+                                fallbackPresetId: defaultUnitPhotoPresetId(unit.id, unit.unitType),
+                              })
+                            }
+                          />
+                        </div>
+                      )}
                     </div>
 
                     <div className="p-5 space-y-4">

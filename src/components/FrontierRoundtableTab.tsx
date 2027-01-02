@@ -34,7 +34,6 @@ import {
   PhotoStageHero,
   SegmentedSubNav,
 } from './ProUiPrimitives';
-import { TrailWeatherStrip } from './TrailWeatherAndIcsWidgets';
 import {
   EventRadioAndShortTermPreFlightCard,
   RoundtableRollCallAndDeQueueCard,
@@ -43,8 +42,19 @@ import {
   KlondikeWinterOpsAndMayorPackCard,
   VerifiedFrontierVenuesDirectoryCard,
 } from './FieldhouseV370Widgets';
+import {
+  defaultActivityPhotoPresetId,
+  resolveActivityCoverPhoto,
+  resolveStoredCoverToSrc,
+} from '../utils/outdoorPhotoGallery';
+import {
+  ChangeCoverGlassPill,
+  CoverPhotoPickerTarget,
+} from './CoverPhotoPickerModal';
 
 interface FrontierRoundtableTabProps {
+  customCoverPhotos?: Record<string, string>;
+  onOpenCoverPicker?: (target: CoverPhotoPickerTarget) => void;
   frontierOnly: boolean;
   privacyBlurMode?: boolean;
   onToggleFrontierOnly: () => void;
@@ -95,18 +105,9 @@ export function computeNextMonthSecondWednesday(currentDateStr: string): string 
   return `${year}-${mm}-${dd}`;
 }
 
-function activityPhotoFor(act: DistrictActivityCard): string {
-  const lower = act.title.toLowerCase();
-  if (lower.includes('klondike') || lower.includes('winter') || lower.includes('sled')) {
-    return './images/klondike-sled.jpg';
-  }
-  if (lower.includes('first aid') || lower.includes('triage') || lower.includes('orienteering')) {
-    return './images/compass-topo.jpg';
-  }
-  return './images/frontier-ridge.jpg';
-}
-
 export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
+  customCoverPhotos,
+  onOpenCoverPicker,
   frontierOnly,
   privacyBlurMode = false,
   onToggleFrontierOnly,
@@ -166,7 +167,6 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
     if (stageFilter !== 'All' && act.stage !== stageFilter) return false;
     return true;
   });
-  const totalPatrols = visibleActivities.reduce((sum, a) => sum + a.patrolCount, 0);
 
   const handleRollToNextSecondWednesday = () => {
     triggerHaptic(10);
@@ -219,38 +219,44 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
   return (
     <div className="space-y-7">
       {!hideHero && (
-        <>
-          {/* Winter Klondike Sled & Lantern Photographic Stage */}
-          <PhotoStageHero
-            imageSrc="./images/klondike-sled.jpg"
-            imageAlt="Wooden Klondike expedition sled and glowing brass lantern on snowy pine trail"
-            eyebrow={`2nd Wednesday · ${roundtable.nextMeetingDate}`}
-            title="Roundtable & District Events"
-            subtitle={roundtable.location}
-            primaryAction={{
-              label: 'Copy Promo',
-              icon: <ClipboardCopy className="h-3.5 w-3.5" />,
-              onClick: () => void handleCopyPromoBlurb(),
-            }}
-            secondarySlot={
+        <PhotoStageHero
+          imageSrc={resolveStoredCoverToSrc(
+            customCoverPhotos?.['tab:roundtable'],
+            'oley-covered-bridge'
+          )}
+          imageAlt="Historic red covered bridge in Oley Valley, Berks County, Pennsylvania"
+          eyebrow={`2nd Wednesday · ${roundtable.nextMeetingDate}`}
+          title="Frontier Roundtable"
+          subtitle={roundtable.location}
+          primaryAction={{
+            label: 'Copy Promo',
+            icon: <ClipboardCopy className="h-3.5 w-3.5" />,
+            onClick: () => void handleCopyPromoBlurb(),
+          }}
+          secondarySlot={
+            <div className="flex items-center gap-2">
+              {onOpenCoverPicker && (
+                <ChangeCoverGlassPill
+                  onClick={() =>
+                    onOpenCoverPicker({
+                      coverKey: 'tab:roundtable',
+                      title: 'Frontier Roundtable',
+                      fallbackPresetId: 'oley-covered-bridge',
+                    })
+                  }
+                />
+              )}
               <button
                 type="button"
                 onClick={onToggleFrontierOnly}
-                className="fh-glass-pill inline-flex h-10 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold"
+                className="fh-glass-pill inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-white"
               >
                 <Filter className="h-3 w-3 text-emerald-300" />
                 {frontierOnly ? 'Frontier Only' : 'All Council'}
               </button>
-            }
-            stats={[
-              { label: 'Cadence', value: '6:15 / 7:00' },
-              { label: 'Events', value: `${visibleActivities.length}` },
-              { label: 'Patrols', value: `${totalPatrols}`, accent: 'amber' },
-            ]}
-          />
-
-          <TrailWeatherStrip defaultLocation="frontier" />
-        </>
+            </div>
+          }
+        />
       )}
 
       {!hideSubNav && (
@@ -756,46 +762,59 @@ export const FrontierRoundtableTab: React.FC<FrontierRoundtableTabProps> = ({
               return (
                 <article key={act.id} className="fieldhouse-card flex flex-col">
                   <PhotoBannerStrip
-                    imageSrc={activityPhotoFor(act)}
+                    imageSrc={resolveActivityCoverPhoto(act, customCoverPhotos)}
                     imageAlt={act.title}
                     badge={`${act.stage.toUpperCase()} · ${pct}% READY`}
                     title={act.title}
                     subtitle={act.dateLabel}
                     heightClass="h-36 sm:h-40"
                     rightSlot={
-                      <ActionOverflowMenu
-                        ariaLabel={`${act.title} actions`}
-                        items={[
-                          {
-                            id: 'qr',
-                            label: 'Station Sheet QR & Print',
-                            icon: <QrCode className="h-3.5 w-3.5" />,
-                            onSelect: () =>
-                              onOpenQrSheet({
-                                mode: 'qr',
+                      <div className="flex items-center gap-2">
+                        {onOpenCoverPicker && (
+                          <ChangeCoverGlassPill
+                            onClick={() =>
+                              onOpenCoverPicker({
+                                coverKey: `event:${act.id}`,
                                 title: act.title,
-                                subtitle: `${act.patrolCount} patrols · ${act.stage}`,
-                                qrText: brief,
-                                fullText: brief,
-                              }),
-                          },
-                          {
-                            id: 'copy',
-                            label: 'Copy Event Brief',
-                            icon: <ClipboardCopy className="h-3.5 w-3.5" />,
-                            onSelect: () => {
-                              navigator.clipboard?.writeText(brief).catch(() => {});
-                              onToast(`Copied ${act.title}`);
+                                fallbackPresetId: defaultActivityPhotoPresetId(act),
+                              })
+                            }
+                          />
+                        )}
+                        <ActionOverflowMenu
+                          ariaLabel={`${act.title} actions`}
+                          items={[
+                            {
+                              id: 'qr',
+                              label: 'Station Sheet QR & Print',
+                              icon: <QrCode className="h-3.5 w-3.5" />,
+                              onSelect: () =>
+                                onOpenQrSheet({
+                                  mode: 'qr',
+                                  title: act.title,
+                                  subtitle: `${act.patrolCount} patrols · ${act.stage}`,
+                                  qrText: brief,
+                                  fullText: brief,
+                                }),
                             },
-                          },
-                          {
-                            id: 'judge',
-                            label: 'Open Station Judge',
-                            icon: <Camera className="h-3.5 w-3.5" />,
-                            onSelect: () => setSection('judge'),
-                          },
-                        ]}
-                      />
+                            {
+                              id: 'copy',
+                              label: 'Copy Event Brief',
+                              icon: <ClipboardCopy className="h-3.5 w-3.5" />,
+                              onSelect: () => {
+                                navigator.clipboard?.writeText(brief).catch(() => {});
+                                onToast(`Copied ${act.title}`);
+                              },
+                            },
+                            {
+                              id: 'judge',
+                              label: 'Open Station Judge',
+                              icon: <Camera className="h-3.5 w-3.5" />,
+                              onSelect: () => setSection('judge'),
+                            },
+                          ]}
+                        />
+                      </div>
                     }
                   />
 

@@ -118,4 +118,47 @@ class WearFieldhouseStoreTest {
         assertEquals(14, decBays.deliveryBays.first().glazedDoz)
         assertTrue(decBays.deliveryBays.first().pickedUpComplete)
     }
+
+    @Test
+    fun wave15BreakoutClockQuickVisitLogAndUrgentUnitWork() {
+        // 1. Urgent unit finder prioritizes 25+ days overdue, then unvisited (-1), then oldest visited
+        val sampleUnits = listOf(
+            com.chadgeist.frontierfieldhouse.wear.data.WearUnitPulse("pack-307", "Pack 307F", 8, 2),
+            com.chadgeist.frontierfieldhouse.wear.data.WearUnitPulse("pack-333", "Pack 333F", 29, 1),
+            com.chadgeist.frontierfieldhouse.wear.data.WearUnitPulse("troop-358", "Troop 358B", 37, 1)
+        )
+        val urgent = WearFieldhouseStore.findMostUrgentUnit(sampleUnits)
+        assertEquals("troop-358", urgent?.id)
+
+        val unvisitedSample = listOf(
+            com.chadgeist.frontierfieldhouse.wear.data.WearUnitPulse("pack-307", "Pack 307F", 10, 3),
+            com.chadgeist.frontierfieldhouse.wear.data.WearUnitPulse("pack-585", "Pack 585F", -1, 0)
+        )
+        assertEquals("pack-585", WearFieldhouseStore.findMostUrgentUnit(unvisitedSample)?.id)
+
+        // 2. Roundtable Breakout clock encode/decode round-trip
+        val breakoutEnd = 1_805_000_000_000L
+        val snap = WearFieldhouseStore.defaultSnapshot().copy(
+            localBreakoutClockEndEpochMs = breakoutEnd
+        )
+        val decoded = WearFieldhouseStore.decodeSnapshot(WearFieldhouseStore.encodeSnapshot(snap))
+        assertEquals(breakoutEnd, decoded.localBreakoutClockEndEpochMs)
+
+        // 3. Offline Quick Visit Log Action round-trips through Wear Outbox
+        val quickAct = WearFieldhouseStore.createQuickVisitLogAction(
+            unitId = "pack-333",
+            unitLabel = "Pack 333F",
+            contactFormat = "Phone/Text",
+            note = "Phone check-in on Blue & Gold",
+            todayIso = "2027-01-02"
+        )
+        val outbox = WearFieldhouseStore.decodeOutboxJson(
+            WearFieldhouseStore.encodeOutboxJson(listOf(quickAct))
+        )
+        assertEquals(1, outbox.size)
+        assertEquals("QUICK_UNIT_VISIT_LOG", outbox.first().type)
+        assertEquals("pack-333", outbox.first().payload.optString("unitId"))
+        assertEquals("Phone/Text", outbox.first().payload.optString("contactFormat"))
+        assertEquals("2027-01-02", outbox.first().payload.optString("contactDate"))
+    }
 }

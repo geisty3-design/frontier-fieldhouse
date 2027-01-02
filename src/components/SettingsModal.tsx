@@ -24,7 +24,7 @@ import {
 } from '../utils/v220DefaultsAndHelpers';
 import { SnapshotVaultSection } from './FieldhouseV310Widgets';
 
-const APP_VERSION = '8.0.0';
+const APP_VERSION = '9.0.0';
 const DEFAULT_GITHUB_REPO = 'geisty3-design/frontier-fieldhouse';
 
 interface SettingsModalProps {
@@ -42,6 +42,7 @@ interface SettingsModalProps {
   onSignOutGoogle: () => Promise<void>;
   onImportState: (imported: FieldhouseState) => void;
   onResetDemoData: () => void;
+  onResetCustomCoverPhotos?: () => void;
   onOpenSelectiveClear?: () => void;
   onOpenMonthlyReport?: () => void;
   onOpenGmailCalendarSync?: () => void;
@@ -66,6 +67,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onSignOutGoogle,
   onImportState,
   onResetDemoData,
+  onResetCustomCoverPhotos,
   onOpenSelectiveClear,
   onOpenMonthlyReport,
   onOpenGmailCalendarSync,
@@ -195,13 +197,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         >
           <div>
             <span
-              className="inline-block rounded-full px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider"
+              className="inline-block rounded-full px-3 py-1 text-[11px] font-bold"
               style={{
                 backgroundColor: 'var(--fh-secondary-container)',
                 color: 'var(--fh-on-secondary-container)',
               }}
             >
-              Android 18 Spatial · v{APP_VERSION}
+              AllTrails Outdoor · v{APP_VERSION}
             </span>
             <h2 id="settings-modal-title" className="mt-2 text-xl font-extrabold tracking-tight">
               Fieldhouse Settings &amp; Sync
@@ -218,14 +220,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
         {/* 3-Mode Outdoor Lighting Switcher */}
         <div className="fieldhouse-subcard p-4 space-y-3">
-          <h3 className="text-xs font-extrabold uppercase tracking-wider">
+          <h3 className="text-xs font-bold">
             Outdoor &amp; Basement Lighting Mode
           </h3>
           <div className="grid grid-cols-3 gap-2">
             {[
-              { id: 'pine' as const, label: 'Pine Dark', icon: <Moon className="h-4 w-4" /> },
+              { id: 'pine' as const, label: 'Woodland Dark', icon: <Moon className="h-4 w-4" /> },
+              { id: 'daylight' as const, label: 'Daylight Trail', icon: <Sun className="h-4 w-4" /> },
               { id: 'campfire' as const, label: 'Campfire', icon: <Flame className="h-4 w-4" /> },
-              { id: 'daylight' as const, label: 'Daylight', icon: <Sun className="h-4 w-4" /> },
             ].map((m) => {
               const active = themeMode === m.id;
               return (
@@ -236,7 +238,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     triggerHaptic(8);
                     onSelectThemeMode(m.id);
                   }}
-                  className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl py-3 text-xs font-extrabold transition ${
+                  className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl py-3 text-xs font-bold transition ${
                     active ? 'fh-btn-primary shadow-sm' : 'fieldhouse-tile-high'
                   }`}
                 >
@@ -246,6 +248,37 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               );
             })}
           </div>
+        </div>
+
+        {/* Wave 15: Outdoor Cover Photo Gallery & Pixel Watch 4 Companion Summary */}
+        <div className="fieldhouse-subcard p-4 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-xs font-bold">
+              Outdoor Photo Gallery &amp; Pixel Watch 4 Suite 2.0
+            </h3>
+            <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-400">
+              10 PA Scenes Ready
+            </span>
+          </div>
+          <p className="text-xs leading-relaxed" style={{ color: 'var(--fh-ink-muted)' }}>
+            Tap <strong>Cover</strong> on any unit, Roundtable, event, or outing card to pick from 10
+            curated Pennsylvania outdoor scenes or attach your own camera photo offline (EXIF GPS
+            stripped automatically). Pixel Watch 4 Suite 2.0 pairs directly with the native Android
+            app for rotary-crown scoring, Wear OS Tile/Complications, and offline wrist visit logs.
+          </p>
+          {Object.keys(state.customCoverPhotos || {}).length > 0 && onResetCustomCoverPhotos && (
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(8);
+                onResetCustomCoverPhotos();
+              }}
+              className="fh-btn-tonal inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Reset Custom Cover Photos ({Object.keys(state.customCoverPhotos || {}).length})
+            </button>
+          )}
         </div>
 
         {/* User Profile & Guardrails (Editable for Fellow Commissioners/ASMs) */}
