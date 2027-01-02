@@ -5278,13 +5278,19 @@ class FieldhouseLogicTest {
         val base = FieldhouseSeedAndCodec.createSeedState()
 
         // 1. Verify all 10 curated PA outdoor presets exist and resolve deterministically
-        assertEquals(10, com.chadgeist.frontierfieldhouse.ui.FieldhouseOutdoorPhotoStudio.CURATED_PRESETS.size)
-        val defaultTabRt = com.chadgeist.frontierfieldhouse.ui.FieldhouseOutdoorPhotoStudio.resolveTabHero(
-            emptyMap(),
-            "tab:rt",
-            "preset:oley-covered-bridge"
+        assertEquals(10, com.chadgeist.frontierfieldhouse.ui.FieldhouseOutdoorPhotoStudio.CURATED_PA_SCENES.size)
+        assertEquals(
+            "pinewood-track",
+            com.chadgeist.frontierfieldhouse.ui.FieldhouseOutdoorPhotoStudio.defaultUnitPresetId("pack-333", "Pack")
         )
-        assertEquals("preset:oley-covered-bridge", defaultTabRt.preset?.id)
+        assertEquals(
+            "campfire-embers",
+            com.chadgeist.frontierfieldhouse.ui.FieldhouseOutdoorPhotoStudio.defaultPolicyPresetId("Early 2027 GTSS")
+        )
+        assertEquals(
+            R.drawable.photo_oley_covered_bridge,
+            com.chadgeist.frontierfieldhouse.ui.FieldhouseOutdoorPhotoStudio.presetIdToDrawable("preset:oley-covered-bridge")
+        )
 
         // 2. Custom cover photos JSON round-trip & merge
         val stateWithCovers = base.copy(
@@ -5299,13 +5305,12 @@ class FieldhouseLogicTest {
         assertEquals(3, decoded.customCoverPhotos.size)
         assertEquals("preset:pinewood-track", decoded.customCoverPhotos["unit:pack-307"])
         assertEquals("data:image/jpeg;base64,TESTJPEG960", decoded.customCoverPhotos["hmsr-2027"])
-
-        val resolvedPack307 = com.chadgeist.frontierfieldhouse.ui.FieldhouseOutdoorPhotoStudio.resolveUnitCover(
-            decoded.customCoverPhotos,
-            "pack-307",
-            "Pack"
+        assertEquals(
+            R.drawable.photo_pinewood_track,
+            com.chadgeist.frontierfieldhouse.ui.FieldhouseOutdoorPhotoStudio.presetIdToDrawable(
+                decoded.customCoverPhotos.getValue("unit:pack-307")
+            )
         )
-        assertEquals("preset:pinewood-track", resolvedPack307.preset?.id)
 
         // 3. Pixel Watch 4 QUICK_UNIT_VISIT_LOG action logs In-Person, Phone/Text, and District Event entries cleanly
         val quickAct = org.json.JSONObject().apply {
