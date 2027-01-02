@@ -109,12 +109,15 @@ export const CollapsibleToolsSection: React.FC<{
   const [activeCatId, setActiveCatId] = useState<string>(
     orderedCategories.length > 0 ? orderedCategories[0].id : 'all'
   );
+  const prevPreferredRef = React.useRef<string | undefined>(preferredCategoryId);
 
   useEffect(() => {
     if (
       preferredCategoryId &&
+      preferredCategoryId !== prevPreferredRef.current &&
       orderedCategories.some((c) => c.id === preferredCategoryId)
     ) {
+      prevPreferredRef.current = preferredCategoryId;
       setActiveCatId(preferredCategoryId);
     }
   }, [preferredCategoryId, orderedCategories]);

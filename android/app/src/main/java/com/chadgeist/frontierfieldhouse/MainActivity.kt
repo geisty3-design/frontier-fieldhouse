@@ -56,10 +56,33 @@ class MainActivity : ComponentActivity() {
         return shared.takeIf { it.startsWith("FFH1|ECOSYSTEM|") }
     }
 
+    @Volatile
+    private var pendingUnflushedState: com.chadgeist.frontierfieldhouse.model.FieldhouseState? = null
+    @Volatile
+    private var lastDiskWriteEpochMs: Long = 0L
+
+    override fun onStop() {
+        val unflushed = pendingUnflushedState
+        if (unflushed != null) {
+            pendingUnflushedState = null
+            val repo = FieldhouseRepository(applicationContext)
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                runCatching {
+                    repo.saveRemoteState(unflushed)
+                    lastDiskWriteEpochMs = System.currentTimeMillis()
+                }
+            }
+        }
+        super.onStop()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val activityCreatedMs = System.currentTimeMillis()
         val repository = FieldhouseRepository(applicationContext)
+        val initialLoadedState = repository.loadState()
+        lastDiskWriteEpochMs = System.currentTimeMillis()
         val uiPrefs = getSharedPreferences(UI_PREFS, Context.MODE_PRIVATE)
         launchShortcutAction = extractShortcutAction(intent)
         if (intent?.action == Intent.ACTION_VIEW && intent?.data?.scheme == "frontierfieldhouse") {
@@ -81,19 +104,21 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        AutopilotUpdateScheduler.syncSchedule(
-            applicationContext,
-            AppUpdater.isAutoCheckEnabled(applicationContext)
-        )
-        FieldhouseReminderScheduler.syncSchedule(
-            applicationContext,
-            FieldhouseReminderScheduler.isRemindersEnabled(applicationContext)
-        )
-        FieldhouseWidgetProvider.refreshAllWidgets(applicationContext)
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            AutopilotUpdateScheduler.syncSchedule(
+                applicationContext,
+                AppUpdater.isAutoCheckEnabled(applicationContext)
+            )
+            FieldhouseReminderScheduler.syncSchedule(
+                applicationContext,
+                FieldhouseReminderScheduler.isRemindersEnabled(applicationContext)
+            )
+            FieldhouseWidgetProvider.refreshAllWidgets(applicationContext, initialLoadedState)
+        }
 
         setContent {
             val scope = rememberCoroutineScope()
-            var appState by mutableStateOf(repository.loadState())
+            var appState by mutableStateOf(initialLoadedState)
             var statusBanner by mutableStateOf<String?>(null)
             var themeMode by mutableStateOf(uiPrefs.getString("theme_mode", "pine") ?: "pine")
             var dynamicColor by mutableStateOf(uiPrefs.getBoolean("dynamic_color", false))
@@ -101,9 +126,35 @@ class MainActivity : ComponentActivity() {
                 CloudSyncManager.getConnectedAccount(applicationContext)
             )
             var cloudSyncBusy by mutableStateOf(false)
+            var pendingLocalPersistJob by mutableStateOf<Job?>(null)
             var pendingPushJob by mutableStateOf<Job?>(null)
             val undoStack = androidx.compose.runtime.remember {
                 androidx.compose.runtime.mutableStateListOf<com.chadgeist.frontierfieldhouse.model.FieldhouseState>()
+            }
+
+            fun persistAndBroadcastAsync(
+                target: com.chadgeist.frontierfieldhouse.model.FieldhouseState,
+                debounceMs: Long = 320L
+            ) {
+                pendingUnflushedState = target
+                pendingLocalPersistJob?.cancel()
+                pendingLocalPersistJob = scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                    if (debounceMs > 0L) delay(debounceMs)
+                    pendingUnflushedState = null
+                    repository.saveRemoteState(target)
+                    lastDiskWriteEpochMs = System.currentTimeMillis()
+                    com.chadgeist.frontierfieldhouse.util.FieldhouseV310Logic.saveSnapshotToVault(
+                        context = applicationContext,
+                        state = target,
+                        label = "Auto-Checkpoint",
+                        autoThrottleMinutes = 30L
+                    )
+                    FieldhouseWidgetProvider.refreshAllWidgets(applicationContext, target)
+                    com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge.pushStateToWatch(
+                        applicationContext,
+                        target
+                    )
+                }
             }
 
             // Live two-way Pixel Watch 4 Wearable Data Layer bridge
@@ -131,6 +182,7 @@ class MainActivity : ComponentActivity() {
                 announceResult: Boolean = false
             ) {
                 if (CloudSyncManager.getConnectedAccount(applicationContext) == null) return
+                if (cloudSyncBusy && !forcePushLocal && !pullCloudOnly) return
                 scope.launch {
                     cloudSyncBusy = true
                     val outcome = CloudSyncManager.syncWorkspace(
@@ -141,13 +193,10 @@ class MainActivity : ComponentActivity() {
                     )
                     cloudSyncBusy = false
                     cloudAccount = CloudSyncManager.getConnectedAccount(applicationContext)
-                    if (outcome.pulledFromCloud && outcome.updatedState != null) {
-                        appState = repository.saveRemoteState(outcome.updatedState)
-                        FieldhouseWidgetProvider.refreshAllWidgets(applicationContext)
-                        com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge.pushStateToWatch(
-                            applicationContext,
-                            appState
-                        )
+                    if (outcome.pulledFromCloud && outcome.updatedState != null && pendingUnflushedState == null) {
+                        val merged = outcome.updatedState
+                        appState = merged
+                        persistAndBroadcastAsync(merged, debounceMs = 0L)
                         statusBanner = outcome.message
                     } else if (announceResult) {
                         statusBanner = outcome.message
@@ -175,9 +224,11 @@ class MainActivity : ComponentActivity() {
                     next = next.copy(
                         flagshipV390 = next.flagshipV390.copy(
                             lastEcosystemSyncStamp = LocalDate.now().toString()
-                        )
+                        ),
+                        updatedAt = java.time.Instant.now().toString()
                     )
-                    appState = repository.saveState(next)
+                    appState = next
+                    persistAndBroadcastAsync(next, debounceMs = 0L)
                     statusBanner = "Synced sibling app packet from ${parsed.sourceApp}"
                 }
             }
@@ -198,13 +249,16 @@ class MainActivity : ComponentActivity() {
                 contract = ActivityResultContracts.CreateDocument("application/json")
             ) { uri ->
                 if (uri != null) {
-                    try {
-                        contentResolver.openOutputStream(uri)?.use { out ->
-                            out.write(FieldhouseSeedAndCodec.encodeToJson(appState).toByteArray())
+                    val snapshot = appState
+                    scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                        val ok = runCatching {
+                            contentResolver.openOutputStream(uri)?.use { out ->
+                                out.write(FieldhouseSeedAndCodec.encodeToJson(snapshot).toByteArray())
+                            }
+                        }.isSuccess
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                            statusBanner = if (ok) "Exported Frontier Fieldhouse JSON backup" else "Could not write JSON backup file"
                         }
-                        statusBanner = "Exported Frontier Fieldhouse JSON backup"
-                    } catch (_: Exception) {
-                        statusBanner = "Could not write JSON backup file"
                     }
                 }
             }
@@ -213,19 +267,24 @@ class MainActivity : ComponentActivity() {
                 contract = ActivityResultContracts.OpenDocument()
             ) { uri ->
                 if (uri != null) {
-                    try {
-                        val raw = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                        if (!raw.isNullOrBlank()) {
-                            val restored = FieldhouseSeedAndCodec.decodeFromJson(raw)
-                            undoStack.add(0, appState)
-                            if (undoStack.size > 8) undoStack.removeAt(undoStack.lastIndex)
-                            appState = repository.saveState(restored)
-                            FieldhouseWidgetProvider.refreshAllWidgets(applicationContext)
-                            runCloudSync(forcePushLocal = true, announceResult = false)
-                            statusBanner = "Restored JSON backup"
+                    scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                        val restored = runCatching {
+                            val raw = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                            if (!raw.isNullOrBlank()) FieldhouseSeedAndCodec.decodeFromJson(raw) else null
+                        }.getOrNull()
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                            if (restored != null) {
+                                val stamped = restored.copy(updatedAt = java.time.Instant.now().toString())
+                                undoStack.add(0, appState)
+                                if (undoStack.size > 8) undoStack.removeAt(undoStack.lastIndex)
+                                appState = stamped
+                                persistAndBroadcastAsync(stamped, debounceMs = 0L)
+                                runCloudSync(forcePushLocal = true, announceResult = false)
+                                statusBanner = "Restored JSON backup"
+                            } else {
+                                statusBanner = "Invalid JSON backup file"
+                            }
                         }
-                    } catch (_: Exception) {
-                        statusBanner = "Invalid JSON backup file"
                     }
                 }
             }
@@ -234,15 +293,18 @@ class MainActivity : ComponentActivity() {
                 contract = ActivityResultContracts.CreateDocument("application/json")
             ) { uri ->
                 if (uri != null) {
-                    try {
-                        val sanitized = com.chadgeist.frontierfieldhouse.util.FieldhouseCoachingAndReport
-                            .buildSanitizedStarterTemplate(appState)
-                        contentResolver.openOutputStream(uri)?.use { out ->
-                            out.write(FieldhouseSeedAndCodec.encodeToJson(sanitized).toByteArray())
+                    val snapshot = appState
+                    scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                        val ok = runCatching {
+                            val sanitized = com.chadgeist.frontierfieldhouse.util.FieldhouseCoachingAndReport
+                                .buildSanitizedStarterTemplate(snapshot)
+                            contentResolver.openOutputStream(uri)?.use { out ->
+                                out.write(FieldhouseSeedAndCodec.encodeToJson(sanitized).toByteArray())
+                            }
+                        }.isSuccess
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                            statusBanner = if (ok) "Exported sanitized starter template" else "Could not write starter template file"
                         }
-                        statusBanner = "Exported sanitized starter template"
-                    } catch (_: Exception) {
-                        statusBanner = "Could not write starter template file"
                     }
                 }
             }
@@ -261,13 +323,9 @@ class MainActivity : ComponentActivity() {
                     undoDepthCount = undoStack.size,
                     onUndo = {
                         if (undoStack.isNotEmpty()) {
-                            val previous = undoStack.removeAt(0)
-                            appState = repository.saveState(previous)
-                            FieldhouseWidgetProvider.refreshAllWidgets(applicationContext)
-                            com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge.pushStateToWatch(
-                                applicationContext,
-                                appState
-                            )
+                            val previous = undoStack.removeAt(0).copy(updatedAt = java.time.Instant.now().toString())
+                            appState = previous
+                            persistAndBroadcastAsync(previous, debounceMs = 0L)
                             statusBanner = "Undid last change"
                         }
                     },
@@ -278,12 +336,9 @@ class MainActivity : ComponentActivity() {
                             repeat(minOf(count, undoStack.size)) {
                                 restored = undoStack.removeAt(0)
                             }
-                            appState = repository.saveState(restored)
-                            FieldhouseWidgetProvider.refreshAllWidgets(applicationContext)
-                            com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge.pushStateToWatch(
-                                applicationContext,
-                                appState
-                            )
+                            val stamped = restored.copy(updatedAt = java.time.Instant.now().toString())
+                            appState = stamped
+                            persistAndBroadcastAsync(stamped, debounceMs = 0L)
                             statusBanner = "Rolled back $count edit(s)"
                         }
                     },
@@ -305,7 +360,23 @@ class MainActivity : ComponentActivity() {
                         statusBanner = "Disconnected Cloud Sync — local data preserved"
                     },
                     onResumeCloudPull = {
-                        appState = repository.loadState()
+                        val now = System.currentTimeMillis()
+                        // Skip redundant disk reload on cold launch; check external widget edits asynchronously on IO
+                        if (now - activityCreatedMs > 2_500L && pendingUnflushedState == null) {
+                            scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                                val stateFile = java.io.File(applicationContext.filesDir, "frontier_fieldhouse_state_v1.json")
+                                if (stateFile.exists() && stateFile.lastModified() > lastDiskWriteEpochMs + 500L) {
+                                    val reloaded = runCatching { repository.loadState() }.getOrNull()
+                                    if (reloaded != null && reloaded.updatedAt != appState.updatedAt) {
+                                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                                            if (pendingUnflushedState == null) {
+                                                appState = reloaded
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         runCloudSync(forcePushLocal = false, announceResult = false)
                     },
                     onCycleThemeMode = {
@@ -330,33 +401,25 @@ class MainActivity : ComponentActivity() {
                     onUpdateState = { updated ->
                         undoStack.add(0, appState)
                         if (undoStack.size > 8) undoStack.removeAt(undoStack.lastIndex)
-                        val logged = updated.copy(
+                        val nowIso = java.time.Instant.now().toString()
+                        val stamped = updated.copy(
                             season2Wave9Operations = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves6To9Logic
                                 .appendRecentFieldEditLog(
                                     prev = updated.season2Wave9Operations,
                                     summaryLabel = "Field workspace saved (${java.time.LocalTime.now().withNano(0)})"
-                                )
+                                ),
+                            updatedAt = nowIso
                         )
-                        val saved = repository.saveState(logged)
-                        appState = saved
-                        com.chadgeist.frontierfieldhouse.util.FieldhouseV310Logic.saveSnapshotToVault(
-                            context = applicationContext,
-                            state = saved,
-                            label = "Auto-Checkpoint",
-                            autoThrottleMinutes = 30L
-                        )
-                        FieldhouseWidgetProvider.refreshAllWidgets(applicationContext)
-                        com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge.pushStateToWatch(
-                            applicationContext,
-                            saved
-                        )
+                        // Instant 0ms in-memory UI update — zero main-thread JSON or disk blocking!
+                        appState = stamped
+                        persistAndBroadcastAsync(stamped, debounceMs = 320L)
                         if (cloudAccount != null) {
                             pendingPushJob?.cancel()
                             pendingPushJob = scope.launch {
-                                delay(1200L)
+                                delay(1400L)
                                 CloudSyncManager.syncWorkspace(
                                     context = applicationContext,
-                                    localState = saved,
+                                    localState = stamped,
                                     forcePushLocal = true
                                 )
                                 cloudAccount = CloudSyncManager.getConnectedAccount(applicationContext)
@@ -375,13 +438,9 @@ class MainActivity : ComponentActivity() {
                     onResetDemoData = {
                         undoStack.add(0, appState)
                         if (undoStack.size > 8) undoStack.removeAt(undoStack.lastIndex)
-                        val cleared = repository.resetToDemoSeed()
+                        val cleared = FieldhouseSeedAndCodec.createSeedState()
                         appState = cleared
-                        FieldhouseWidgetProvider.refreshAllWidgets(applicationContext)
-                        com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge.pushStateToWatch(
-                            applicationContext,
-                            cleared
-                        )
+                        persistAndBroadcastAsync(cleared, debounceMs = 0L)
                         runCloudSync(forcePushLocal = true, announceResult = false)
                         statusBanner = "Cleared all data — ready for your manual entries or Gmail/Calendar sync"
                     },

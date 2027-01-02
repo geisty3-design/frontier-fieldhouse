@@ -108,10 +108,14 @@ class FieldhouseWidgetProvider : AppWidgetProvider() {
             return Triple(eyebrow, headline, subline)
         }
 
+        @Volatile
+        private var lastSyncedShortcutSeasonId: String = ""
+
         fun syncDynamicSeasonalShortcuts(context: Context, state: FieldhouseState) {
             runCatching {
-                val sm = context.getSystemService(ShortcutManager::class.java) ?: return
                 val seasonal = FieldhouseSeason2Wave10Logic.evaluateActiveSeasonalLens(state)
+                if (seasonal.effectiveSeasonId == lastSyncedShortcutSeasonId) return
+                val sm = context.getSystemService(ShortcutManager::class.java) ?: return
                 val action = when (seasonal.meta.recommendedTabKey) {
                     "roundtable" -> MainActivity.ACTION_OLEY_RT_CHECKIN
                     "troop377" -> MainActivity.ACTION_RULE_CHECKER
@@ -129,17 +133,20 @@ class FieldhouseWidgetProvider : AppWidgetProvider() {
                     )
                     .build()
                 sm.dynamicShortcuts = listOf(seasonalShortcut)
+                lastSyncedShortcutSeasonId = seasonal.effectiveSeasonId
             }
         }
 
-        fun refreshAllWidgets(context: Context) {
+        fun refreshAllWidgets(context: Context, preloadedState: FieldhouseState? = null) {
             runCatching {
-                val state = runCatching { FieldhouseRepository(context).loadState() }.getOrNull()
+                val mgr = AppWidgetManager.getInstance(context)
+                val ids = mgr.getAppWidgetIds(ComponentName(context, FieldhouseWidgetProvider::class.java))
+                val state = preloadedState ?: if (ids.isNotEmpty() || lastSyncedShortcutSeasonId.isEmpty()) {
+                    runCatching { FieldhouseRepository(context).loadState() }.getOrNull()
+                } else null
                 if (state != null) {
                     syncDynamicSeasonalShortcuts(context, state)
                 }
-                val mgr = AppWidgetManager.getInstance(context)
-                val ids = mgr.getAppWidgetIds(ComponentName(context, FieldhouseWidgetProvider::class.java))
                 if (ids.isNotEmpty()) {
                     renderWidgets(context, mgr, ids, state)
                 }

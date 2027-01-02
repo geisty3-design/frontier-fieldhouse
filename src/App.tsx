@@ -389,6 +389,13 @@ export const App: React.FC = () => {
   stateRef.current = state;
   const undoStackRef = useRef<FieldhouseState[]>([]);
   const applyingRemoteRef = useRef(false);
+  const lastLocalMutationMsRef = useRef(0);
+  const dirtyLocalStorageRef = useRef(false);
+  const dirtyFirestoreRef = useRef(false);
+  const lastPushedUpdatedAtRef = useRef('');
+  const inFlightFirestoreWritesRef = useRef(0);
+  const hasCompletedInitialCloudMergeRef = useRef(false);
+  const didUpgradeLegacyCloudRef = useRef(false);
 
   const themeMode: FieldhouseThemeMode = state.themeMode || 'pine';
   const viewDensity = resolveFieldOpsV370(state.fieldOpsV370).viewDensity;
@@ -546,6 +553,9 @@ export const App: React.FC = () => {
 
   const commitState = useCallback(
     (updater: (prev: FieldhouseState) => FieldhouseState, recordUndo = true) => {
+      lastLocalMutationMsRef.current = Date.now();
+      dirtyLocalStorageRef.current = true;
+      dirtyFirestoreRef.current = recordUndo || !applyingRemoteRef.current;
       setState((prev) => {
         if (recordUndo) {
           undoStackRef.current = [prev, ...undoStackRef.current].slice(0, 8);
@@ -565,22 +575,71 @@ export const App: React.FC = () => {
             : computed.season2Wave9Operations,
           updatedAt: nowIso,
         };
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-          if (recordUndo) {
-            saveSnapshotToVault(next, 'Auto-Checkpoint', 30);
-          }
-        } catch {
-          // Ignore quota errors
-        }
-        if (auth.currentUser && !applyingRemoteRef.current) {
-          void pushWorkspaceToFirestore(next, auth.currentUser);
-        }
+        stateRef.current = next;
         return next;
       });
     },
-    [pushWorkspaceToFirestore]
+    []
   );
+
+  // Debounced localStorage + throttled vault persistence (zero main-thread lag during rapid typing)
+  useEffect(() => {
+    if (!dirtyLocalStorageRef.current) return;
+    const timer = window.setTimeout(() => {
+      dirtyLocalStorageRef.current = false;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(stateRef.current));
+        saveSnapshotToVault(stateRef.current, 'Auto-Checkpoint', 30);
+      } catch {
+        // Ignore quota errors
+      }
+    }, 240);
+    return () => window.clearTimeout(timer);
+  }, [state]);
+
+  // Guaranteed synchronous flush if tab closes or goes to background mid-debounce
+  useEffect(() => {
+    const flushNow = () => {
+      if (!dirtyLocalStorageRef.current) return;
+      dirtyLocalStorageRef.current = false;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(stateRef.current));
+      } catch {
+        // Ignore quota errors
+      }
+    };
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') flushNow();
+    };
+    window.addEventListener('pagehide', flushNow);
+    window.addEventListener('beforeunload', flushNow);
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.removeEventListener('pagehide', flushNow);
+      window.removeEventListener('beforeunload', flushNow);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, []);
+
+  // Debounced Firestore workspace push (coalesces rapid typing into 1 clean write after 1.2s pause)
+  useEffect(() => {
+    if (!dirtyFirestoreRef.current || applyingRemoteRef.current || !auth.currentUser) return;
+    const timer = window.setTimeout(() => {
+      const user = auth.currentUser;
+      if (!user || !dirtyFirestoreRef.current || applyingRemoteRef.current) return;
+      dirtyFirestoreRef.current = false;
+      const snapshotToPush = stateRef.current;
+      lastPushedUpdatedAtRef.current = snapshotToPush.updatedAt;
+      inFlightFirestoreWritesRef.current += 1;
+      void pushWorkspaceToFirestore(snapshotToPush, user).finally(() => {
+        inFlightFirestoreWritesRef.current = Math.max(
+          0,
+          inFlightFirestoreWritesRef.current - 1
+        );
+      });
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [state, pushWorkspaceToFirestore]);
 
   // Capture incoming PWA Web Share Target (?share_title=...&share_text=...&share_url=...) or ?action=dreambeans
   useEffect(() => {
@@ -686,7 +745,7 @@ export const App: React.FC = () => {
     }
   }, []);
 
-  // Entity-level conflict-free Firestore sync
+  // Entity-level conflict-free Firestore sync (echo-proof & non-blocking while typing)
   useEffect(() => {
     let unsubWorkspace: Unsubscribe | null = null;
     let unsubContacts: Unsubscribe | null = null;
@@ -707,6 +766,7 @@ export const App: React.FC = () => {
       unsubWorkspace = onSnapshot(
         wsRef,
         (snap) => {
+          if (snap.metadata.hasPendingWrites) return;
           if (!snap.exists()) {
             void pushWorkspaceToFirestore(stateRef.current, user);
             stateRef.current.contacts.forEach((c) => {
@@ -715,27 +775,44 @@ export const App: React.FC = () => {
             return;
           }
           const data = snap.data();
-          if (data?.payloadJson && data?.updatedAt !== stateRef.current.updatedAt) {
+          const remoteUpdatedAt = String(data?.updatedAt || '');
+          // Ignore self-echoes or snapshots older than active local typing buffer
+          if (
+            !data?.payloadJson ||
+            remoteUpdatedAt === stateRef.current.updatedAt ||
+            remoteUpdatedAt === lastPushedUpdatedAtRef.current ||
+            inFlightFirestoreWritesRef.current > 0 ||
+            (dirtyFirestoreRef.current && Date.now() - lastLocalMutationMsRef.current < 2500)
+          ) {
+            return;
+          }
+          if (remoteUpdatedAt && remoteUpdatedAt < stateRef.current.updatedAt && hasCompletedInitialCloudMergeRef.current) {
+            return;
+          }
+          try {
+            const remoteState = JSON.parse(String(data.payloadJson)) as FieldhouseState;
+            const remoteWasPreV3 = (remoteState.schemaVersion || 1) < 3;
+            const merged = mergeFieldhouseStates(stateRef.current, remoteState);
+            hasCompletedInitialCloudMergeRef.current = true;
+            applyingRemoteRef.current = true;
+            stateRef.current = merged;
             try {
-              const remoteState = JSON.parse(String(data.payloadJson)) as FieldhouseState;
-              const remoteWasPreV3 = (remoteState.schemaVersion || 1) < 3;
-              const merged = mergeFieldhouseStates(stateRef.current, remoteState);
-              const remoteWasLegacy =
-                remoteWasPreV3 ||
-                remoteState.roundtable?.location !== merged.roundtable?.location;
-              applyingRemoteRef.current = true;
               localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-              setState(merged);
-              applyingRemoteRef.current = false;
-              if (remoteWasLegacy) {
-                void pushWorkspaceToFirestore(merged, user);
-              }
-              if (remoteWasPreV3 && stateRef.current.contacts.length === 0) {
+            } catch {
+              // ignore quota
+            }
+            setState(merged);
+            applyingRemoteRef.current = false;
+            if (remoteWasPreV3 && !didUpgradeLegacyCloudRef.current) {
+              didUpgradeLegacyCloudRef.current = true;
+              lastPushedUpdatedAtRef.current = merged.updatedAt;
+              void pushWorkspaceToFirestore(merged, user);
+              if (stateRef.current.contacts.length === 0) {
                 void purgeRemoteContactsForUser(user);
               }
-            } catch {
-              applyingRemoteRef.current = false;
             }
+          } catch {
+            applyingRemoteRef.current = false;
           }
         },
         (err) => handleFirestoreError(err, OperationType.GET, `fieldhouseWorkspaces/${user.uid}`)

@@ -2392,14 +2392,20 @@ private fun UnitsHubContent(
                                 }
 
                                 item {
+                                    val unitsLens = remember(state.season2Wave10Operations) {
+                                        com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+                                            .evaluateActiveSeasonalLens(state)
+                                    }
+                                    val unitsPills = remember(state) {
+                                        com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+                                            .buildAllDrawerHeaderSummaryPills(state).unitsDrawerPills
+                                    }
                                     CollapsibleToolsBentoCard(
                                         title = "Seasonal Archive & YoY, Charter Partners, Camp, Peer-UC & Smart Coach",
                                         subtitle = "Categorized tools: Smart Coach, Archive & Resilience · Outdoor, Camp & BALOO · Charter, Key-3 & Matrix",
                                         toolCount = 19,
-                                        preferredCategoryIndex = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
-                                            .evaluateActiveSeasonalLens(state).meta.preferredUnitsCatIndex,
-                                        summaryPills = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
-                                            .buildAllDrawerHeaderSummaryPills(state).unitsDrawerPills,
+                                        preferredCategoryIndex = unitsLens.meta.preferredUnitsCatIndex,
+                                        summaryPills = unitsPills,
                                         categories = listOf(
                                             "Smart Coach, Archive & Resilience" to {
                                                 SeasonalModesAndMultiYearArchiveBentoCard(
@@ -2748,14 +2754,20 @@ private fun UnitsHubContent(
                             }
 
                             item {
+                                val unitsLens = remember(state.season2Wave10Operations) {
+                                    com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+                                        .evaluateActiveSeasonalLens(state)
+                                }
+                                val unitsPills = remember(state) {
+                                    com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+                                        .buildAllDrawerHeaderSummaryPills(state).unitsDrawerPills
+                                }
                                 CollapsibleToolsBentoCard(
                                     title = "Youth PLC & Den Onboarding, Seasonal Archive, Charter Partners, Camp & Coach",
                                     subtitle = "Categorized tools: Smart Coach, Youth PLC & Archive · Den Onboarding, Camp & BALOO · Charter, Key-3 & Matrix",
                                     toolCount = 21,
-                                    preferredCategoryIndex = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
-                                        .evaluateActiveSeasonalLens(state).meta.preferredUnitsCatIndex,
-                                    summaryPills = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
-                                        .buildAllDrawerHeaderSummaryPills(state).unitsDrawerPills,
+                                    preferredCategoryIndex = unitsLens.meta.preferredUnitsCatIndex,
+                                    summaryPills = unitsPills,
                                     categories = listOf(
                                         "Smart Coach, Youth PLC & Archive" to {
                                             TroopPatrolMethodAndPlcCoachingBentoCard(
@@ -3790,14 +3802,20 @@ private fun RoundtableHubContent(
                 }
 
                 item {
+                    val rtLens = remember(state.season2Wave10Operations) {
+                        com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+                            .evaluateActiveSeasonalLens(state)
+                    }
+                    val rtPills = remember(state) {
+                        com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+                            .buildAllDrawerHeaderSummaryPills(state).rtDrawerPills
+                    }
                     CollapsibleToolsBentoCard(
                         title = "12-Mo Breakout Library & Table Prompts, 44-Unit UC Map, School Flyers & QR",
                         subtitle = "Categorized tools: 12-Mo Library, Flyers & Promo · 44-Unit UC Coverage & DC Huddle · Sign-In, Hybrid & QR",
                         toolCount = 16,
-                        preferredCategoryIndex = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
-                            .evaluateActiveSeasonalLens(state).meta.preferredRtCatIndex,
-                        summaryPills = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
-                            .buildAllDrawerHeaderSummaryPills(state).rtDrawerPills,
+                        preferredCategoryIndex = rtLens.meta.preferredRtCatIndex,
+                        summaryPills = rtPills,
                         categories = listOf(
                             "12-Mo Library, Flyers & Promo" to {
                                 OleyRtInteractiveBreakoutsAndLibraryBentoCard(
@@ -4980,14 +4998,20 @@ private fun Troop377Content(
             }
 
             item {
+                val troopEvLens = remember(state.season2Wave10Operations) {
+                    com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+                        .evaluateActiveSeasonalLens(state)
+                }
+                val troopEvPills = remember(state) {
+                    com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+                        .buildAllDrawerHeaderSummaryPills(state).troopEventsDrawerPills
+                }
                 CollapsibleToolsBentoCard(
                     title = "Multi-Fundraiser & Sponsors, Scout Sunday, Adult Training, Budget & Shifts",
                     subtitle = "Categorized tools: Budget, Settlement & Shifts · Scout Sunday, Adult Training & CoH",
                     toolCount = 11,
-                    preferredCategoryIndex = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
-                        .evaluateActiveSeasonalLens(state).meta.preferredTroopEventsCatIndex,
-                    summaryPills = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
-                        .buildAllDrawerHeaderSummaryPills(state).troopEventsDrawerPills,
+                    preferredCategoryIndex = troopEvLens.meta.preferredTroopEventsCatIndex,
+                    summaryPills = troopEvPills,
                     categories = listOf(
                         "Budget, Settlement & Shifts" to {
                             Troop377MultiFundraiserAndSponsorStewardshipBentoCard(
@@ -5205,14 +5229,20 @@ private fun Troop377Content(
             }
 
             item {
+                val hmsrLens = remember(state.season2Wave10Operations) {
+                    com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+                        .evaluateActiveSeasonalLens(state)
+                }
+                val hmsrPills = remember(state) {
+                    com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+                        .buildAllDrawerHeaderSummaryPills(state).troopHmsrDrawerPills
+                }
                 CollapsibleToolsBentoCard(
                     title = "HMSR 7-Day Rotation & Meds, Campsite Duty, AOL Open House & Map",
                     subtitle = "Categorized tools: HMSR 7-Day Ops, Campsite & Map · AOL Bridging, Eagle & New Scouts",
                     toolCount = 9,
-                    preferredCategoryIndex = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
-                        .evaluateActiveSeasonalLens(state).meta.preferredTroopHmsrCatIndex,
-                    summaryPills = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
-                        .buildAllDrawerHeaderSummaryPills(state).troopHmsrDrawerPills,
+                    preferredCategoryIndex = hmsrLens.meta.preferredTroopHmsrCatIndex,
+                    summaryPills = hmsrPills,
                     categories = listOf(
                         "HMSR 7-Day Ops, Campsite & Map" to {
                             Troop377HmsrWeeklongOpsBentoCard(
@@ -5468,14 +5498,20 @@ private fun Policy2027Content(
                 Policy2027CanWeDoThisSimulatorBentoCard(onToast = onToast)
             }
             item {
+                val policyLens = remember(state.season2Wave10Operations) {
+                    com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+                        .evaluateActiveSeasonalLens(state)
+                }
+                val policyPills = remember(state) {
+                    com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
+                        .buildAllDrawerHeaderSummaryPills(state).policyDrawerPills
+                }
                 CollapsibleToolsBentoCard(
                     title = "POR/BOR, Lion/Tiger, Form 34427, Charter/COI, Part C/91U & Winter/BALOO",
                     subtitle = "Categorized tools: Winter, Camping & Hazards · Cub, AOL & Age Matrix · Charter, Part C, 91U & Digital",
                     toolCount = 14,
-                    preferredCategoryIndex = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
-                        .evaluateActiveSeasonalLens(state).meta.preferredPolicyCatIndex,
-                    summaryPills = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
-                        .buildAllDrawerHeaderSummaryPills(state).policyDrawerPills,
+                    preferredCategoryIndex = policyLens.meta.preferredPolicyCatIndex,
+                    summaryPills = policyPills,
                     categories = listOf(
                         "Winter, Camping & Hazards" to {
                             WinterCampingAndHeaterBan2027RefereeBentoCard(onToast = onToast)

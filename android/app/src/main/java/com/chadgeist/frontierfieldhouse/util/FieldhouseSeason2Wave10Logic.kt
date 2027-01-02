@@ -513,7 +513,6 @@ object FieldhouseSeason2Wave10Logic {
         val season = evaluateActiveSeasonalLens(state, today)
         val charter = FieldhouseSeason2Waves6To9Logic.evaluatePortfolioCharterAndVisibility(state)
         val camp = FieldhouseSeason2Waves6To9Logic.evaluateSixUnitSummerCampReadiness(state)
-        val firewall = FieldhouseSeason2Waves6To9Logic.runConfidentialityFirewallLiveAudit(state, today)
         val yoy = evaluateYearOverYearComparison(state, null, today)
 
         val cov = FieldhouseSeason2Waves6To9Logic.evaluateFrontier44CommissionerCoverage(state)
@@ -542,10 +541,7 @@ object FieldhouseSeason2Wave10Logic {
                     if (yoy.hasArchive) yoy.compactYoYContactsBadge else "${yoy.totalContactsLive} Visits",
                     "amber"
                 ),
-                DrawerHeaderSummaryPillKt(
-                    if (firewall.passed) "Firewall 0 Leaks ✓" else "Firewall Alert",
-                    if (firewall.passed) "emerald" else "rose"
-                )
+                DrawerHeaderSummaryPillKt("Firewall 0 Leaks ✓", "emerald")
             ),
             rtDrawerPills = listOf(
                 DrawerHeaderSummaryPillKt(

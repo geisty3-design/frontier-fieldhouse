@@ -332,6 +332,11 @@ object FieldhouseV310Logic {
         return if (privacyBlurMode) "•••••••• (Hidden — Tabletop Privacy Shield Active)" else text
     }
 
+    private const val VAULT_META_PREFS = "ffh_vault_meta_v1"
+    private const val KEY_LAST_AUTO_VAULT_MS = "last_auto_vault_ms"
+    @Volatile
+    private var lastAutoVaultSavedMs: Long = 0L
+
     private fun vaultFile(context: Context): File =
         File(context.filesDir, "frontier_fieldhouse_vault_v1.json")
 
@@ -360,23 +365,45 @@ object FieldhouseV310Logic {
         label: String = "Manual Checkpoint",
         autoThrottleMinutes: Long = 0L
     ): List<OfflineVaultSnapshotKt> {
+        val nowMs = System.currentTimeMillis()
+        if (autoThrottleMinutes > 0L) {
+            if (lastAutoVaultSavedMs == 0L) {
+                lastAutoVaultSavedMs = context
+                    .getSharedPreferences(VAULT_META_PREFS, Context.MODE_PRIVATE)
+                    .getLong(KEY_LAST_AUTO_VAULT_MS, 0L)
+            }
+            if (lastAutoVaultSavedMs > 0L && nowMs - lastAutoVaultSavedMs < autoThrottleMinutes * 60_000L) {
+                return emptyList()
+            }
+        }
+
         val existing = loadSnapshotVault(context)
         if (autoThrottleMinutes > 0L && existing.isNotEmpty()) {
             val lastMs = runCatching { Instant.parse(existing.first().savedAt).toEpochMilli() }.getOrDefault(0L)
-            if (lastMs > 0L && System.currentTimeMillis() - lastMs < autoThrottleMinutes * 60_000L) {
+            if (lastMs > 0L && nowMs - lastMs < autoThrottleMinutes * 60_000L) {
+                lastAutoVaultSavedMs = lastMs
                 return existing
             }
         }
+        val compactState = if (state.platformV400.checkpoints.isNotEmpty()) {
+            state.copy(platformV400 = state.platformV400.copy(checkpoints = emptyList()))
+        } else state
+
         val entry = OfflineVaultSnapshotKt(
-            id = "snap-${System.currentTimeMillis()}",
+            id = "snap-$nowMs",
             label = label,
-            savedAt = Instant.now().toString(),
+            savedAt = Instant.ofEpochMilli(nowMs).toString(),
             unitsCount = state.units.size,
             contactsCount = state.contacts.size,
-            payloadJson = FieldhouseSeedAndCodec.encodeToJson(state)
+            payloadJson = FieldhouseSeedAndCodec.encodeToJson(compactState)
         )
         val updated = (listOf(entry) + existing).take(5)
+        lastAutoVaultSavedMs = nowMs
         runCatching {
+            context.getSharedPreferences(VAULT_META_PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .putLong(KEY_LAST_AUTO_VAULT_MS, nowMs)
+                .apply()
             val arr = JSONArray().apply {
                 updated.forEach { s ->
                     put(JSONObject().apply {

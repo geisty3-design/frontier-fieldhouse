@@ -476,6 +476,8 @@ export function evaluate2027Wizard(input: WizardInputs): WizardEvaluation {
 // 7. ROLLING 5-SLOT OFFLINE SNAPSHOT VAULT & PRIVACY BLUR MASKING
 // ============================================================================
 const SNAPSHOT_VAULT_KEY = 'frontier_fieldhouse_vault_v1';
+const SNAPSHOT_VAULT_LAST_MS_KEY = 'frontier_fieldhouse_vault_last_ms_v1';
+let lastAutoVaultSavedMs = 0;
 
 export interface OfflineVaultSnapshot {
   id: string;
@@ -502,25 +504,52 @@ export function saveSnapshotToVault(
   label = 'Manual Checkpoint',
   autoThrottleMinutes = 0
 ): OfflineVaultSnapshot[] {
+  const nowMs = Date.now();
+  if (autoThrottleMinutes > 0) {
+    if (lastAutoVaultSavedMs === 0) {
+      try {
+        lastAutoVaultSavedMs = Number(localStorage.getItem(SNAPSHOT_VAULT_LAST_MS_KEY) || '0') || 0;
+      } catch {
+        // Ignore storage read errors
+      }
+    }
+    if (lastAutoVaultSavedMs > 0 && nowMs - lastAutoVaultSavedMs < autoThrottleMinutes * 60_000) {
+      return [];
+    }
+  }
+
   const existing = loadSnapshotVault();
-  const nowIso = new Date().toISOString();
+  const nowIso = new Date(nowMs).toISOString();
   if (autoThrottleMinutes > 0 && existing.length > 0) {
     const lastMs = Date.parse(existing[0].savedAt);
-    if (!Number.isNaN(lastMs) && Date.now() - lastMs < autoThrottleMinutes * 60_000) {
+    if (!Number.isNaN(lastMs) && nowMs - lastMs < autoThrottleMinutes * 60_000) {
+      lastAutoVaultSavedMs = lastMs;
       return existing;
     }
   }
 
+  const compactState: FieldhouseState = state.platformV400?.checkpoints?.length
+    ? {
+        ...state,
+        platformV400: {
+          ...state.platformV400,
+          checkpoints: [],
+        },
+      }
+    : state;
+
   const entry: OfflineVaultSnapshot = {
-    id: `snap-${Date.now()}`,
+    id: `snap-${nowMs}`,
     label,
     savedAt: nowIso,
     unitsCount: state.units.length,
     contactsCount: state.contacts.length,
-    payloadJson: JSON.stringify(state),
+    payloadJson: JSON.stringify(compactState),
   };
   const updated = [entry, ...existing].slice(0, 5);
+  lastAutoVaultSavedMs = nowMs;
   try {
+    localStorage.setItem(SNAPSHOT_VAULT_LAST_MS_KEY, String(nowMs));
     localStorage.setItem(SNAPSHOT_VAULT_KEY, JSON.stringify(updated));
   } catch {
     // Ignore storage quota errors

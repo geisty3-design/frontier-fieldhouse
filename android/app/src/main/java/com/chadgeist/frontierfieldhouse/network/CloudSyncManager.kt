@@ -194,8 +194,18 @@ object CloudSyncManager {
                                 pulledFromCloud = !remoteWasPreV3 && remoteUpdatedAt > localState.updatedAt,
                                 message = if (remoteWasPreV3) "Upgraded Google Cloud workspace to Clean Slate" else "Merged full workspace across devices"
                             )
+                        } else {
+                            stampSyncTime(context)
+                            return@withContext CloudSyncOutcome(
+                                success = true,
+                                updatedState = null,
+                                pulledFromCloud = false,
+                                message = "Cloud workspace is already up to date"
+                            )
                         }
                     }
+                } else if (code != 404) {
+                    getConn.disconnect()
                 } else {
                     getConn.disconnect()
                 }

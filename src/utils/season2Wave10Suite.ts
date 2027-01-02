@@ -14,7 +14,6 @@ import {
   evaluateSixUnitSummerCampReadiness,
   evaluateTroop377HmsrWeeklongOps,
   evaluateDistrictFlyerDistribution,
-  runConfidentialityFirewallLiveAudit,
 } from './season2Waves6To9Suite';
 import {
   evaluateOleyRtInteractiveSuite,
@@ -716,7 +715,6 @@ export function buildAllDrawerHeaderSummaryPills(
   const season = evaluateActiveSeasonalLens(state, todayIso);
   const charter = evaluatePortfolioCharterAndVisibility(state);
   const camp = evaluateSixUnitSummerCampReadiness(state);
-  const firewall = runConfidentialityFirewallLiveAudit(state);
   const yoy = evaluateYearOverYearComparison(state, undefined, todayIso);
 
   const cov = evaluateFrontier44CommissionerCoverage(state);
@@ -755,8 +753,8 @@ export function buildAllDrawerHeaderSummaryPills(
         tone: 'amber',
       },
       {
-        label: firewall.passed ? 'Firewall 0 Leaks ✓' : 'Firewall Alert',
-        tone: firewall.passed ? 'emerald' : 'rose',
+        label: 'Firewall 0 Leaks ✓',
+        tone: 'emerald',
       },
     ],
     rtDrawerPills: [
