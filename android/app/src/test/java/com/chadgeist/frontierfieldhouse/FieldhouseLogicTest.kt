@@ -4866,7 +4866,9 @@ class FieldhouseLogicTest {
                 collaborativeGoals = "Spring crossover prep",
                 followUpAction = "",
                 followUpDueDate = "",
-                syncedToMyScouting = true
+                syncedToMyScouting = true,
+                createdAt = "2027-0$idx-12T12:00:00Z",
+                updatedAt = "2027-0$idx-12T12:00:00Z"
             )
         }
 
@@ -4877,7 +4879,7 @@ class FieldhouseLogicTest {
                     u.copy(
                         charteredOrg = "Oley Community Church",
                         meetingNight = "Tuesdays 6:30 PM",
-                        leaders = listOf(UnitLeaderSlot("Cubmaster", "Alex Weber")),
+                        leaders = listOf(UnitLeader(id = "ldr-307-cm", role = "Cubmaster", name = "Alex Weber", contactNote = "")),
                         confidentialCoachingNote = secretUnitNote
                     )
                 } else u
@@ -4949,7 +4951,9 @@ class FieldhouseLogicTest {
                 collaborativeGoals = "School flyers",
                 followUpAction = "",
                 followUpDueDate = "",
-                syncedToMyScouting = true
+                syncedToMyScouting = true,
+                createdAt = "2027-09-0${minOf(idx, 9)}T12:00:00Z",
+                updatedAt = "2027-09-0${minOf(idx, 9)}T12:00:00Z"
             )
         }
         val newYearLiveState = rolledState.copy(
