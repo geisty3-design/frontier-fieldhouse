@@ -693,6 +693,49 @@ object FieldhouseSeason2Wave5Logic {
             }
         }
 
+        for (w1114Rule in FieldhouseSeason2Waves11To14Logic.PATROL_CUB_RT_FUNDRAISING_2027_RULINGS) {
+            val sc = scoreHaystack(
+                w1114Rule.topicTitle,
+                "${w1114Rule.waveBadge} ${w1114Rule.domainBadge} ${w1114Rule.verdictBadge} ${w1114Rule.ruleSummary} ${w1114Rule.fieldChecklist.joinToString(" ")} ${w1114Rule.citation}"
+            )
+            if (sc > 0) {
+                results.add(
+                    GlobalFieldhouseSearchResultKt(
+                        id = "search-w1114-2027-${w1114Rule.id}",
+                        category = "2027 Policy & GTSS",
+                        title = "${w1114Rule.topicTitle} — ${w1114Rule.verdictBadge}",
+                        subtitle = w1114Rule.ruleSummary,
+                        badge = w1114Rule.waveBadge,
+                        targetTabKey = "policy2027",
+                        score = sc + 2
+                    )
+                )
+            }
+        }
+
+        for (lesson in FieldhouseSeason2Waves11To14Logic.RT_12_MONTH_BREAKOUT_LESSON_LIBRARY) {
+            for ((track, detail) in lesson.tracks) {
+                val sc = scoreHaystack(
+                    "${lesson.monthLabel} ${detail.title}",
+                    "$track ${lesson.coreTheme} ${detail.demoHook5Min} ${detail.tableExercise10Min} ${detail.takeHomeAction}"
+                )
+                if (sc > 0) {
+                    val monthShort = lesson.monthLabel.substringBefore("—").trim()
+                    results.add(
+                        GlobalFieldhouseSearchResultKt(
+                            id = "search-rt-lib-${lesson.monthKey}-$track",
+                            category = "Frontier RT & Events",
+                            title = "${detail.title} ($monthShort)",
+                            subtitle = detail.tableExercise10Min,
+                            badge = "RT $track",
+                            targetTabKey = "roundtable",
+                            score = sc + 1
+                        )
+                    )
+                }
+            }
+        }
+
         return results
             .sortedWith(compareByDescending<GlobalFieldhouseSearchResultKt> { it.score }.thenBy { it.title })
             .take(maxOf(1, limit))

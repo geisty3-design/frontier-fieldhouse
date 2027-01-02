@@ -522,6 +522,10 @@ object FieldhouseSeason2Wave10Logic {
 
         val hmsrOps = FieldhouseSeason2Waves6To9Logic.evaluateTroop377HmsrWeeklongOps(state)
         val scoutSunDate = state.season2Wave6Operations.troop377ScoutSundayPlan.eventDate
+        val plcEval = FieldhouseSeason2Waves11To14Logic.evaluateTroopPatrolMethodPortfolio(state)
+        val denEval = FieldhouseSeason2Waves11To14Logic.evaluatePackDenOnboardingPortfolio(state)
+        val rtEval = FieldhouseSeason2Waves11To14Logic.evaluateOleyRtInteractiveSuite(state, today)
+        val w14Eval = FieldhouseSeason2Waves11To14Logic.evaluateTroop377MultiFundraiserAndStewardship(state)
 
         return AllDrawerHeaderSummaryPillsKt(
             unitsDrawerPills = listOf(
@@ -531,8 +535,8 @@ object FieldhouseSeason2Wave10Logic {
                     if (charter.charterAgreementsSignedCount == 6) "emerald" else "slate"
                 ),
                 DrawerHeaderSummaryPillKt(
-                    "Camp ${camp.bookedUnitsCount}/6",
-                    if (camp.bookedUnitsCount > 0) "emerald" else "slate"
+                    "PLC ${plcEval.youthLedStrongTroopsCount}/3 • Dens ${denEval.packsOnboarding30dReadyCount}/4",
+                    if (plcEval.youthLedStrongTroopsCount + denEval.packsOnboarding30dReadyCount > 0) "emerald" else "slate"
                 ),
                 DrawerHeaderSummaryPillKt(
                     if (yoy.hasArchive) yoy.compactYoYContactsBadge else "${yoy.totalContactsLive} Visits",
@@ -549,6 +553,10 @@ object FieldhouseSeason2Wave10Logic {
                     if (cov.coveredTotalCount >= 22) "emerald" else "amber"
                 ),
                 DrawerHeaderSummaryPillKt(
+                    if (rtEval.openingUnderTenMinCompliant) "Opening ≤10m ✓" else "Opening ${rtEval.estimatedOpeningMinutes}m",
+                    if (rtEval.openingUnderTenMinCompliant) "emerald" else "amber"
+                ),
+                DrawerHeaderSummaryPillKt(
                     "Flyers ${flyers.distributedCount}/${flyers.channels.size}",
                     if (flyers.distributedCount > 0) "emerald" else "slate"
                 ),
@@ -559,12 +567,20 @@ object FieldhouseSeason2Wave10Logic {
             ),
             troopEventsDrawerPills = listOf(
                 DrawerHeaderSummaryPillKt(
+                    if (w14Eval.form34427Compliant) "Form 34427 ✓" else "Form 34427 ${w14Eval.form34427ChecksPassedCount}/5",
+                    if (w14Eval.form34427Compliant) "emerald" else "slate"
+                ),
+                DrawerHeaderSummaryPillKt(
                     if (scoutSunDate.isNotBlank()) "Scout Sun $scoutSunDate" else "Scout Sunday TBD",
                     if (scoutSunDate.isNotBlank()) "emerald" else "slate"
                 ),
                 DrawerHeaderSummaryPillKt(
                     "${state.troopCampaigns.count { it.status.equals("Active", ignoreCase = true) }} Active Fundraiser(s)",
                     "amber"
+                ),
+                DrawerHeaderSummaryPillKt(
+                    "Camp ${camp.bookedUnitsCount}/6",
+                    if (camp.bookedUnitsCount > 0) "emerald" else "slate"
                 )
             ),
             troopHmsrDrawerPills = listOf(
@@ -583,7 +599,7 @@ object FieldhouseSeason2Wave10Logic {
             ),
             policyDrawerPills = listOf(
                 DrawerHeaderSummaryPillKt(season.meta.wristBadge, "amber"),
-                DrawerHeaderSummaryPillKt("2027 GTSS & GTA Verified", "emerald")
+                DrawerHeaderSummaryPillKt("2027 GTSS, GTA & Form 34427 Verified", "emerald")
             )
         )
     }

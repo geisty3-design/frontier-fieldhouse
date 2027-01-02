@@ -1678,6 +1678,169 @@ data class Season2Wave10OperationsStateKt(
     val resetAnnualCheckboxesOnRollForward: Boolean = true
 )
 
+data class TroopPatrolMethodCoachingPlanKt(
+    val unitId: String,
+    val plcYouthLedScore: Int = 0, // 0 = unset, 1..5 youth-led balance
+    val monthlyPlcHeldWithWrittenAgenda: Boolean = false,
+    val annualYouthPlanningConferenceLedBySpl: Boolean = false,
+    val nextYouthElectionDate: String = "",
+    val ilstDeliveredWithin45Days: Boolean = false,
+    val trainedYouthLeadersCount: Int = 0, // Aggregate count only — zero youth PII
+    val activePatrolsCount: Int = 0,
+    val patrolsWithFlagsAndYellsCount: Int = 0,
+    val patrolMenuAndCampcraftAutonomyVerified: Boolean = false,
+    val coachingObservationNote: String = ""
+)
+
+data class Troop377AsmCoachingAssignmentKt(
+    val id: String,
+    val adultName: String,
+    val mentoredYouthPorOrPatrolArea: String = "", // POR/Patrol role title only — zero youth PII
+    val nextScoutmasterMinuteDate: String = "",
+    val minuteThemeNote: String = "",
+    val updatedAt: String = ""
+)
+
+data class RtScoutsBsaPlcClinicPlanKt(
+    val clinicFocusTopic: String = "",
+    val facilitatorAdult: String = "",
+    val plcAgendaTemplateHandoutReady: Boolean = false,
+    val ilstQuickStartGuideReady: Boolean = false,
+    val olderScoutHighAdventureRetentionHookReady: Boolean = false,
+    val clinicTakeawayNote: String = ""
+)
+
+data class Season2Wave11OperationsStateKt(
+    val troopPatrolCoachingByTroop: Map<String, TroopPatrolMethodCoachingPlanKt> = listOf(
+        "troop-358", "troop-585", "troop-377"
+    ).associateWith { uid -> TroopPatrolMethodCoachingPlanKt(unitId = uid) },
+    val troop377AsmCoachingMatrix: List<Troop377AsmCoachingAssignmentKt> = listOf(
+        Troop377AsmCoachingAssignmentKt("asm-coach-t377-ldr-chad", "Chad Geist"),
+        Troop377AsmCoachingAssignmentKt("asm-coach-t377-ldr-jenna", "Jenna Savitsky"),
+        Troop377AsmCoachingAssignmentKt("asm-coach-t377-ldr-caryn", "Caryn"),
+        Troop377AsmCoachingAssignmentKt("asm-coach-t377-ldr-lauren", "Lauren Brensinger"),
+        Troop377AsmCoachingAssignmentKt("asm-coach-t377-ldr-ryan", "Ryan Parsons")
+    ),
+    val rtScoutsBsaPlcClinic: RtScoutsBsaPlcClinicPlanKt = RtScoutsBsaPlcClinicPlanKt()
+)
+
+data class PackDenOnboardingAndActivationPlanKt(
+    val unitId: String,
+    val newDenLeadersOnboardingCount: Int = 0,
+    val safeguardingAndDenLeaderTraining30dDone: Boolean = false,
+    val denLeaderResourcesAndFirstTwoMeetingsReady: Boolean = false,
+    val lionFamiliesCount: Int = 0, // Aggregate count only — zero youth PII
+    val tigerFamiliesCount: Int = 0, // Aggregate count only — zero youth PII
+    val sharedAdventureHostRotationPublished: Boolean = false,
+    val pinewoodWeighInMicroLead: String = "",
+    val snackCoordinatorMicroLead: String = "",
+    val blueAndGoldDecorMicroLead: String = "",
+    val campfireSongMicroLead: String = "",
+    val denChiefsRequestedCount: Int = 0,
+    val denChiefsTrainedAndPairedCount: Int = 0, // Aggregate count only — zero youth PII
+    val partnerTroopCode: String = ""
+)
+
+data class RtNewCubLeaderHuddlePlanKt(
+    val huddleHostAdult: String = "",
+    val firstTimeCubLeadersWelcomedCount: Int = 0,
+    val bobcatAndAdventureLoopDemoReady: Boolean = false,
+    val twoDeepAndLionTigerPartnerBriefed: Boolean = false,
+    val buddyCommissionerPaired: Boolean = false,
+    val welcomeScriptCustomNote: String = ""
+)
+
+data class Season2Wave12OperationsStateKt(
+    val packDenActivationByPack: Map<String, PackDenOnboardingAndActivationPlanKt> = listOf(
+        "pack-307", "pack-333", "pack-358", "pack-585"
+    ).associateWith { uid -> PackDenOnboardingAndActivationPlanKt(unitId = uid) },
+    val rtNewCubLeaderHuddle: RtNewCubLeaderHuddlePlanKt = RtNewCubLeaderHuddlePlanKt()
+)
+
+data class Season2Wave13OperationsStateKt(
+    val selectedLessonMonthKey: String = "jan",
+    val selectedLessonTrack: String = "Cub", // "Cub" | "Scouts BSA" | "Committee/COR" | "Outdoor"
+    val completedLessonKeys: List<String> = emptyList(),
+    val customLessonAdaptationNote: String = "",
+    val activeTablePromptTopic: String = "",
+    val pulseQuestionText: String = "",
+    val pulseResponsesLoggedCount: Int = 0,
+    val pulseTopActionForAndy: String = "",
+    val bullet1ActionAndDate: String = "",
+    val bullet2ActionAndDate: String = "",
+    val bullet3ActionAndDate: String = "",
+    val targetOpeningMinutes: Int = 8,
+    val firstTimeGreeterAdult: String = "",
+    val firstTimeAttendeesCount: Int = 0,
+    val firstTimeUnitCodes: List<String> = emptyList(),
+    val nameTagsAndCoffeeReady: Boolean = false
+)
+
+data class Troop377FundraiserLedgerRowKt(
+    val id: String,
+    val campaignType: String = "Krispy Kreme",
+    val campaignLabel: String,
+    val eventDate: String = "",
+    val grossReceiptsDollars: Double = 0.0,
+    val directCostsDollars: Double = 0.0,
+    val youthParticipatingCount: Int = 0, // Aggregate count only — zero youth PII
+    val volunteerHoursTotal: Double = 0.0,
+    val updatedAt: String = ""
+)
+
+data class Troop377SponsorStewardshipEntryKt(
+    val id: String,
+    val businessOrHostName: String,
+    val contactPersonLabel: String = "",
+    val hostedEventLabel: String = "",
+    val thankYouLetterSent: Boolean = false,
+    val certificatePresented: Boolean = false,
+    val targetRebookDate: String = "",
+    val stewardshipLeadAdult: String = "Chad Geist",
+    val updatedAt: String = ""
+)
+
+data class Troop377PickupDayLogisticsPlanKt(
+    val shiftAssignmentsByAdult: Map<String, String> = mapOf(
+        "Chad Geist" to "",
+        "Jenna Savitsky" to "",
+        "Caryn" to "",
+        "Lauren Brensinger" to "",
+        "Ryan Parsons" to ""
+    ),
+    val foldingTablesAndSignsPacked: Boolean = false,
+    val cashBoxReceiptBookAndPensPacked: Boolean = false,
+    val masterOrderSheetsAndHighlightersPacked: Boolean = false,
+    val handSanitizerGlovesAndBagsPacked: Boolean = false
+)
+
+data class Troop377DayOfCashReconciliationPlanKt(
+    val startingCashBankDollars: Double = 0.0,
+    val extraDozensOrBagsOnHandCount: Int = 0,
+    val extraUnitsSoldDayOfCount: Int = 0,
+    val unclaimedPreordersCount: Int = 0,
+    val dayOfCashCountedDollars: Double = 0.0,
+    val dayOfDigitalQrTotalDollars: Double = 0.0,
+    val twoAdultDualCountInitialsNote: String = ""
+)
+
+data class Troop377UnitMoneyEarningAppChecklistKt(
+    val submittedToCouncil14DaysPrior: Boolean = false,
+    val charteredOrgAndCommitteeApproved: Boolean = false,
+    val productValueForPriceVerified: Boolean = false,
+    val noGamblingRafflesOrSolicitationVerified: Boolean = false,
+    val twoDeepAndYouthSafetyPlanAttached: Boolean = false,
+    val submissionTargetDate: String = ""
+)
+
+data class Season2Wave14OperationsStateKt(
+    val campaignRows: List<Troop377FundraiserLedgerRowKt> = emptyList(),
+    val sponsorStewardshipRows: List<Troop377SponsorStewardshipEntryKt> = emptyList(),
+    val pickupDayLogistics: Troop377PickupDayLogisticsPlanKt = Troop377PickupDayLogisticsPlanKt(),
+    val dayOfCashReconciliation: Troop377DayOfCashReconciliationPlanKt = Troop377DayOfCashReconciliationPlanKt(),
+    val moneyEarningAppChecklist: Troop377UnitMoneyEarningAppChecklistKt = Troop377UnitMoneyEarningAppChecklistKt()
+)
+
 data class FieldhouseState(
     val schemaVersion: Int,
     val frontierOnlyFilter: Boolean,
@@ -1728,7 +1891,11 @@ data class FieldhouseState(
     val season2Wave7Operations: Season2Wave7OperationsStateKt = Season2Wave7OperationsStateKt(),
     val season2Wave8Operations: Season2Wave8OperationsStateKt = Season2Wave8OperationsStateKt(),
     val season2Wave9Operations: Season2Wave9OperationsStateKt = Season2Wave9OperationsStateKt(),
-    val season2Wave10Operations: Season2Wave10OperationsStateKt = Season2Wave10OperationsStateKt()
+    val season2Wave10Operations: Season2Wave10OperationsStateKt = Season2Wave10OperationsStateKt(),
+    val season2Wave11Operations: Season2Wave11OperationsStateKt = Season2Wave11OperationsStateKt(),
+    val season2Wave12Operations: Season2Wave12OperationsStateKt = Season2Wave12OperationsStateKt(),
+    val season2Wave13Operations: Season2Wave13OperationsStateKt = Season2Wave13OperationsStateKt(),
+    val season2Wave14Operations: Season2Wave14OperationsStateKt = Season2Wave14OperationsStateKt()
 )
 
 object FieldhouseDomainLogic {

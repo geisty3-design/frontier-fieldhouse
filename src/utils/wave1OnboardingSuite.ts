@@ -578,6 +578,56 @@ export function applySelectiveSectionClear(
         }
       : state.season2Wave7Operations;
 
+    const nextS2W11Unit =
+      state.season2Wave11Operations &&
+      (target.unitId === 'troop-358' || target.unitId === 'troop-585')
+        ? {
+            ...state.season2Wave11Operations,
+            troopPatrolCoachingByTroop: {
+              ...state.season2Wave11Operations.troopPatrolCoachingByTroop,
+              [target.unitId]: {
+                unitId: target.unitId,
+                plcYouthLedScore: 0,
+                monthlyPlcHeldWithWrittenAgenda: false,
+                annualYouthPlanningConferenceLedBySpl: false,
+                nextYouthElectionDate: '',
+                ilstDeliveredWithin45Days: false,
+                trainedYouthLeadersCount: 0,
+                activePatrolsCount: 0,
+                patrolsWithFlagsAndYellsCount: 0,
+                patrolMenuAndCampcraftAutonomyVerified: false,
+                coachingObservationNote: '',
+              },
+            },
+          }
+        : state.season2Wave11Operations;
+
+    const nextS2W12Unit =
+      state.season2Wave12Operations && target.unitId.startsWith('pack-')
+        ? {
+            ...state.season2Wave12Operations,
+            packDenActivationByPack: {
+              ...state.season2Wave12Operations.packDenActivationByPack,
+              [target.unitId]: {
+                unitId: target.unitId,
+                newDenLeadersOnboardingCount: 0,
+                safeguardingAndDenLeaderTraining30dDone: false,
+                denLeaderResourcesAndFirstTwoMeetingsReady: false,
+                lionFamiliesCount: 0,
+                tigerFamiliesCount: 0,
+                sharedAdventureHostRotationPublished: false,
+                pinewoodWeighInMicroLead: '',
+                snackCoordinatorMicroLead: '',
+                blueAndGoldDecorMicroLead: '',
+                campfireSongMicroLead: '',
+                denChiefsRequestedCount: 0,
+                denChiefsTrainedAndPairedCount: 0,
+                partnerTroopCode: '',
+              },
+            },
+          }
+        : state.season2Wave12Operations;
+
     return {
       nextState: {
         ...state,
@@ -599,6 +649,8 @@ export function applySelectiveSectionClear(
         season2Wave4Operations: nextS2W4Unit,
         season2Wave6Operations: nextS2W6Unit,
         season2Wave7Operations: nextS2W7Unit,
+        season2Wave11Operations: nextS2W11Unit,
+        season2Wave12Operations: nextS2W12Unit,
         wave1Onboarding: {
           ...w1,
           deletedContactIds: Array.from(new Set([...w1.deletedContactIds, ...purgedContactIds])),
@@ -871,6 +923,33 @@ export function applySelectiveSectionClear(
               },
             }
           : state.season2Wave8Operations,
+        season2Wave11Operations: state.season2Wave11Operations
+          ? {
+              ...state.season2Wave11Operations,
+              rtScoutsBsaPlcClinic: {
+                clinicFocusTopic: '',
+                facilitatorAdult: '',
+                plcAgendaTemplateHandoutReady: false,
+                ilstQuickStartGuideReady: false,
+                olderScoutHighAdventureRetentionHookReady: false,
+                clinicTakeawayNote: '',
+              },
+            }
+          : state.season2Wave11Operations,
+        season2Wave12Operations: state.season2Wave12Operations
+          ? {
+              ...state.season2Wave12Operations,
+              rtNewCubLeaderHuddle: {
+                huddleHostAdult: '',
+                firstTimeCubLeadersWelcomedCount: 0,
+                bobcatAndAdventureLoopDemoReady: false,
+                twoDeepAndLionTigerPartnerBriefed: false,
+                buddyCommissionerPaired: false,
+                welcomeScriptCustomNote: '',
+              },
+            }
+          : state.season2Wave12Operations,
+        season2Wave13Operations: undefined,
         updatedAt: nowIso,
       },
       purgedContactIds: [],
@@ -1156,6 +1235,36 @@ export function applySelectiveSectionClear(
                 })),
             }
           : state.season2Wave8Operations,
+        season2Wave11Operations: state.season2Wave11Operations
+          ? {
+              ...state.season2Wave11Operations,
+              troopPatrolCoachingByTroop: {
+                ...state.season2Wave11Operations.troopPatrolCoachingByTroop,
+                'troop-377': {
+                  unitId: 'troop-377',
+                  plcYouthLedScore: 0,
+                  monthlyPlcHeldWithWrittenAgenda: false,
+                  annualYouthPlanningConferenceLedBySpl: false,
+                  nextYouthElectionDate: '',
+                  ilstDeliveredWithin45Days: false,
+                  trainedYouthLeadersCount: 0,
+                  activePatrolsCount: 0,
+                  patrolsWithFlagsAndYellsCount: 0,
+                  patrolMenuAndCampcraftAutonomyVerified: false,
+                  coachingObservationNote: '',
+                },
+              },
+              troop377AsmCoachingMatrix:
+                state.season2Wave11Operations.troop377AsmCoachingMatrix.map((a) => ({
+                  ...a,
+                  mentoredYouthPorOrPatrolArea: '',
+                  nextScoutmasterMinuteDate: '',
+                  minuteThemeNote: '',
+                  updatedAt: nowIso,
+                })),
+            }
+          : state.season2Wave11Operations,
+        season2Wave14Operations: undefined,
         updatedAt: nowIso,
       },
       purgedContactIds: [],

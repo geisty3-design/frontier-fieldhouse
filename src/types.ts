@@ -1613,6 +1613,163 @@ export interface Season2Wave10OperationsState {
   resetAnnualCheckboxesOnRollForward: boolean;
 }
 
+export interface TroopPatrolMethodCoachingPlan {
+  unitId: string; // 'troop-358' | 'troop-585' | 'troop-377'
+  plcYouthLedScore: number; // 0 = unset, 1..5 youth-led balance rubric
+  monthlyPlcHeldWithWrittenAgenda: boolean;
+  annualYouthPlanningConferenceLedBySpl: boolean;
+  nextYouthElectionDate: string; // YYYY-MM-DD
+  ilstDeliveredWithin45Days: boolean;
+  trainedYouthLeadersCount: number; // Aggregate count only — zero youth PII
+  activePatrolsCount: number;
+  patrolsWithFlagsAndYellsCount: number;
+  patrolMenuAndCampcraftAutonomyVerified: boolean;
+  coachingObservationNote: string;
+}
+
+export interface Troop377AsmCoachingAssignment {
+  id: string;
+  adultName: string;
+  mentoredYouthPorOrPatrolArea: string; // POR/Patrol role title only — zero youth PII
+  nextScoutmasterMinuteDate: string;
+  minuteThemeNote: string;
+  updatedAt: string;
+}
+
+export interface RtScoutsBsaPlcClinicPlan {
+  clinicFocusTopic: string;
+  facilitatorAdult: string;
+  plcAgendaTemplateHandoutReady: boolean;
+  ilstQuickStartGuideReady: boolean;
+  olderScoutHighAdventureRetentionHookReady: boolean;
+  clinicTakeawayNote: string;
+}
+
+export interface Season2Wave11OperationsState {
+  troopPatrolCoachingByTroop: Record<string, TroopPatrolMethodCoachingPlan>;
+  troop377AsmCoachingMatrix: Troop377AsmCoachingAssignment[];
+  rtScoutsBsaPlcClinic: RtScoutsBsaPlcClinicPlan;
+}
+
+export interface PackDenOnboardingAndActivationPlan {
+  unitId: string; // 'pack-307' | 'pack-333' | 'pack-358' | 'pack-585'
+  newDenLeadersOnboardingCount: number;
+  safeguardingAndDenLeaderTraining30dDone: boolean;
+  denLeaderResourcesAndFirstTwoMeetingsReady: boolean;
+  lionFamiliesCount: number; // Aggregate count only — zero youth PII
+  tigerFamiliesCount: number; // Aggregate count only — zero youth PII
+  sharedAdventureHostRotationPublished: boolean;
+  pinewoodWeighInMicroLead: string;
+  snackCoordinatorMicroLead: string;
+  blueAndGoldDecorMicroLead: string;
+  campfireSongMicroLead: string;
+  denChiefsRequestedCount: number;
+  denChiefsTrainedAndPairedCount: number; // Aggregate count only — zero youth PII
+  partnerTroopCode: string;
+}
+
+export interface RtNewCubLeaderHuddlePlan {
+  huddleHostAdult: string;
+  firstTimeCubLeadersWelcomedCount: number;
+  bobcatAndAdventureLoopDemoReady: boolean;
+  twoDeepAndLionTigerPartnerBriefed: boolean;
+  buddyCommissionerPaired: boolean;
+  welcomeScriptCustomNote: string;
+}
+
+export interface Season2Wave12OperationsState {
+  packDenActivationByPack: Record<string, PackDenOnboardingAndActivationPlan>;
+  rtNewCubLeaderHuddle: RtNewCubLeaderHuddlePlan;
+}
+
+export type RtBreakoutTrackId = 'Cub' | 'Scouts BSA' | 'Committee/COR' | 'Outdoor';
+
+export interface Season2Wave13OperationsState {
+  selectedLessonMonthKey: string; // 'jan' .. 'dec'
+  selectedLessonTrack: RtBreakoutTrackId;
+  completedLessonKeys: string[];
+  customLessonAdaptationNote: string;
+  activeTablePromptTopic: string;
+  pulseQuestionText: string;
+  pulseResponsesLoggedCount: number;
+  pulseTopActionForAndy: string;
+  bullet1ActionAndDate: string;
+  bullet2ActionAndDate: string;
+  bullet3ActionAndDate: string;
+  targetOpeningMinutes: number;
+  firstTimeGreeterAdult: string;
+  firstTimeAttendeesCount: number;
+  firstTimeUnitCodes: string[];
+  nameTagsAndCoffeeReady: boolean;
+}
+
+export type Troop377FundraiserType =
+  | 'Krispy Kreme'
+  | 'Giving Bean'
+  | 'Bake Sale'
+  | 'Trivia Night'
+  | 'Storefront Booth'
+  | 'Other';
+
+export interface Troop377FundraiserLedgerRow {
+  id: string;
+  campaignType: Troop377FundraiserType;
+  campaignLabel: string;
+  eventDate: string;
+  grossReceiptsDollars: number;
+  directCostsDollars: number;
+  youthParticipatingCount: number; // Aggregate count only — zero youth PII
+  volunteerHoursTotal: number;
+  updatedAt: string;
+}
+
+export interface Troop377SponsorStewardshipEntry {
+  id: string;
+  businessOrHostName: string;
+  contactPersonLabel: string;
+  hostedEventLabel: string;
+  thankYouLetterSent: boolean;
+  certificatePresented: boolean;
+  targetRebookDate: string;
+  stewardshipLeadAdult: string;
+  updatedAt: string;
+}
+
+export interface Troop377PickupDayLogisticsPlan {
+  shiftAssignmentsByAdult: Record<string, string>;
+  foldingTablesAndSignsPacked: boolean;
+  cashBoxReceiptBookAndPensPacked: boolean;
+  masterOrderSheetsAndHighlightersPacked: boolean;
+  handSanitizerGlovesAndBagsPacked: boolean;
+}
+
+export interface Troop377DayOfCashReconciliationPlan {
+  startingCashBankDollars: number;
+  extraDozensOrBagsOnHandCount: number;
+  extraUnitsSoldDayOfCount: number;
+  unclaimedPreordersCount: number;
+  dayOfCashCountedDollars: number;
+  dayOfDigitalQrTotalDollars: number;
+  twoAdultDualCountInitialsNote: string;
+}
+
+export interface Troop377UnitMoneyEarningAppChecklist {
+  submittedToCouncil14DaysPrior: boolean;
+  charteredOrgAndCommitteeApproved: boolean;
+  productValueForPriceVerified: boolean;
+  noGamblingRafflesOrSolicitationVerified: boolean;
+  twoDeepAndYouthSafetyPlanAttached: boolean;
+  submissionTargetDate: string;
+}
+
+export interface Season2Wave14OperationsState {
+  campaignRows: Troop377FundraiserLedgerRow[];
+  sponsorStewardshipRows: Troop377SponsorStewardshipEntry[];
+  pickupDayLogistics: Troop377PickupDayLogisticsPlan;
+  dayOfCashReconciliation: Troop377DayOfCashReconciliationPlan;
+  moneyEarningAppChecklist: Troop377UnitMoneyEarningAppChecklist;
+}
+
 export interface FieldhouseState {
   schemaVersion: number;
   themeMode?: FieldhouseThemeMode;
@@ -1661,6 +1818,10 @@ export interface FieldhouseState {
   season2Wave8Operations?: Season2Wave8OperationsState;
   season2Wave9Operations?: Season2Wave9OperationsState;
   season2Wave10Operations?: Season2Wave10OperationsState;
+  season2Wave11Operations?: Season2Wave11OperationsState;
+  season2Wave12Operations?: Season2Wave12OperationsState;
+  season2Wave13Operations?: Season2Wave13OperationsState;
+  season2Wave14Operations?: Season2Wave14OperationsState;
   hmsrCamp: HmsrSummerCampState;
   outingCalculator: OutingCalculatorState;
   policies: PolicyReferenceCard[];

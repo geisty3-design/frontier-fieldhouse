@@ -148,7 +148,12 @@ data class WearFieldhouseSnapshot(
     val activeSeasonWristBadge: String = "❄️ Winter",
     val activeSeasonLabel: String = "2026-2027 Scouting Year",
     val archivedSeasonsCount: Int = 0,
-    val yoyContactsBadge: String = "0 Visits"
+    val yoyContactsBadge: String = "0 Visits",
+    val plcYouthLedTroopsCount: Int = 0,
+    val packsDenOnboardingReadyCount: Int = 0,
+    val rtOpeningUnderTenMin: Boolean = true,
+    val rtCompletedLessonsCount: Int = 0,
+    val troopForm34427Ready: Boolean = false
 )
 
 object WearFieldhouseStore {
@@ -420,6 +425,11 @@ object WearFieldhouseStore {
             put("activeSeasonLabel", snap.activeSeasonLabel)
             put("archivedSeasonsCount", snap.archivedSeasonsCount)
             put("yoyContactsBadge", snap.yoyContactsBadge)
+            put("plcYouthLedTroopsCount", snap.plcYouthLedTroopsCount)
+            put("packsDenOnboardingReadyCount", snap.packsDenOnboardingReadyCount)
+            put("rtOpeningUnderTenMin", snap.rtOpeningUnderTenMin)
+            put("rtCompletedLessonsCount", snap.rtCompletedLessonsCount)
+            put("troopForm34427Ready", snap.troopForm34427Ready)
             put("lastPhoneSyncEpochMs", snap.lastPhoneSyncEpochMs)
             put("connectedPhoneName", snap.connectedPhoneName)
         }.toString()
@@ -617,7 +627,12 @@ object WearFieldhouseStore {
                 activeSeasonWristBadge = o.optString("activeSeasonWristBadge", "❄️ Winter").ifBlank { "❄️ Winter" },
                 activeSeasonLabel = o.optString("activeSeasonLabel", "2026-2027 Scouting Year").ifBlank { "2026-2027 Scouting Year" },
                 archivedSeasonsCount = maxOf(0, o.optInt("archivedSeasonsCount", 0)),
-                yoyContactsBadge = o.optString("yoyContactsBadge", "0 Visits").ifBlank { "0 Visits" }
+                yoyContactsBadge = o.optString("yoyContactsBadge", "0 Visits").ifBlank { "0 Visits" },
+                plcYouthLedTroopsCount = o.optInt("plcYouthLedTroopsCount", 0).coerceIn(0, 3),
+                packsDenOnboardingReadyCount = o.optInt("packsDenOnboardingReadyCount", 0).coerceIn(0, 4),
+                rtOpeningUnderTenMin = o.optBoolean("rtOpeningUnderTenMin", true),
+                rtCompletedLessonsCount = maxOf(0, o.optInt("rtCompletedLessonsCount", 0)),
+                troopForm34427Ready = o.optBoolean("troopForm34427Ready", false)
             )
         } catch (_: Exception) {
             base

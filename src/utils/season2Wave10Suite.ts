@@ -16,6 +16,12 @@ import {
   evaluateDistrictFlyerDistribution,
   runConfidentialityFirewallLiveAudit,
 } from './season2Waves6To9Suite';
+import {
+  evaluateOleyRtInteractiveSuite,
+  evaluatePackDenOnboardingPortfolio,
+  evaluateTroop377MultiFundraiserAndStewardship,
+  evaluateTroopPatrolMethodPortfolio,
+} from './season2Waves11To14Suite';
 import type { DrawerSummaryPill } from '../components/CollapsibleToolsSection';
 
 export interface SeasonalLensMeta {
@@ -723,6 +729,10 @@ export function buildAllDrawerHeaderSummaryPills(
   const hmsrOps = evaluateTroop377HmsrWeeklongOps(state);
   const scoutSundayDate =
     state.season2Wave6Operations?.troop377ScoutSundayPlan?.eventDate || '';
+  const plcEval = evaluateTroopPatrolMethodPortfolio(state);
+  const denEval = evaluatePackDenOnboardingPortfolio(state);
+  const rtInteractive = evaluateOleyRtInteractiveSuite(state, todayIso);
+  const w14Eval = evaluateTroop377MultiFundraiserAndStewardship(state);
 
   return {
     unitsDrawerPills: [
@@ -732,8 +742,11 @@ export function buildAllDrawerHeaderSummaryPills(
         tone: charter.charterAgreementsSignedCount === 6 ? 'emerald' : 'slate',
       },
       {
-        label: `Camp ${camp.bookedUnitsCount}/6`,
-        tone: camp.bookedUnitsCount > 0 ? 'emerald' : 'slate',
+        label: `PLC ${plcEval.youthLedStrongTroopsCount}/3 • Dens ${denEval.packsOnboarding30dReadyCount}/4`,
+        tone:
+          plcEval.youthLedStrongTroopsCount + denEval.packsOnboarding30dReadyCount > 0
+            ? 'emerald'
+            : 'slate',
       },
       {
         label: yoy.hasArchive
@@ -750,6 +763,12 @@ export function buildAllDrawerHeaderSummaryPills(
       {
         label: `UC Cov ${cov.coveredTotalCount}/44`,
         tone: cov.coveredTotalCount >= 22 ? 'emerald' : 'amber',
+      },
+      {
+        label: rtInteractive.openingUnderTenMinCompliant
+          ? 'Opening ≤10m ✓'
+          : `Opening ${rtInteractive.estimatedOpeningMinutes}m`,
+        tone: rtInteractive.openingUnderTenMinCompliant ? 'emerald' : 'amber',
       },
       {
         label: `Flyers ${flyers.distributedCount}/${flyers.channels.length}`,
@@ -773,12 +792,22 @@ export function buildAllDrawerHeaderSummaryPills(
     ],
     troopEventsDrawerPills: [
       {
+        label: w14Eval.form34427Compliant
+          ? 'Form 34427 ✓'
+          : `Form 34427 ${w14Eval.form34427ChecksPassedCount}/5`,
+        tone: w14Eval.form34427Compliant ? 'emerald' : 'slate',
+      },
+      {
         label: scoutSundayDate ? `Scout Sun ${scoutSundayDate}` : 'Scout Sunday TBD',
         tone: scoutSundayDate ? 'emerald' : 'slate',
       },
       {
         label: `${state.troopCampaigns.filter((c) => c.status === 'Active').length} Active Fundraiser(s)`,
         tone: 'amber',
+      },
+      {
+        label: `Camp ${camp.bookedUnitsCount}/6`,
+        tone: camp.bookedUnitsCount > 0 ? 'emerald' : 'slate',
       },
     ],
     troopHmsrDrawerPills: [
@@ -799,7 +828,7 @@ export function buildAllDrawerHeaderSummaryPills(
     ],
     policyDrawerPills: [
       { label: season.meta.wristBadge, tone: 'amber' },
-      { label: '2027 GTSS & GTA Verified', tone: 'emerald' },
+      { label: '2027 GTSS, GTA & Form 34427 Verified', tone: 'emerald' },
     ],
   };
 }

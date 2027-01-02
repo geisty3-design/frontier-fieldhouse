@@ -5021,4 +5021,255 @@ class FieldhouseLogicTest {
         assertEquals("2026-2027 Scouting Year", roundTripped.season2Wave10Operations.archivedSeasons.first().seasonLabel)
         assertEquals(5, roundTripped.season2Wave10Operations.archivedSeasons.first().totalPortfolioContacts)
     }
+
+    @Test
+    fun v740Waves11To14PatrolMethodDenOnboardingRtLibraryAndMultiFundraiserWork() {
+        val clean = FieldhouseSeedAndCodec.createDefaultState()
+
+        // 0. Clean-slate zero-fake-data check across Waves 11-14
+        val cleanW11 = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves11To14Logic
+            .evaluateTroopPatrolMethodPortfolio(clean)
+        assertEquals(0, cleanW11.youthLedStrongTroopsCount)
+        assertEquals(0, cleanW11.ilstCompletedTroopsCount)
+        assertEquals(0, cleanW11.asmAssignedRolesCount)
+
+        val cleanW12 = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves11To14Logic
+            .evaluatePackDenOnboardingPortfolio(clean)
+        assertEquals(0, cleanW12.packsOnboarding30dReadyCount)
+        assertEquals(0, cleanW12.totalMicroRolesFilledCount)
+        assertEquals(0, cleanW12.totalDenChiefsPairedCount)
+
+        val cleanW13 = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves11To14Logic
+            .evaluateOleyRtInteractiveSuite(clean, LocalDate.of(2027, 1, 13))
+        assertTrue(cleanW13.openingUnderTenMinCompliant)
+        assertEquals(12, com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves11To14Logic.RT_12_MONTH_BREAKOUT_LESSON_LIBRARY.size)
+
+        val cleanW14 = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves11To14Logic
+            .evaluateTroop377MultiFundraiserAndStewardship(clean)
+        assertEquals(0, cleanW14.evaluatedCampaigns.size)
+        assertEquals(0.0, cleanW14.totalNetProfitDollars, 0.001)
+        assertFalse(cleanW14.form34427Compliant)
+
+        // 1. Populate realistic user-entered Waves 11-14 data + confidential canary strings
+        val secretUnitStruggle = "CONFIDENTIAL_CANARY_W11_14_UNIT_STRUGGLE"
+        val secretRtStaffNote = "CONFIDENTIAL_CANARY_W11_14_RT_STAFF"
+
+        val populated = clean.copy(
+            units = clean.units.map { u ->
+                if (u.id == "troop-358") u.copy(confidentialCoachingNote = secretUnitStruggle) else u
+            },
+            roundtable = clean.roundtable.copy(commissionerPrivateNotes = secretRtStaffNote),
+            season2Wave11Operations = clean.season2Wave11Operations.copy(
+                troopPatrolCoachingByTroop = clean.season2Wave11Operations.troopPatrolCoachingByTroop + (
+                    "troop-358" to TroopPatrolMethodCoachingPlanKt(
+                        unitId = "troop-358",
+                        plcYouthLedScore = 4,
+                        monthlyPlcHeldWithWrittenAgenda = true,
+                        annualYouthPlanningConferenceLedBySpl = true,
+                        nextYouthElectionDate = "2027-03-15",
+                        ilstDeliveredWithin45Days = true,
+                        trainedYouthLeadersCount = 7,
+                        activePatrolsCount = 3,
+                        patrolsWithFlagsAndYellsCount = 3,
+                        patrolMenuAndCampcraftAutonomyVerified = true,
+                        coachingObservationNote = "SPL runs opening and closing cleanly"
+                    )
+                ) + (
+                    "troop-377" to TroopPatrolMethodCoachingPlanKt(
+                        unitId = "troop-377",
+                        plcYouthLedScore = 5,
+                        monthlyPlcHeldWithWrittenAgenda = true,
+                        annualYouthPlanningConferenceLedBySpl = true,
+                        ilstDeliveredWithin45Days = true,
+                        trainedYouthLeadersCount = 9,
+                        activePatrolsCount = 4,
+                        patrolsWithFlagsAndYellsCount = 4,
+                        patrolMenuAndCampcraftAutonomyVerified = true
+                    )
+                ),
+                troop377AsmCoachingMatrix = clean.season2Wave11Operations.troop377AsmCoachingMatrix.map { asm ->
+                    when (asm.adultName) {
+                        "Chad Geist" -> asm.copy(
+                            mentoredYouthPorOrPatrolArea = "SPL & Quartermaster Mentoring",
+                            nextScoutmasterMinuteDate = "2027-01-20",
+                            minuteThemeNote = "Trustworthy in the Cold"
+                        )
+                        "Jenna Savitsky" -> asm.copy(
+                            mentoredYouthPorOrPatrolArea = "Troop Guides & First-Year Patrol"
+                        )
+                        else -> asm
+                    }
+                }
+            ),
+            season2Wave12Operations = clean.season2Wave12Operations.copy(
+                packDenActivationByPack = clean.season2Wave12Operations.packDenActivationByPack + (
+                    "pack-307" to PackDenOnboardingAndActivationPlanKt(
+                        unitId = "pack-307",
+                        newDenLeadersOnboardingCount = 2,
+                        safeguardingAndDenLeaderTraining30dDone = true,
+                        denLeaderResourcesAndFirstTwoMeetingsReady = true,
+                        lionFamiliesCount = 5,
+                        tigerFamiliesCount = 6,
+                        sharedAdventureHostRotationPublished = true,
+                        pinewoodWeighInMicroLead = "Parent Team A",
+                        snackCoordinatorMicroLead = "Parent Team B",
+                        denChiefsRequestedCount = 2,
+                        denChiefsTrainedAndPairedCount = 2,
+                        partnerTroopCode = "T-307F"
+                    )
+                ),
+                rtNewCubLeaderHuddle = RtNewCubLeaderHuddlePlanKt(
+                    huddleHostAdult = "Chad Geist",
+                    firstTimeCubLeadersWelcomedCount = 4,
+                    bobcatAndAdventureLoopDemoReady = true,
+                    twoDeepAndLionTigerPartnerBriefed = true,
+                    buddyCommissionerPaired = true
+                )
+            ),
+            season2Wave13Operations = clean.season2Wave13Operations.copy(
+                selectedLessonMonthKey = "feb",
+                selectedLessonTrack = "Cub",
+                completedLessonKeys = listOf("jan:Cub", "feb:Cub"),
+                bullet1ActionAndDate = "Feb 8 Krispy Kreme & Scout Sunday Weekend",
+                bullet2ActionAndDate = "Feb 2027 AOL Online Transfers in my.scouting",
+                bullet3ActionAndDate = "HMSR Early-Bird Deposit Window Open",
+                targetOpeningMinutes = 7,
+                firstTimeGreeterAdult = "Chad Geist",
+                firstTimeAttendeesCount = 3,
+                firstTimeUnitCodes = listOf("P-307F", "P-333F"),
+                nameTagsAndCoffeeReady = true,
+                pulseResponsesLoggedCount = 14,
+                pulseTopActionForAndy = "Run March Den Chief pairing table"
+            ),
+            season2Wave14Operations = clean.season2Wave14Operations.copy(
+                campaignRows = listOf(
+                    Troop377FundraiserLedgerRowKt(
+                        id = "fr-kk-2027",
+                        campaignType = "Krispy Kreme",
+                        campaignLabel = "Feb 8 Winter Krispy Kreme",
+                        eventDate = "2027-02-08",
+                        grossReceiptsDollars = 1800.0,
+                        directCostsDollars = 900.0,
+                        youthParticipatingCount = 15,
+                        volunteerHoursTotal = 18.0
+                    ),
+                    Troop377FundraiserLedgerRowKt(
+                        id = "fr-gb-2027",
+                        campaignType = "Giving Bean",
+                        campaignLabel = "Feb 8 Giving Bean Coffee",
+                        eventDate = "2027-02-08",
+                        grossReceiptsDollars = 960.0,
+                        directCostsDollars = 560.0,
+                        youthParticipatingCount = 14,
+                        volunteerHoursTotal = 10.0
+                    )
+                ),
+                sponsorStewardshipRows = listOf(
+                    Troop377SponsorStewardshipEntryKt(
+                        id = "sp-rf",
+                        businessOrHostName = "Raymour & Flanigan",
+                        hostedEventLabel = "Trivia & Bake Sale Host",
+                        thankYouLetterSent = true,
+                        certificatePresented = true,
+                        targetRebookDate = "2027-12-09"
+                    )
+                ),
+                pickupDayLogistics = Troop377PickupDayLogisticsPlanKt(
+                    shiftAssignmentsByAdult = mapOf(
+                        "Chad Geist" to "Bay 1 Lead (7:30-10:30 AM)",
+                        "Jenna Savitsky" to "Bay 2 Coffee Sort",
+                        "Caryn" to "Cash Box Dual Count",
+                        "Lauren Brensinger" to "Runner Check-Off",
+                        "Ryan Parsons" to "Tailgate Traffic"
+                    ),
+                    foldingTablesAndSignsPacked = true,
+                    cashBoxReceiptBookAndPensPacked = true,
+                    masterOrderSheetsAndHighlightersPacked = true,
+                    handSanitizerGlovesAndBagsPacked = true
+                ),
+                dayOfCashReconciliation = Troop377DayOfCashReconciliationPlanKt(
+                    startingCashBankDollars = 100.0,
+                    extraDozensOrBagsOnHandCount = 12,
+                    extraUnitsSoldDayOfCount = 10,
+                    unclaimedPreordersCount = 1,
+                    dayOfCashCountedDollars = 240.0,
+                    dayOfDigitalQrTotalDollars = 60.0,
+                    twoAdultDualCountInitialsNote = "CG + C"
+                ),
+                moneyEarningAppChecklist = Troop377UnitMoneyEarningAppChecklistKt(
+                    submittedToCouncil14DaysPrior = true,
+                    charteredOrgAndCommitteeApproved = true,
+                    productValueForPriceVerified = true,
+                    noGamblingRafflesOrSolicitationVerified = true,
+                    twoDeepAndYouthSafetyPlanAttached = true,
+                    submissionTargetDate = "2027-01-15"
+                )
+            )
+        )
+
+        // 2. Verify Waves 11-14 Evaluators
+        val evalW11 = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves11To14Logic
+            .evaluateTroopPatrolMethodPortfolio(populated)
+        assertEquals(2, evalW11.youthLedStrongTroopsCount)
+        assertEquals(2, evalW11.ilstCompletedTroopsCount)
+        assertEquals(2, evalW11.asmAssignedRolesCount)
+
+        val evalW12 = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves11To14Logic
+            .evaluatePackDenOnboardingPortfolio(populated)
+        assertEquals(1, evalW12.packsOnboarding30dReadyCount)
+        assertEquals(2, evalW12.totalMicroRolesFilledCount)
+        assertEquals(2, evalW12.totalDenChiefsPairedCount)
+
+        val evalW13 = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves11To14Logic
+            .evaluateOleyRtInteractiveSuite(populated, LocalDate.of(2027, 2, 10))
+        assertTrue(evalW13.isActiveLessonCompleted)
+        assertTrue(evalW13.openingUnderTenMinCompliant)
+        assertEquals(2, evalW13.firstTimeUnitsCount)
+
+        val evalW14 = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves11To14Logic
+            .evaluateTroop377MultiFundraiserAndStewardship(populated)
+        assertEquals(1300.0, evalW14.totalNetProfitDollars, 0.01)
+        assertEquals(1, evalW14.sponsorsFullyThankedCount)
+        assertEquals(5, evalW14.pickupAdultsAssignedCount)
+        assertEquals(2, evalW14.remainingExtraUnitsCount)
+        assertEquals(200.0, evalW14.netDayOfProceedsAfterStartingBankDollars, 0.01)
+        assertTrue(evalW14.dualAdultCountVerified)
+        assertTrue(evalW14.form34427Compliant)
+
+        // 3. Confidentiality Firewall canary verification across all new Waves 11-14 briefs
+        val firewall = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Waves6To9Logic
+            .auditConfidentialityFirewall(populated, LocalDate.of(2027, 2, 10))
+        assertTrue(firewall.allPassed)
+        assertEquals(0, firewall.leakedItemCount)
+
+        // 4. Global Search hits 2027 Form 34427 & GTA 4.2.3.4 rulings
+        val search34427 = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave5Logic
+            .runGlobalFieldhouseSearch(populated, "34427")
+        assertTrue(search34427.any { it.title.contains("34427", ignoreCase = true) || it.subtitle.contains("34427", ignoreCase = true) })
+
+        // 5. Watch snapshot JSON & WearFieldhouseStore round-trip
+        val watchJson = com.chadgeist.frontierfieldhouse.util.PhoneWearSyncBridge
+            .buildWatchSnapshotJson(populated, LocalDate.of(2027, 2, 10))
+        val watchObj = org.json.JSONObject(watchJson)
+        assertEquals(2, watchObj.getInt("plcYouthLedTroopsCount"))
+        assertEquals(1, watchObj.getInt("packsDenOnboardingReadyCount"))
+        assertTrue(watchObj.getBoolean("rtOpeningUnderTenMin"))
+        assertEquals(2, watchObj.getInt("rtCompletedLessonsCount"))
+        assertTrue(watchObj.getBoolean("troopForm34427Ready"))
+
+        // 6. JSON encode/decode round-trip + selective clear
+        val decoded = FieldhouseSeedAndCodec.decodeFromJson(FieldhouseSeedAndCodec.encodeToJson(populated))
+        assertEquals(2, decoded.season2Wave14Operations.campaignRows.size)
+        assertEquals(2, decoded.season2Wave13Operations.completedLessonKeys.size)
+        assertEquals(5, decoded.season2Wave12Operations.packDenActivationByPack["pack-307"]?.lionFamiliesCount)
+        assertEquals(4, decoded.season2Wave11Operations.troopPatrolCoachingByTroop["troop-358"]?.plcYouthLedScore)
+
+        val (clearedT377, _, _) = com.chadgeist.frontierfieldhouse.util.FieldhouseWave1Logic
+            .applySelectiveSectionClear(decoded, "troop-377", false)
+        assertEquals(0, clearedT377.season2Wave14Operations.campaignRows.size)
+        assertEquals(0, clearedT377.season2Wave11Operations.troopPatrolCoachingByTroop["troop-377"]?.plcYouthLedScore)
+        // Unit Commissioner Troop 358 coaching stays intact when clearing Troop 377!
+        assertEquals(4, clearedT377.season2Wave11Operations.troopPatrolCoachingByTroop["troop-358"]?.plcYouthLedScore)
+    }
 }
+

@@ -1229,6 +1229,197 @@ export function mergeFieldhouseStates(
               false,
           }
         : undefined,
+    season2Wave11Operations:
+      local.season2Wave11Operations || remote.season2Wave11Operations
+        ? {
+            troopPatrolCoachingByTroop: {
+              ...(local.season2Wave11Operations?.troopPatrolCoachingByTroop || {}),
+              ...(remote.season2Wave11Operations?.troopPatrolCoachingByTroop || {}),
+              ...(primary.season2Wave11Operations?.troopPatrolCoachingByTroop || {}),
+            },
+            troop377AsmCoachingMatrix: mergeByIdWithTimestamp(
+              local.season2Wave11Operations?.troop377AsmCoachingMatrix || [],
+              remote.season2Wave11Operations?.troop377AsmCoachingMatrix || [],
+              remoteIsNewer
+            ),
+            rtScoutsBsaPlcClinic:
+              primary.season2Wave11Operations?.rtScoutsBsaPlcClinic ||
+              local.season2Wave11Operations?.rtScoutsBsaPlcClinic ||
+              remote.season2Wave11Operations?.rtScoutsBsaPlcClinic || {
+                clinicFocusTopic: '',
+                facilitatorAdult: '',
+                plcAgendaTemplateHandoutReady: false,
+                ilstQuickStartGuideReady: false,
+                olderScoutHighAdventureRetentionHookReady: false,
+                clinicTakeawayNote: '',
+              },
+          }
+        : undefined,
+    season2Wave12Operations:
+      local.season2Wave12Operations || remote.season2Wave12Operations
+        ? {
+            packDenActivationByPack: {
+              ...(local.season2Wave12Operations?.packDenActivationByPack || {}),
+              ...(remote.season2Wave12Operations?.packDenActivationByPack || {}),
+              ...(primary.season2Wave12Operations?.packDenActivationByPack || {}),
+            },
+            rtNewCubLeaderHuddle:
+              primary.season2Wave12Operations?.rtNewCubLeaderHuddle ||
+              local.season2Wave12Operations?.rtNewCubLeaderHuddle ||
+              remote.season2Wave12Operations?.rtNewCubLeaderHuddle || {
+                huddleHostAdult: '',
+                firstTimeCubLeadersWelcomedCount: 0,
+                bobcatAndAdventureLoopDemoReady: false,
+                twoDeepAndLionTigerPartnerBriefed: false,
+                buddyCommissionerPaired: false,
+                welcomeScriptCustomNote: '',
+              },
+          }
+        : undefined,
+    season2Wave13Operations:
+      local.season2Wave13Operations || remote.season2Wave13Operations
+        ? {
+            selectedLessonMonthKey:
+              primary.season2Wave13Operations?.selectedLessonMonthKey ||
+              local.season2Wave13Operations?.selectedLessonMonthKey ||
+              remote.season2Wave13Operations?.selectedLessonMonthKey ||
+              'jan',
+            selectedLessonTrack:
+              primary.season2Wave13Operations?.selectedLessonTrack ||
+              local.season2Wave13Operations?.selectedLessonTrack ||
+              remote.season2Wave13Operations?.selectedLessonTrack ||
+              'Cub',
+            completedLessonKeys: Array.from(
+              new Set([
+                ...(local.season2Wave13Operations?.completedLessonKeys || []),
+                ...(remote.season2Wave13Operations?.completedLessonKeys || []),
+              ])
+            ),
+            customLessonAdaptationNote:
+              primary.season2Wave13Operations?.customLessonAdaptationNote ||
+              local.season2Wave13Operations?.customLessonAdaptationNote ||
+              remote.season2Wave13Operations?.customLessonAdaptationNote ||
+              '',
+            activeTablePromptTopic:
+              primary.season2Wave13Operations?.activeTablePromptTopic ||
+              local.season2Wave13Operations?.activeTablePromptTopic ||
+              remote.season2Wave13Operations?.activeTablePromptTopic ||
+              '',
+            pulseQuestionText:
+              primary.season2Wave13Operations?.pulseQuestionText ||
+              local.season2Wave13Operations?.pulseQuestionText ||
+              remote.season2Wave13Operations?.pulseQuestionText ||
+              '',
+            pulseResponsesLoggedCount: Math.max(
+              local.season2Wave13Operations?.pulseResponsesLoggedCount || 0,
+              remote.season2Wave13Operations?.pulseResponsesLoggedCount || 0
+            ),
+            pulseTopActionForAndy:
+              primary.season2Wave13Operations?.pulseTopActionForAndy ||
+              local.season2Wave13Operations?.pulseTopActionForAndy ||
+              remote.season2Wave13Operations?.pulseTopActionForAndy ||
+              '',
+            bullet1ActionAndDate:
+              primary.season2Wave13Operations?.bullet1ActionAndDate ||
+              local.season2Wave13Operations?.bullet1ActionAndDate ||
+              remote.season2Wave13Operations?.bullet1ActionAndDate ||
+              '',
+            bullet2ActionAndDate:
+              primary.season2Wave13Operations?.bullet2ActionAndDate ||
+              local.season2Wave13Operations?.bullet2ActionAndDate ||
+              remote.season2Wave13Operations?.bullet2ActionAndDate ||
+              '',
+            bullet3ActionAndDate:
+              primary.season2Wave13Operations?.bullet3ActionAndDate ||
+              local.season2Wave13Operations?.bullet3ActionAndDate ||
+              remote.season2Wave13Operations?.bullet3ActionAndDate ||
+              '',
+            targetOpeningMinutes:
+              primary.season2Wave13Operations?.targetOpeningMinutes || 8,
+            firstTimeGreeterAdult:
+              primary.season2Wave13Operations?.firstTimeGreeterAdult ||
+              local.season2Wave13Operations?.firstTimeGreeterAdult ||
+              remote.season2Wave13Operations?.firstTimeGreeterAdult ||
+              '',
+            firstTimeAttendeesCount: Math.max(
+              local.season2Wave13Operations?.firstTimeAttendeesCount || 0,
+              remote.season2Wave13Operations?.firstTimeAttendeesCount || 0
+            ),
+            firstTimeUnitCodes: Array.from(
+              new Set([
+                ...(local.season2Wave13Operations?.firstTimeUnitCodes || []),
+                ...(remote.season2Wave13Operations?.firstTimeUnitCodes || []),
+              ])
+            ),
+            nameTagsAndCoffeeReady: Boolean(
+              primary.season2Wave13Operations?.nameTagsAndCoffeeReady
+            ),
+          }
+        : undefined,
+    season2Wave14Operations:
+      local.season2Wave14Operations || remote.season2Wave14Operations
+        ? {
+            campaignRows: mergeByIdWithTimestamp(
+              local.season2Wave14Operations?.campaignRows || [],
+              remote.season2Wave14Operations?.campaignRows || [],
+              remoteIsNewer
+            ),
+            sponsorStewardshipRows: mergeByIdWithTimestamp(
+              local.season2Wave14Operations?.sponsorStewardshipRows || [],
+              remote.season2Wave14Operations?.sponsorStewardshipRows || [],
+              remoteIsNewer
+            ),
+            pickupDayLogistics: {
+              foldingTablesAndSignsPacked: Boolean(
+                primary.season2Wave14Operations?.pickupDayLogistics
+                  ?.foldingTablesAndSignsPacked
+              ),
+              cashBoxReceiptBookAndPensPacked: Boolean(
+                primary.season2Wave14Operations?.pickupDayLogistics
+                  ?.cashBoxReceiptBookAndPensPacked
+              ),
+              masterOrderSheetsAndHighlightersPacked: Boolean(
+                primary.season2Wave14Operations?.pickupDayLogistics
+                  ?.masterOrderSheetsAndHighlightersPacked
+              ),
+              handSanitizerGlovesAndBagsPacked: Boolean(
+                primary.season2Wave14Operations?.pickupDayLogistics
+                  ?.handSanitizerGlovesAndBagsPacked
+              ),
+              shiftAssignmentsByAdult: {
+                ...(local.season2Wave14Operations?.pickupDayLogistics
+                  ?.shiftAssignmentsByAdult || {}),
+                ...(remote.season2Wave14Operations?.pickupDayLogistics
+                  ?.shiftAssignmentsByAdult || {}),
+                ...(primary.season2Wave14Operations?.pickupDayLogistics
+                  ?.shiftAssignmentsByAdult || {}),
+              },
+            },
+            dayOfCashReconciliation:
+              primary.season2Wave14Operations?.dayOfCashReconciliation ||
+              local.season2Wave14Operations?.dayOfCashReconciliation ||
+              remote.season2Wave14Operations?.dayOfCashReconciliation || {
+                startingCashBankDollars: 0,
+                extraDozensOrBagsOnHandCount: 0,
+                extraUnitsSoldDayOfCount: 0,
+                unclaimedPreordersCount: 0,
+                dayOfCashCountedDollars: 0,
+                dayOfDigitalQrTotalDollars: 0,
+                twoAdultDualCountInitialsNote: '',
+              },
+            moneyEarningAppChecklist:
+              primary.season2Wave14Operations?.moneyEarningAppChecklist ||
+              local.season2Wave14Operations?.moneyEarningAppChecklist ||
+              remote.season2Wave14Operations?.moneyEarningAppChecklist || {
+                submittedToCouncil14DaysPrior: false,
+                charteredOrgAndCommitteeApproved: false,
+                productValueForPriceVerified: false,
+                noGamblingRafflesOrSolicitationVerified: false,
+                twoDeepAndYouthSafetyPlanAttached: false,
+                submissionTargetDate: '',
+              },
+          }
+        : undefined,
     stationJudge: mergedStationJudge,
     updatedAt:
       (remote.updatedAt || '') > (local.updatedAt || '') ? remote.updatedAt : local.updatedAt,

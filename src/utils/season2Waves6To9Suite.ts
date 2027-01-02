@@ -21,6 +21,16 @@ import {
   buildPriorityInboxGameplanText,
   buildSmartCoachingPrepBriefText,
 } from './season2Wave5Suite';
+import {
+  buildOleyRtFacilitationPacketText,
+  buildPackDenOnboardingBriefText,
+  buildTroop377FundraiserAndStewardshipBriefText,
+  buildTroopPlcCoachingBriefText,
+  resolveSeason2Wave11Operations,
+  resolveSeason2Wave12Operations,
+  resolveSeason2Wave13Operations,
+  resolveSeason2Wave14Operations,
+} from './season2Waves11To14Suite';
 import { resolveActiveProfile } from './v220DefaultsAndHelpers';
 import { DEFAULT_ROUNDTABLE_LOCATION } from './wave1OnboardingSuite';
 import { MY_SIX_PORTFOLIO_SPECS } from './wave5FieldSuite';
@@ -1409,6 +1419,10 @@ export function buildSelectiveRoleExportJson(
         charterAndVisibilityByUnit:
           resolveSeason2Wave6Operations(state).charterAndVisibilityByUnit,
         unitSummerCampByUnit: resolveSeason2Wave7Operations(state).unitSummerCampByUnit,
+        troopPatrolCoachingByTroop:
+          resolveSeason2Wave11Operations(state).troopPatrolCoachingByTroop,
+        packDenActivationByPack:
+          resolveSeason2Wave12Operations(state).packDenActivationByPack,
       },
       null,
       2
@@ -1433,6 +1447,9 @@ export function buildSelectiveRoleExportJson(
         stationJudge: state.stationJudge,
         districtFlyerChannels: resolveSeason2Wave6Operations(state).districtFlyerChannels,
         peerUcAssignedUnitCodes: resolveSeason2Wave8Operations(state).peerUcAssignedUnitCodes,
+        rtScoutsBsaPlcClinic: resolveSeason2Wave11Operations(state).rtScoutsBsaPlcClinic,
+        rtNewCubLeaderHuddle: resolveSeason2Wave12Operations(state).rtNewCubLeaderHuddle,
+        rtInteractiveSuite: resolveSeason2Wave13Operations(state),
       },
       null,
       2
@@ -1457,6 +1474,9 @@ export function buildSelectiveRoleExportJson(
       },
       adultRecognitionRoster:
         resolveSeason2Wave8Operations(state).troop377AdultRecognitionRoster,
+      troop377AsmCoachingMatrix:
+        resolveSeason2Wave11Operations(state).troop377AsmCoachingMatrix,
+      multiFundraiserAndStewardship: resolveSeason2Wave14Operations(state),
     },
     null,
     2
@@ -1518,6 +1538,20 @@ export function runConfidentialityFirewallLiveAudit(
     {
       label: '14-Day Cross-Role Gameplan',
       output: buildPriorityInboxGameplanText(canaryState),
+    },
+    {
+      label: 'Troop Patrol Method & Pack Den Onboarding Briefs',
+      output:
+        buildTroopPlcCoachingBriefText(canaryState) +
+        '\n' +
+        buildPackDenOnboardingBriefText(canaryState),
+    },
+    {
+      label: 'Oley RT Facilitation & Troop 377F Fundraising Briefs',
+      output:
+        buildOleyRtFacilitationPacketText(canaryState) +
+        '\n' +
+        buildTroop377FundraiserAndStewardshipBriefText(canaryState),
     },
     {
       label: 'Multi-Frame QR Relay & Sanitized Role Exports',

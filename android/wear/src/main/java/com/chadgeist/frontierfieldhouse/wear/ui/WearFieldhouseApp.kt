@@ -580,7 +580,12 @@ private fun WearHomeHubScreen(
                 onClick = { onNavigate("units") },
                 icon = { Icon(Icons.Rounded.Mic, contentDescription = null, tint = SageMint) },
                 label = { Text("6 Units & Voice Log", fontWeight = FontWeight.Bold) },
-                secondaryLabel = { Text("$under25/6 <25d · 15s Wrist Dictation", maxLines = 1) },
+                secondaryLabel = {
+                    Text(
+                        "$under25/6 <25d · PLC ${snapshot.plcYouthLedTroopsCount}/3 · Den ${snapshot.packsDenOnboardingReadyCount}/4",
+                        maxLines = 1
+                    )
+                },
                 colors = ChipDefaults.chipColors(backgroundColor = PineSurface),
                 modifier = Modifier.fillMaxWidth()
             )
@@ -605,7 +610,8 @@ private fun WearHomeHubScreen(
                 icon = { Icon(Icons.Rounded.HowToReg, contentDescription = null, tint = SageMint) },
                 label = { Text("Oley RT Roll-Call", fontWeight = FontWeight.Bold) },
                 secondaryLabel = {
-                    Text("${snapshot.rtPresentUnitCodes.size}/44 Frontier Units", maxLines = 1)
+                    val disc = if (snapshot.rtOpeningUnderTenMin) "≤10m ✓" else ">10m"
+                    Text("${snapshot.rtPresentUnitCodes.size}/44 Units · $disc", maxLines = 1)
                 },
                 colors = ChipDefaults.chipColors(backgroundColor = PineSurface),
                 modifier = Modifier.fillMaxWidth()
@@ -618,7 +624,8 @@ private fun WearHomeHubScreen(
                 icon = { Icon(Icons.Rounded.NotificationsActive, contentDescription = null, tint = AmberGold) },
                 label = { Text("HMSR & Troop 377F", fontWeight = FontWeight.Bold) },
                 secondaryLabel = {
-                    Text("${nextBell.time24} ${nextBell.label} · ${snapshot.troop377ReadinessPct}%", maxLines = 1)
+                    val fBadge = if (snapshot.troopForm34427Ready) " · 34427 ✓" else ""
+                    Text("${nextBell.time24} ${nextBell.label} · ${snapshot.troop377ReadinessPct}%$fBadge", maxLines = 1)
                 },
                 colors = ChipDefaults.chipColors(backgroundColor = PineSurface),
                 modifier = Modifier.fillMaxWidth()

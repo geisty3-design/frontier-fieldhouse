@@ -825,6 +825,7 @@ object FieldhouseSeason2Waves6To9Logic {
                 })
                 root.put("rtPresentUnitCodes", JSONArray(state.districtOpsV410.rtPresentUnitCodes))
                 root.put("peerUcAssignedUnitCodes", JSONArray(state.season2Wave8Operations.peerUcAssignedUnitCodes))
+                root.put("rtCompletedLessonsCount", state.season2Wave13Operations.completedLessonKeys.size)
             }
             "troop377" -> {
                 root.put("hmsrCampDates", state.hmsrCamp.campDatesLabel)
@@ -832,6 +833,8 @@ object FieldhouseSeason2Waves6To9Logic {
                 root.put("scoutSundayMode", state.season2Wave6Operations.troop377ScoutSundayPlan.eventMode)
                 root.put("scoutSundayDate", state.season2Wave6Operations.troop377ScoutSundayPlan.eventDate)
                 root.put("adultRecognitionCount", state.season2Wave8Operations.troop377AdultRecognitionRoster.size)
+                root.put("fundraiserLedgerCount", state.season2Wave14Operations.campaignRows.size)
+                root.put("sponsorsTrackedCount", state.season2Wave14Operations.sponsorStewardshipRows.size)
             }
             else -> {
                 root.put("units", JSONArray().apply {
@@ -878,6 +881,14 @@ object FieldhouseSeason2Waves6To9Logic {
             "Sanitized Peer-UC Co-Visit Brief" to buildSanitizedPeerUcHandoffBriefText(canaryState, "pack-307"),
             "Smart Coaching Prep Sheet" to FieldhouseSeason2Wave5Logic.buildSmartCoachingPrepBriefText(canaryState, null, today),
             "14-Day Cross-Role Gameplan" to FieldhouseSeason2Wave5Logic.buildPriorityInboxGameplanText(canaryState, today),
+            "Troop Patrol Method & Pack Den Onboarding Briefs" to (
+                FieldhouseSeason2Waves11To14Logic.buildTroopPlcCoachingBriefText(canaryState) + "\n" +
+                    FieldhouseSeason2Waves11To14Logic.buildPackDenOnboardingBriefText(canaryState)
+                ),
+            "Oley RT Facilitation & Troop 377F Fundraising Briefs" to (
+                FieldhouseSeason2Waves11To14Logic.buildOleyRtFacilitationPacketText(canaryState, today) + "\n" +
+                    FieldhouseSeason2Waves11To14Logic.buildTroop377FundraiserAndStewardshipBriefText(canaryState)
+                ),
             "Multi-Frame QR Relay & Sanitized Role Exports" to (
                 buildMultiFrameOfflineQrRelay(canaryState, "six-unit-matrix").rawPayloadJson + "\n" +
                     buildSelectiveRoleExportJson(canaryState, "units", false) + "\n" +

@@ -2749,15 +2749,24 @@ private fun UnitsHubContent(
 
                             item {
                                 CollapsibleToolsBentoCard(
-                                    title = "Seasonal Archive & YoY, Charter Partners, Camp, Peer-UC & Smart Coach",
-                                    subtitle = "Categorized tools: Smart Coach, Archive & Resilience · Outdoor, Camp & BALOO · Charter, Key-3 & Matrix",
-                                    toolCount = 19,
+                                    title = "Youth PLC & Den Onboarding, Seasonal Archive, Charter Partners, Camp & Coach",
+                                    subtitle = "Categorized tools: Smart Coach, Youth PLC & Archive · Den Onboarding, Camp & BALOO · Charter, Key-3 & Matrix",
+                                    toolCount = 21,
                                     preferredCategoryIndex = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
                                         .evaluateActiveSeasonalLens(state).meta.preferredUnitsCatIndex,
                                     summaryPills = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
                                         .buildAllDrawerHeaderSummaryPills(state).unitsDrawerPills,
                                     categories = listOf(
-                                        "Smart Coach, Archive & Resilience" to {
+                                        "Smart Coach, Youth PLC & Archive" to {
+                                            TroopPatrolMethodAndPlcCoachingBentoCard(
+                                                state = state,
+                                                defaultTroopId = "troop-358",
+                                                showTroop377AsmMatrix = false,
+                                                onUpdateSeason2Wave11 = { nextS2W11 ->
+                                                    onUpdateState(state.copy(season2Wave11Operations = nextS2W11))
+                                                },
+                                                onToast = onToast
+                                            )
                                             SeasonalModesAndMultiYearArchiveBentoCard(
                                                 state = state,
                                                 onUpdateSeason2Wave10 = { nextS2W10 ->
@@ -2838,7 +2847,14 @@ private fun UnitsHubContent(
                                                 onToast = onToast
                                             )
                                         },
-                                        "Outdoor, Camp & BALOO" to {
+                                        "Den Onboarding, Camp & BALOO" to {
+                                            PackDenLeaderAndLionTigerActivationBentoCard(
+                                                state = state,
+                                                onUpdateSeason2Wave12 = { nextS2W12 ->
+                                                    onUpdateState(state.copy(season2Wave12Operations = nextS2W12))
+                                                },
+                                                onToast = onToast
+                                            )
                                             SixUnitSummerAndDayCampTrackerBentoCard(
                                                 state = state,
                                                 onUpdateSeason2Wave7 = { nextS2W7 ->
@@ -3775,15 +3791,29 @@ private fun RoundtableHubContent(
 
                 item {
                     CollapsibleToolsBentoCard(
-                        title = "44-Unit UC Coverage, School Flyers, Outdoor Promo, Cub Clinic & QR",
-                        subtitle = "Categorized tools: Flyers, Promo & Momentum · 44-Unit UC Coverage & DC Huddle · Sign-In, Hybrid & QR",
-                        toolCount = 15,
+                        title = "12-Mo Breakout Library & Table Prompts, 44-Unit UC Map, School Flyers & QR",
+                        subtitle = "Categorized tools: 12-Mo Library, Flyers & Promo · 44-Unit UC Coverage & DC Huddle · Sign-In, Hybrid & QR",
+                        toolCount = 16,
                         preferredCategoryIndex = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
                             .evaluateActiveSeasonalLens(state).meta.preferredRtCatIndex,
                         summaryPills = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
                             .buildAllDrawerHeaderSummaryPills(state).rtDrawerPills,
                         categories = listOf(
-                            "Flyers, Promo & Momentum" to {
+                            "12-Mo Library, Flyers & Promo" to {
+                                OleyRtInteractiveBreakoutsAndLibraryBentoCard(
+                                    state = state,
+                                    onUpdateSeason2Wave11 = { nextS2W11 ->
+                                        onUpdateState(state.copy(season2Wave11Operations = nextS2W11))
+                                    },
+                                    onUpdateSeason2Wave12 = { nextS2W12 ->
+                                        onUpdateState(state.copy(season2Wave12Operations = nextS2W12))
+                                    },
+                                    onUpdateSeason2Wave13 = { nextS2W13 ->
+                                        onUpdateState(state.copy(season2Wave13Operations = nextS2W13))
+                                    },
+                                    onOpenQrSheet = onOpenQrSheet,
+                                    onToast = onToast
+                                )
                                 DistrictCommunityFlyerMatrixBentoCard(
                                     state = state,
                                     onUpdateSeason2Wave6 = { nextS2W6 ->
@@ -4620,10 +4650,20 @@ private fun Troop377Content(
 
             item {
                 CollapsibleToolsBentoCard(
-                    title = "Parent Outing Sheet, AHMR Binder Audit, Service Log, Daylight/EAP & Budget",
-                    subtitle = "Permission/parent info sheet, AHMR binder check, Good Turn hours, sunrise-sunset & EMS, carpool split, and T-14/T-7",
-                    toolCount = 6
+                    title = "Patrol Method & ASM Roles, Parent Sheet, AHMR Audit, Service, Daylight & Budget",
+                    subtitle = "Youth PLC & ASM coaching matrix, parent sheet, AHMR binder check, Good Turn hours, sunrise-sunset & EMS, and budget",
+                    toolCount = 7
                 ) {
+                    TroopPatrolMethodAndPlcCoachingBentoCard(
+                        state = state,
+                        defaultTroopId = "troop-377",
+                        showTroop377AsmMatrix = true,
+                        onUpdateSeason2Wave11 = { nextS2W11 ->
+                            onUpdateState(state.copy(season2Wave11Operations = nextS2W11))
+                        },
+                        onToast = onToast
+                    )
+
                     Troop377ParentInfoSheetBentoCard(
                         state = state,
                         onUpdateSeason2Wave1 = { nextS2W1 ->
@@ -4941,15 +4981,22 @@ private fun Troop377Content(
 
             item {
                 CollapsibleToolsBentoCard(
-                    title = "Scout Sunday, Adult Training, Budget Runway, Court of Honor & Shifts",
+                    title = "Multi-Fundraiser & Sponsors, Scout Sunday, Adult Training, Budget & Shifts",
                     subtitle = "Categorized tools: Budget, Settlement & Shifts · Scout Sunday, Adult Training & CoH",
-                    toolCount = 10,
+                    toolCount = 11,
                     preferredCategoryIndex = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
                         .evaluateActiveSeasonalLens(state).meta.preferredTroopEventsCatIndex,
                     summaryPills = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
                         .buildAllDrawerHeaderSummaryPills(state).troopEventsDrawerPills,
                     categories = listOf(
                         "Budget, Settlement & Shifts" to {
+                            Troop377MultiFundraiserAndSponsorStewardshipBentoCard(
+                                state = state,
+                                onUpdateSeason2Wave14 = { nextS2W14 ->
+                                    onUpdateState(state.copy(season2Wave14Operations = nextS2W14))
+                                },
+                                onToast = onToast
+                            )
                             Troop377SeasonalRunwayForecasterBentoCard(
                                 state = state,
                                 onUpdateSeason2Wave2 = { nextS2W2 ->
@@ -5422,9 +5469,9 @@ private fun Policy2027Content(
             }
             item {
                 CollapsibleToolsBentoCard(
-                    title = "Charter/COI, Part C & 91U, Digital Two-Deep, Winter/Heater & Cub/BALOO",
+                    title = "POR/BOR, Lion/Tiger, Form 34427, Charter/COI, Part C/91U & Winter/BALOO",
                     subtitle = "Categorized tools: Winter, Camping & Hazards · Cub, AOL & Age Matrix · Charter, Part C, 91U & Digital",
-                    toolCount = 13,
+                    toolCount = 14,
                     preferredCategoryIndex = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
                         .evaluateActiveSeasonalLens(state).meta.preferredPolicyCatIndex,
                     summaryPills = com.chadgeist.frontierfieldhouse.util.FieldhouseSeason2Wave10Logic
@@ -5443,6 +5490,7 @@ private fun Policy2027Content(
                             GovernanceAndCeremonies2027RefereeBentoCard(onToast = onToast)
                         },
                         "Charter, Part C, 91U & Digital" to {
+                            PatrolCubRtFundraising2027RefereeBentoCard(onToast = onToast)
                             CharterCampAdultDigital2027RefereeBentoCard(onToast = onToast)
                             Transition2027TimelineCalculatorBentoCard(onToast = onToast)
                             FiscalAndSafeguarding2027RefereeBentoCard(onToast = onToast)

@@ -277,6 +277,13 @@ import {
   buildAllDrawerHeaderSummaryPills,
   evaluateActiveSeasonalLens,
 } from './utils/season2Wave10Suite';
+import {
+  OleyRtInteractiveBreakoutsAndLibraryCard,
+  PackDenLeaderAndLionTigerActivationCard,
+  PatrolCubRtFundraising2027RefereeCard,
+  Troop377MultiFundraiserAndSponsorStewardshipCard,
+  TroopPatrolMethodAndPlcCoachingCard,
+} from './components/Season2Waves11To14Cards';
 
 const STORAGE_KEY = 'frontier_fieldhouse_state_v1';
 
@@ -1632,21 +1639,21 @@ export const App: React.FC = () => {
                     />
 
                     <CollapsibleToolsSection
-                      title="Seasonal Archive & YoY, Smart Coach, Charter Partners, Camp & Firewall"
-                      subtitle="Grouped into 3 focused tabs: Smart Coach & Archive, Outdoor/Camp & BALOO, and Charter/Key-3 & Matrix"
-                      toolCount={19}
+                      title="Youth PLC & Den Onboarding, Seasonal Archive, Smart Coach, Charter & Camp"
+                      subtitle="Grouped into 3 focused tabs: Smart Coach/PLC & Archive, Den Onboarding/Camp & BALOO, and Charter/Key-3 & Matrix"
+                      toolCount={21}
                       preferredCategoryId={activeSeasonalLens.meta.preferredUnitsCategoryId}
                       summaryPills={drawerHeaderPills.unitsDrawerPills}
                       categories={[
                         {
                           id: 'coaching',
-                          label: 'Smart Coach, Archive & Resilience',
-                          childIndices: [0, 18, 3, 4, 11, 12, 17],
+                          label: 'Smart Coach, Youth PLC & Archive',
+                          childIndices: [0, 19, 18, 3, 4, 11, 12, 17],
                         },
                         {
                           id: 'program',
-                          label: 'Outdoor, Camp, BALOO & Growth',
-                          childIndices: [1, 2, 5, 8, 9, 15],
+                          label: 'Den Onboarding, Camp & BALOO',
+                          childIndices: [20, 1, 2, 5, 8, 9, 15],
                         },
                         {
                           id: 'leadership',
@@ -1940,6 +1947,30 @@ export const App: React.FC = () => {
                           );
                         }}
                         onNavigateTab={(targetTab) => selectPrimaryTab(targetTab)}
+                        onToast={showToast}
+                      />
+
+                      <TroopPatrolMethodAndPlcCoachingCard
+                        state={state}
+                        defaultTroopId="troop-358"
+                        showTroop377AsmMatrix={false}
+                        onUpdateSeason2Wave11={(updatedS2W11) =>
+                          commitState((prev) => ({
+                            ...prev,
+                            season2Wave11Operations: updatedS2W11,
+                          }))
+                        }
+                        onToast={showToast}
+                      />
+
+                      <PackDenLeaderAndLionTigerActivationCard
+                        state={state}
+                        onUpdateSeason2Wave12={(updatedS2W12) =>
+                          commitState((prev) => ({
+                            ...prev,
+                            season2Wave12Operations: updatedS2W12,
+                          }))
+                        }
                         onToast={showToast}
                       />
                     </CollapsibleToolsSection>
@@ -2448,16 +2479,16 @@ export const App: React.FC = () => {
                   />
 
                   <CollapsibleToolsSection
-                    title="44-Unit UC Coverage Heatmap, School Flyer Matrix, Outdoor Promo, Clinics & QR"
-                    subtitle="Grouped into 3 focused tabs: Clinics/Promo & Flyers, 44-Unit Streaks & Themes, and DC Huddle, Coverage & QR"
-                    toolCount={15}
+                    title="12-Mo Breakout Library & Table Prompts, 44-Unit UC Map, School Flyers & QR"
+                    subtitle="Grouped into 3 focused tabs: Breakout Library/Promo & Flyers, 44-Unit Streaks & Themes, and DC Huddle, Coverage & QR"
+                    toolCount={16}
                     preferredCategoryId={activeSeasonalLens.meta.preferredRtCategoryId}
                     summaryPills={drawerHeaderPills.rtDrawerPills}
                     categories={[
                       {
                         id: 'clinics',
-                        label: 'Clinics, Promo & School Flyers',
-                        childIndices: [0, 1, 6, 7, 8, 13],
+                        label: '12-Mo Library, Table Prompts & Flyers',
+                        childIndices: [15, 0, 1, 6, 7, 8, 13],
                       },
                       {
                         id: 'attendance',
@@ -2602,6 +2633,30 @@ export const App: React.FC = () => {
                           season2Wave8Operations: updatedS2W8,
                         }))
                       }
+                      onToast={showToast}
+                    />
+
+                    <OleyRtInteractiveBreakoutsAndLibraryCard
+                      state={state}
+                      onUpdateSeason2Wave11={(updatedS2W11) =>
+                        commitState((prev) => ({
+                          ...prev,
+                          season2Wave11Operations: updatedS2W11,
+                        }))
+                      }
+                      onUpdateSeason2Wave12={(updatedS2W12) =>
+                        commitState((prev) => ({
+                          ...prev,
+                          season2Wave12Operations: updatedS2W12,
+                        }))
+                      }
+                      onUpdateSeason2Wave13={(updatedS2W13) =>
+                        commitState((prev) => ({
+                          ...prev,
+                          season2Wave13Operations: updatedS2W13,
+                        }))
+                      }
+                      onOpenQrSheet={(payload) => setQrModalPayload(payload)}
                       onToast={showToast}
                     />
                   </CollapsibleToolsSection>
@@ -3090,10 +3145,23 @@ export const App: React.FC = () => {
                   />
 
                   <CollapsibleToolsSection
-                    title="Parent Info & Permission Sheet, AHMR Binder Audit, Service Log, Almanac & Budget"
-                    subtitle="Shareable parent outing sheet, AHMR expiration check, Good Turn hours, sunrise/sunset, EAP, and budget"
-                    toolCount={6}
+                    title="Patrol Method & ASM Matrix, Parent Outing Sheet, AHMR Binder, Service & Almanac"
+                    subtitle="Youth-led PLC & ASM role matrix, shareable parent sheet, AHMR check, Good Turn hours, EAP, and budget"
+                    toolCount={7}
                   >
+                    <TroopPatrolMethodAndPlcCoachingCard
+                      state={state}
+                      defaultTroopId="troop-377"
+                      showTroop377AsmMatrix={true}
+                      onUpdateSeason2Wave11={(updatedS2W11) =>
+                        commitState((prev) => ({
+                          ...prev,
+                          season2Wave11Operations: updatedS2W11,
+                        }))
+                      }
+                      onToast={showToast}
+                    />
+
                     <Troop377ParentInfoSheetCard
                       state={state}
                       onUpdateSeason2Wave1={(updatedS2W1) =>
@@ -3218,16 +3286,16 @@ export const App: React.FC = () => {
                   />
 
                   <CollapsibleToolsSection
-                    title="Scout Sunday & Partner Gratitude, Adult Training Knots, 6-Mo Runway, CoH & Shifts"
-                    subtitle="Grouped into 2 focused tabs: Budget/Settlement & Shifts, and Scout Sunday, Adult Knots, CoH & Booth"
-                    toolCount={10}
+                    title="Multi-Fundraiser Yield & Form 34427, Host Gratitude, Scout Sunday & Shifts"
+                    subtitle="Grouped into 2 focused tabs: Yield/Form 34427 & Shifts, and Scout Sunday, Adult Knots, CoH & Booth"
+                    toolCount={11}
                     preferredCategoryId={activeSeasonalLens.meta.preferredTroopEventsCategoryId}
                     summaryPills={drawerHeaderPills.troopEventsDrawerPills}
                     categories={[
                       {
                         id: 'budget',
-                        label: 'Budget, Settlement & Shifts',
-                        childIndices: [0, 4, 5, 6, 7],
+                        label: 'Multi-Fundraiser Yield, Form 34427 & Shifts',
+                        childIndices: [10, 0, 4, 5, 6, 7],
                       },
                       {
                         id: 'recognition',
@@ -3324,6 +3392,17 @@ export const App: React.FC = () => {
                         commitState((prev) => ({
                           ...prev,
                           season2Wave8Operations: updatedS2W8,
+                        }))
+                      }
+                      onToast={showToast}
+                    />
+
+                    <Troop377MultiFundraiserAndSponsorStewardshipCard
+                      state={state}
+                      onUpdateSeason2Wave14={(updatedS2W14) =>
+                        commitState((prev) => ({
+                          ...prev,
+                          season2Wave14Operations: updatedS2W14,
                         }))
                       }
                       onToast={showToast}
@@ -3626,9 +3705,9 @@ export const App: React.FC = () => {
                   <Wave4Jan2027AdvancementRefereeCard onToast={showToast} />
                   <Interactive2027PolicySimulatorCard onToast={showToast} />
                   <CollapsibleToolsSection
-                    title="Charter & COI, Resident Camp >72h Part C, Adult 91U, Digital Two-Deep & Winter GTSS"
-                    subtitle="Grouped into 3 focused tabs: Winter/Cub & Timeline, Overnights/Travel & Hazards, and Charter, Camp Part C, 91U & Digital"
-                    toolCount={12}
+                    title="Youth POR & BOR, Lion/Tiger 1:1, Form 34427, Charter & Camp Part C Referee"
+                    subtitle="Grouped into 3 focused tabs: Winter/Cub & Timeline, Overnights/Travel & Hazards, and POR/BOR, Form 34427 & Governance"
+                    toolCount={13}
                     preferredCategoryId={activeSeasonalLens.meta.preferredPolicyCategoryId}
                     summaryPills={drawerHeaderPills.policyDrawerPills}
                     categories={[
@@ -3644,8 +3723,8 @@ export const App: React.FC = () => {
                       },
                       {
                         id: 'governance',
-                        label: 'Charter, Camp Part C, 91U & Digital',
-                        childIndices: [4, 8, 9, 11],
+                        label: 'POR/BOR, Form 34427, Charter & 91U',
+                        childIndices: [12, 4, 8, 9, 11],
                       },
                     ]}
                   >
@@ -3661,6 +3740,7 @@ export const App: React.FC = () => {
                     <FiscalAndSafeguarding2027RefereeCard onToast={showToast} />
                     <Policy2027FieldRefereeSuite onToast={showToast} />
                     <CharterCampAdultDigital2027RefereeCard onToast={showToast} />
+                    <PatrolCubRtFundraising2027RefereeCard onToast={showToast} />
                   </CollapsibleToolsSection>
                 </div>
               )}

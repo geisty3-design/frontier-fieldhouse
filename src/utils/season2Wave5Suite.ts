@@ -18,6 +18,10 @@ import {
   WINTER_CAMPING_2027_POLICY_RULINGS,
 } from './season2Wave4Suite';
 import { GOVERNANCE_CAMP_ADULT_DIGITAL_2027_RULINGS } from './season2Waves6To9Suite';
+import {
+  PATROL_CUB_RT_FUNDRAISING_2027_RULINGS,
+  RT_12_MONTH_BREAKOUT_LESSON_LIBRARY,
+} from './season2Waves11To14Suite';
 import { resolveActiveProfile } from './v220DefaultsAndHelpers';
 import { DEFAULT_ROUNDTABLE_LOCATION } from './wave1OnboardingSuite';
 import { MY_SIX_PORTFOLIO_SPECS } from './wave5FieldSuite';
@@ -782,6 +786,44 @@ export function searchFieldhouseGlobalIndex(
         targetTab: 'policy2027',
         score: sc + 2,
       });
+    }
+  }
+
+  for (const w1114Rule of PATROL_CUB_RT_FUNDRAISING_2027_RULINGS) {
+    const sc = scoreHaystack(
+      w1114Rule.topicTitle,
+      `${w1114Rule.waveBadge} ${w1114Rule.domainBadge} ${w1114Rule.verdictBadge} ${w1114Rule.ruleSummary} ${w1114Rule.fieldChecklist.join(' ')} ${w1114Rule.citation}`
+    );
+    if (sc > 0) {
+      results.push({
+        id: `search-w1114-2027-${w1114Rule.id}`,
+        category: '2027 Policy & GTSS',
+        title: `${w1114Rule.topicTitle} — ${w1114Rule.verdictBadge}`,
+        subtitle: w1114Rule.ruleSummary,
+        badge: w1114Rule.waveBadge,
+        targetTab: 'policy2027',
+        score: sc + 2,
+      });
+    }
+  }
+
+  for (const lesson of RT_12_MONTH_BREAKOUT_LESSON_LIBRARY) {
+    for (const [track, detail] of Object.entries(lesson.tracks)) {
+      const sc = scoreHaystack(
+        `${lesson.monthLabel} ${detail.title}`,
+        `${track} ${lesson.coreTheme} ${detail.demoHook5Min} ${detail.tableExercise10Min} ${detail.takeHomeAction}`
+      );
+      if (sc > 0) {
+        results.push({
+          id: `search-rt-lib-${lesson.monthKey}-${track}`,
+          category: 'Frontier RT & Events',
+          title: `${detail.title} (${lesson.monthLabel.split('—')[0].trim()})`,
+          subtitle: detail.tableExercise10Min,
+          badge: `RT ${track}`,
+          targetTab: 'roundtable',
+          score: sc + 1,
+        });
+      }
     }
   }
 

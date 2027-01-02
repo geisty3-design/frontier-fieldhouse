@@ -525,6 +525,18 @@ object FieldhouseWave1Logic {
                 unitSummerCampByUnit = state.season2Wave7Operations.unitSummerCampByUnit +
                     (unitId to UnitSummerAndDayCampPlanKt(unitId = unitId))
             )
+            val nextS2W11 = if (unitId == "troop-358" || unitId == "troop-585") {
+                state.season2Wave11Operations.copy(
+                    troopPatrolCoachingByTroop = state.season2Wave11Operations.troopPatrolCoachingByTroop +
+                        (unitId to TroopPatrolMethodCoachingPlanKt(unitId = unitId))
+                )
+            } else state.season2Wave11Operations
+            val nextS2W12 = if (unitId.startsWith("pack-")) {
+                state.season2Wave12Operations.copy(
+                    packDenActivationByPack = state.season2Wave12Operations.packDenActivationByPack +
+                        (unitId to PackDenOnboardingAndActivationPlanKt(unitId = unitId))
+                )
+            } else state.season2Wave12Operations
 
             val nextState = state.copy(
                 units = nextUnits,
@@ -545,6 +557,8 @@ object FieldhouseWave1Logic {
                 season2Wave4Operations = nextS2W4,
                 season2Wave6Operations = nextS2W6,
                 season2Wave7Operations = nextS2W7,
+                season2Wave11Operations = nextS2W11,
+                season2Wave12Operations = nextS2W12,
                 wave1Onboarding = w1.copy(
                     deletedContactIds = (w1.deletedContactIds + purgedIds).distinct().takeLast(500)
                 ),
@@ -640,6 +654,13 @@ object FieldhouseWave1Logic {
                     peerUcAssignedUnitCodes = emptyList(),
                     districtMeritNomination = DistrictAwardOfMeritWorksheetKt()
                 ),
+                season2Wave11Operations = state.season2Wave11Operations.copy(
+                    rtScoutsBsaPlcClinic = RtScoutsBsaPlcClinicPlanKt()
+                ),
+                season2Wave12Operations = state.season2Wave12Operations.copy(
+                    rtNewCubLeaderHuddle = RtNewCubLeaderHuddlePlanKt()
+                ),
+                season2Wave13Operations = Season2Wave13OperationsStateKt(),
                 updatedAt = nowIso
             )
             return Triple(
@@ -731,6 +752,12 @@ object FieldhouseWave1Logic {
                 season2Wave8Operations = state.season2Wave8Operations.copy(
                     troop377AdultRecognitionRoster = Season2Wave8OperationsStateKt().troop377AdultRecognitionRoster
                 ),
+                season2Wave11Operations = state.season2Wave11Operations.copy(
+                    troopPatrolCoachingByTroop = state.season2Wave11Operations.troopPatrolCoachingByTroop +
+                        ("troop-377" to TroopPatrolMethodCoachingPlanKt(unitId = "troop-377")),
+                    troop377AsmCoachingMatrix = Season2Wave11OperationsStateKt().troop377AsmCoachingMatrix
+                ),
+                season2Wave14Operations = Season2Wave14OperationsStateKt(),
                 updatedAt = nowIso
             )
             return Triple(
